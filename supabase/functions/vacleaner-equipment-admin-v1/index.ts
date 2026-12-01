@@ -105,6 +105,35 @@ Deno.serve(async request=>{
     }
     return json({result:data});
   }
+  if(action==="record_acquisition_batch"){
+    const ids=body.unitIds, resourceCode=String(body.resourceCode||"");
+    const model=typeof body.physicalModel==="string"?body.physicalModel:"";
+    const models:Record<string,string[]>={puzzi:["Kärcher Puzzi 8/1"],sc2:["Kärcher SC 2 Deluxe"],abir:["ABIR WD8"],jimmy:["Jimmy JV35","BX 7 Pro"]};
+    const cost=body.purchaseCost, date=typeof body.purchasedOn==="string"?body.purchasedOn:"";
+    if(!Array.isArray(ids)||ids.length<1||ids.length>20||
+      ids.some(id=>typeof id!=="string"||!uuid.test(id))||
+      new Set(ids.map(id=>id.toLowerCase())).size!==ids.length||
+      !codes.has(resourceCode)||!models[resourceCode]?.includes(model)||
+      typeof body.createUnit!=="boolean"||(!body.createUnit&&ids.length!==1)||
+      typeof cost!=="number"||!Number.isSafeInteger(cost)||cost<1||cost>10000000||
+      !/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||
+      new Date(date).toISOString().slice(0,10)!==date)
+      return json({error:"invalid_acquisition"},400);
+    const {data,error}=await db.rpc("vacleaner_admin_record_acquisition_batch",{
+      p_unit_ids:ids,p_resource_code:resourceCode,p_physical_model:model,p_create_unit:body.createUnit,
+      p_cost:cost,p_date:date,p_vendor:clean(body.vendor,120),p_note:clean(body.note,500),p_actor_id:userData.user.id
+    });
+    if(error){
+      const key=["invalid_acquisition","equipment_unit_not_found","acquisition_conflict",
+        "acquisition_requires_reconciliation","equipment_inventory_missing","equipment_inventory_mismatch",
+        "equipment_fleet_limit","forbidden"].find(x=>String(error.message||"").includes(x));
+      if(key)return json({error:key},key==="invalid_acquisition"?400:key==="forbidden"?403:key==="equipment_unit_not_found"?404:409);
+      if(error.code==="PGRST202")return json({error:"acquisition_unavailable"},503);
+      console.error("equipment_batch_acquisition_failed",error.code);
+      return json({error:"equipment_save_failed"},500);
+    }
+    return json({result:data});
+  }
   if(action==="record_acquisition"){
     const unitId=clean(body.unitId,40), resourceCode=String(body.resourceCode||"");
     const cost=body.purchaseCost, date=typeof body.purchasedOn==="string"?body.purchasedOn:"";
