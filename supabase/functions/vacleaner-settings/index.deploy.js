@@ -305,19 +305,8 @@ Deno.serve(async (req)=>{
         response.deliveryPricing = deliveryPricing;
         response.deliveryFee = deliveryPricing.local;
     }
-    if (body.equipmentBaselines !== undefined) {
-        const equipmentBaselines = normEquipmentBaselines(body.equipmentBaselines);
-        if (!equipmentBaselines) return json({
-            error: "invalid_equipment_baselines"
-        }, 400);
-        rows.push({
-            key: "equipment_baselines",
-            value: equipmentBaselines,
-            updated_at: new Date().toISOString()
-        });
-        response.equipmentBaselines = equipmentBaselines;
-    }
-    if (!rows.length) return json({
+    if (body.equipmentBaselines !== undefined) return json({ error: "equipment_baselines_read_only" }, 409);
+  if (!rows.length) return json({
         error: "nothing_to_save"
     }, 400);
     const { error } = await db.from("vacleaner_settings").upsert(rows);
