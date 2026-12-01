@@ -6300,3 +6300,7 @@ Change record 4.3.68 / 4368, 2026-11-23: owner explicitly authorized this separa
 - Public booking, reservation mutex, capacity guards and VA HOME isolation.
 ### TESTS
 - Staging rollback SQL checks passed; exact candidate static, browser, concurrent booking and artifact verification remain mandatory.
+
+
+### Candidate QA and release approval
+Build once; run static and both browser engines plus all operations lanes before final receipt approval. A PR candidate is unapproved until the exact tested production-pages tree matches the reviewed receipt in Release readiness. Never approve a hash solely from a CI log: independently inspect the archive and verify its digest. Main deployment requires successful readiness and all mandatory gates; no rebuild, bypass or production data mutation. Update workflow contract tests and negative controls in the same change as workflow edits. Run targeted local tests before pushing; report unavailable checks explicitly.

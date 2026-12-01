@@ -15,10 +15,12 @@ function assertWorkflow(source) {
   assert.deepEqual(browserRuntimePolicyErrors(source, requirements), [], 'both full engine producers remain mandatory');
   const ready = workflowJob(source, 'readiness'), deploy = workflowJob(source, 'deploy');
   assert.match(ready, /^    if: \$\{\{ always\(\) \}\}$/m);
-  assert.match(ready, /^    needs: \[classify, validate, engines, operations\]$/m);
+  assert.match(ready, /^    needs: \[classify, validate, engines, operations, readiness\]$/m);
   assert.match(deploy, /github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
   assert.match(deploy, /needs\.validate\.result == 'success' && needs\.engines\.result == 'success' && needs\.operations\.result == 'success'/);
-  assert.match(deploy, /^    needs: \[validate, engines, operations\]$/m);
+  assert.match(deploy, /^    needs: \[validate, engines, operations, readiness\]$/m);
+  assert.match(deploy, /needs\.readiness\.result == 'success'/);
+  assert.match(ready, /npm run verify:production-artifact/);
   assert.match(deploy, /^          artifact_name: production-pages$/m);
 }
 assertWorkflow(workflow);
@@ -30,7 +32,9 @@ const mutations = [
   s=>s.replace(" && needs.operations.result == 'success'",''),
   s=>s.replace("github.event_name == 'push'","github.event_name == 'pull_request'"),
   s=>s.replace("github.ref == 'refs/heads/main'","github.ref != 'refs/heads/main'"),
-  s=>s.replace('needs: [validate, engines, operations]','needs: [validate, operations]'),
+  s=>s.replace('needs: [validate, engines, operations, readiness]','needs: [validate, operations, readiness]'),
+  s=>s.replace(" && needs.readiness.result == 'success'",''),
+  s=>s.replace('npm run verify:production-artifact\n      - name: Verify the actual','echo bypass\n      - name: Verify the actual'),
   s=>s.replace('artifact_name: production-pages','artifact_name: github-pages'),
 ];
 for (const mutate of mutations) {
