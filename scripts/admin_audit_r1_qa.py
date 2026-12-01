@@ -138,17 +138,18 @@ def main():
                 expect(page.locator('[data-retry-module="campaigns"]')).not_to_be_attached()
                 checks.check(True,f'{width}: failed optional read is distinct from successful empty and can retry')
 
-                last_dom=dom_snapshot(page);phase='equipment-baseline-save-recovery'
+                last_dom=dom_snapshot(page);phase='equipment-baseline-read-only'
                 idle.navigate(page,'equipment');page.locator('[data-eq-tab="finance"]').click();expect(page.locator('#equipmentBaselineForm')).to_be_visible()
-                form=page.locator('#equipmentBaselineForm');form.locator('[name="puzziUnitCost"]').fill('99999')
+                form=page.locator('#equipmentBaselineForm')
+                field=form.locator('[name="puzziUnitCost"]')
+                expect(field).not_to_be_editable()
                 prior=page.evaluate("localStorage.getItem('vacleaner_equipment_baselines')")
-                form.locator('[type="submit"]').click();page.wait_for_function('()=>document.querySelector("#equipmentBaselineForm [type=submit]").disabled===false')
-                checks.check(page.evaluate("localStorage.getItem('vacleaner_equipment_baselines')")==prior,f'{width}: failed settings save keeps confirmed cache')
-                expect(form.locator('[name="puzziUnitCost"]')).to_have_value('99999')
-                checks.screenshot(page,f'{width}-settings-save-rejected.png')
-                flags['settings_fail']=False;form.locator('[type="submit"]').click()
-                page.wait_for_function("()=>JSON.parse(localStorage.getItem('vacleaner_equipment_baselines'))?.puzzi?.unitCost===99999")
-                checks.check(flags['settings_writes']==2,f'{width}: settings draft retries explicitly and saves server response')
+                original=field.input_value()
+                field.focus();field.press('End');field.press('9')
+                expect(field).to_have_value(original)
+                expect(form.locator('[type="submit"]')).to_have_count(0)
+                checks.check(page.evaluate("localStorage.getItem('vacleaner_equipment_baselines')")==prior and flags['settings_writes']==0,f'{width}: historical baseline rejects editing and preserves confirmed cache')
+                checks.screenshot(page,f'{width}-baseline-read-only.png')
 
                 phase='customer-lookup-race'
                 page.evaluate(r'''()=>{const original=window.fetch;window.__auditLookups=[];window.fetch=async(url,options={})=>{
