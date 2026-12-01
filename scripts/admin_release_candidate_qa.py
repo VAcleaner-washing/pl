@@ -312,38 +312,22 @@ def main():
             check('normal equipment tabs stay aligned across contexts and preserve pricing actions', True, tabGeometry=geometry)
             page.locator('[data-eq-tab="finance"]').click()
             baseline = page.locator('#equipmentBaselineForm')
-            save = baseline.get_by_role('button', name='Зберегти вартість', exact=True)
-            save.scroll_into_view_if_needed()
-            geometry = save.evaluate('''button=>{
-              const range=document.createRange();range.selectNodeContents(button);
-              return {button:button.getBoundingClientRect().toJSON(),actions:button.parentElement.getBoundingClientRect().toJSON(),lines:range.getClientRects().length};
-            }''')
-            check('purchase baseline save is full width, one line and touch accessible',
-                  geometry['button']['width'] >= geometry['actions']['width'] - 1 and geometry['button']['height'] >= 48 and geometry['lines'] == 1,
-                  geometry=geometry)
-            capture(page, 'normal-purchase-save')
+            expect(baseline).to_be_visible()
+            expect(baseline.get_by_role('button', name='Зберегти вартість', exact=True)).to_have_count(0)
+            fields = baseline.locator('input')
+            check('historical purchase baseline cannot be edited',
+                  fields.count() > 0 and fields.evaluate_all('els=>els.every(el=>el.readOnly||el.disabled)'))
+            old_cost = baseline.locator('[name=puzziUnitCost]').input_value()
             baseline_before = page.evaluate("localStorage.getItem('vacleaner_equipment_baselines')")
-            old_cost = int(baseline.locator('[name=puzziUnitCost]').input_value())
-            new_cost = str(old_cost + 1)
-            baseline.locator('[name=puzziUnitCost]').fill(new_cost)
-            save.click()
-            expect(save).to_be_enabled()
-            expect(page.locator('.toast').last).to_contain_text('Не вдалося зберегти налаштування')
-            expect(baseline.locator('[name=puzziUnitCost]')).to_have_value(new_cost)
-            check('rejected purchase save retains its input and acknowledged cache',
-                  page.evaluate("localStorage.getItem('vacleaner_equipment_baselines')") == baseline_before and len(baseline_saves) == 1)
-            save.click()
-            expect(page.locator('.toast').last).to_contain_text('Стартову вартість техніки збережено')
-            expect(baseline.locator('[name=puzziUnitCost]')).to_have_value(new_cost)
-            check('purchase save retries the same payload once without changing other settings',
-                  len(baseline_saves) == 2 and baseline_saves[0] == baseline_saves[1] and
-                  {key: value for key, value in fixture['settings'].items() if key != 'equipmentBaselines'} == settings_without_baseline)
+            baseline.evaluate("form=>form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))")
+            check('historical baseline submission cannot mutate settings or cache',
+                  len(baseline_saves) == 0 and page.evaluate("localStorage.getItem('vacleaner_equipment_baselines')") == baseline_before)
             page.reload()
             page.wait_for_selector('.booking-card,.upcoming-row')
             navigate(page, 'equipment')
             page.locator('[data-eq-tab="finance"]').click()
-            expect(page.locator('#equipmentBaselineForm [name=puzziUnitCost]')).to_have_value(new_cost)
-            check('acknowledged purchase baseline survives a reload from fixture storage', True)
+            expect(page.locator('#equipmentBaselineForm [name=puzziUnitCost]')).to_have_value(old_cost)
+            check('historical baseline survives reload unchanged', True)
             # The equipment workspace now opens on the fleet tab. Pricing actions
             # are intentionally hidden until the user selects the pricing tab.
             page.locator('[data-eq-tab="pricing"]').click()

@@ -1,19 +1,19 @@
 {
-  "version": "4.3.73",
-  "build": 4373,
-  "reviewMode": "ux03-equipment-tabs-awaiting-independent-exact-head-review",
-  "baselineApplicationSourceCommit": "7dfa06ac6f6b3388ab51903b5858fa156813752a",
+  "version": "4.3.74",
+  "build": 4374,
+  "reviewMode": "equipment-acquisition-ci-evidence-pinned-independent-review-pending",
+  "baselineApplicationSourceCommit": "0dc9e0b15ac4f179145e00e2021af87fe015085b",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "74521b75dd6307495828d884ad5fe84cbf7b728318e7cd34a0d2a82559d5c0f8",
-      "reason": "UX-03: shared equipment tabs precede the contextual action toolbar. Existing actions, data and financial methodology are preserved."
+      "sha256": "4ae295d814327ae3f051681b003838e3278568daa10c26ecbbc67c7bb5b61a76",
+      "reason": "Equipment acquisition and finance integration; functional acceptance pending."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "95a33d4afb553f046c7f4a68bc901c0dac55babeb67c97d1e2a083cd3f824d72",
+  "artifactTreeSha256": "6db687dbcfc0231b5d6471896993b07eea94c03e4f867ef6d799652caed12e2c",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "fab4df7d6e536268550d6b776208ff2f9abce6aacfbb7faf8547ad7221745518",
+  "reviewArchiveSha256": "b8288a937477fcd5132bd7a667cb78ab3e978b09859505e15a99b42833649437",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -28,6 +28,10 @@
     76,
     77
   ],
-  "backendFixes": [],
-  "generatedBackendVersionStamp": "Generated VACLEANER_RELEASE_VERSION only: 4.3.72 to 4.3.73. No backend deployment."
+  "backendFixes": [
+    "Equipment acquisition migration and admin Edge API changes; deployment pending"
+  ],
+  "generatedBackendVersionStamp": "4.3.73 to 4.3.74; backend deployment pending.",
+  "candidateEvidenceRun": 46715917822,
+  "candidateEvidenceCommit": "3c02213d4820db1ce1e9a5e28f84cff0b29a4e55"
 }

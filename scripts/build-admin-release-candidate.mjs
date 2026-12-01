@@ -129,3 +129,8 @@ fs.mkdirSync(candidateRoot,{recursive:true});
 fs.writeFileSync(path.join(candidateRoot,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
 console.log(JSON.stringify({mode:manifest.mode,version:release.version,build:release.build,output,
   changedCanonicalFiles:changed,addedAssets:manifest.addedAssets,unchangedCanonicalFiles:manifest.unchangedCanonicalFiles}));
+
+// Emit candidate evidence only; the independent pinned receipt remains mandatory.
+const tree=crypto.createHash('sha256');
+for(const rel of Object.keys(after).sort())tree.update(rel).update('\0').update(fs.readFileSync(path.join(output,rel))).update('\0');
+console.log(JSON.stringify({candidateEvidence:true,artifactFiles:Object.keys(after).length,artifactTreeSha256:tree.digest('hex'),adminRuntimeSha256:after['assets/admin-v250.js']}));

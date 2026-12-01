@@ -41,7 +41,7 @@ Deno.serve(async request=>{
       db.from("vacleaner_inventory").select("resource_code,label,capacity,active,updated_at")
         .eq("active",true).order("resource_code"),
       db.from("vacleaner_equipment_units")
-        .select("id,resource_code,unit_number,status,note,created_at,updated_at")
+        .select("id,resource_code,unit_number,status,note,created_at,updated_at,purchase_cost,purchased_on,purchase_source")
         .order("resource_code").order("unit_number"),
       db.from("vacleaner_bookings")
         .select("id,vacleaner_booking_resources(resource_code,quantity)")
@@ -77,6 +77,30 @@ Deno.serve(async request=>{
       const key=known.find(x=>msg.includes(x));
       if(key)return json({error:key},409);
       console.error("equipment_status_failed",error.code);
+      return json({error:"equipment_save_failed"},500);
+    }
+    return json({result:data});
+  }
+  if(action==="record_acquisition"){
+    const unitId=clean(body.unitId,40), resourceCode=String(body.resourceCode||"");
+    const cost=body.purchaseCost, date=typeof body.purchasedOn==="string"?body.purchasedOn:"";
+    if(!uuid.test(unitId)||!codes.has(resourceCode)||typeof body.createUnit!=="boolean"||
+      typeof cost!=="number"||!Number.isSafeInteger(cost)||cost<1||cost>10000000||
+      !/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||
+      new Date(date).toISOString().slice(0,10)!==date)
+      return json({error:"invalid_acquisition"},400);
+    const {data,error}=await db.rpc("vacleaner_admin_record_acquisition",{
+      p_unit_id:unitId,p_resource_code:resourceCode,p_create_unit:body.createUnit,
+      p_cost:cost,p_date:date,p_vendor:clean(body.vendor,120),p_note:clean(body.note,500),
+      p_actor_id:userData.user.id
+    });
+    if(error){
+      const key=["invalid_acquisition","equipment_unit_not_found","acquisition_conflict",
+        "acquisition_requires_reconciliation","equipment_inventory_missing",
+        "equipment_inventory_mismatch","equipment_fleet_limit"].find(x=>String(error.message||"").includes(x));
+      if(key)return json({error:key},key==="invalid_acquisition"?400:key==="equipment_unit_not_found"?404:409);
+      if(error.code==="PGRST202")return json({error:"acquisition_unavailable"},503);
+      console.error("equipment_acquisition_failed",error.code);
       return json({error:"equipment_save_failed"},500);
     }
     return json({result:data});
