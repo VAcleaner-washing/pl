@@ -91,12 +91,12 @@
     ],
     "jimmy3ExpenseFound": false
   },
-  "ownerClarification": "Owner confirms physical dust-vacuum fleet: retired Jimmy JV35 purchased in 2024 (4500 UAH); active BX 7 Pro (3750 UAH); active replacement Jimmy JV35 (2900 UAH). Database currently has three Jimmy-coded rows; identity/status reconciliation required before any mutation. BX 7 Pro is not a third Jimmy. Preserve booking capacity and historical expense identity.",
+  "ownerClarification": "Owner confirms physical dust-vacuum fleet: retired Jimmy JV35 purchased in 2024 (4500 UAH); active BX 7 Pro (3750 UAH); active replacement Jimmy JV35 (2900 UAH). Database currently has three Jimmy-coded rows; identity/status reconciliation required before any mutation. BX 7 Pro is not a third Jimmy. Preserve booking capacity and historical expense identity. Owner explicitly confirms BX 7 Pro and Jimmy JV35 share the same rental tariffs, bundles and interchangeable booking resource jimmy.",
   "stagingReadback": {
     "units": 8,
     "allReady": true
   },
-  "next": "Block obsolete 80000 baseline and 82900 target; reconcile physical identities and existing expense links without changing booking capacity.",
+  "next": "Implement separate physical model metadata without changing resource codes or capacity; reconcile historical expense links safely.",
   "correctedCapital": {
     "dustVacuumHistorical": 11150,
     "dustVacuumActive": 6650,
@@ -104,5 +104,15 @@
     "wholeFleetHistoricalProvisional": 82150,
     "wholeFleetActiveProvisional": 77650,
     "assumption": "Other six units retain previously supplied costs; verify model/resource compatibility before accepting totals."
+  },
+  "resourceIdentity": {
+    "resource_code": "jimmy",
+    "activeCapacity": 2,
+    "physicalModels": [
+      "Jimmy JV35",
+      "BX 7 Pro"
+    ],
+    "retiredModel": "Jimmy JV35",
+    "rule": "Keep resource_code and all tariff/bundle formulas unchanged; add separate physical model metadata; reconcile unit identity before mutation."
   }
 }
