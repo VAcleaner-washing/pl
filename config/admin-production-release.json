@@ -11,9 +11,9 @@
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "dd2f007393bb85cd12e7e6203792cee4167c196404f643dd95705ad3b0df22ce",
+  "artifactTreeSha256": "4bf0cd6e77fbe7253aa3aa59537236ca090abbc33cf103f55b1d434b66369e6b",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "d79ce6e3f2845581911507ab2b88b716a424152239eb9e9051427d2389c820e9",
+  "reviewArchiveSha256": "ccdca160d95e5dc848703ce86be12db6d318c49603efd85f3497030d62347da4",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -32,6 +32,6 @@
     "Equipment acquisition migration and admin Edge API changes; deployment pending"
   ],
   "generatedBackendVersionStamp": "4.3.73 to 4.3.74; backend deployment pending.",
-  "candidateEvidenceRun": 46661931432,
-  "candidateEvidenceCommit": "459087760fcad83418c39647a3b7ae445b81837c"
+  "candidateEvidenceRun": 46669184915,
+  "candidateEvidenceCommit": "017e6b1d81324a6e8a844df0b5fd61f3767df137"
 }
