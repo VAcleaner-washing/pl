@@ -119,8 +119,8 @@ export function browserRuntimePolicyErrors(workflow, requirements) {
   // even when the engine producer itself is correctly pinned and complete.
   const deploy = workflowJob(workflow, 'deploy');
   const deployIf = /^    if: (.*)$/m.exec(deploy)?.[1];
-  if (!/^    needs: \[validate, engines, operations, readiness\]$/m.test(deploy) ||
-      deployIf !== "${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.validate.result == 'success' && needs.engines.result == 'success' && needs.operations.result == 'success' && needs.readiness.result == 'success' }}") errors.push('Deployment must require every validated aggregate and remain main-push-only');
+  if (!/^    needs: \[validate, engines, operations\]$/m.test(deploy) ||
+      deployIf !== "${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.validate.result == 'success' && needs.engines.result == 'success' && needs.operations.result == 'success' }}") errors.push('Deployment must require every validated aggregate and remain main-push-only');
   if (!/^          artifact_name: production-pages$/m.test(deploy)) errors.push('Deployment must select the exact reviewed normal artifact');
   return errors;
 }
