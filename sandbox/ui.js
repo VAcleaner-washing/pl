@@ -141,7 +141,7 @@ function dashboardUI(){
  if(root.querySelector(':scope>.ux01-dashboard'))return;
  const cards=[...root.querySelectorAll(view==='analytics'?'.analytics-kpis>.kpi':'.finance-kpis>.kpi')];
  const toolbar=root.querySelector(view==='analytics'?'.analytics-toolbar':'.finance-toolbar'),control=root.querySelector(view==='analytics'?'.analytics-period-controls':'.finance-period-row>.analytics-period-controls'),trend=root.querySelector('.analytics-trend-chart')?.closest('article');
- if(cards.length!==4||!toolbar||!control||(view==='analytics'&&!trend)){if(document.documentElement.hasAttribute('data-ux01-ready'))document.documentElement.removeAttribute('data-ux01-ready');return}
+ if((view==='analytics'?cards.length!==4:![4,6].includes(cards.length))||!toolbar||!control||(view==='analytics'&&!trend)){if(document.documentElement.hasAttribute('data-ux01-ready'))document.documentElement.removeAttribute('data-ux01-ready');return}
  const workspace=el('div','ux01-dashboard'),notes=el('details','ux01-notes'),noteTitle=el('summary','',view==='analytics'?'Як рахуються показники':'Дати та правила обліку');notes.append(noteTitle);
  const intro=toolbar.querySelector('p');if(intro)notes.append(intro);if(view==='finances')control.classList.add('finance-period-row');dashboardPeriods(control);workspace.append(control);
  if(view==='analytics'){
@@ -168,8 +168,9 @@ function dashboardUI(){
   profit.classList.add('ux01-finance-profit');profit.prepend(dashboardIcon('profit'));margin.classList.add('ux01-finance-margin');
   const warning=profit.querySelector('small'),equation=profit.querySelector('small:last-child');warning?.classList.add('ux01-finance-warning');equation?.classList.add('ux01-equation');
   primary.append(profit,margin);for(const [card,kind] of [[revenue,'profit'],[cost,'expense']]){card.prepend(dashboardIcon(kind));components.append(card)}
+  for(const card of cards.slice(4))components.append(card);
   summary.append(primary,components);if(warning)summary.append(warning);if(equation)summary.append(equation);
-  for(const card of [revenue,cost,margin]){const context=el('div','ux01-metric-context');context.append(el('b','',text(card.querySelector('span:not(.ux01-icon)'))));for(const detail of card.querySelectorAll(':scope>small'))context.append(detail);notes.append(context)}
+  for(const card of [revenue,cost,margin,...cards.slice(4)]){const context=el('div','ux01-metric-context');context.append(el('b','',text(card.querySelector('span:not(.ux01-icon)'))));for(const detail of card.querySelectorAll(':scope>small'))context.append(detail);notes.append(context)}
   const shown=text(margin.querySelector('strong')),percent=/^\d+(?:[.,]\d+)?%$/.test(shown)?Number(shown.slice(0,-1).replace(',','.')):NaN;
   if(Number.isFinite(percent)&&percent>=0&&percent<=100){const meter=el('div','ux01-margin-meter'),bar=el('i','');meter.setAttribute('aria-hidden','true');bar.style.width=percent+'%';meter.append(bar);primary.after(meter)}
   const panels=[root.querySelector('.finance-ledger'),root.querySelector('.equipment-payback-card'),root.querySelector('.delivery-map-card'),root.querySelector('.finance-breakdown'),root.querySelector('.finance-method')].filter(Boolean),details=el('div','ux01-finance-details');
