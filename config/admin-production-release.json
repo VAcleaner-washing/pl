@@ -1,7 +1,7 @@
 {
   "version": "4.3.74",
   "build": 4374,
-  "reviewMode": "equipment-acquisition-integrity-verified-awaiting-independent-functional-review",
+  "reviewMode": "equipment-acquisition-ci-evidence-pinned-independent-review-pending",
   "baselineApplicationSourceCommit": "0dc9e0b15ac4f179145e00e2021af87fe015085b",
   "applicationFixes": [
     {
@@ -11,9 +11,9 @@
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "8bb6536ffec0806b5778ef750996057fcd6b21bf3c0877ff36a21ba5080c31d8",
+  "artifactTreeSha256": "dd2f007393bb85cd12e7e6203792cee4167c196404f643dd95705ad3b0df22ce",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "9413d08706a48ca6c5bb295daa62584193a1776fe727f156bbcc878db2463877",
+  "reviewArchiveSha256": "d79ce6e3f2845581911507ab2b88b716a424152239eb9e9051427d2389c820e9",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -32,6 +32,6 @@
     "Equipment acquisition migration and admin Edge API changes; deployment pending"
   ],
   "generatedBackendVersionStamp": "4.3.73 to 4.3.74; backend deployment pending.",
-  "candidateEvidenceRun": 46660499954,
-  "candidateEvidenceCommit": "12a88afdefd8a5cd36158dd8a92d319991c57ab0"
+  "candidateEvidenceRun": 46661931432,
+  "candidateEvidenceCommit": "459087760fcad83418c39647a3b7ae445b81837c"
 }
