@@ -6,5 +6,6 @@ comment on column public.vacleaner_equipment_units.physical_model is 'Physical m
 -- Validate independent model identity without changing capacity.
 update public.vacleaner_equipment_units set physical_model='BX 7 Pro' where resource_code='jimmy' and unit_number=1;
 update public.vacleaner_equipment_units set physical_model='Jimmy JV35' where resource_code='jimmy' and unit_number=2;
+update public.vacleaner_equipment_units set physical_model='Jimmy JV35' where resource_code='jimmy' and unit_number=3;
 select resource_code,physical_model,status,count(*) from public.vacleaner_equipment_units group by 1,2,3 order by 1,2,3;
 rollback;
