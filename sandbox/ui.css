@@ -241,5 +241,5 @@ html[data-admin-lab][data-ux01-ready] #view .ux01-finance-components>.kpi:nth-ch
  html[data-admin-lab][data-ux01-ready] #view .ux01-finance-components>.kpi:nth-child(3){grid-column:1!important}
  html[data-admin-lab][data-ux01-ready] #view .ux01-finance-components>.kpi:nth-child(4){grid-column:2!important}
  html[data-admin-lab][data-ux01-ready] #view .ux01-finance-components>.kpi>strong{font-size:18px!important}
- html[data-admin-lab][data-ux01-ready] #view .ux01-finance-warning{margin-top:4px;padding-top:4px}
+ html[data-admin-lab][data-ux01-ready] #view .ux01-finance-warning{margin-top:3px;padding-top:3px}
 }
