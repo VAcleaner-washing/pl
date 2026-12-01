@@ -6279,3 +6279,7 @@ Change record 4.3.68 / 4368, 2026-11-23: owner explicitly authorized this separa
 
 ### TESTS
 - Same-change C/N geometry/action regressions and displaced-DOM negative control; old-artifact failure evidence; existing equipment/static/artifact and full release gates. Local browser results, hosted pinned CI, independent exact-head visual review, deployment/live readback and physical iPhone verification remain separate evidence. No production acceptance is asserted by this change record.
+
+
+### Candidate QA and release approval
+Build once; run static and both browser engines plus all operations lanes before final receipt approval. A PR candidate is unapproved until the exact tested production-pages tree matches the reviewed receipt in Release readiness. Never approve a hash solely from a CI log: independently inspect the archive and verify its digest. Main deployment requires successful readiness and all mandatory gates; no rebuild, bypass or production data mutation. Update workflow contract tests and negative controls in the same change as workflow edits. Run targeted local tests before pushing; report unavailable checks explicitly.

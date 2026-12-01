@@ -46,7 +46,7 @@ ok('canonical regression artifact remains separate from the production artifact'
 ok('browser downloads the validated Pages artifact',workflow.includes('uses: actions/download-artifact@v4')&&workflow.includes('name: github-pages'));
 ok('browser extracts artifact.tar into dist',workflow.includes('tar -xf .pages-artifact/artifact.tar -C dist'));
 ok('browser depends on validate',/^    needs: \[classify, validate\]$/m.test(engines));
-ok('deploy requires static, canonical Chromium/WebKit and production operations gates',workflow.includes('needs: [validate, engines, operations]')&&workflow.includes("needs.engines.result == 'success'")&&workflow.includes("needs.operations.result == 'success'"));
+ok('deploy requires static, canonical Chromium/WebKit and production operations gates',workflow.includes('needs: [validate, engines, operations, readiness]')&&workflow.includes("needs.engines.result == 'success'")&&workflow.includes("needs.operations.result == 'success'")&&workflow.includes("needs.readiness.result == 'success'"));
 ok('canonical browser uses its own pinned runtime and verifies both engines before QA',browserRuntimePolicyErrors(workflow,read('requirements-ci.txt')).length===0);
 ok('WebKit retains its pinned official runtime',engines.includes('image: '+BROWSER_IMAGE)&&engines.includes('lane: webkit'));
 ok('official runtime client matches the immutable container pin',read('requirements-ci.txt').trim()==='playwright==1.65.1'&&workflow.includes('python:v1.65.1-noble@sha256:0ab41a37431309d72b7a26f40ef1fdb464a62740196b2143965a2f59dc090409'));
@@ -54,7 +54,7 @@ ok('WebKit tests the validated artifact without rebuilding',/^    needs: \[class
 ok('WebKit client is pinned to the matching official image and startup is verified',workflow.includes('python -m pip install --disable-pip-version-check -r requirements-ci.txt')&&workflow.includes('Pinned runtime Python:')&&workflow.includes('browser = p.webkit.launch(headless=True)'));
 const operations=workflow.split('\n  operations:\n')[1]?.split('\n  deploy:\n')[0]||'';
 const deploy=workflow.split('\n  deploy:\n')[1]||'';
-ok('production build is verified against the reviewed receipt before upload',workflow.indexOf('npm run test:release-candidate')<workflow.indexOf('name: production-pages')&&workflow.indexOf('npm run verify:production-artifact')<workflow.indexOf('name: production-pages')&&workflow.includes('npm run test:production-promotion'));
+ok('production candidate is built before upload and receipt is checked at readiness',workflow.indexOf('npm run test:release-candidate')<workflow.indexOf('name: production-pages')&&workflowJob(workflow,'readiness').includes('npm run verify:production-artifact')&&workflow.includes('npm run test:production-promotion'));
 ok('production acceptance covers both engines and both target widths',operations.includes('browser: [chromium, webkit]')&&operations.includes('width: [440, 1440]')&&operations.includes('fail-fast: false'));
 const operationsSteps=operations.split(/(?=^      - )/m);
 const stableBuildStep=step=>/^\s+working-directory: stable-reference-test-results\/source\s*$/m.test(step);
@@ -157,7 +157,8 @@ console.log(`PASS engine producer policy rejects ${engineMutations.length} unsaf
 
 const consumerMutations=[
   ['missing engine success predicate',s=>s.replace("needs.engines.result == 'success' && ",'')],
-  ['missing deployment dependency',s=>s.replace('needs: [validate, engines, operations]','needs: [validate, operations]')],
+  ['missing deployment dependency',s=>s.replace('needs: [validate, engines, operations, readiness]','needs: [validate, operations, readiness]')],
+  ['missing readiness dependency',s=>s.replace('needs: [validate, engines, operations, readiness]','needs: [validate, engines, operations]')],
   ['unsafe deployment event',s=>s.replace("github.event_name == 'push'","github.event_name == 'pull_request'")],
   ['unsafe deployment ref',s=>s.replace("github.ref == 'refs/heads/main'","github.ref != 'refs/heads/main'")],
   ['wrong deployment artifact',s=>s.replace('artifact_name: production-pages','artifact_name: github-pages')],

@@ -33,3 +33,7 @@ Each metric requires source, formula, period, timezone, included statuses, refun
 
 ## Tooling and reporting
 Use verified existing tools first. Evaluate benefit, cost, overlap, privacy, maintenance and access before adding tools. Record installed/configured/verified separately from proposed. Report product, task, phase, actual diff/commit/PR, commands/results, independent review, CI, production/device evidence, blockers and next in-scope action. Do not invent progress. Documentation-only tasks do not require a product release unless repository policy says so.
+
+
+### Candidate QA and release approval
+Build once; run static and both browser engines plus all operations lanes before final receipt approval. A PR candidate is unapproved until the exact tested production-pages tree matches the reviewed receipt in Release readiness. Never approve a hash solely from a CI log: independently inspect the archive and verify its digest. Main deployment requires successful readiness and all mandatory gates; no rebuild, bypass or production data mutation. Update workflow contract tests and negative controls in the same change as workflow edits. Run targeted local tests before pushing; report unavailable checks explicitly.
