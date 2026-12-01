@@ -22,6 +22,7 @@ if(!fs.existsSync('dist/admin/bronuvannia/index.html')){
 }
 const before=hashTree('dist');
 const built=run();assert.equal(built.status,0,built.stderr||built.stdout);
+console.log(built.stdout.trim());
 const manifest=JSON.parse(fs.readFileSync(path.join(candidateRoot,'manifest.json'),'utf8'));
 const out=manifest.output;
 const read=rel=>fs.readFileSync(path.join(out,rel),'utf8');
