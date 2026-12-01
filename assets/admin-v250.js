@@ -577,8 +577,8 @@ function equipmentFleetPanel(){
     <div class="equipment-fleet-stats"><span>Усього <b>${fleetUnits.length}</b></span><span>Справні <b>${active}</b></span><span>В оренді <b>${out}</b></span><span>Ремонт <b>${repairing}</b></span><span>Списано <b>${retired}</b></span></div>
     ${mismatch?'<p class="equipment-fleet-warning">Не збігається складська місткість. Редагування заблоковане до перевірки.</p>':''}
     <div class="equipment-fleet-unit-list">${fleetUnits.map(unit=>
-      `<label class="equipment-fleet-unit"><span><strong>Одиниця №${unit.unit_number}</strong><small>${h(unit.note||'Без примітки')}</small><small>Закупівля: ${Number.isSafeInteger(unit.purchase_cost)&&unit.purchase_cost>0?h(money(unit.purchase_cost)):'Не вказано'}${unit.purchase_source==='legacy_baseline'?' · історична оцінка':''}${unit.purchased_on?' · '+h(unit.purchased_on):''}</small></span><select data-eq-unit="${h(unit.id)}" aria-label="${h(row.label)} №${unit.unit_number}, стан" ${mismatch||fleetState.mutating||fleetState.loading?'disabled':''}>${statusOptions(unit)}</select></label>`).join('')}</div>
-    <footer><button type="button" class="btn" data-eq-add="${h(row.resource_code)}" ${mismatch||fleetState.mutating||fleetState.loading?'disabled':''}>+ Додати одиницю</button><small>Вільно зараз: справні мінус видані. Точні слоти — у календарі.</small></footer>
+      `<label class="equipment-fleet-unit"><span><strong>Одиниця №${unit.unit_number}</strong><small>${h(unit.note||'Без примітки')}</small><small>Закупівля: ${Number.isSafeInteger(unit.purchase_cost)&&unit.purchase_cost>0?h(money(unit.purchase_cost)):'Не вказано'}${unit.purchase_source==='legacy_baseline'?' · історична оцінка':''}${unit.purchased_on?' · '+h(unit.purchased_on):''}</small></span><select data-eq-unit="${h(unit.id)}" aria-label="${h(row.label)} №${unit.unit_number}, стан" ${mismatch||fleetState.mutating||fleetState.loading?'disabled':''}>${statusOptions(unit)}</select></label>${!unit.purchase_source?`<button type="button" class="btn" data-eq-acquire="${h(row.resource_code)}" data-eq-existing="${h(unit.id)}" ${fleetState.mutating||fleetState.loading?'disabled':''}>Внести закупівлю №${unit.unit_number}</button>`:''}`).join('')}</div>
+    <footer><button type="button" class="btn" data-eq-acquire="${h(row.resource_code)}" ${mismatch||fleetState.mutating||fleetState.loading?'disabled':''}>+ Придбання</button><button type="button" class="btn" data-eq-add="${h(row.resource_code)}" ${mismatch||fleetState.mutating||fleetState.loading?'disabled':''}>+ Додати одиницю</button><small>Вільно зараз: справні мінус видані. Точні слоти — у календарі.</small></footer>
     </article>`;
   }).join('')}</div>`;
 }
@@ -643,6 +643,33 @@ function bindEquipmentWorkspace(){
       toast(current?.status===status?'Стан підтверджено повторним читанням.':reason.includes('equipment_reserved_overlap')?'Є накладення чинних бронювань. Спочатку перенеси їх.':reason);
       if(state.view==='equipment'&&fleetState.tab==='fleet')renderEquipment();
     }
+    finally{fleetState.mutating=false;if(state.view==='equipment'&&fleetState.tab==='fleet')renderEquipment()}
+  });
+  document.querySelectorAll('[data-eq-acquire]').forEach(btn=>btn.onclick=async()=>{
+    if(fleetState.mutating||fleetState.loading)return;
+    const code=btn.dataset.eqAcquire, existing=btn.dataset.eqExisting||'';
+    const key='vac_equipment_acquisition_'+(existing||code);
+    let payload;
+    try{payload=JSON.parse(localStorage.getItem(key)||'null')}catch{toast('Не вдалося прочитати незавершену закупівлю');return}
+    if(!payload){
+      const raw=prompt('Закупівельна вартість, грн');if(raw===null)return;
+      const cost=Number(raw);if(!Number.isSafeInteger(cost)||cost<1||cost>10000000){toast('Вкажіть коректну суму');return}
+      const date=prompt('Фактична дата придбання (РРРР-ММ-ДД)');if(date===null)return;
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date){toast('Некоректна дата');return}
+      const vendor=prompt('Постачальник (необов’язково)','');if(vendor===null)return;
+      const note=prompt('Примітка (необов’язково)','');if(note===null)return;
+      payload={action:'record_acquisition',unitId:existing||crypto.randomUUID(),resourceCode:code,createUnit:!existing,purchaseCost:cost,purchasedOn:date,vendor,note};
+    }
+    if(!confirm('Підтвердити придбання: '+payload.purchaseCost+' грн, '+payload.purchasedOn+'?'))return;
+    localStorage.setItem(key,JSON.stringify(payload));
+    fleetState.mutating=true;
+    document.querySelectorAll('[data-eq-unit],[data-eq-add],[data-eq-acquire]').forEach(control=>control.disabled=true);
+    try{
+      await withUiTimeout(invokeAt(EQUIPMENT_API,payload));
+      localStorage.removeItem(key);
+      await loadEquipmentFleet();
+      toast('Закупівлю збережено. Оновіть фінансові дані.','success');
+    }catch(error){await loadEquipmentFleet();toast('Закупівлю не підтверджено. Повторіть той самий запит. '+String(error.message||''))}
     finally{fleetState.mutating=false;if(state.view==='equipment'&&fleetState.tab==='fleet')renderEquipment()}
   });
   document.querySelectorAll('[data-eq-add]').forEach(btn=>btn.onclick=async()=>{
