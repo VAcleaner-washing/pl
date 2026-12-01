@@ -15,7 +15,7 @@ function assertWorkflow(source) {
   assert.deepEqual(browserRuntimePolicyErrors(source, requirements), [], 'both full engine producers remain mandatory');
   const ready = workflowJob(source, 'readiness'), deploy = workflowJob(source, 'deploy');
   assert.match(ready, /^    if: \$\{\{ always\(\) \}\}$/m);
-  assert.match(ready, /^    needs: \[classify, validate, engines, operations, readiness\]$/m);
+  assert.match(ready, /^    needs: \[classify, validate, engines, operations\]$/m);
   assert.match(deploy, /github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
   assert.match(deploy, /needs\.validate\.result == 'success' && needs\.engines\.result == 'success' && needs\.operations\.result == 'success'/);
   assert.match(deploy, /^    needs: \[validate, engines, operations, readiness\]$/m);
