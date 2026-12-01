@@ -44,7 +44,8 @@ has(settings,'equipment_baselines','equipment baselines must be persisted global
 has(settings,'equipmentBaselines','settings API must expose equipment baselines');
 has(settings,'map.equipment_baselines ? normEquipmentBaselines(map.equipment_baselines) : null','missing global baseline must not overwrite an existing browser baseline with zeroes');
 has(generator,"'vacleaner-admin-bookings-v4'",'build stamping must keep the actual production v4 admin gateway config coherent');
-has(admin,'saveGlobalEquipmentBaselines','admin must persist baseline edits through settings API');
+has(settings,'equipment_baselines_read_only','settings API must reject historical baseline edits');
+has(admin,'Історичні дані · лише перегляд','historical baseline must be read-only');
 
 // Expense linkage must be explicit while historical text inference remains only as fallback.
 has(admin,'[[VAC_EQUIPMENT:','expense records must carry an explicit equipment marker');
