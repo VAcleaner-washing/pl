@@ -64,6 +64,30 @@ check('gross recovery uses total costs including additional purchases and repair
     assert.equal(row.status,'work');
   }finally{c.equipmentExpenseTotals=previous}
 });
+vm.runInContext(extract('expenseInBounds'),c);
+vm.runInContext(extract('financialSummary'),c);
+c.inBounds=()=>true;
+const bounds={start:new Date('2026-12-01T00:00:00'),end:new Date('2027-01-01T00:00:00')};
+check('equipment purchase reduces result after investments but not operating profit',()=>{
+  state.bookings=[snapshot(25000,{puzzi:25000})];
+  state.expenses=[{spent_on:'2026-12-01',amount:4500,cost_type:'operating'},{spent_on:'2026-12-01',amount:2900,cost_type:'investment',category:'equipment',equipment_unit_id:'fixture'}];
+  const row=c.financialSummary(bounds);
+  assert.equal(row.profit,20500);
+  assert.equal(row.margin,82);
+  assert.equal(row.investments,2900);
+  assert.equal(row.afterInvestment,17600);
+});
+check('out of period acquisition does not change current financial result',()=>{
+  state.expenses=[{spent_on:'2026-11-30',amount:2900,cost_type:'investment'}];
+  const row=c.financialSummary(bounds);
+  assert.equal(row.investments,0);
+  assert.equal(row.afterInvestment,row.profit);
+});
+check('unavailable financial data never fabricates result after investments',()=>{
+  state.financialDataAvailable=false;
+  try{assert.equal(c.financialSummary(bounds).afterInvestment,null);}
+  finally{delete state.financialDataAvailable;}
+});
 const failed=checks.filter(row=>!row.passed);
 console.log(JSON.stringify({passed:checks.length-failed.length,failed:failed.length,checks}));
 if(failed.length)process.exitCode=1;
