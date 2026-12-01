@@ -169,7 +169,7 @@ function dashboardUI(){
   const warning=profit.querySelector('small'),equation=profit.querySelector('small:last-child');warning?.classList.add('ux01-finance-warning');equation?.classList.add('ux01-equation');
   primary.append(profit,margin);for(const [card,kind] of [[revenue,'profit'],[cost,'expense']]){card.prepend(dashboardIcon(kind));components.append(card)}
   for(const card of cards.slice(4))components.append(card);
-  summary.append(primary,components);if(warning)summary.append(warning);if(equation)summary.append(equation);
+  summary.append(primary,components);if(warning)summary.append(warning);if(equation&&equation!==warning)notes.append(equation);
   for(const card of [revenue,cost,margin,...cards.slice(4)]){const context=el('div','ux01-metric-context');context.append(el('b','',text(card.querySelector('span:not(.ux01-icon)'))));for(const detail of card.querySelectorAll(':scope>small'))context.append(detail);notes.append(context)}
   const shown=text(margin.querySelector('strong')),percent=/^\d+(?:[.,]\d+)?%$/.test(shown)?Number(shown.slice(0,-1).replace(',','.')):NaN;
   if(Number.isFinite(percent)&&percent>=0&&percent<=100){const meter=el('div','ux01-margin-meter'),bar=el('i','');meter.setAttribute('aria-hidden','true');bar.style.width=percent+'%';meter.append(bar);primary.after(meter)}
