@@ -116,7 +116,7 @@ def verify_dashboard(page, view, width, check, exercise=True):
     else:
         expect(root.locator('.ux01-finance-warning')).to_be_visible()
         verify_ledger_filter(page, check)
-        check('UX01/finance: one summary retains all four metrics', root.locator('.finance-kpis').count() == 1 and root.locator('.finance-kpis .kpi').count() == 4)
+        check('UX01/finance: one summary retains all six metrics', root.locator('.finance-kpis').count() == 1 and root.locator('.finance-kpis .kpi').count() == 6)
         check('UX01/finance: one original expense action plus one delegated visible control', page.locator('#view #addExpense').count() == 1 and page.locator('#dashboardAddExpense').count() == 1)
         page.locator('#dashboardAddExpense').click()
         expect(page.locator('#expenseForm')).to_be_visible()
