@@ -187,3 +187,7 @@ Observed baseline: main `b06aadf3d5b3a3aa3cee22636cad29173b09af17`; [live releas
 | F — final release/live acceptance | NOT STARTED | Requires accepted B/C/D/E, exact artifact/deployment/live verification. Physical iPhone verification is performed with the owner and recorded separately. |
 
 Review blocker, if no separate reviewer/capability is available: record BLOCKED with the missing exact-head review; do not substitute the implementation agent's self-review, bypass native rules, or advance dependent product integration. No repository settings, runtime, Supabase, dependencies or Roadmap are changed by this tracker.
+
+
+### Candidate QA and release approval
+Build once; run static and both browser engines plus all operations lanes before final receipt approval. A PR candidate is unapproved until the exact tested production-pages tree matches the reviewed receipt in Release readiness. Never approve a hash solely from a CI log: independently inspect the archive and verify its digest. Main deployment requires successful readiness and all mandatory gates; no rebuild, bypass or production data mutation. Update workflow contract tests and negative controls in the same change as workflow edits. Run targeted local tests before pushing; report unavailable checks explicitly.
