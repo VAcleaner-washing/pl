@@ -6279,3 +6279,11 @@ Change record 4.3.68 / 4368, 2026-11-23: owner explicitly authorized this separa
 
 ### TESTS
 - Same-change C/N geometry/action regressions and displaced-DOM negative control; old-artifact failure evidence; existing equipment/static/artifact and full release gates. Local browser results, hosted pinned CI, independent exact-head visual review, deployment/live readback and physical iPhone verification remain separate evidence. No production acceptance is asserted by this change record.
+
+
+## Equipment acquisition and finance (FLEET-002)
+
+- Each physical unit may have a purchase cost, purchase date and provenance. Legacy baseline estimates retain unknown dates and do not create cash expenses. Historical baseline is read-only in the admin UI and Settings API.
+- Recorded acquisitions link one active equipment investment expense to the unit. New-unit acquisition and capacity change are atomic; recording an existing unit does not increase capacity. Identical retries return the existing result. Linked expense edits and archival are rejected pending an audited correction workflow.
+- Acquisition uses the existing reservation mutex. Public booking contracts and status/capacity guards remain unchanged. Retired units retain historical cost. Historical summary adds linked acquisitions to the initial baseline once; operating profit excludes investment expenses, and result after investment is shown separately. Revenue coverage is not net ROI.
+- Release requires verified historical reconciliation, schema before Edge API before PWA, staging HTTP and concurrent booking checks, and canonical QA. No production backfill is implied by this specification.
