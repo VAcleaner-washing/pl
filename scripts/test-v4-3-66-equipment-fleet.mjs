@@ -56,6 +56,8 @@ const fakeFleet={
 };
 const cx=vm.createContext({
  fleetState:fakeFleet,
+ state:{expenses:[{equipment_unit_id:'fixture',equipment_resource_code:'jimmy',category:'equipment',cost_type:'investment',amount:2900}]},
+ expenseEquipmentKey:x=>x.equipment_resource_code,
  h:s=>String(s).replaceAll('<','&lt;'),
  money:n=>String(n)+' грн',
  getEquipmentBaselines:()=>({puzzi:{qty:2,total:48000},sc2:{qty:2,total:13000},jimmy:{qty:1,total:4500},abir:{qty:2,total:10000}}),
@@ -69,7 +71,7 @@ check('Jimmy has issued 1',fleet.includes('В оренді <b>1</b>'));
 check('Jimmy has safe free 0',fleet.includes('Немає вільних'));
 check('unit statuses are editable individually',fleet.includes('data-eq-unit=')&&fleet.includes('value="repair" selected'));
 check('three tabs rendered',tabs.includes('data-eq-tab="fleet"')&&tabs.includes('data-eq-tab="pricing"')&&tabs.includes('data-eq-tab="finance"'));
-check('financial original fleet investment preserved',finance.includes('75')&&finance.includes('шт'));
+check('financial original fleet investment preserved',finance.includes('78400 грн')&&finance.includes('2 шт · 7400 грн')&&finance.includes('readonly'));
 
 
 // Zero ready units is now a valid state. Calendar must not call 0/0 free.
