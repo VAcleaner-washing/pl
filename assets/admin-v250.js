@@ -658,15 +658,19 @@ function bindEquipmentWorkspace(){
     let payload;
     try{payload=JSON.parse(localStorage.getItem(key)||'null')}catch{toast('Не вдалося прочитати незавершену закупівлю');return}
     if(!payload){
-      const raw=prompt('Закупівельна вартість, грн');if(raw===null)return;
-      const cost=Number(raw);if(!Number.isSafeInteger(cost)||cost<1||cost>10000000){toast('Вкажіть коректну суму');return}
-      const date=prompt('Фактична дата придбання (РРРР-ММ-ДД)');if(date===null)return;
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date){toast('Некоректна дата');return}
-      const vendor=prompt('Постачальник (необов’язково)','');if(vendor===null)return;
-      const note=prompt('Примітка (необов’язково)','');if(note===null)return;
-      payload={action:'record_acquisition',unitId:existing||crypto.randomUUID(),resourceCode:code,createUnit:!existing,purchaseCost:cost,purchasedOn:date,vendor,note};
+      modal(`<form id="equipmentAcquisitionForm" class="modal-form expense-form"><header><div><small>Парк техніки</small><h2>Оформити закупівлю</h2><p>${existing?'Для наявної одиниці, без зміни доступності.':'Нова одиниця та інвестиційна витрата.'}</p></div><button type="button" class="close" data-close>×</button></header><section class="modal-section"><div class="fields"><label class="field"><span>Вартість, грн</span><input name="cost" type="number" min="1" max="10000000" step="1" required inputmode="numeric"></label><label class="field"><span>Фактична дата придбання</span><input name="date" type="date" max="${todayIso()}" required></label><label class="field"><span>Постачальник</span><input name="vendor" maxlength="120"></label><label class="field"><span>Примітка</span><textarea name="note" maxlength="500"></textarea></label></div></section><footer><button type="button" class="btn" data-close>Скасувати</button><button type="submit" class="btn primary">Зберегти закупівлю</button></footer></form>`);
+      $('#equipmentAcquisitionForm').onsubmit=event=>{
+        event.preventDefault();
+        const form=event.currentTarget, data=new FormData(form), cost=Number(data.get('cost')), date=String(data.get('date'));
+        if(!form.reportValidity()||!Number.isSafeInteger(cost)||cost<1||cost>10000000||date>todayIso())return;
+        const next={action:'record_acquisition',unitId:existing||crypto.randomUUID(),resourceCode:code,createUnit:!existing,purchaseCost:cost,purchasedOn:date,vendor:String(data.get('vendor')||''),note:String(data.get('note')||'')};
+        try{localStorage.setItem(key,JSON.stringify(next))}catch{toast('Не вдалося зберегти ідентифікатор закупівлі');return}
+        form.querySelector('[data-close]').click();
+        btn.click();
+      };
+      return;
     }
-    if(!confirm('Підтвердити придбання: '+payload.purchaseCost+' грн, '+payload.purchasedOn+'?'))return;
+    if(!confirm('Підтвердити закупівлю: '+payload.purchaseCost+' грн, '+payload.purchasedOn+'?'))return;
     localStorage.setItem(key,JSON.stringify(payload));
     fleetState.mutating=true;
     document.querySelectorAll('[data-eq-unit],[data-eq-add],[data-eq-acquire]').forEach(control=>control.disabled=true);
