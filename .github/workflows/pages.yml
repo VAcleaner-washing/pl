@@ -68,9 +68,41 @@ jobs:
         if: always()
         run: |
           if test -f qa-release-summary.json; then node scripts/qa-timing-report.mjs; fi
-      - name: Build and verify the reviewed normal production artifact
+      - name: Build normal candidate for review
+        run: npm run test:release-candidate
+      - name: Package unapproved candidate evidence
+        if: github.event_name == 'pull_request'
         run: |
-          npm run test:release-candidate
+          python - <<'PY'
+          import pathlib, zipfile, hashlib
+          root = pathlib.Path('release-candidate-test-results/dist')
+          target = pathlib.Path('release-candidate-test-results/review-candidate.zip')
+          with zipfile.ZipFile(target, 'w', compression=zipfile.ZIP_STORED) as archive:
+              for file in sorted(root.rglob('*')):
+                  if file.is_symlink():
+                      raise RuntimeError('Unexpected symlink')
+                  if file.is_file():
+                      info = zipfile.ZipInfo(file.relative_to(root).as_posix(), (1980,1,1,0,0,0))
+                      info.create_system = 3
+                      info.external_attr = 0o100644 << 16
+                      archive.writestr(info, file.read_bytes())
+          digest = hashlib.sha256(target.read_bytes()).hexdigest()
+          print('Unapproved review archive SHA256:', digest)
+          target.with_suffix('.sha256').write_text(digest + '\n')
+          PY
+      - name: Upload unapproved review evidence (not deployable)
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: unapproved-candidate-review-evidence
+          path: |
+            release-candidate-test-results/review-candidate.zip
+            release-candidate-test-results/review-candidate.sha256
+            release-candidate-test-results/manifest.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Verify the reviewed normal production artifact
+        run: |
           npm run verify:production-artifact
           npm run test:production-promotion
       - name: Upload static QA summary on failure
