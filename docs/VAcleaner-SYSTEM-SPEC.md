@@ -1,9 +1,9 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.73
-**Baseline build:** 4373
-**Останнє оновлення:** 2026-11-28
+**Baseline version:** 4.3.74
+**Baseline build:** 4374
+**Останнє оновлення:** 2026-12-01
 **Власник логіки:** VAcleaner  
 
 > Якщо поведінка коду суперечить цьому документу, це вважається regression, доки зміна не була окремо погоджена, внесена сюди та захищена тестом.
@@ -6287,3 +6287,16 @@ Change record 4.3.68 / 4368, 2026-11-23: owner explicitly authorized this separa
 - Recorded acquisitions link one active equipment investment expense to the unit. New-unit acquisition and capacity change are atomic; recording an existing unit does not increase capacity. Identical retries return the existing result. Linked expense edits and archival are rejected pending an audited correction workflow.
 - Acquisition uses the existing reservation mutex. Public booking contracts and status/capacity guards remain unchanged. Retired units retain historical cost. Historical summary adds linked acquisitions to the initial baseline once; operating profit excludes investment expenses, and result after investment is shown separately. Revenue coverage is not net ROI.
 - Release requires verified historical reconciliation, schema before Edge API before PWA, staging HTTP and concurrent booking checks, and canonical QA. No production backfill is implied by this specification.
+
+# Change record — v4.3.74
+
+### ADDED
+- Per-unit acquisition and linked investment expense.
+### CHANGED
+- Historical baseline read-only; acquisition summary includes linked purchases.
+### FIXED
+- Capital recovery denominator and separate after-investment result.
+### PRESERVED
+- Public booking, reservation mutex, capacity guards and VA HOME isolation.
+### TESTS
+- Staging rollback SQL checks passed; exact candidate static, browser, concurrent booking and artifact verification remain mandatory.
