@@ -569,6 +569,10 @@ function equipmentFleetPanel(){
   return `<div class="equipment-fleet-intro"><div><strong>Фізичні одиниці</strong><p>Стан техніки керує доступністю на сайті. Закупівельні витрати тут не змінюються.</p></div><button type="button" class="btn" id="fleetRefresh" ${fleetState.loading||fleetState.mutating?'disabled':''}>${fleetState.loading?'Оновлюємо…':'Оновити'}</button></div>
   <div class="equipment-fleet-grid">${rows.map(row=>{
     const fleetUnits=units.filter(u=>u.resource_code===row.resource_code);
+    const knownCosts=fleetUnits.filter(u=>Number.isSafeInteger(u.purchase_cost)&&u.purchase_cost>0);
+    const historicalCost=knownCosts.reduce((sum,u)=>sum+u.purchase_cost,0);
+    const activeCost=knownCosts.filter(u=>u.status!=='retired').reduce((sum,u)=>sum+u.purchase_cost,0);
+    const unknownCosts=fleetUnits.length-knownCosts.length;
     const repairing=fleetUnits.filter(u=>u.status==='repair').length;
     const retired=fleetUnits.filter(u=>u.status==='retired').length;
     const active=Number(row.capacity||0),out=Number(issued[row.resource_code]||0),free=Math.max(0,active-out);
@@ -576,6 +580,8 @@ function equipmentFleetPanel(){
     return `<article class="equipment-fleet-card"><header><div><small>Склад · ${h(row.resource_code)}</small><h3>${h(row.label)}</h3></div><span class="equipment-fleet-availability ${free===0?'unavailable':''}">${free===0?'Немає вільних':'Вільно '+free}</span></header>
     <div class="equipment-fleet-stats"><span>Усього <b>${fleetUnits.length}</b></span><span>Справні <b>${active}</b></span><span>В оренді <b>${out}</b></span><span>Ремонт <b>${repairing}</b></span><span>Списано <b>${retired}</b></span></div>
     ${mismatch?'<p class="equipment-fleet-warning">Не збігається складська місткість. Редагування заблоковане до перевірки.</p>':''}
+    <div class="equipment-fleet-stats"><span>Історична вартість <b>${knownCosts.length?h(money(historicalCost)):'Не визначено'}</b></span><span>Чинний парк <b>${knownCosts.some(u=>u.status!=='retired')?h(money(activeCost)):'Не визначено'}</b></span></div>
+    ${unknownCosts?'<p class="equipment-fleet-warning">Неповні суми: не вказано закупівельну ціну для '+unknownCosts+' од.</p>':''}
     <div class="equipment-fleet-unit-list">${fleetUnits.map(unit=>
       `<label class="equipment-fleet-unit"><span><strong>Одиниця №${unit.unit_number}</strong><small>${h(unit.note||'Без примітки')}</small><small>Закупівля: ${Number.isSafeInteger(unit.purchase_cost)&&unit.purchase_cost>0?h(money(unit.purchase_cost)):'Не вказано'}${unit.purchase_source==='legacy_baseline'?' · історична оцінка':''}${unit.purchased_on?' · '+h(unit.purchased_on):''}</small></span><select data-eq-unit="${h(unit.id)}" aria-label="${h(row.label)} №${unit.unit_number}, стан" ${mismatch||fleetState.mutating||fleetState.loading?'disabled':''}>${statusOptions(unit)}</select></label>${!unit.purchase_source?`<button type="button" class="btn" data-eq-acquire="${h(row.resource_code)}" data-eq-existing="${h(unit.id)}" ${fleetState.mutating||fleetState.loading?'disabled':''}>Внести закупівлю №${unit.unit_number}</button>`:''}`).join('')}</div>
     <footer><button type="button" class="btn" data-eq-acquire="${h(row.resource_code)}" ${mismatch||fleetState.mutating||fleetState.loading?'disabled':''}>+ Придбання</button><button type="button" class="btn" data-eq-add="${h(row.resource_code)}" ${mismatch||fleetState.mutating||fleetState.loading?'disabled':''}>+ Додати одиницю</button><small>Вільно зараз: справні мінус видані. Точні слоти — у календарі.</small></footer>
