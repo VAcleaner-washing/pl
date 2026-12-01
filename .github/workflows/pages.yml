@@ -101,10 +101,8 @@ jobs:
             release-candidate-test-results/manifest.json
           if-no-files-found: error
           retention-days: 14
-      - name: Verify the reviewed normal production artifact
-        run: |
-          npm run verify:production-artifact
-          npm run test:production-promotion
+      - name: Test production promotion policy
+        run: npm run test:production-promotion
       - name: Upload static QA summary on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -316,8 +314,9 @@ jobs:
           test ! -e release-candidate-test-results/dist
           mkdir -p release-candidate-test-results/dist
           tar -xf .pages-artifact/artifact.tar -C release-candidate-test-results/dist
-      - name: Verify the reviewed production artifact receipt
+      - name: Verify candidate artifact integrity
         run: npm run verify:production-artifact
+        if: github.event_name != 'pull_request'
       - name: Test normal operations with all remote traffic intercepted
         run: python scripts/admin_release_candidate_qa.py --browser ${{ matrix.browser }} --width ${{ matrix.width }} --artifacts operations-test-results/${{ matrix.browser }}-${{ matrix.width }}
       - name: Verify current feedback and read-only detail freshness
@@ -390,6 +389,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Download tested production artifact
+        if: needs.classify.outputs.docs_only != 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: production-pages
+          path: .readiness-artifact
+      - name: Verify reviewed artifact after all tests
+        if: needs.classify.outputs.docs_only != 'true'
+        run: |
+          mkdir -p release-candidate-test-results/dist
+          tar -xf .readiness-artifact/artifact.tar -C release-candidate-test-results/dist
+          npm run verify:production-artifact
       - name: Verify the actual event, classified lane and all gate results
         id: decision
         if: ${{ !cancelled() && success() }}
@@ -405,7 +416,7 @@ jobs:
 
   deploy:
     name: Deploy GitHub Pages
-    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.validate.result == 'success' && needs.engines.result == 'success' && needs.operations.result == 'success' }}
+    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.validate.result == 'success' && needs.engines.result == 'success' && needs.operations.result == 'success' && needs.readiness.result == 'success' }}
     permissions:
       contents: read
       pages: write
@@ -414,7 +425,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    needs: [validate, engines, operations]
+    needs: [validate, engines, operations, readiness]
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
