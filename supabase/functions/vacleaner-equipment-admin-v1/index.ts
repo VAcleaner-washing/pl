@@ -41,7 +41,7 @@ Deno.serve(async request=>{
       db.from("vacleaner_inventory").select("resource_code,label,capacity,active,updated_at")
         .eq("active",true).order("resource_code"),
       db.from("vacleaner_equipment_units")
-        .select("id,resource_code,unit_number,status,note,created_at,updated_at")
+        .select("id,resource_code,unit_number,status,note,created_at,updated_at,purchase_cost,purchased_on,purchase_source")
         .order("resource_code").order("unit_number"),
       db.from("vacleaner_bookings")
         .select("id,vacleaner_booking_resources(resource_code,quantity)")
