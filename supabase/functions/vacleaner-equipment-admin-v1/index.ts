@@ -83,7 +83,7 @@ Deno.serve(async request=>{
   }
   if(action==="record_acquisition"){
     const unitId=clean(body.unitId,40), resourceCode=String(body.resourceCode||"");
-    const cost=body.purchaseCost, date=clean(body.purchasedOn,10);
+    const cost=body.purchaseCost, date=typeof body.purchasedOn==="string"?body.purchasedOn:"";
     if(!uuid.test(unitId)||!codes.has(resourceCode)||typeof body.createUnit!=="boolean"||
       typeof cost!=="number"||!Number.isSafeInteger(cost)||cost<1||cost>10000000||
       !/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||
@@ -98,7 +98,8 @@ Deno.serve(async request=>{
       const key=["invalid_acquisition","equipment_unit_not_found","acquisition_conflict",
         "acquisition_requires_reconciliation","equipment_inventory_missing",
         "equipment_inventory_mismatch","equipment_fleet_limit"].find(x=>String(error.message||"").includes(x));
-      if(key)return json({error:key},409);
+      if(key)return json({error:key},key==="invalid_acquisition"?400:key==="equipment_unit_not_found"?404:409);
+      if(error.code==="PGRST202")return json({error:"acquisition_unavailable"},503);
       console.error("equipment_acquisition_failed",error.code);
       return json({error:"equipment_save_failed"},500);
     }
