@@ -671,6 +671,7 @@ function bindEquipmentWorkspace(){
       return;
     }
     if(!confirm('Підтвердити закупівлю: '+payload.purchaseCost+' грн, '+payload.purchasedOn+'?'))return;
+    if(payload.resourceCode!==code||payload.createUnit!==!existing||(existing&&payload.unitId!==existing)){toast('Незавершена закупівля не відповідає вибраній одиниці');return;}
     localStorage.setItem(key,JSON.stringify(payload));
     fleetState.mutating=true;
     document.querySelectorAll('[data-eq-unit],[data-eq-add],[data-eq-acquire]').forEach(control=>control.disabled=true);
@@ -679,7 +680,15 @@ function bindEquipmentWorkspace(){
       localStorage.removeItem(key);
       await loadEquipmentFleet();
       try{const fresh=await invokeData({action:'list'});if(!Array.isArray(fresh.expenses))throw new Error('missing expenses');state.expenses=fresh.expenses;toast('Закупівлю збережено, фінанси оновлено.','success')}catch{toast('Закупівлю збережено. Не вдалося оновити фінанси.')}
-    }catch(error){await loadEquipmentFleet();toast('Закупівлю не підтверджено. Повторіть той самий запит. '+String(error.message||''))}
+    }catch(error){
+      await loadEquipmentFleet();
+      if(error.status===400&&String(error.message||'').includes('invalid_acquisition')){
+        localStorage.removeItem(key);
+        toast('Некоректні дані закупівлі. Заповніть форму повторно.');
+      }else{
+        toast('Закупівлю не підтверджено. Повторіть той самий запит. '+String(error.message||''));
+      }
+    }
     finally{fleetState.mutating=false;if(state.view==='equipment'&&fleetState.tab==='fleet')renderEquipment()}
   });
   document.querySelectorAll('[data-eq-add]').forEach(btn=>btn.onclick=async()=>{
