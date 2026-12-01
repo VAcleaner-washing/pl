@@ -2,7 +2,9 @@
 -- inventory capacity, historical reservations and linked-expense protections.
 begin;
 alter table public.vacleaner_equipment_units
-  add column physical_model text check (physical_model is null or
+  add column if not exists physical_model text;
+alter table public.vacleaner_equipment_units
+  add constraint vacleaner_equipment_model_resource_check check (physical_model is null or
     (resource_code='puzzi' and physical_model='Kärcher Puzzi 8/1') or
     (resource_code='sc2' and physical_model='Kärcher SC 2 Deluxe') or
     (resource_code='abir' and physical_model='ABIR WD8') or
