@@ -1,0 +1,100 @@
+{
+  "baseline": "c1914710086caf2c9f9809ed48ddd0f878a7d638",
+  "scope": "Baseline evidence only; runtime behavior regression still required",
+  "blobs": {
+    "assets/admin-v250.css": "6861d19e23a5153856e4dbf5f60b91c24280d829",
+    "assets/admin-v250.js": "ee6bd063a5d89ee3149d4d15666d3af1aea62323",
+    "assets/admin-v430.css": "b25a9476604eda5446591cac5cd2c4dea7911828",
+    "assets/admin-v430.js": "1805b655aa98a257428ae31575cbf0e17aad1b5e",
+    "assets/admin-v4310.css": "c3002bc587b3044e1d11f997a3163e8e2fc835bf",
+    "assets/admin-v4311.css": "627c5159ab948648be9c685b31a52342c49f30bc",
+    "assets/admin-v4311.js": "64a3c25cbecd93f1e996b88740e3dd1a720eedc3",
+    "assets/admin-v4312.js": "3a28265a33eaffab79beeee7fb800b448c72913c",
+    "assets/admin-v4313.css": "f09c51364835f4e1ba8a6264c20df9ac51a79088",
+    "assets/admin-v4313.js": "5bb25eecaf9146615b071500d2132ea532355f1e",
+    "assets/admin-v4314.css": "437bd844457e1469dc9a35be36e59b9563005f7f",
+    "assets/admin-v4314.js": "900a6c56773bdd641003835feff364849d14f32f",
+    "assets/admin-v4315.css": "c3ac630450f59723b7cb7bec7e1fbe8b5e05892a",
+    "assets/admin-v4315.js": "b5d3bb222f22aa3a98fd001f9d41e4c785b7b022",
+    "assets/admin-v4316.js": "14d8abc846f00a801509a8e4c10f36cf23832cfc",
+    "assets/admin-v4319-prepayment-waiver.js": "82378bb2f1c049783ecee4c8004458df7e38ea4f",
+    "assets/admin-v4319-triple-kit.js": "ec01877be2f9e7e946b71b491ca1b018d1f44723",
+    "assets/admin-v4319.css": "44502e0e5baf29c1bd15f1b4ff590a43a02d2ed0",
+    "assets/admin-v4320.css": "fd05309a637247060f9c855c1e529aed2e94ffad",
+    "assets/admin-v4321.css": "7c0df20f8efb00ff842ae9fe4d54a5dc78fa784b",
+    "assets/admin-v4321.js": "51c3104d0a0ceed3081781f2670ad08dbab0e2cf",
+    "assets/admin-v4322.css": "6a2dacbca3ada373db31aa4d9ba0316fa959258f",
+    "assets/admin-v4322.js": "12c17118f2e0b194d9b03df651cb7e17e9541eab",
+    "assets/admin-v4323.css": "935ad773f4987c9de0adcea206b6e85bf45538a8",
+    "assets/admin-v4324.css": "7eff23cbc42f29027ba9b872d3f44d7fb4ba4c10",
+    "assets/admin-v4326.css": "734207f98ca536ee092e11a4b476978abaa0cda0",
+    "assets/admin-v4327.css": "d593df0411c550aa676c238ed10514c61f583598",
+    "assets/admin-v4330.css": "0b6bfbba13665aecc7b03426eebf5e01446b19a9",
+    "assets/admin-v4330.js": "68dd70b5f88433183f217d99a1b3c9632a065874",
+    "assets/admin-v436.css": "6723e105561200f0d69036a93c48254ac18591be",
+    "assets/admin-v437.css": "51cd592138e7764dc26d4240ca28c327709e712a",
+    "assets/admin-v437.js": "47804de157e25899def7eb08f64213e4813e2ab0",
+    "assets/admin-v438.css": "891cb8f1eba1c24a2211d962facdb842452fbb7e",
+    "assets/admin-v438.js": "56154470bfea5d338e2dcee696305a40351e94fc",
+    "assets/admin-v439.js": "23d5d1231bc7ff0151b66d40a70edae6dfb11d82",
+    "assets/public-catalog.js": "e20174d7d81c8342fefdcd05f9f135ee1a0dbd5e",
+    "scripts/test-finance.mjs": "06632b027a24267f84da385194358ff508f11889",
+    "scripts/test-v4-1-39-admin-visual-polish.mjs": "20b532e2d09b7ecf80de025beabe942617ed75ba",
+    "staging/catalog-snapshot.json": "56431fe6c328b13e65510e66e16dd04c2d8c192f",
+    "staging/ci-auth/config.ts": "a29bfee1f11b2a59a22e2aa581a71034849ae393",
+    "supabase/functions/vacleaner-admin-bookings-v3/config.ts": "6eb1a5b8e14c15636260382c726868aecd5961b7",
+    "supabase/functions/vacleaner-admin-bookings-v3/pricing.mjs": "21e06dfa21f0760856f9e24f4f2d10684b9a9980",
+    "supabase/functions/vacleaner-admin-bookings-v3/settlement.mjs": "99d851860ce3ddfe84dbcf73df0cf3fb69961278",
+    "supabase/functions/vacleaner-admin-bookings-v4/config.ts": "6eb1a5b8e14c15636260382c726868aecd5961b7",
+    "supabase/functions/vacleaner-admin-bookings-v4/index.deploy.js": "aefa3e1cb4ee56fcc22d6ccb57b577875f52dac9",
+    "supabase/functions/vacleaner-admin-bookings-v4/index.ts": "e3d18bb00acee4a1d5e93cb5dd81958f6920a34e",
+    "supabase/functions/vacleaner-admin-bookings-v4/pricing.mjs": "21e06dfa21f0760856f9e24f4f2d10684b9a9980",
+    "supabase/functions/vacleaner-admin-bookings-v4/settlement.mjs": "bec6aba06c63d8c58bca90a265d57baac3a9ba61",
+    "supabase/functions/vacleaner-booking-v5/config.ts": "6eb1a5b8e14c15636260382c726868aecd5961b7",
+    "supabase/functions/vacleaner-booking-v5/index.deploy.js": "fae20e30157c68fee4f568b2a09abb7538eb7aa5",
+    "supabase/functions/vacleaner-booking-v5/index.ts": "a64baee065448d8d5f9e170e01e73e03882c8c4c",
+    "supabase/functions/vacleaner-equipment-admin-v1/index.ts": "e8cd9e9936f93d8d9d328e0da8059225ae744a5b",
+    "supabase/functions/vacleaner-extend-rental-v1/config.ts": "6eb1a5b8e14c15636260382c726868aecd5961b7",
+    "supabase/functions/vacleaner-extend-rental-v1/pricing.mjs": "21e06dfa21f0760856f9e24f4f2d10684b9a9980",
+    "supabase/functions/vacleaner-extend-rental-v1/settlement.mjs": "bec6aba06c63d8c58bca90a265d57baac3a9ba61",
+    "supabase/functions/vacleaner-settings/config.ts": "6eb1a5b8e14c15636260382c726868aecd5961b7",
+    "supabase/rollback/v3.0.6/vacleaner-admin-bookings-v3/config.ts": "931452b9120d0211c7c2e244e1db76096bc4d691"
+  },
+  "productionReadback": {
+    "units": 9,
+    "active": 8,
+    "retired": 1,
+    "jimmy1": {
+      "cost": 4500,
+      "date": "2024-04-02",
+      "linked": true
+    },
+    "jimmy2": {
+      "status": "retired",
+      "cost": null
+    },
+    "jimmy3": {
+      "status": "ready",
+      "cost": null
+    },
+    "unlinkedInvestments": [
+      {
+        "amount": 3750,
+        "note": "BX 7 Pro",
+        "date": "2026-06-17"
+      },
+      {
+        "amount": 3050,
+        "note": "ручка puzzi",
+        "date": "2026-08-12"
+      }
+    ],
+    "jimmy3ExpenseFound": false
+  },
+  "ownerClarification": "BX 7 Pro is the second dust vacuum; the first was purchased in 2024. Preserve both records; do not infer mapping or overwrite historical expenses.",
+  "stagingReadback": {
+    "units": 8,
+    "allReady": true
+  },
+  "next": "Inspect canonical catalog and finance runtime, verify date of Jimmy 3, prepare guarded staging reconciliation; do not force expected totals."
+}
