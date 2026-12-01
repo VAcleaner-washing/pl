@@ -81,6 +81,29 @@ Deno.serve(async request=>{
     }
     return json({result:data});
   }
+  if(action==="record_acquisition"){
+    const unitId=clean(body.unitId,40), resourceCode=String(body.resourceCode||"");
+    const cost=body.purchaseCost, date=clean(body.purchasedOn,10);
+    if(!uuid.test(unitId)||!codes.has(resourceCode)||typeof body.createUnit!=="boolean"||
+      typeof cost!=="number"||!Number.isSafeInteger(cost)||cost<1||cost>10000000||
+      !/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||
+      new Date(date).toISOString().slice(0,10)!==date)
+      return json({error:"invalid_acquisition"},400);
+    const {data,error}=await db.rpc("vacleaner_admin_record_acquisition",{
+      p_unit_id:unitId,p_resource_code:resourceCode,p_create_unit:body.createUnit,
+      p_cost:cost,p_date:date,p_vendor:clean(body.vendor,120),p_note:clean(body.note,500),
+      p_actor_id:userData.user.id
+    });
+    if(error){
+      const key=["invalid_acquisition","equipment_unit_not_found","acquisition_conflict",
+        "acquisition_requires_reconciliation","equipment_inventory_missing",
+        "equipment_inventory_mismatch","equipment_fleet_limit"].find(x=>String(error.message||"").includes(x));
+      if(key)return json({error:key},409);
+      console.error("equipment_acquisition_failed",error.code);
+      return json({error:"equipment_save_failed"},500);
+    }
+    return json({result:data});
+  }
   if(action==="add_unit"){
     const resourceCode=String(body.resourceCode||"");
     const requestId=clean(body.requestId,40);
