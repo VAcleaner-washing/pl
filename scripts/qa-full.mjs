@@ -29,7 +29,25 @@ function run(label,args){
 function npm(script){return run(script,['npm','run',script])}
 
 if(mode==='static'||mode==='full'){
-  if(npm('stamp')){
+  // Reject stale committed runtime markers before stamp masks the mismatch.
+  const guard = String.raw`
+    const fs = require('node:fs');
+    const assert = require('node:assert/strict');
+    function verify(runtime, build) {
+      const markers = [...runtime.matchAll(/const PWA_BUILD='(\d+)'/g)];
+      const workers = [...runtime.matchAll(/\/admin\/sw\.js\?v=(\d+)/g)];
+      assert.equal(markers.length, 1);
+      assert.ok(workers.length, 'Missing service worker version');
+      for (const marker of [...markers, ...workers]) assert.equal(marker[1], build, 'Canonical runtime build is stale');
+    }
+    const fixture = "const PWA_BUILD='4374'; /admin/sw.js?v=4374";
+    verify(fixture, '4374');
+    assert.throws(() => verify(fixture.replace("PWA_BUILD='4374'", "PWA_BUILD='4373'"), '4374'), /stale/);
+    assert.throws(() => verify(fixture.replace('v=4374', 'v=4373'), '4374'), /stale/);
+    assert.throws(() => verify("const PWA_BUILD='4374';", '4374'), /Missing/);
+    verify(fs.readFileSync('assets/admin-v250.js','utf8'), String(JSON.parse(fs.readFileSync('release.json','utf8')).build));
+  `;
+  if(run('canonical-runtime-prestamp',['node','-e',guard]) && npm('stamp')){
     for(const script of suites.static){
       if(!npm(script))break;
     }
