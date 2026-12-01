@@ -52,6 +52,18 @@ check('payback excludes invalid snapshot and both surfaces disclose its booking 
     assert.match(html,/data-allocation-discrepancy/);assert.match(html,/R4-ALLOCATION-QA/);assert.match(html,/не включені/);
   }
 });
+check('gross recovery uses total costs including additional purchases and repairs',()=>{
+  const previous=c.equipmentExpenseTotals;
+  try{
+    c.equipmentExpenseTotals=()=>({additionalInvestment:500,repairs:100,upgrades:400});
+    state.bookings=[snapshot(1000,{puzzi:1000})];
+    const row=c.equipmentPaybackRows()[0];
+    assert.equal(row.totalCapital,2000);
+    assert.equal(row.payback,50);
+    assert.equal(row.remaining,1000);
+    assert.equal(row.status,'work');
+  }finally{c.equipmentExpenseTotals=previous}
+});
 const failed=checks.filter(row=>!row.passed);
 console.log(JSON.stringify({passed:checks.length-failed.length,failed:failed.length,checks}));
 if(failed.length)process.exitCode=1;
