@@ -601,8 +601,10 @@ function bindEquipmentBaselineEditor(){
 function equipmentFinancePanel(){
   const baseline=getEquipmentBaselines();
   const labels={puzzi:'Kärcher Puzzi 8/1',sc2:'Kärcher SC 2',jimmy:'Jimmy JV35',abir:'ABIR WD8'};
-  const total=Object.values(baseline).reduce((sum,row)=>sum+Number(row.total||0),0);
-  return `<section class="equipment-finance-summary"><h3>Закупівельна вартість парку</h3><strong>${money(total)}</strong><p>Початкові вкладення, а не поточна кількість справних одиниць. Ремонт не зменшує історичну закупівельну вартість.</p><div>${Object.entries(labels).map(([key,label])=>`<span><small>${label}</small><b>${Number(baseline[key]?.qty||0)} шт · ${money(Number(baseline[key]?.total||0))}</b></span>`).join('')}</div>${equipmentBaselineEditor()}</section>`;
+  const linked=(state.expenses||[]).filter(x=>x.equipment_unit_id&&!x.archived&&!x.archived_at&&x.category==='equipment'&&x.cost_type==='investment');
+  const purchaseRows=Object.fromEntries(Object.entries(labels).map(([key])=>{const rows=linked.filter(x=>expenseEquipmentKey(x)===key);return[key,{qty:Number(baseline[key]?.qty||0)+rows.length,total:Number(baseline[key]?.total||0)+rows.reduce((sum,x)=>sum+Number(x.amount||0),0)}]}));
+  const total=Object.values(purchaseRows).reduce((sum,row)=>sum+row.total,0);
+  return `<section class="equipment-finance-summary"><h3>Закупівельна вартість парку</h3><strong>${money(total)}</strong><p>Історична оцінка плюс зареєстровані закупівлі. Списання не зменшує історичну вартість.</p><div>${Object.entries(labels).map(([key,label])=>`<span><small>${label}</small><b>${purchaseRows[key].qty} шт · ${money(purchaseRows[key].total)}</b></span>`).join('')}</div>${equipmentBaselineEditor()}</section>`;
 }
 async function loadEquipmentFleet(){
   if(fleetState.loading)return;
