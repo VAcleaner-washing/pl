@@ -6354,3 +6354,7 @@ Build once; run static and both browser engines plus all operations lanes before
 
 ### 4376 visual refinement
 - Single full-width 44px+ tap row per unit; Ukrainian purchase date, explicit unknown cost, compact state chips, group-level known capital, stable model order, compact archive, one primary editor and separate destructive action. No inferred availability for individual devices. Metadata editor loading and error feedback; successful readback reopens the current unit with enabled controls. Existing financial protection remains unchanged.
+
+
+### 4376 capital analytics
+- Physical model capital groups show known active and retired costs, unknown prices, estimates and pending reconciliation. Resource-level lifetime rent revenue, repairs, improvements and payback use the existing finance authority; Jimmy/BX revenue is not split by device. Period controls govern utilization only. Compact finance payback includes all four resources. Tests cover exact capital totals and incomplete data; Edge metadata validation includes optimistic revision and linked-record conflict.

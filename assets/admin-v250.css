@@ -7364,3 +7364,28 @@ html.keyboard-open #layer .modal .admin-screen-back{top:10px}
 #equipmentMetadataError{color:#ef817b;background:rgba(239,129,123,.08)}
 #equipmentMetadataError[hidden]{display:none}
 @media(max-width:390px){#equipmentFleetHost .equipment-fleet-intro{padding:10px;gap:8px}#equipmentFleetHost .equipment-fleet-card{padding:10px 12px}.equipment-fleet-total b{font-size:15px}.equipment-unit-row{gap:5px}.equipment-unit-end{gap:4px}.equipment-unit-status{font-size:10px;padding-inline:5px}.equipment-unit-chevron{width:16px}.equipment-unit-detail .equipment-unit-actions .btn{font-size:12px}}
+
+/* Equipment analytics: known capital and resource-level revenue. */
+.equipment-capital-panel{display:grid;gap:12px;margin:0 0 14px;padding:14px;border:1px solid rgba(255,255,255,.10);border-radius:16px;background:#11191c;min-width:0}
+.equipment-capital-panel>header h3{margin:0 0 4px;font-size:17px;color:var(--text)}
+.equipment-capital-panel>header small,.equipment-capital-metrics small,.equipment-capital-row small,.equipment-resource-finance article small{display:block;color:var(--muted);font-size:11px;line-height:1.4}
+.equipment-capital-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.equipment-capital-metrics>div{padding:10px;border-radius:10px;background:rgba(255,255,255,.035);min-width:0}
+.equipment-capital-metrics>div:first-child{grid-column:1/-1}
+.equipment-capital-metrics strong{display:block;margin-top:4px;font-size:16px;color:var(--gold-2);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.equipment-capital-panel .equipment-fleet-warning,.equipment-capital-panel .ops-footnote{margin:0;line-height:1.5}
+.equipment-capital-models{display:grid;gap:12px}
+.equipment-capital-row-head{display:flex;align-items:start;justify-content:space-between;gap:8px;min-width:0}
+.equipment-capital-row-head>div{min-width:0}
+.equipment-capital-row-head strong,.equipment-capital-row-head b{font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.equipment-capital-row-head b{text-align:right;max-width:45%;font-variant-numeric:tabular-nums}
+.equipment-capital-track{display:flex;height:6px;border-radius:5px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:6px}
+.equipment-capital-track span{background:var(--gold-2);height:100%}
+.equipment-capital-track span.retired{background:#899397}
+.equipment-resource-finance-list{display:grid;gap:8px}
+.equipment-resource-finance-list article{min-width:0;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.09)}
+.equipment-resource-finance-list article header{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+.equipment-resource-finance-list article header b{color:var(--gold-2);font-variant-numeric:tabular-nums}
+.equipment-resource-finance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.equipment-resource-finance-grid strong{display:block;margin-top:2px;font-size:13px;overflow-wrap:anywhere}
+@media(min-width:901px){.equipment-capital-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.equipment-capital-metrics>div:first-child{grid-column:auto}.equipment-resource-finance-list{grid-template-columns:repeat(2,minmax(0,1fr))}}

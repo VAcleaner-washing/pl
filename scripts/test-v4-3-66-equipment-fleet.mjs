@@ -60,14 +60,21 @@ const cx=vm.createContext({fleetState:fakeFleet,state:{expenses:[]},h:s=>String(
  EQUIPMENT_RESOURCE_LABELS:{puzzi:'Puzzi',sc2:'SC2',abir:'ABIR',jimmy:'Jimmy / BX'},
  EQUIPMENT_STATUS_LABELS:{ready:'Справна',repair:'У ремонті',retired:'Списана'},
  EQUIPMENT_SECTION_NAMES:{overview:'Огляд',fleet:'Парк',pricing:'Тарифи',analytics:'Аналітика'}});
-for(const name of ['equipmentFleetSummary','equipmentReadState','equipmentCostText','equipmentOverviewPanel','equipmentModelLabel','equipmentUnitMarkup','equipmentFleetPanel','equipmentSectionTabs','equipmentUsageRows','equipmentCapitalForResource'])vm.runInContext(extract(name),cx);
+for(const name of ['equipmentFleetSummary','equipmentReadState','equipmentCostText','equipmentOverviewPanel','equipmentModelLabel','equipmentDateLabel','equipmentUnitMarkup','equipmentFleetPanel','equipmentSectionTabs','equipmentUsageRows','equipmentCapitalForResource','equipmentCapitalModels','equipmentCapitalPanel'])vm.runInContext(extract(name),cx);
 const sum=cx.equipmentFleetSummary(fakeFleet.data),fleet=cx.equipmentFleetPanel(),overview=cx.equipmentOverviewPanel(),tabs=cx.equipmentSectionTabs();
 check('approved 9 purchased, 8 active, 1 retired and exact costs',sum.acquiredCount===9&&sum.activeCount===8&&sum.retiredCount===1&&sum.historicalCost===82150&&sum.activeCost===77650&&sum.retiredCost===4500);
 check('Jimmy and BX share capacity but show distinct physical models',sum.resources.find(r=>r.code==='jimmy').capacity===2&&fleet.includes('BX 7 Pro')&&fleet.includes('Jimmy JV35'));
 check('issued and free are aggregate, not per-unit assignments',sum.issued===1&&sum.free===7&&overview.includes('Вільно 1')&&!fleet.includes('В оренді'));
 check('archive collapsed with retired cost preserved',fleet.includes('id="equipmentArchive"')&&!fleet.includes('class="equipment-archive" open')&&fleet.includes('4500 грн'));
 check('four real tabs and unit details',tabs.includes('data-eq-tab="overview"')&&tabs.includes('data-eq-tab="fleet"')&&tabs.includes('data-eq-tab="pricing"')&&tabs.includes('data-eq-tab="analytics"')&&fleet.includes('data-eq-details="bx"'));
-check('unknown acquisition date is disclosed',fleet.includes('дата не підтверджена')&&fleet.includes('Очікує звірки витрати'));
+check('unknown acquisition date is disclosed',fleet.includes('Дата невідома')&&fleet.includes('Очікує звірки'));
+check('fleet row is one named button and date uses local format',fleet.includes('class="equipment-unit-row"')&&fleet.includes('aria-label="BX 7 Pro №2')&&fleet.includes('17.06.2026'));
+const modelRows=cx.equipmentCapitalModels(units),capitalPanel=cx.equipmentCapitalPanel(sum);
+check('capital models preserve all historical and active sums',modelRows.reduce((n,r)=>n+r.activeCost+r.retiredCost,0)===82150&&modelRows.reduce((n,r)=>n+r.activeCost,0)===77650);
+check('capital chart discloses estimates and pending data',capitalPanel.includes('історичних оцінок')&&capitalPanel.includes('очікують звірки')&&capitalPanel.includes('4500 грн'));
+const partial=units.map(u=>u.id==='new'?{...u,purchase_cost:null,purchase_source:null}:u);
+const partialSummary=cx.equipmentFleetSummary({...fakeFleet.data,units:partial});
+check('missing purchase price is not invented',partialSummary.historicalCost===79250&&partialSummary.unknownCost===1&&cx.equipmentCapitalPanel(partialSummary).includes('1 без ціни'));
 const expenses=[{category:'equipment',cost_type:'investment',equipment_unit_id:'old',amount:4500,spent_on:'2024-04-02'},{category:'equipment',cost_type:'investment',equipment_unit_id:'bx',amount:3750,spent_on:'2026-06-17'},{category:'improvement',cost_type:'investment',amount:3050,equipment_resource_code:'puzzi'}];
 const capital=cx.equipmentCapitalForResource(fakeFleet.data,expenses,'jimmy');
 check('linked expenses never double count; pending date blocks payback',capital.startCost===11150&&capital.capitalIncomplete);
