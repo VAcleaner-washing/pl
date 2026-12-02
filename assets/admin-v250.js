@@ -614,11 +614,28 @@ function equipmentOverviewPanel(){
   if(s.estimates)warnings.push(s.estimates+' од. мають історичну оцінку; підтвердити документальне придбання можна в картці одиниці.');
   if(s.proposals)warnings.push(s.proposals+' од. мають збережені пропозиції коригування. Фінансові записи ще не звірено.');
   if(s.unknownModel)warnings.push('Фізичну модель '+s.unknownModel+' од. спільного ресурсу Jimmy/BX ще не звірено.');
+
+  const groups=new Map();
+  for(const unit of s.active){
+    const model=equipmentModelLabel(unit),key=unit.resource_code+'|'+model;
+    if(!groups.has(key))groups.set(key,{model,units:[]});
+    groups.get(key).units.push(unit);
+  }
+  const order=['Kärcher Puzzi 8/1','Kärcher SC 2 Deluxe','ABIR WD8','Jimmy JV35','BX 7 Pro'];
+  const models=[...groups.values()].sort((a,b)=>(order.indexOf(a.model)<0?99:order.indexOf(a.model))-(order.indexOf(b.model)<0?99:order.indexOf(b.model)));
+  const rows=models.map(group=>{
+    const known=group.units.filter(u=>Number.isSafeInteger(u.purchase_cost)&&u.purchase_cost>0),missing=group.units.length-known.length;
+    const ready=group.units.filter(u=>u.status==='ready').length,repair=group.units.filter(u=>u.status==='repair').length;
+    const status=ready===group.units.length?'Справна':repair===group.units.length?'У ремонті':ready+' справних · '+repair+' у ремонті';
+    const tone=ready===group.units.length?'ready':repair?'repair':'unknown';
+    return `<details class="equipment-overview-model"><summary><span class="equipment-overview-model-label"><strong>${h(group.model)}</strong><small>${group.units.length} шт. · ${h(equipmentCostText(known.reduce((n,u)=>n+u.purchase_cost,0),missing,group.units.length))}</small></span><span class="equipment-unit-end"><span class="equipment-unit-status ${tone}">${h(status)}</span><span class="equipment-overview-chevron" aria-hidden="true">›</span></span></summary><div class="equipment-overview-unit-list">${group.units.map(equipmentUnitMarkup).join('')}</div></details>`;
+  }).join('');
   return `<section class="equipment-overview">
-    <div class="equipment-overview-counts">${metric('Чинний парк',s.activeCount)}${metric('Вільно зараз',s.free??'—','available')}${metric('В оренді',s.issued??'—')}${metric('У ремонті',s.repair)}</div>
-    <div class="equipment-overview-costs">${metric('Історичні придбання',equipmentCostText(s.historicalCost,s.unknownCost,s.acquiredCount))}${metric('Вартість чинного парку',equipmentCostText(s.activeCost,s.unknownActiveCost,s.activeCount))}</div>
-    <p class="equipment-overview-note">${s.acquiredCount} придбано · ${s.retiredCount} списано${s.retiredCount?' · '+h(equipmentCostText(s.retiredCost,s.unknownRetiredCost,s.retiredCount)):''}. Вартість придбання рахується один раз за фізичною одиницею, без повторного додавання витрат.</p>
-    <div class="equipment-resource-list">${s.resources.map(r=>`<article class="equipment-resource-row"><div><strong>${h(r.label)}</strong><small>${r.active} чинних · ${r.repair} у ремонті${r.code==='jimmy'?' · спільний ресурс':''}</small></div><span class="equipment-fleet-availability ${r.free===0?'unavailable':''}">${r.free===null?'Потребує звірки':r.free===0?'Немає вільних':'Вільно '+r.free}</span></article>`).join('')}</div>
+    <div class="equipment-overview-costs">${metric('Чинний парк',s.activeCount+' од.')}${metric('Вартість парку',equipmentCostText(s.activeCost,s.unknownActiveCost,s.activeCount))}</div>
+    <p class="equipment-overview-note">Вільно зараз: ${s.free??'—'} · В оренді: ${s.issued??'—'} · У ремонті: ${s.repair}</p>
+    <div class="equipment-overview-models">${rows||'<p>Чинних одиниць немає.</p>'}</div>
+    <details class="equipment-overview-model equipment-overview-archive"><summary><span class="equipment-overview-model-label"><strong>Архів техніки</strong><small>${s.retiredCount} од. · ${h(equipmentCostText(s.retiredCost,s.unknownRetiredCost,s.retiredCount))}</small></span><span class="equipment-overview-chevron" aria-hidden="true">›</span></summary><div class="equipment-overview-unit-list">${s.retired.map(u=>`<div class="equipment-overview-retired"><small>${h(equipmentModelLabel(u))}</small>${equipmentUnitMarkup(u)}</div>`).join('')||'<p>Списаних одиниць немає.</p>'}</div></details>
+    <details class="equipment-overview-resources"><summary>Доступність ресурсів оренди</summary><div class="equipment-resource-list">${s.resources.map(r=>`<article class="equipment-resource-row"><div><strong>${h(r.label)}</strong><small>${r.active} чинних · ${r.repair} у ремонті${r.code==='jimmy'?' · спільний ресурс':''}</small></div><span class="equipment-fleet-availability ${r.free===0?'unavailable':''}">${r.free===null?'Потребує звірки':r.free===0?'Немає вільних':'Вільно '+r.free}</span></article>`).join('')}</div></details>
     ${warnings.length?`<div class="equipment-attention" role="status"><h3>Потребує уваги</h3>${warnings.map(w=>`<p>${h(w)}</p>`).join('')}</div>`:''}
     <button type="button" class="btn subtle" data-eq-refresh ${fleetState.loading||fleetState.mutating?'disabled':''}>Оновити стан</button>
   </section>`;
