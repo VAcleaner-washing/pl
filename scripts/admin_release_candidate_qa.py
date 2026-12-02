@@ -348,7 +348,7 @@ def main():
             page.wait_for_selector('.booking-card,.upcoming-row')
             navigate(page, 'equipment')
             page.locator('[data-eq-tab="overview"]').click()
-            expect(page.locator('.equipment-overview-costs')).to_have_text(old_cost)
+            expect(page.locator('.equipment-overview-costs')).to_have_text(old_cost, use_inner_text=True)
             check('physical acquisition cost survives reload unchanged', True)
             capture(page, 'equipment-verified-overview')
             page.locator('[data-eq-tab="pricing"]').click()

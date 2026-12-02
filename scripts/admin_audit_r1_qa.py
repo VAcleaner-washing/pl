@@ -98,6 +98,10 @@ def main():
                         flags['settings_writes']+=1
                         if flags['settings_fail']:body={'error':'service_error'};status=500
                         else:body=payload
+                    elif '/vacleaner-equipment-admin-v1' in request.url and action=='list':
+                        body={'inventory':[{'resource_code':'puzzi','capacity':1}], 'units':[{'id':'00000000-0000-4000-8000-000000000101','resource_code':'puzzi','unit_number':1,'physical_model':'Kärcher Puzzi 8/1','status':'ready','purchase_cost':24000,'purchase_source':'legacy_baseline'}], 'issued':{}}
+                    elif '/vacleaner-equipment-admin-v1' in request.url and action=='unit_history':
+                        body={'events':[],'nextOffset':None}
                     elif action=='campaigns' and flags['campaign_fail']:body={'error':'service_error'};status=503
                     elif action=='list' and flags['read_fail']:body={'error':'service_error'};status=503
                     elif action=='list' and extra:body={'bookings':api.bookings+extra,'expenses':[]}
@@ -138,18 +142,26 @@ def main():
                 expect(page.locator('[data-retry-module="campaigns"]')).not_to_be_attached()
                 checks.check(True,f'{width}: failed optional read is distinct from successful empty and can retry')
 
-                last_dom=dom_snapshot(page);phase='equipment-baseline-read-only'
-                idle.navigate(page,'equipment');page.locator('[data-eq-tab="finance"]').click();expect(page.locator('#equipmentBaselineForm')).to_be_visible()
-                form=page.locator('#equipmentBaselineForm')
-                field=form.locator('[name="puzziUnitCost"]')
-                expect(field).not_to_be_editable()
+                last_dom=dom_snapshot(page);phase='equipment-canonical-cost-read-only'
+                idle.navigate(page,'equipment');page.locator('[data-eq-tab="overview"]').click()
+                overview=page.locator('#equipmentOverviewHost')
+                expect(overview.locator('.equipment-overview-costs strong')).to_have_count(2)
+                assert all('24000' in ''.join(v.split()) for v in overview.locator('.equipment-overview-costs strong').all_inner_texts())
+                expect(page.locator('#equipmentBaselineForm')).to_have_count(0)
                 prior=page.evaluate("localStorage.getItem('vacleaner_equipment_baselines')")
-                original=field.input_value()
-                field.focus();field.press('End');field.press('9')
-                expect(field).to_have_value(original)
-                expect(form.locator('[type="submit"]')).to_have_count(0)
-                checks.check(page.evaluate("localStorage.getItem('vacleaner_equipment_baselines')")==prior and flags['settings_writes']==0,f'{width}: historical baseline rejects editing and preserves confirmed cache')
-                checks.screenshot(page,f'{width}-baseline-read-only.png')
+                page.locator('[data-eq-tab="fleet"]').click()
+                page.locator('[data-eq-details]').click()
+                expect(page.locator('.equipment-detail-facts')).to_be_visible()
+                expect(page.locator('#equipmentReconcile')).to_be_visible()
+                page.locator('#equipmentReconcile').click()
+                form=page.locator('#equipmentAcquisitionForm')
+                expect(form.locator('[name="cost"]')).not_to_be_editable()
+                expect(form.locator('[name="cost"]')).to_have_value('24000')
+                expect(form.locator('[name="date"]')).to_have_value('')
+                form.locator('footer [data-close]').click()
+                if page.locator('#equipmentUnitHistory').count(): page.locator('#layer [data-close]:visible').first.click()
+                checks.check(page.evaluate("localStorage.getItem('vacleaner_equipment_baselines')")==prior and flags['settings_writes']==0,f'{width}: canonical cost cannot be overwritten; reconciliation requires actual date and preserves baseline cache')
+                checks.screenshot(page,f'{width}-canonical-cost-read-only.png')
 
                 phase='customer-lookup-race'
                 page.evaluate(r'''()=>{const original=window.fetch;window.__auditLookups=[];window.fetch=async(url,options={})=>{
