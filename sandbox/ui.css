@@ -244,14 +244,14 @@ html[data-admin-lab][data-ux01-ready] #view .ux01-finance-details .ux01-detail-t
 html[data-admin-lab][data-ux01-ready] #view .ux01-finance-method-disclosure{grid-column:1/-1;background:transparent!important;box-shadow:none!important}
 html[data-admin-lab][data-ux01-ready] #view .ux01-finance-method-disclosure .ux01-detail-title h3{color:var(--lab-muted,#b3c0cd)!important;font-size:12px!important}
 @media(max-width:900px){
- html[data-admin-lab][data-ux01-ready] #view .ux01-finance-summary{padding-block:6px!important}
+ html[data-admin-lab][data-ux01-ready] #view .ux01-finance-summary{padding-block:5px!important}
  html[data-admin-lab][data-ux01-ready] #view .ux01-finance-primary{padding-bottom:3px!important}
- html[data-admin-lab][data-ux01-ready] #view .ux01-margin-meter{margin-bottom:4px}
+ html[data-admin-lab][data-ux01-ready] #view .ux01-margin-meter{margin-bottom:3px}
  html[data-admin-lab][data-ux01-ready] #view .ux01-finance-components{gap:2px 8px;padding-top:4px!important}
- html[data-admin-lab][data-ux01-ready] #view .ux01-finance-components>.kpi:nth-child(n+3){grid-row:2!important;margin-top:2px;padding:5px 0 0 32px!important}
+ html[data-admin-lab][data-ux01-ready] #view .ux01-finance-components>.kpi:nth-child(n+3){grid-row:2!important;margin-top:1px;padding:3px 0 0 32px!important}
  html[data-admin-lab][data-ux01-ready] #view .ux01-finance-components>.kpi:nth-child(3){grid-column:1!important}
  html[data-admin-lab][data-ux01-ready] #view .ux01-finance-components>.kpi:nth-child(4){grid-column:2!important}
  html[data-admin-lab][data-ux01-ready] #view .ux01-finance-components>.kpi>strong{font-size:18px!important}
  html[data-admin-lab][data-ux01-ready] #view .ux01-finance-components>.ux01-finance-investment>.ux01-icon{top:6px}
- html[data-admin-lab][data-ux01-ready] #view .ux01-finance-warning{margin-top:3px;padding-top:3px}
+ html[data-admin-lab][data-ux01-ready] #view .ux01-finance-warning{margin-top:2px;padding-top:2px}
 }
