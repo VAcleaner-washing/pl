@@ -73,6 +73,7 @@ check('unknown acquisition date is disclosed',fleet.includes('Дата неві�
 check('fleet row is one named button and date uses local format',fleet.includes('class="equipment-unit-row"')&&fleet.includes('aria-label="BX 7 Pro №2')&&fleet.includes('17.06.2026'));
 const modelRows=cx.equipmentCapitalModels(units),capitalPanel=cx.equipmentCapitalPanel(sum);
 check('capital models preserve all historical and active sums',modelRows.reduce((n,r)=>n+r.activeCost+r.retiredCost,0)===82150&&modelRows.reduce((n,r)=>n+r.activeCost,0)===77650);
+check('capital presentation separates five active models from one retired aggregate', (capitalPanel.match(/data-capital-kind="active"/g)||[]).length===5&&(capitalPanel.match(/data-capital-kind="archive"/g)||[]).length===1&&capitalPanel.includes('Списана техніка')&&capitalPanel.includes('2900 грн')&&!capitalPanel.includes('7400 грн'));
 check('capital chart discloses estimates and pending data',capitalPanel.includes('історичних оцінок')&&capitalPanel.includes('очікують звірки')&&capitalPanel.includes('4500 грн'));
 const partial=units.map(u=>u.id==='new'?{...u,purchase_cost:null,purchase_source:null}:u);
 const partialSummary=cx.equipmentFleetSummary({...fakeFleet.data,units:partial});

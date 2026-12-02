@@ -88,6 +88,16 @@ check('equipment purchase reduces result after investments but not operating pro
   assert.equal(row.investments,2900);
   assert.equal(row.afterInvestment,17600);
 });
+check('4376 owner acceptance: 11150 revenue, 230 operating, 2900 investment',()=>{
+  const oldBookings=state.bookings,oldExpenses=state.expenses;
+  try{
+    state.bookings=[snapshot(11150,{puzzi:11150})];
+    state.expenses=[{spent_on:'2026-12-01',amount:230,cost_type:'operating'},{spent_on:'2026-12-01',amount:2900,cost_type:'investment',category:'equipment',equipment_unit_id:'fixture-jimmy'}];
+    const row=c.financialSummary(bounds);
+    assert.equal(row.revenue,11150);assert.equal(row.operating,230);assert.equal(row.profit,10920);
+    assert.equal(row.margin,98);assert.equal(row.investments,2900);assert.equal(row.afterInvestment,8020);
+  }finally{state.bookings=oldBookings;state.expenses=oldExpenses;}
+});
 check('out of period acquisition does not change current financial result',()=>{
   state.expenses=[{spent_on:'2026-11-30',amount:2900,cost_type:'investment'}];
   const row=c.financialSummary(bounds);
