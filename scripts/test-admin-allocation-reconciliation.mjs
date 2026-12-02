@@ -6,8 +6,8 @@ const runtime=fs.readFileSync(runtimeArg?.slice(10)||'assets/admin-v250.js','utf
 function extract(name){const start=runtime.indexOf(`function ${name}(`);if(start<0)return'';const ends=['\nfunction ','\nasync function '].map(token=>runtime.indexOf(token,start+1)).filter(n=>n>=0);return runtime.slice(start,Math.min(...ends));}
 const state={bookings:[],expenses:[]};
 const fleetState={data:{units:[{id:'historical',resource_code:'puzzi',purchase_cost:1000,purchase_source:'legacy_baseline'}]}};
-const c=vm.createContext({state,fleetState,expenseEquipmentKey:e=>e.equipment_resource_code||'puzzi',bookingResourceQuantities:b=>b.resources||{puzzi:1},equipmentRevenueWeightsForBooking:()=>({puzzi:700,sc2:500,jimmy:350,abir:800}),getEquipmentBaselines:()=>({puzzi:{qty:1,unitCost:1000,total:1000}}),equipmentExpenseTotals:()=>({repairs:0,upgrades:0}),money:n=>`${n} грн`,h:x=>String(x),console});
-for(const name of ['bookingRentalRevenue','bookingEquipmentAllocationState','bookingEquipmentRevenueAllocation','equipmentCapitalForResource','equipmentPaybackRows','equipmentAllocationWarningsMarkup','equipmentPaybackMarkup','equipmentPaybackCompactMarkup']){const source=extract(name);if(source)vm.runInContext(source,c);}
+const c=vm.createContext({state,fleetState,EQUIPMENT_MODELS:{'Kärcher Puzzi 8/1':'puzzi','Kärcher SC 2 Deluxe':'sc2','ABIR WD8':'abir','Jimmy JV35':'jimmy','BX 7 Pro':'jimmy'},expenseEquipmentKey:e=>e.equipment_resource_code||'puzzi',bookingResourceQuantities:b=>b.resources||{puzzi:1},equipmentRevenueWeightsForBooking:()=>({puzzi:700,sc2:500,jimmy:350,abir:800}),getEquipmentBaselines:()=>({puzzi:{qty:1,unitCost:1000,total:1000}}),equipmentExpenseTotals:()=>({repairs:0,upgrades:0}),money:n=>`${n} грн`,h:x=>String(x),console});
+for(const name of ['bookingRentalRevenue','bookingEquipmentAllocationState','bookingEquipmentRevenueAllocation','equipmentMetadataProposal','equipmentCapitalForResource','equipmentPaybackRows','equipmentAllocationWarningsMarkup','equipmentPaybackMarkup','equipmentPaybackCompactMarkup']){const source=extract(name);if(source)vm.runInContext(source,c);}
 const snapshot=(revenue,amounts,extra={})=>({status:'completed',booking_code:'R4-ALLOCATION-QA',base_amount:revenue,total_amount:revenue,resources:{puzzi:1},extras:{equipment_revenue_allocation:{amounts,...extra}}});
 const plain=value=>JSON.parse(JSON.stringify(value));
 const checks=[];
@@ -66,6 +66,14 @@ check('gross recovery uses total costs including additional purchases and repair
     assert.equal(row.remaining,1000);
     assert.equal(row.status,'work');
   }finally{c.equipmentExpenseTotals=previous;fleetState.data.units=previousUnits;state.expenses=previousExpenses}
+});
+check('unresolved purchase proposal prevents definitive payback without changing recorded costs',()=>{
+ const previous=fleetState.data.units;
+ try{
+  fleetState.data.units=previous.map(u=>({...u,purchase_metadata_proposal:{model:'Kärcher Puzzi 8/1',cost:1200,date:null,reason:'QA'}}));
+  const row=c.equipmentPaybackRows()[0];
+  assert.equal(row.startCost,1000);assert.equal(row.capitalIncomplete,true);assert.equal(row.payback,null);
+ }finally{fleetState.data.units=previous;}
 });
 vm.runInContext(extract('expenseInBounds'),c);
 vm.runInContext(extract('financialSummary'),c);
