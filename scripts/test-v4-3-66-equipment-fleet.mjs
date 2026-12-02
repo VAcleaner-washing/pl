@@ -99,4 +99,5 @@ check('zero-capacity calendar slot is disabled and explicitly unavailable',empty
 check('reserved positive capacity keeps its busy label',calendarContext.calendarSlotHtml('2035-01-01','jimmy','morning',0,2).includes('Зайнято'));
 check('available positive capacity keeps its free label',calendarContext.calendarSlotHtml('2035-01-01','jimmy','morning',2,2).includes('Вільно'));
 
+check('equipment note editor has exactly one implementation with verified readback and return to unit', (js.match(/function openEquipmentNote\(/g)||[]).length===1&&js.includes("String(fresh.note||'')!==note")&&js.includes("if(form.isConnected)openEquipmentUnit(unit.id)")&&js.includes("action:'update_note',unitId:unit.id,note"));
 console.log(JSON.stringify({passed:checks.length,failed:0}));

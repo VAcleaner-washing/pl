@@ -977,10 +977,6 @@ function openEquipmentMetadata(unit){
     finally{fleetState.mutating=false;submit.disabled=false;submit.textContent=linked?'Зберегти коригування':'Зберегти зміни';form.removeAttribute('aria-busy');if(state.view==='equipment')renderEquipment();}
   };
 }
-function openEquipmentNote(unit){
-  modal(`<form class="modal-form expense-form" id="equipmentNoteForm"><header><div><h2>Примітка одиниці</h2><p>${h(equipmentModelLabel(unit))} №${unit.unit_number}</p></div><button class="close" type="button" data-close>×</button></header><section class="modal-section"><label class="field"><span>Примітка</span><textarea name="note" maxlength="300">${h(unit.note||'')}</textarea></label></section><footer><button type="button" class="btn" data-close>Скасувати</button><button type="submit" class="btn primary">Зберегти</button></footer></form>`,{returnTo:()=>openEquipmentUnit(unit.id),backLabel:'До одиниці'});
-  $('#equipmentNoteForm').onsubmit=e=>{e.preventDefault();void equipmentDirectMutation({action:'update_note',unitId:unit.id,note:e.currentTarget.elements.namedItem('note').value});};
-}
 function openEquipmentRepair(unit){
   const key=equipmentPendingKey('repair',unit.id),pending=equipmentPending(key);
   if(pending){equipmentShowPending(key,pending,unit.id);return;}
