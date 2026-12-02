@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.75
-**Baseline build:** 4375
+**Baseline version:** 4.3.76
+**Baseline build:** 4376
 **Останнє оновлення:** 2026-12-02
 **Власник логіки:** VAcleaner  
 
@@ -6332,3 +6332,21 @@ Build once; run static and both browser engines plus all operations lanes before
 - Metadata writes require authenticated admin, service-only RPC, optimistic `updated_at` check, idempotent retry and before/after history. Capacity and expenses remain unchanged. Linked financial purchases cannot be silently edited by metadata RPC; dedicated financial correction remains a release acceptance requirement.
 - Compact fleet rows preserve 44px controls. Pending/unknown amounts must not be presented as fully reconciled capital.
 - Staging rollback regression covers initial metadata, repeat edit, date validation, invalid model, stale revision, actor validation, duplicate audit and linked-purchase rejection; browser regressions exercise real editor and reload.
+
+
+# Change record — v4.3.76
+
+### ADDED
+- Authenticated physical-unit metadata editor, including historical/archived records, with audit history and optimistic revision check.
+
+### CHANGED
+- Compact mobile fleet unit rows and known/unknown acquisition cost summary.
+
+### FIXED
+- Historical purchase metadata is editable without inventing a financial expense. UI confirms the saved values by rereading the fleet.
+
+### PRESERVED
+- Booking resources and capacity, pricing and all tariff logic, immutable linked financial expenses, existing purchase/repair/status operations and VA HOME isolation.
+
+### TESTS
+- Staging metadata regression passed with rollback (initial edit, repeat edit, stale revision, invalid dates/models, permissions, event history, unchanged expenses and capacity, linked purchase guard). Browser tests added, awaiting CI. Linked-acquisition corrections remain incomplete and must not be treated as accepted.
