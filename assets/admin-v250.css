@@ -7421,7 +7421,7 @@ html.keyboard-open #layer .modal .admin-screen-back{top:10px}
 
 /* Explicit financial confirmation and separate notes for linked units. */
 #equipmentCorrectionForm .equipment-correction-confirm{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:13px;line-height:1.45;color:var(--text);cursor:pointer}
-#equipmentCorrectionForm .equipment-correction-confirm input{flex:0 0 22px;width:22px;height:22px;min-height:0;min-width:22px;margin:0;padding:0;appearance:auto;-webkit-appearance:auto;accent-color:var(--gold-2);cursor:pointer}
+#equipmentCorrectionForm .equipment-correction-confirm input{flex:0 0 22px;width:22px;height:22px;min-height:0;min-width:22px;margin:0;padding:0;cursor:pointer}
 #equipmentCorrectionForm .equipment-correction-confirm span{min-width:0;overflow-wrap:anywhere}
 #equipmentCorrectionForm .equipment-detail-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
 #equipmentCorrectionForm .equipment-detail-facts>div{min-width:0;overflow-wrap:anywhere}
