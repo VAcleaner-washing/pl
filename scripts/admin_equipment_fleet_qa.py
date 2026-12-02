@@ -122,6 +122,9 @@ def main():
                    'units':[{'id':'11111111-1111-4111-8111-111111111111','resource_code':'jimmy','unit_number':1,'status':'ready','note':'','physical_model':'BX 7 Pro','purchase_cost':3750,'purchased_on':'2026-06-17'},
                             {'id':'22222222-2222-4222-8222-222222222222','resource_code':'jimmy','unit_number':2,'status':'repair','note':'Synthetic repair','physical_model':'Jimmy JV35','purchase_cost':2900}, {'id':'33333333-3333-4333-8333-333333333333','resource_code':'jimmy','unit_number':3,'status':'retired','physical_model':'Jimmy JV35','purchase_cost':4500,'purchased_on':'2024-04-02'}],
                    'issued':{'jimmy':1}}
+            for unit in model['units']:
+                unit['updated_at']='2026-06-17T10:00:00+00:00'
+            history={}
             fallback=idle.fixtures(config,21,7,forbidden)
             def route(r):
                 if '/vacleaner-equipment-admin-v1' not in r.request.url:return fallback(r)
@@ -130,7 +133,13 @@ def main():
                 if body.get('action')=='list' and fail_read[0]:
                     fail_read[0]=False;data={'error':'equipment_read_failed'};status=503
                 elif body.get('action')=='unit_history':
-                    data={'events':[],'nextOffset':None}
+                    data={'events':history.get(body['unitId'],[]),'nextOffset':None}
+                elif body.get('action')=='update_metadata':
+                    unit=next(u for u in model['units'] if u['id']==body['unitId'])
+                    assert body['expectedUpdatedAt']==unit['updated_at']
+                    unit.update(physical_model=body['physicalModel'],purchase_cost=body['purchaseCost'],purchased_on=body['purchasedOn'],note=body['note'],purchase_source='legacy_baseline',updated_at='2026-06-17T10:01:00+00:00')
+                    history[unit['id']]=[{'action':'metadata_updated','created_at':unit['updated_at'],'note':json.dumps({'newCost':unit['purchase_cost'],'newDate':unit['purchased_on'],'model':unit['physical_model']})}]
+                    data={'result':{'changed':True}}
                 elif body.get('action')=='record_acquisition_batch':
                     assert body['resourceCode']=='jimmy' and body['physicalModel']=='BX 7 Pro'
                     assert body['purchaseCost']==3750 and len(body['unitIds'])==2
@@ -174,6 +183,19 @@ def main():
                 page.locator('#equipmentArchive summary').click()
                 ready=page.locator('[data-eq-details="11111111-1111-4111-8111-111111111111"]')
                 repair=page.locator('[data-eq-details="22222222-2222-4222-8222-222222222222"]')
+                # Edit a physical unit through the real form without generating an expense or changing capacity.
+                ready.click();page.locator('#equipmentEditMetadata').click()
+                metadata=page.locator('#equipmentMetadataForm')
+                expect(metadata.locator('input[name=cost]')).to_have_value('3750')
+                metadata.locator('input[name=cost]').fill('3850')
+                metadata.locator('input[name=date]').fill('2026-06-18')
+                metadata.locator('textarea[name=note]').fill('QA corrected purchase data')
+                metadata.locator('button[type=submit]').click()
+                expect(page.locator('#equipmentUnitHistory')).to_contain_text('Змінено дані одиниці')
+                expect(page.locator('.equipment-detail-facts')).to_contain_text('2026-06-18')
+                page.locator('.modal-form footer [data-close]').click()
+                expect(page.locator('#equipmentUnitHistory')).to_have_count(0)
+                assert model['inventory'][0]['capacity']==1
                 fail_next[0]=True
                 ready.click();page.locator('#equipmentRepair').click()
                 page.locator('#equipmentRepairForm textarea[name=note]').fill('Synthetic repair')
@@ -211,6 +233,14 @@ def main():
                 page.reload();page.wait_for_selector('.booking-card,.upcoming-row')
                 idle.navigate(page,'equipment')
                 page.locator('[data-eq-tab=fleet]').click();expect(repair).to_be_enabled()
+                ready.click();page.locator('#equipmentEditMetadata').click()
+                expect(page.locator('#equipmentMetadataForm input[name=cost]')).to_have_value('3850')
+                expect(page.locator('#equipmentMetadataForm input[name=date]')).to_have_value('2026-06-18')
+                page.locator('#equipmentMetadataForm footer [data-close]').click()
+                expect(page.locator('#equipmentUnitHistory')).to_be_visible()
+                page.locator('.modal-form footer [data-close]').click()
+                expect(page.locator('#equipmentUnitHistory')).to_have_count(0)
+                assert [x['action'] for x in calls].count('update_metadata')==1
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'horizontal overflow'
                 assert not forbidden,forbidden
                 assert not errors,errors

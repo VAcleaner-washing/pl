@@ -6324,3 +6324,11 @@ Build once; run static and both browser engines plus all operations lanes before
 - Shared resource codes, catalog, tariff and booking rules, financial settlement, booking mutex and VA HOME isolation.
 ### TESTS
 - Isolated staging SQL: acquisition, reconciliation, repair, full approved nine-unit fixture; candidate JavaScript calculations verified. Full CI and independent artifact review required.
+
+
+## Equipment metadata — 4376 candidate (not production yet)
+
+- A physical unit, including an archived unit, can have owner-entered model, cost, date and note. Missing dates stay unknown; no automatic ledger insertion. Model choices must preserve the canonical rental resource.
+- Metadata writes require authenticated admin, service-only RPC, optimistic `updated_at` check, idempotent retry and before/after history. Capacity and expenses remain unchanged. Linked financial purchases cannot be silently edited by metadata RPC; dedicated financial correction remains a release acceptance requirement.
+- Compact fleet rows preserve 44px controls. Pending/unknown amounts must not be presented as fully reconciled capital.
+- Staging rollback regression covers initial metadata, repeat edit, date validation, invalid model, stale revision, actor validation, duplicate audit and linked-purchase rejection; browser regressions exercise real editor and reload.

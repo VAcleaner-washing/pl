@@ -859,8 +859,11 @@ function openEquipmentMetadata(unit){
     fleetState.mutating=true;submit.disabled=true;error.hidden=true;
     try{
       await withUiTimeout(invokeAt(EQUIPMENT_API,payload));
-      await loadEquipmentFleet();toast('Дані збережено.','success');closeLayer(false);
-      if(fleetState.data?.units?.some(u=>u.id===unit.id))openEquipmentUnit(unit.id);
+      await loadEquipmentFleet();
+      const fresh=fleetState.data?.units?.find(u=>u.id===unit.id);
+      const confirmed=fresh&&(linked?fresh.note===payload.note.trim():fresh.physical_model===payload.physicalModel&&fresh.purchase_cost===payload.purchaseCost&&(fresh.purchased_on||null)===payload.purchasedOn&&fresh.note===payload.note.trim());
+      if(!confirmed){error.hidden=false;error.textContent='Запит прийнято, але повторне читання не підтвердило зміни. Оновіть парк перед наступним редагуванням.';return;}
+      toast('Дані збережено.','success');closeLayer(false);openEquipmentUnit(unit.id);
     }catch(err){if(error.isConnected){error.hidden=false;error.textContent=equipmentErrorMessage(err);}}
     finally{fleetState.mutating=false;submit.disabled=false;if(state.view==='equipment')renderEquipment();}
   };
