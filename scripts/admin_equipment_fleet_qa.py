@@ -168,7 +168,7 @@ def main():
                 expect(page.locator('#equipmentFleetHost')).to_be_visible()
                 expect(page.locator('.equipment-fleet-unit:visible')).to_have_count(2)
                 expect(page.locator('#equipmentPricingHost')).to_be_hidden();expect(page.locator('#editPrices')).to_be_hidden()
-                expect(page.locator('#equipmentArchive')).not_to_have_attribute('open','')
+                assert not page.locator('#equipmentArchive').evaluate('el=>el.open')
                 page.locator('#equipmentArchive summary').click()
                 expect(page.locator('.equipment-fleet-unit:visible')).to_have_count(3)
                 page.locator('#equipmentArchive summary').click()

@@ -45,6 +45,17 @@ def main():
     results, calls, unexpected, errors = [], [], [], []
     baseline_saves, reject_baseline_once = [], [True]
     dashboard_fixture = [None]
+    fleet_units = []
+    for code, model, cost in [('puzzi', 'Kärcher Puzzi 8/1', 24000), ('sc2', 'Kärcher SC 2 Deluxe', 6500), ('abir', 'ABIR WD8', 5000)]:
+        for n in (1,2):
+            fleet_units.append({'id': f'{code}-{n}', 'resource_code': code, 'physical_model': model, 'unit_number': n, 'status': 'ready', 'purchase_cost': cost, 'purchase_source': 'legacy_baseline'})
+    fleet_units.extend([
+        {'id':'bx','resource_code':'jimmy','physical_model':'BX 7 Pro','unit_number':1,'status':'ready','purchase_cost':3750,'purchased_on':'2026-06-17','purchase_source':'recorded_purchase'},
+        {'id':'old-jimmy','resource_code':'jimmy','physical_model':'Jimmy JV35','unit_number':2,'status':'retired','purchase_cost':4500,'purchased_on':'2024-04-02','purchase_source':'recorded_purchase'},
+        {'id':'new-jimmy','resource_code':'jimmy','physical_model':'Jimmy JV35','unit_number':3,'status':'ready','purchase_cost':2900,'purchase_source':'pending_reconciliation'}
+    ])
+    fleet_fixture = {'units': fleet_units, 'inventory':[{'resource_code': code, 'capacity':2,'active':True} for code in ('puzzi','sc2','abir','jimmy')], 'issued':{'jimmy':1}}
+
     settings_without_baseline = {key: value for key, value in fixture['settings'].items() if key != 'equipmentBaselines'}
 
     def check(name, passed, **evidence):
@@ -92,6 +103,12 @@ def main():
                     body = {'equipmentBaselines': payload['equipmentBaselines']}
             else:
                 body, status = {'error': 'service_error'}, 503
+        elif url.path.endswith('/vacleaner-equipment-admin-v1'):
+            if action == 'list': body = fleet_fixture
+            elif action == 'unit_history': body = {'events': [], 'nextOffset': None}
+            else:
+                unexpected.append({'path': url.path, 'method': req.method, 'action': action})
+                return route.abort()
         elif action == 'list':
             body = dashboard_fixture[0] or {'bookings': fixture['bookings'], 'expenses': []}
         elif action == 'clients':
@@ -310,26 +327,30 @@ def main():
             navigate(page, 'equipment')
             geometry = verify_equipment_tabs(page, [320,375,390,430,768,1024,1440,1648] if args.width == 440 else [1440], out, 'normal')
             check('normal equipment tabs stay aligned across contexts and preserve pricing actions', True, tabGeometry=geometry)
-            page.locator('[data-eq-tab="finance"]').click()
-            baseline = page.locator('#equipmentBaselineForm')
-            expect(baseline).to_be_visible()
-            expect(baseline.get_by_role('button', name='Зберегти вартість', exact=True)).to_have_count(0)
-            fields = baseline.locator('input')
-            check('historical purchase baseline cannot be edited',
-                  fields.count() > 0 and fields.evaluate_all('els=>els.every(el=>el.readOnly||el.disabled)'))
-            old_cost = baseline.locator('[name=puzziUnitCost]').input_value()
+            page.locator('[data-eq-tab="overview"]').click()
+            overview = page.locator('#equipmentOverviewHost')
+            expect(overview.locator('.equipment-overview-costs')).to_be_visible()
+            old_cost = overview.locator('.equipment-overview-costs').inner_text()
+            check('canonical physical acquisitions show the approved historical and active totals',
+                  '82150' in ''.join(old_cost.split()) and '77650' in ''.join(old_cost.split()))
+            expect(page.locator('#equipmentBaselineForm')).to_have_count(0)
             baseline_before = page.evaluate("localStorage.getItem('vacleaner_equipment_baselines')")
-            baseline.evaluate("form=>form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))")
-            check('historical baseline submission cannot mutate settings or cache',
-                  len(baseline_saves) == 0 and page.evaluate("localStorage.getItem('vacleaner_equipment_baselines')") == baseline_before)
+            page.locator('[data-eq-tab="fleet"]').click()
+            expect(page.locator('.equipment-fleet-unit:visible')).to_have_count(8)
+            expect(page.locator('#equipmentArchive')).to_be_visible()
+            expect(page.locator('[data-eq-details="old-jimmy"]')).to_be_hidden()
+            page.locator('#equipmentArchive summary').click()
+            expect(page.locator('[data-eq-details="old-jimmy"]')).to_be_visible()
+            page.locator('#equipmentArchive summary').click()
+            check('no duplicate editor or baseline writes; retired equipment is archived',
+                  len(baseline_saves)==0 and page.evaluate("localStorage.getItem('vacleaner_equipment_baselines')")==baseline_before)
             page.reload()
             page.wait_for_selector('.booking-card,.upcoming-row')
             navigate(page, 'equipment')
-            page.locator('[data-eq-tab="finance"]').click()
-            expect(page.locator('#equipmentBaselineForm [name=puzziUnitCost]')).to_have_value(old_cost)
-            check('historical baseline survives reload unchanged', True)
-            # The equipment workspace now opens on the fleet tab. Pricing actions
-            # are intentionally hidden until the user selects the pricing tab.
+            page.locator('[data-eq-tab="overview"]').click()
+            expect(page.locator('.equipment-overview-costs')).to_have_text(old_cost)
+            check('physical acquisition cost survives reload unchanged', True)
+            capture(page, 'equipment-verified-overview')
             page.locator('[data-eq-tab="pricing"]').click()
             expect(page.locator('#equipmentPricingHost')).to_be_visible()
             page.get_by_role('button', name='Редагувати ціни', exact=True).click()
