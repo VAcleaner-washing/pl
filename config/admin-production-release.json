@@ -1,19 +1,24 @@
 {
-  "version": "4.3.74",
-  "build": 4374,
-  "reviewMode": "equipment-acquisition-ci-evidence-pinned-independent-review-pending",
-  "baselineApplicationSourceCommit": "0dc9e0b15ac4f179145e00e2021af87fe015085b",
+  "version": "4.3.75",
+  "build": 4375,
+  "reviewMode": "equipment-management-ci-evidence-pinned-independent-review",
+  "baselineApplicationSourceCommit": "c1914710086caf2c9f9809ed48ddd0f878a7d638",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "4ae295d814327ae3f051681b003838e3278568daa10c26ecbbc67c7bb5b61a76",
-      "reason": "Equipment acquisition and finance integration; functional acceptance pending."
+      "sha256": "b7e4bbb318ea505684ef3b7b54252ae0527b8f561f5cadfc29f5c26b91327cdb",
+      "reason": "Canonical physical fleet, acquisition and finance integration; functional browser acceptance passed."
+    },
+    {
+      "path": "assets/admin-v250.css",
+      "sha256": "83e811e96211a7c92b223ffed4275f28d1254bd8c5ef19cebe248d335aa42533",
+      "reason": "Equipment workspace responsive layout."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "6db687dbcfc0231b5d6471896993b07eea94c03e4f867ef6d799652caed12e2c",
+  "artifactTreeSha256": "b2e99961060e20e17893d874e5c772a88a56ac8e84ad01bcc8a33650c4ae66ce",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "b8288a937477fcd5132bd7a667cb78ab3e978b09859505e15a99b42833649437",
+  "reviewArchiveSha256": "8b0d7cccb5ee2916b2b9d406ae48608ad21a7e4694bf88f09fd9140c92fc4de4",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -29,9 +34,12 @@
     77
   ],
   "backendFixes": [
-    "Equipment acquisition migration and admin Edge API changes; deployment pending"
+    "Staging-tested equipment models, batch acquisition, historical purchase reconciliation, repairs and unit history. Production migration and data reconciliation remain separate release prerequisites."
   ],
-  "generatedBackendVersionStamp": "4.3.73 to 4.3.74; backend deployment pending.",
-  "candidateEvidenceRun": 46715917822,
-  "candidateEvidenceCommit": "3c02213d4820db1ce1e9a5e28f84cff0b29a4e55"
+  "generatedBackendVersionStamp": "4.3.74 to 4.3.75; backend deployment pending.",
+  "candidateEvidenceRun": 46821688702,
+  "candidateEvidenceCommit": "b61446564c33612f1d7a140299d44c2b265a1d95",
+  "candidateEvidenceArtifact": 15575784628,
+  "candidateEvidenceOuterSha256": "6c077bb224377e66aa7e5d7c69137d90157e1e4cbbc986edb181582e3692ecfc",
+  "reviewEvidence": "All 274 file hashes independently recomputed and equal manifest; ZIP CRC clean, no symlinks or duplicate paths. Static, Chromium/WebKit desktop/mobile operations, WebKit forms and browser aggregate passed on exact evidence commit."
 }
