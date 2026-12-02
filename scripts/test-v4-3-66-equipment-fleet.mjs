@@ -65,6 +65,7 @@ const sum=cx.equipmentFleetSummary(fakeFleet.data),fleet=cx.equipmentFleetPanel(
 check('approved 9 purchased, 8 active, 1 retired and exact costs',sum.acquiredCount===9&&sum.activeCount===8&&sum.retiredCount===1&&sum.historicalCost===82150&&sum.activeCost===77650&&sum.retiredCost===4500);
 check('Jimmy and BX share capacity but show distinct physical models',sum.resources.find(r=>r.code==='jimmy').capacity===2&&fleet.includes('BX 7 Pro')&&fleet.includes('Jimmy JV35'));
 check('overview lists five active physical model groups and separate archive', (overview.match(/class="equipment-overview-model"/g)||[]).length===5&&overview.includes('equipment-overview-archive')&&overview.includes('77650 грн')&&overview.includes('4500 грн'));
+check('compact overview retains active and lifetime acquisition totals',overview.includes('equipment-overview-historical')&&overview.includes('82150 грн')&&overview.includes('77650 грн'));
 check('overview exposes unit editing without attributing rental availability to model',overview.includes('data-eq-details="bx"')&&overview.includes('data-eq-details="old"')&&overview.includes('Доступність ресурсів оренди'));
 check('issued and free are aggregate, not per-unit assignments',sum.issued===1&&sum.free===7&&overview.includes('Вільно 1')&&!fleet.includes('В оренді'));
 check('archive collapsed with retired cost preserved',fleet.includes('id="equipmentArchive"')&&!fleet.includes('class="equipment-archive" open')&&fleet.includes('4500 грн'));

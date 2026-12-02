@@ -7414,3 +7414,7 @@ html.keyboard-open #layer .modal .admin-screen-back{top:10px}
 .equipment-overview-resources>summary{min-height:44px;padding:12px;font-size:12px;color:var(--muted);cursor:pointer;box-sizing:border-box}
 .equipment-overview-resources>.equipment-resource-list{padding:0 8px 8px}
 @media(max-width:390px){.equipment-overview-model>summary{padding:8px 10px;gap:5px}.equipment-overview-model-label strong{font-size:13px}.equipment-overview-model .equipment-unit-end{max-width:46%;min-width:0}.equipment-overview-model .equipment-unit-status{white-space:normal;text-align:right}}
+
+/* Compact lifetime purchase total, distinct from active capital. */
+.equipment-overview-historical{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0;padding:0 4px;font-size:11px;color:var(--muted);line-height:1.4}
+.equipment-overview-historical strong{color:var(--text);font-size:12px;text-align:right;overflow-wrap:anywhere;min-width:0}
