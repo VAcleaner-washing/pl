@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.75
-**Baseline build:** 4375
+**Baseline version:** 4.3.76
+**Baseline build:** 4376
 **Останнє оновлення:** 2026-12-02
 **Власник логіки:** VAcleaner  
 
@@ -6324,3 +6324,47 @@ Build once; run static and both browser engines plus all operations lanes before
 - Shared resource codes, catalog, tariff and booking rules, financial settlement, booking mutex and VA HOME isolation.
 ### TESTS
 - Isolated staging SQL: acquisition, reconciliation, repair, full approved nine-unit fixture; candidate JavaScript calculations verified. Full CI and independent artifact review required.
+
+
+## Equipment metadata — 4376 candidate (not production yet)
+
+- A physical unit, including an archived unit, can have owner-entered model, cost, date and note. Missing dates stay unknown; no automatic ledger insertion. Model choices must preserve the canonical rental resource.
+- Metadata writes require authenticated admin, service-only RPC, optimistic `updated_at` check, idempotent retry and before/after history. Capacity and expenses remain unchanged. Linked financial purchases cannot be silently edited by metadata RPC; dedicated financial correction remains a release acceptance requirement.
+- Compact fleet rows preserve 44px controls. Pending/unknown amounts must not be presented as fully reconciled capital.
+- Staging rollback regression covers initial metadata, repeat edit, date validation, invalid model, stale revision, actor validation, duplicate audit and linked-purchase rejection; browser regressions exercise real editor and reload.
+
+
+# Change record — v4.3.76
+
+### ADDED
+- Authenticated physical-unit metadata editor, including historical/archived records, with audit history and optimistic revision check.
+
+### CHANGED
+- Compact mobile fleet unit rows and known/unknown acquisition cost summary.
+
+### FIXED
+- Historical purchase metadata is editable without inventing a financial expense. UI confirms the saved values by rereading the fleet.
+
+### PRESERVED
+- Booking resources and capacity, pricing and all tariff logic, immutable linked financial expenses, existing purchase/repair/status operations and VA HOME isolation.
+
+### TESTS
+- Staging metadata regression passed with rollback (initial edit, repeat edit, stale revision, invalid dates/models, permissions, event history, unchanged expenses and capacity, linked purchase guard). Browser tests added, awaiting CI. Linked-acquisition corrections remain incomplete and must not be treated as accepted.
+
+
+### 4376 visual refinement
+- Single full-width 44px+ tap row per unit; Ukrainian purchase date, explicit unknown cost, compact state chips, group-level known capital, stable model order, compact archive, one primary editor and separate destructive action. No inferred availability for individual devices. Metadata editor loading and error feedback; successful readback reopens the current unit with enabled controls. Existing financial protection remains unchanged.
+
+
+### 4376 capital analytics
+- Physical model capital groups show known active and retired costs, unknown prices, estimates and pending reconciliation. Resource-level lifetime rent revenue, repairs, improvements and payback use the existing finance authority; Jimmy/BX revenue is not split by device. Period controls govern utilization only. Compact finance payback includes all four resources. Tests cover exact capital totals and incomplete data; Edge metadata validation includes optimistic revision and linked-record conflict.
+
+
+### Linked purchase metadata proposals
+- A linked purchase exposes editable model, cost, optional date and mandatory correction reason. Saving creates a separately persisted proposal and audit event; it does not rewrite the recorded expense, existing association, canonical purchase metadata, capacity, or status. Both recorded and proposed values are visibly distinguished. Pending proposals block a definitive resource payback claim. Reconciliation of the actual historical financial association remains a separate acceptance requirement; the proposal is not a substitute for an approved correction.
+
+- Staging linked-proposal regression passed (all fixtures rolled back); browser test now covers archived linked correction, distinct recorded/proposed dates, history, unchanged canonical cost and form persistence after reload.
+
+### 4376 explicit linked acquisition confirmation
+- A saved proposal with an actual date may be reviewed in a second confirmation form. The owner explicitly accepts the change to the existing investment expense; the backend applies only the exact stored proposal and revision, with validated admin identity and a single linked expense. Old and new model, amount and date, reason and actor are retained in the unit event history. No new expense or unit is created, status and capacity are unchanged, and the ordinary direct expense mutation guard remains in force.
+- The UI verifies both the authoritative unit and its linked expense after the write, including when the response is ambiguous. An unverified result is not shown as success. No offline financial write queue is used.

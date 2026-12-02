@@ -146,8 +146,15 @@ def main():
                 last_dom=dom_snapshot(page);phase='equipment-canonical-cost-read-only'
                 idle.navigate(page,'equipment');page.locator('[data-eq-tab="overview"]').click()
                 overview=page.locator('#equipmentOverviewHost')
-                expect(overview.locator('.equipment-overview-costs strong')).to_have_count(2)
-                assert all('24000' in ''.join(v.split()) for v in overview.locator('.equipment-overview-costs strong').all_inner_texts())
+                # Verify business totals by their semantic labels, not the number of bold nodes.
+                active_count=overview.locator('.equipment-metric').filter(has_text='Чинний парк').locator('strong')
+                active_cost=overview.locator('.equipment-metric').filter(has_text='Вартість парку').locator('strong')
+                historical_cost=overview.locator('.equipment-overview-historical strong')
+                expect(active_count).to_have_text('1 од.')
+                for total in [active_cost,historical_cost]:
+                    expect(total).to_have_count(1)
+                    expect(total).to_be_visible()
+                    assert '24000' in ''.join(total.inner_text().split())
                 expect(page.locator('#equipmentBaselineForm')).to_have_count(0)
                 prior=page.evaluate("localStorage.getItem('vacleaner_equipment_baselines')")
                 page.locator('[data-eq-tab="fleet"]').click()

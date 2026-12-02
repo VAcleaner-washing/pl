@@ -59,3 +59,38 @@ await check('note editing derives actor and never calls status RPC',async()=>{
  assert.equal(rpcCalls.at(-1).name,'vacleaner_admin_update_equipment_note');assert.equal(rpcCalls.at(-1).args.p_actor_id,actor);
 });
 console.log(JSON.stringify({passed,failed:0,productionRequests:0}));
+
+const metadata={action:'update_metadata',unitId:batch.unitIds[0],physicalModel:'Jimmy JV35',purchaseCost:2900,purchasedOn:null,note:' historical ',expectedUpdatedAt:'2026-06-17T10:00:00Z'};
+await check('metadata validates nullable cost/date and optimistic revision',async()=>{
+ const n=rpcCalls.length;
+ for(const patch of [{purchaseCost:0},{purchasedOn:'2026-02-30'},{purchaseCost:null,purchasedOn:'2026-06-17'},{expectedUpdatedAt:'bad'},{physicalModel:'unknown'},{note:42}]){
+  assert.equal((await call({...metadata,...patch})).status,400);
+ }
+ assert.equal(rpcCalls.length,n);
+});
+await check('metadata uses authenticated actor and no ledger action',async()=>{
+ assert.equal((await call({...metadata,actorId:'attacker'})).status,200);
+ assert.deepEqual(JSON.parse(JSON.stringify(rpcCalls.at(-1))),{name:'vacleaner_admin_update_equipment_metadata',args:{p_unit_id:metadata.unitId,p_model:'Jimmy JV35',p_cost:2900,p_date:null,p_note:'historical',p_expected_updated_at:metadata.expectedUpdatedAt,p_actor_id:actor}});
+ for(const message of ['equipment_metadata_stale','equipment_linked_purchase_correction_required']){
+  rpcError={message};const res=await call(metadata);assert.equal(res.status,409);assert.equal((await res.json()).error,message);
+ }
+ rpcError=null;
+});
+
+await check('linked metadata proposal is explicit and uses a separate non-ledger RPC',async()=>{
+ const body={...metadata,action:'propose_metadata'};
+ const n=rpcCalls.length;
+ for(const patch of [{purchaseCost:null},{note:''}])assert.equal((await call({...body,...patch})).status,400);
+ assert.equal(rpcCalls.length,n);
+ assert.equal((await call(body)).status,200);assert.equal(rpcCalls.at(-1).name,'vacleaner_admin_propose_equipment_metadata');assert.equal(rpcCalls.at(-1).args.p_actor_id,actor);
+});
+
+await check('linked correction requires explicit confirmation, valid date and authenticated actor',async()=>{
+ const body={...metadata,action:'confirm_metadata',purchasedOn:'2026-06-18',confirmed:true,note:' QA corrected receipt '};
+ const n=rpcCalls.length;
+ for(const patch of [{confirmed:false},{confirmed:undefined},{purchasedOn:null},{note:''},{purchaseCost:null},{expectedUpdatedAt:'bad'}])assert.equal((await call({...body,...patch})).status,400);
+ assert.equal(rpcCalls.length,n);
+ assert.equal((await call({...body,actorId:'attacker'})).status,200);
+ assert.deepEqual(JSON.parse(JSON.stringify(rpcCalls.at(-1))),{name:'vacleaner_admin_confirm_equipment_correction',args:{p_unit_id:body.unitId,p_model:body.physicalModel,p_cost:2900,p_date:'2026-06-18',p_reason:'QA corrected receipt',p_expected_updated_at:body.expectedUpdatedAt,p_actor_id:actor}});
+ rpcError={message:'equipment_metadata_stale'};const r=await call(body);assert.equal(r.status,409);rpcError=null;
+});

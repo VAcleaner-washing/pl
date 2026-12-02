@@ -120,17 +120,52 @@ def main():
             forbidden=[];errors=[];calls=[];fail_next=[False];lost_add=[True];fail_read=[False]
             model={'inventory':[{'resource_code':'jimmy','label':'Jimmy','capacity':1,'active':True}],
                    'units':[{'id':'11111111-1111-4111-8111-111111111111','resource_code':'jimmy','unit_number':1,'status':'ready','note':'','physical_model':'BX 7 Pro','purchase_cost':3750,'purchased_on':'2026-06-17'},
-                            {'id':'22222222-2222-4222-8222-222222222222','resource_code':'jimmy','unit_number':2,'status':'repair','note':'Synthetic repair','physical_model':'Jimmy JV35','purchase_cost':2900}, {'id':'33333333-3333-4333-8333-333333333333','resource_code':'jimmy','unit_number':3,'status':'retired','physical_model':'Jimmy JV35','purchase_cost':4500,'purchased_on':'2024-04-02'}],
+                            {'id':'22222222-2222-4222-8222-222222222222','resource_code':'jimmy','unit_number':2,'status':'repair','note':'Synthetic repair','physical_model':'Jimmy JV35','purchase_cost':2900}, {'id':'33333333-3333-4333-8333-333333333333','resource_code':'jimmy','unit_number':3,'status':'retired','physical_model':'Jimmy JV35','purchase_cost':4500,'purchased_on':'2024-04-02','purchase_source':'recorded_purchase'}],
                    'issued':{'jimmy':1}}
+            for unit in model['units']:
+                unit['updated_at']='2026-06-17T10:00:00+00:00'
+            history={}
             fallback=idle.fixtures(config,21,7,forbidden)
+            linked_expense={'id':'44444444-4444-4444-8444-444444444444','equipment_unit_id':model['units'][2]['id'],'category':'equipment','cost_type':'investment','amount':4500,'spent_on':'2024-04-02','archived':False}
             def route(r):
+                if '/vacleaner-admin-data-v1' in r.request.url and r.request.method=='POST' and (r.request.post_data_json or {}).get('action')=='list':
+                    return r.fulfill(status=200,content_type='application/json',body=json.dumps({'bookings':fallback.bookings,'expenses':[linked_expense]}),headers={'Access-Control-Allow-Origin':'*','Cache-Control':'no-store'})
                 if '/vacleaner-equipment-admin-v1' not in r.request.url:return fallback(r)
                 body=r.request.post_data_json or {};calls.append(body)
                 data=copy.deepcopy(model);status=200
                 if body.get('action')=='list' and fail_read[0]:
                     fail_read[0]=False;data={'error':'equipment_read_failed'};status=503
                 elif body.get('action')=='unit_history':
-                    data={'events':[],'nextOffset':None}
+                    data={'events':history.get(body['unitId'],[]),'nextOffset':None}
+                elif body.get('action')=='update_metadata':
+                    unit=next(u for u in model['units'] if u['id']==body['unitId'])
+                    assert body['expectedUpdatedAt']==unit['updated_at']
+                    unit.update(physical_model=body['physicalModel'],purchase_cost=body['purchaseCost'],purchased_on=body['purchasedOn'],note=body['note'],purchase_source='legacy_baseline',updated_at='2026-06-17T10:01:00+00:00')
+                    history[unit['id']]=[{'action':'metadata_updated','created_at':unit['updated_at'],'note':json.dumps({'newCost':unit['purchase_cost'],'newDate':unit['purchased_on'],'model':unit['physical_model']})}]
+                    data={'result':{'changed':True}}
+                elif body.get('action')=='propose_metadata':
+                    unit=next(u for u in model['units'] if u['id']==body['unitId'])
+                    assert unit['purchase_source']=='recorded_purchase' and body['expectedUpdatedAt']==unit['updated_at']
+                    unit['purchase_metadata_proposal']={'model':body['physicalModel'],'cost':body['purchaseCost'],'date':body['purchasedOn'],'reason':body['note']}
+                    unit['updated_at']='2026-06-17T10:02:00+00:00'
+                    history[unit['id']]=[{'action':'metadata_updated','created_at':unit['updated_at'],'note':json.dumps({'kind':'linked_purchase_proposal','proposal':unit['purchase_metadata_proposal']})}]
+                    data={'result':{'changed':True}}
+                elif body.get('action')=='update_note':
+                    unit=next(u for u in model['units'] if u['id']==body['unitId'])
+                    assert unit['purchase_source']=='recorded_purchase'
+                    unit.update(note=body['note'],updated_at='2026-06-17T10:04:00+00:00')
+                    history.setdefault(unit['id'],[]).insert(0,{'action':'note_updated','created_at':unit['updated_at'],'note':json.dumps({'newNote':unit['note']})})
+                    data={'result':{'changed':True}}
+                elif body.get('action')=='confirm_metadata':
+                    unit=next(u for u in model['units'] if u['id']==body['unitId'])
+                    p=unit['purchase_metadata_proposal']
+                    assert body['confirmed'] is True and body['expectedUpdatedAt']==unit['updated_at']
+                    assert p=={'model':body['physicalModel'],'cost':body['purchaseCost'],'date':body['purchasedOn'],'reason':body['note']}
+                    previous={'kind':'linked_purchase_confirmed','oldCost':unit['purchase_cost'],'oldDate':unit['purchased_on'],'newCost':p['cost'],'newDate':p['date'],'reason':p['reason']}
+                    unit.update(physical_model=p['model'],purchase_cost=p['cost'],purchased_on=p['date'],purchase_metadata_proposal=None,updated_at='2026-06-17T10:03:00+00:00')
+                    linked_expense.update(amount=p['cost'],spent_on=p['date'])
+                    history[unit['id']].insert(0,{'action':'metadata_updated','created_at':unit['updated_at'],'note':json.dumps(previous)})
+                    data={'result':{'changed':True,'expenseId':linked_expense['id']}}
                 elif body.get('action')=='record_acquisition_batch':
                     assert body['resourceCode']=='jimmy' and body['physicalModel']=='BX 7 Pro'
                     assert body['purchaseCost']==3750 and len(body['unitIds'])==2
@@ -165,15 +200,85 @@ def main():
                 page.locator('[data-eq-tab=overview]').click()
                 expect(page.locator('.equipment-fleet-availability')).to_have_text('Немає вільних')
                 page.locator('[data-eq-tab=fleet]').click()
+                page.locator('[data-eq-tab=overview]').click()
+                expect(page.locator('.equipment-overview-models > details')).to_have_count(2)
+                expect(page.locator('.equipment-overview-models')).to_contain_text('BX 7 Pro')
+                expect(page.locator('.equipment-overview-models')).to_contain_text('Jimmy JV35')
+                expect(page.locator('.equipment-overview-archive')).to_be_visible()
+                overview_bx=page.locator('.equipment-overview-models > details').filter(has_text='BX 7 Pro')
+                overview_bx.locator('summary').click()
+                overview_bx.locator('[data-eq-details]').click()
+                expect(page.locator('#equipmentEditMetadata')).to_be_visible()
+                page.locator('.modal-form footer [data-close]').click()
+                page.locator('[data-eq-tab=fleet]').click()
                 expect(page.locator('#equipmentFleetHost')).to_be_visible()
                 expect(page.locator('.equipment-fleet-unit:visible')).to_have_count(2)
                 expect(page.locator('#equipmentPricingHost')).to_be_hidden();expect(page.locator('#editPrices')).to_be_hidden()
+                geometry=page.locator('[data-eq-details]').evaluate_all("""els=>els.filter(e=>e.getClientRects().length).map(e=>({height:e.getBoundingClientRect().height,scroll:e.scrollWidth,client:e.clientWidth}))""")
+                assert all(x['height']>=44 and x['scroll']<=x['client']+1 for x in geometry),geometry
                 assert not page.locator('#equipmentArchive').evaluate('el=>el.open')
                 page.locator('#equipmentArchive summary').click()
                 expect(page.locator('.equipment-fleet-unit:visible')).to_have_count(3)
-                page.locator('#equipmentArchive summary').click()
+                retired=page.locator('[data-eq-details="33333333-3333-4333-8333-333333333333"]')
+                retired.click();expect(page.locator('#equipmentRetire')).to_have_count(0)
+                page.locator('#equipmentEditMetadata').click()
+                correction=page.locator('#equipmentMetadataForm')
+                expect(correction.locator('input[name=cost]')).to_be_editable()
+                correction.locator('input[name=cost]').fill('4600')
+                correction.locator('input[name=date]').fill('2024-04-03')
+                correction.locator('textarea[name=note]').fill('QA corrected historical document')
+                correction.locator('button[type=submit]').click()
+                expect(page.locator('.equipment-metadata-proposal')).to_be_visible()
+                expect(page.locator('.equipment-detail-facts')).to_contain_text('02.04.2024')
+                expect(page.locator('.equipment-metadata-proposal')).to_contain_text('03.04.2024')
+                expect(page.locator('#equipmentUnitHistory')).to_contain_text('Запропоновано (без зміни фінансів)')
+                assert model['units'][2]['purchase_cost']==4500 and model['units'][2]['status']=='retired'
+                assert linked_expense['amount']==4500
+                page.locator('#equipmentConfirmCorrection').click()
+                confirmation=page.locator('#equipmentCorrectionForm')
+                expect(confirmation).to_be_visible()
+                expect(confirmation).to_contain_text('02.04.2024')
+                expect(confirmation).to_contain_text('03.04.2024')
+                confirmation.locator('button[type=submit]').click()
+                assert not any(x['action']=='confirm_metadata' for x in calls)
+                confirmation.locator('footer [data-close]').click()
+                expect(page.locator('.equipment-metadata-proposal')).to_be_visible()
+                page.locator('#equipmentConfirmCorrection').click()
+                confirmation.locator('input[name=confirmed]').check()
+                confirmation.locator('button[type=submit]').click()
+                expect(page.locator('#equipmentUnitHistory')).to_contain_text('Фінансове коригування підтверджено')
+                expect(page.locator('.equipment-detail-facts')).to_contain_text('03.04.2024')
+                expect(page.locator('.equipment-metadata-proposal')).to_have_count(0)
+                assert linked_expense['amount']==4600 and linked_expense['spent_on']=='2024-04-03'
+                assert model['units'][2]['purchase_cost']==4600 and model['units'][2]['status']=='retired'
+                assert model['inventory'][0]['capacity']==1
+                assert [x['action'] for x in calls].count('confirm_metadata')==1
+                page.locator('#equipmentEditNote').click()
+                note_form=page.locator('#equipmentNoteForm')
+                note_form.locator('textarea[name=note]').fill('QA archive note')
+                note_form.locator('[type=submit]').click()
+                expect(page.locator('.equipment-detail-facts')).to_contain_text('QA archive note')
+                expect(page.locator('#equipmentUnitHistory')).to_contain_text('Оновлено примітку')
+                assert model['units'][2]['status']=='retired' and linked_expense['amount']==4600 and model['inventory'][0]['capacity']==1
+                page.locator('.modal-form footer [data-close]').click()
+                expect(page.locator('#equipmentUnitHistory')).to_have_count(0)
+                if page.locator('#equipmentArchive').evaluate('el=>el.open'):
+                    page.locator('#equipmentArchive summary').click()
                 ready=page.locator('[data-eq-details="11111111-1111-4111-8111-111111111111"]')
                 repair=page.locator('[data-eq-details="22222222-2222-4222-8222-222222222222"]')
+                # Edit a physical unit through the real form without generating an expense or changing capacity.
+                ready.click();page.locator('#equipmentEditMetadata').click()
+                metadata=page.locator('#equipmentMetadataForm')
+                expect(metadata.locator('input[name=cost]')).to_have_value('3750')
+                metadata.locator('input[name=cost]').fill('3850')
+                metadata.locator('input[name=date]').fill('2026-06-18')
+                metadata.locator('textarea[name=note]').fill('QA corrected purchase data')
+                metadata.locator('button[type=submit]').click()
+                expect(page.locator('#equipmentUnitHistory')).to_contain_text('Змінено дані одиниці')
+                expect(page.locator('.equipment-detail-facts')).to_contain_text('18.06.2026')
+                page.locator('.modal-form footer [data-close]').click()
+                expect(page.locator('#equipmentUnitHistory')).to_have_count(0)
+                assert model['inventory'][0]['capacity']==1
                 fail_next[0]=True
                 ready.click();page.locator('#equipmentRepair').click()
                 page.locator('#equipmentRepairForm textarea[name=note]').fill('Synthetic repair')
@@ -211,6 +316,29 @@ def main():
                 page.reload();page.wait_for_selector('.booking-card,.upcoming-row')
                 idle.navigate(page,'equipment')
                 page.locator('[data-eq-tab=fleet]').click();expect(repair).to_be_enabled()
+                ready.click();page.locator('#equipmentEditMetadata').click()
+                expect(page.locator('#equipmentMetadataForm input[name=cost]')).to_have_value('3850')
+                expect(page.locator('#equipmentMetadataForm input[name=date]')).to_have_value('2026-06-18')
+                page.locator('#equipmentMetadataForm footer [data-close]').click()
+                expect(page.locator('#equipmentUnitHistory')).to_be_visible()
+                page.locator('.modal-form footer [data-close]').click()
+                expect(page.locator('#equipmentUnitHistory')).to_have_count(0)
+                assert [x['action'] for x in calls].count('update_metadata')==1
+                if not page.locator('#equipmentArchive').evaluate('el=>el.open'):
+                    page.locator('#equipmentArchive summary').click()
+                retired.click()
+                expect(page.locator('.equipment-detail-facts')).to_contain_text('QA archive note')
+                assert [x['action'] for x in calls].count('update_note')==1
+                page.locator('#equipmentEditMetadata').click()
+                expect(page.locator('#equipmentMetadataForm input[name=cost]')).to_have_value('4600')
+                expect(page.locator('#equipmentMetadataForm input[name=date]')).to_have_value('2024-04-03')
+                page.locator('#equipmentMetadataForm footer [data-close]').click()
+                expect(page.locator('#equipmentUnitHistory')).to_be_visible()
+                page.locator('.modal-form footer [data-close]').click()
+                expect(page.locator('#equipmentUnitHistory')).to_have_count(0)
+                assert [x['action'] for x in calls].count('propose_metadata')==1
+                assert [x['action'] for x in calls].count('confirm_metadata')==1
+                assert model['units'][2]['purchase_metadata_proposal'] is None and linked_expense['amount']==4600
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'horizontal overflow'
                 assert not forbidden,forbidden
                 assert not errors,errors

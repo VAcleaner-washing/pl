@@ -60,18 +60,31 @@ const cx=vm.createContext({fleetState:fakeFleet,state:{expenses:[]},h:s=>String(
  EQUIPMENT_RESOURCE_LABELS:{puzzi:'Puzzi',sc2:'SC2',abir:'ABIR',jimmy:'Jimmy / BX'},
  EQUIPMENT_STATUS_LABELS:{ready:'Справна',repair:'У ремонті',retired:'Списана'},
  EQUIPMENT_SECTION_NAMES:{overview:'Огляд',fleet:'Парк',pricing:'Тарифи',analytics:'Аналітика'}});
-for(const name of ['equipmentFleetSummary','equipmentReadState','equipmentCostText','equipmentOverviewPanel','equipmentModelLabel','equipmentUnitMarkup','equipmentFleetPanel','equipmentSectionTabs','equipmentUsageRows','equipmentCapitalForResource'])vm.runInContext(extract(name),cx);
+for(const name of ['equipmentFleetSummary','equipmentReadState','equipmentCostText','equipmentOverviewPanel','equipmentMetadataProposal','equipmentModelLabel','equipmentDateLabel','equipmentUnitMarkup','equipmentFleetPanel','equipmentSectionTabs','equipmentUsageRows','equipmentCapitalForResource','equipmentCapitalModels','equipmentCapitalPanel'])vm.runInContext(extract(name),cx);
 const sum=cx.equipmentFleetSummary(fakeFleet.data),fleet=cx.equipmentFleetPanel(),overview=cx.equipmentOverviewPanel(),tabs=cx.equipmentSectionTabs();
 check('approved 9 purchased, 8 active, 1 retired and exact costs',sum.acquiredCount===9&&sum.activeCount===8&&sum.retiredCount===1&&sum.historicalCost===82150&&sum.activeCost===77650&&sum.retiredCost===4500);
 check('Jimmy and BX share capacity but show distinct physical models',sum.resources.find(r=>r.code==='jimmy').capacity===2&&fleet.includes('BX 7 Pro')&&fleet.includes('Jimmy JV35'));
+check('overview lists five active physical model groups and separate archive', (overview.match(/class="equipment-overview-model"/g)||[]).length===5&&overview.includes('equipment-overview-archive')&&overview.includes('77650 грн')&&overview.includes('4500 грн'));
+check('compact overview retains active and lifetime acquisition totals',overview.includes('equipment-overview-historical')&&overview.includes('82150 грн')&&overview.includes('77650 грн'));
+check('overview exposes unit editing without attributing rental availability to model',overview.includes('data-eq-details="bx"')&&overview.includes('data-eq-details="old"')&&overview.includes('Доступність ресурсів оренди'));
 check('issued and free are aggregate, not per-unit assignments',sum.issued===1&&sum.free===7&&overview.includes('Вільно 1')&&!fleet.includes('В оренді'));
 check('archive collapsed with retired cost preserved',fleet.includes('id="equipmentArchive"')&&!fleet.includes('class="equipment-archive" open')&&fleet.includes('4500 грн'));
 check('four real tabs and unit details',tabs.includes('data-eq-tab="overview"')&&tabs.includes('data-eq-tab="fleet"')&&tabs.includes('data-eq-tab="pricing"')&&tabs.includes('data-eq-tab="analytics"')&&fleet.includes('data-eq-details="bx"'));
-check('unknown acquisition date is disclosed',fleet.includes('дата не підтверджена')&&fleet.includes('Очікує звірки витрати'));
+check('unknown acquisition date is disclosed',fleet.includes('Дата невідома')&&fleet.includes('Очікує звірки'));
+check('fleet row is one named button and date uses local format',fleet.includes('class="equipment-unit-row"')&&fleet.includes('aria-label="BX 7 Pro №2')&&fleet.includes('17.06.2026'));
+const modelRows=cx.equipmentCapitalModels(units),capitalPanel=cx.equipmentCapitalPanel(sum);
+check('capital models preserve all historical and active sums',modelRows.reduce((n,r)=>n+r.activeCost+r.retiredCost,0)===82150&&modelRows.reduce((n,r)=>n+r.activeCost,0)===77650);
+check('capital presentation separates five active models from one retired aggregate', (capitalPanel.match(/data-capital-kind="active"/g)||[]).length===5&&(capitalPanel.match(/data-capital-kind="archive"/g)||[]).length===1&&capitalPanel.includes('Списана техніка')&&capitalPanel.includes('2900 грн')&&!capitalPanel.includes('7400 грн'));
+check('capital chart discloses estimates and pending data',capitalPanel.includes('історичних оцінок')&&capitalPanel.includes('очікують звірки')&&capitalPanel.includes('4500 грн'));
+const partial=units.map(u=>u.id==='new'?{...u,purchase_cost:null,purchase_source:null}:u);
+const partialSummary=cx.equipmentFleetSummary({...fakeFleet.data,units:partial});
+check('missing purchase price is not invented',partialSummary.historicalCost===79250&&partialSummary.unknownCost===1&&cx.equipmentCapitalPanel(partialSummary).includes('1 без ціни'));
 const expenses=[{category:'equipment',cost_type:'investment',equipment_unit_id:'old',amount:4500,spent_on:'2024-04-02'},{category:'equipment',cost_type:'investment',equipment_unit_id:'bx',amount:3750,spent_on:'2026-06-17'},{category:'improvement',cost_type:'investment',amount:3050,equipment_resource_code:'puzzi'}];
 const capital=cx.equipmentCapitalForResource(fakeFleet.data,expenses,'jimmy');
 check('linked expenses never double count; pending date blocks payback',capital.startCost===11150&&capital.capitalIncomplete);
 check('Puzzi improvement does not create a physical acquisition',cx.equipmentCapitalForResource(fakeFleet.data,expenses,'puzzi').startCost===48000);
+const proposed=units.map(u=>u.id==='bx'?{...u,purchase_metadata_proposal:{model:'BX 7 Pro',cost:4000,date:'2026-06-18',reason:'QA'}}:u);
+check('proposed correction cannot silently alter canonical capital or payback',cx.equipmentFleetSummary({...fakeFleet.data,units:proposed}).historicalCost===82150&&cx.equipmentFleetSummary({...fakeFleet.data,units:proposed}).proposals===1&&cx.equipmentCapitalForResource({...fakeFleet.data,units:proposed},expenses,'jimmy').capitalIncomplete);
 const usage=cx.equipmentUsageRows([{status:'completed',start_date:'2026-12-01',return_date:'2026-12-02',pickup_window:'morning',return_window:'morning',vacleaner_booking_resources:[{resource_code:'jimmy',quantity:2},{resource_code:'puzzi',quantity:1}]}],7,'2026-12-02');
 check('actual resource slots account for kit quantity',usage.incomplete===0&&usage.rows.find(r=>r.code==='jimmy').slots===4&&usage.rows.find(r=>r.code==='jimmy').peak===2&&usage.rows.find(r=>r.code==='puzzi').slots===2);
 fakeFleet.data.units=units.map(u=>u.id==='bx'?{...u,status:'repair'}:u);
@@ -86,4 +99,5 @@ check('zero-capacity calendar slot is disabled and explicitly unavailable',empty
 check('reserved positive capacity keeps its busy label',calendarContext.calendarSlotHtml('2035-01-01','jimmy','morning',0,2).includes('Зайнято'));
 check('available positive capacity keeps its free label',calendarContext.calendarSlotHtml('2035-01-01','jimmy','morning',2,2).includes('Вільно'));
 
+check('equipment note editor has exactly one implementation with verified readback and return to unit', (js.match(/function openEquipmentNote\(/g)||[]).length===1&&js.includes("String(fresh.note||'')!==note")&&js.includes("if(form.isConnected)openEquipmentUnit(unit.id)")&&js.includes("action:'update_note',unitId:unit.id,note"));
 console.log(JSON.stringify({passed:checks.length,failed:0}));

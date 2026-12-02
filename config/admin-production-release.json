@@ -1,24 +1,24 @@
 {
-  "version": "4.3.75",
-  "build": 4375,
-  "reviewMode": "equipment-management-ci-evidence-pinned-independent-review",
-  "baselineApplicationSourceCommit": "c1914710086caf2c9f9809ed48ddd0f878a7d638",
+  "version": "4.3.76",
+  "build": 4376,
+  "reviewMode": "equipment-metadata-and-fleet-ci-evidence-pinned-independent-review",
+  "baselineApplicationSourceCommit": "9a654af687b4c3ba6e131e6b898f257d9561aaef",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "b7e4bbb318ea505684ef3b7b54252ae0527b8f561f5cadfc29f5c26b91327cdb",
-      "reason": "Canonical physical fleet, acquisition and finance integration; functional browser acceptance passed."
+      "sha256": "66983aad7584ec946206512d1328aab12301fdb26b26ab1ad77aca53e80249b8",
+      "reason": "Reviewed built asset: editable physical-unit metadata and notes, explicit linked expense correction, verified readback, compact overview and model capital analytics."
     },
     {
       "path": "assets/admin-v250.css",
-      "sha256": "83e811e96211a7c92b223ffed4275f28d1254bd8c5ef19cebe248d335aa42533",
-      "reason": "Equipment workspace responsive layout."
+      "sha256": "84a5fcc67b5b36774bd5eb501c5a9c289a10164f6889e27ed4a76cbd89d51464",
+      "reason": "Reviewed built asset: responsive fleet and canonical confirmation control."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "b2e99961060e20e17893d874e5c772a88a56ac8e84ad01bcc8a33650c4ae66ce",
+  "artifactTreeSha256": "15737dd73af9c5812be8b1ae2404284981db8b2d2f8399db835d51a138233f23",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "8b0d7cccb5ee2916b2b9d406ae48608ad21a7e4694bf88f09fd9140c92fc4de4",
+  "reviewArchiveSha256": "9057ba498b64d54b3c07f547136cf9e9e7b66364c7cb8e7a7a1ef8731c267fd6",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -34,12 +34,12 @@
     77
   ],
   "backendFixes": [
-    "Staging-tested equipment models, batch acquisition, historical purchase reconciliation, repairs and unit history. Production migration and data reconciliation remain separate release prerequisites."
+    "Staging-tested metadata, correction proposal and explicit financial confirmation migrations. Historical production fleet reconciliation completed; production migrations and Edge deployment remain prerequisites."
   ],
-  "generatedBackendVersionStamp": "4.3.74 to 4.3.75; backend deployment pending.",
-  "candidateEvidenceRun": 46821688702,
-  "candidateEvidenceCommit": "b61446564c33612f1d7a140299d44c2b265a1d95",
-  "candidateEvidenceArtifact": 15575784628,
-  "candidateEvidenceOuterSha256": "6c077bb224377e66aa7e5d7c69137d90157e1e4cbbc986edb181582e3692ecfc",
-  "reviewEvidence": "All 274 file hashes independently recomputed and equal manifest; ZIP CRC clean, no symlinks or duplicate paths. Static, Chromium/WebKit desktop/mobile operations, WebKit forms and browser aggregate passed on exact evidence commit."
+  "generatedBackendVersionStamp": "4.3.75 to 4.3.76; production backend deployment pending.",
+  "candidateEvidenceRun": 46879811356,
+  "candidateEvidenceCommit": "9a654af687b4c3ba6e131e6b898f257d9561aaef",
+  "candidateEvidenceArtifact": 15602801934,
+  "candidateEvidenceOuterSha256": "7d882dc5738d21d67d5df80bcd44489b87d5ccea1f17190618c8f90aaab79251",
+  "reviewEvidence": "Downloaded exact CI evidence artifact; independently recomputed outer ZIP SHA256, inner ZIP SHA256, all 274 file hashes and sorted tree SHA256, matched manifest and readiness log; ZIP CRC clean, no duplicate paths or symlinks. Static/build, browser aggregate, WebKit forms and all four production operations jobs passed. Receipt version was the sole readiness blocker. Receipt is not publication approval; visual acceptance and backend prerequisites remain."
 }
