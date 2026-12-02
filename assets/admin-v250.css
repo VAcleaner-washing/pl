@@ -7252,3 +7252,58 @@ html.keyboard-open #layer .modal .admin-screen-back{top:10px}
   .equipment-finance-summary{padding:15px}
   .equipment-finance-summary>div{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Equipment workspace v4375 — retain the admin design system and mobile tap targets. */
+.equipment-overview{display:grid;gap:12px;min-width:0}
+.equipment-overview-counts,.equipment-overview-costs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.equipment-metric{display:grid;gap:5px;min-width:0;padding:13px;border:1px solid rgba(255,255,255,.10);border-radius:14px;background:#11191c}
+.equipment-metric small,.equipment-resource-row small,.equipment-detail-facts small,.equipment-usage-metrics small{display:block;color:var(--muted);font-size:11px;line-height:1.35}
+.equipment-metric strong{font-size:22px;line-height:1.15;color:var(--text);overflow-wrap:anywhere}
+.equipment-metric.available strong{color:#a1ddb5}
+.equipment-overview-costs .equipment-metric strong{font-size:18px;color:var(--gold-2)}
+.equipment-overview-note{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.equipment-resource-list{display:grid;gap:8px;min-width:0}
+.equipment-resource-row{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0;padding:12px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:#11191c}
+.equipment-resource-row>div{min-width:0;overflow-wrap:anywhere}
+.equipment-resource-row strong{display:block;font-size:14px;color:var(--text);margin-bottom:4px}
+.equipment-attention{padding:13px;border:1px solid rgba(225,180,106,.25);border-radius:14px;background:#171a19}
+.equipment-attention h3{font-size:14px;margin:0 0 7px;color:var(--gold-2)}
+.equipment-attention p{font-size:12px;line-height:1.5;color:var(--muted);margin:6px 0}
+.equipment-overview>[data-eq-refresh]{justify-self:start;min-height:44px}
+.equipment-fleet-card>header{align-items:center;padding-bottom:10px}
+.equipment-fleet-card>header small{margin:5px 0 0}
+.equipment-fleet-card>header>span{white-space:nowrap;color:var(--muted);font-size:12px}
+.equipment-fleet-unit-list{margin-top:10px}
+.equipment-fleet-unit{grid-template-columns:minmax(0,1fr) auto;align-items:start}
+.equipment-unit-end{display:grid;justify-items:end;gap:5px}
+.equipment-unit-end .btn{min-height:44px}
+.equipment-unit-status{font-size:11px;line-height:1.4;color:#a1ddb5;white-space:nowrap}
+.equipment-unit-status.repair{color:#e8bc79}
+.equipment-unit-status.retired{color:var(--muted)}
+.equipment-archive{margin-top:14px;padding:12px;border:1px solid rgba(255,255,255,.10);border-radius:14px}
+.equipment-archive summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;min-height:44px;font-size:14px;color:var(--text)}
+.equipment-archive summary:before{content:'▸';margin-right:8px;color:var(--muted)}
+.equipment-archive[open] summary:before{content:'▾'}
+.equipment-archive summary b{margin-left:auto;color:var(--muted)}
+.equipment-archive[open] .equipment-fleet-grid{margin-top:8px}
+.equipment-detail-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.equipment-detail-facts>div{display:grid;gap:5px;padding:10px;border:1px solid rgba(255,255,255,.09);border-radius:11px;overflow-wrap:anywhere}
+.equipment-detail-facts strong{font-size:13px;line-height:1.4}
+.equipment-unit-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.equipment-unit-actions .btn{min-height:44px;white-space:normal;line-height:1.3}
+.equipment-history-event{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);overflow-wrap:anywhere}
+.equipment-history-event strong,.equipment-history-event small{display:block;font-size:12px;line-height:1.4}
+.equipment-history-event small{color:var(--muted)}
+.equipment-history-event p{margin:5px 0 0;font-size:12px;line-height:1.4}
+.equipment-acquisition-total{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px;border:1px solid rgba(225,180,106,.25);border-radius:12px;color:var(--gold-2)}
+.equipment-acquisition-total strong{font-size:18px}
+.equipment-usage-period{display:flex;gap:6px;margin-bottom:10px}
+.equipment-usage-period .btn{flex:1;min-height:44px}
+.equipment-usage-card h3{font-size:15px}
+.equipment-usage-card>small{color:var(--muted);font-size:11px}
+.equipment-usage-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:10px 0}
+.equipment-usage-metrics>span{display:grid;gap:4px;background:rgba(255,255,255,.035);padding:7px;border-radius:9px;overflow-wrap:anywhere}
+.equipment-usage-metrics b{font-size:17px;color:var(--text)}
+.equipment-usage .equipment-attention{margin-top:12px}
+@media(min-width:901px){.equipment-overview-counts{grid-template-columns:repeat(4,minmax(0,1fr))}.equipment-resource-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:390px){.equipment-metric{padding:10px}.equipment-metric strong{font-size:20px}.equipment-overview-costs .equipment-metric strong{font-size:15px}.equipment-unit-actions{grid-template-columns:minmax(0,1fr)}.equipment-resource-row{flex-wrap:wrap}.equipment-fleet-unit{grid-template-columns:minmax(0,1fr) auto}}
