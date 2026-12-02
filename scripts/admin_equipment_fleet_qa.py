@@ -126,7 +126,10 @@ def main():
                 unit['updated_at']='2026-06-17T10:00:00+00:00'
             history={}
             fallback=idle.fixtures(config,21,7,forbidden)
+            linked_expense={'id':'44444444-4444-4444-8444-444444444444','equipment_unit_id':model['units'][2]['id'],'category':'equipment','cost_type':'investment','amount':4500,'spent_on':'2024-04-02','archived':False}
             def route(r):
+                if '/vacleaner-admin-data-v1' in r.request.url and r.request.method=='POST' and (r.request.post_data_json or {}).get('action')=='list':
+                    return r.fulfill(status=200,content_type='application/json',body=json.dumps({'bookings':fallback.bookings,'expenses':[linked_expense]}),headers={'Access-Control-Allow-Origin':'*','Cache-Control':'no-store'})
                 if '/vacleaner-equipment-admin-v1' not in r.request.url:return fallback(r)
                 body=r.request.post_data_json or {};calls.append(body)
                 data=copy.deepcopy(model);status=200
@@ -147,6 +150,16 @@ def main():
                     unit['updated_at']='2026-06-17T10:02:00+00:00'
                     history[unit['id']]=[{'action':'metadata_updated','created_at':unit['updated_at'],'note':json.dumps({'kind':'linked_purchase_proposal','proposal':unit['purchase_metadata_proposal']})}]
                     data={'result':{'changed':True}}
+                elif body.get('action')=='confirm_metadata':
+                    unit=next(u for u in model['units'] if u['id']==body['unitId'])
+                    p=unit['purchase_metadata_proposal']
+                    assert body['confirmed'] is True and body['expectedUpdatedAt']==unit['updated_at']
+                    assert p=={'model':body['physicalModel'],'cost':body['purchaseCost'],'date':body['purchasedOn'],'reason':body['note']}
+                    previous={'kind':'linked_purchase_confirmed','oldCost':unit['purchase_cost'],'oldDate':unit['purchased_on'],'newCost':p['cost'],'newDate':p['date'],'reason':p['reason']}
+                    unit.update(physical_model=p['model'],purchase_cost=p['cost'],purchased_on=p['date'],purchase_metadata_proposal=None,updated_at='2026-06-17T10:03:00+00:00')
+                    linked_expense.update(amount=p['cost'],spent_on=p['date'])
+                    history[unit['id']].insert(0,{'action':'metadata_updated','created_at':unit['updated_at'],'note':json.dumps(previous)})
+                    data={'result':{'changed':True,'expenseId':linked_expense['id']}}
                 elif body.get('action')=='record_acquisition_batch':
                     assert body['resourceCode']=='jimmy' and body['physicalModel']=='BX 7 Pro'
                     assert body['purchaseCost']==3750 and len(body['unitIds'])==2
@@ -214,6 +227,26 @@ def main():
                 expect(page.locator('.equipment-metadata-proposal')).to_contain_text('03.04.2024')
                 expect(page.locator('#equipmentUnitHistory')).to_contain_text('Запропоновано (без зміни фінансів)')
                 assert model['units'][2]['purchase_cost']==4500 and model['units'][2]['status']=='retired'
+                assert linked_expense['amount']==4500
+                page.locator('#equipmentConfirmCorrection').click()
+                confirmation=page.locator('#equipmentCorrectionForm')
+                expect(confirmation).to_be_visible()
+                expect(confirmation).to_contain_text('02.04.2024')
+                expect(confirmation).to_contain_text('03.04.2024')
+                confirmation.locator('button[type=submit]').click()
+                assert not any(x['action']=='confirm_metadata' for x in calls)
+                confirmation.locator('footer [data-close]').click()
+                expect(page.locator('.equipment-metadata-proposal')).to_be_visible()
+                page.locator('#equipmentConfirmCorrection').click()
+                confirmation.locator('input[name=confirmed]').check()
+                confirmation.locator('button[type=submit]').click()
+                expect(page.locator('#equipmentUnitHistory')).to_contain_text('Фінансове коригування підтверджено')
+                expect(page.locator('.equipment-detail-facts')).to_contain_text('03.04.2024')
+                expect(page.locator('.equipment-metadata-proposal')).to_have_count(0)
+                assert linked_expense['amount']==4600 and linked_expense['spent_on']=='2024-04-03'
+                assert model['units'][2]['purchase_cost']==4600 and model['units'][2]['status']=='retired'
+                assert model['inventory'][0]['capacity']==1
+                assert [x['action'] for x in calls].count('confirm_metadata')==1
                 page.locator('.modal-form footer [data-close]').click()
                 expect(page.locator('#equipmentUnitHistory')).to_have_count(0)
                 if page.locator('#equipmentArchive').evaluate('el=>el.open'):
@@ -288,6 +321,8 @@ def main():
                 page.locator('.modal-form footer [data-close]').click()
                 expect(page.locator('#equipmentUnitHistory')).to_have_count(0)
                 assert [x['action'] for x in calls].count('propose_metadata')==1
+                assert [x['action'] for x in calls].count('confirm_metadata')==1
+                assert model['units'][2]['purchase_metadata_proposal'] is None and linked_expense['amount']==4600
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'horizontal overflow'
                 assert not forbidden,forbidden
                 assert not errors,errors
