@@ -2,9 +2,11 @@
 begin;
 do $$
 declare
-  a uuid := gen_random_uuid(); request_id uuid := gen_random_uuid(); u1 uuid; u2 uuid; b1 uuid; b2 uuid;
+  a uuid; request_id uuid := gen_random_uuid(); u1 uuid; u2 uuid; b1 uuid; b2 uuid;
   r jsonb; blocked boolean; before_events integer;
 begin
+  select user_id into a from public.admin_users limit 1;
+  if a is null then raise exception 'QA requires staging admin'; end if;
   if not exists(select 1 from vacleaner_stage.identity) then
     raise exception 'isolated_stage_identity_required';
   end if;
