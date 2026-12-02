@@ -617,10 +617,16 @@ function equipmentOverviewPanel(){
     <button type="button" class="btn subtle" data-eq-refresh ${fleetState.loading||fleetState.mutating?'disabled':''}>Оновити стан</button>
   </section>`;
 }
+function equipmentDateLabel(value){
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(value||''))?String(value).split('-').reverse().join('.'):'Дата невідома';
+}
 function equipmentUnitMarkup(unit){
   const pending=unit.purchase_source==='pending_reconciliation',estimate=unit.purchase_source==='legacy_baseline';
-  const cost=Number.isSafeInteger(unit.purchase_cost)&&unit.purchase_cost>0?money(unit.purchase_cost):'Вартість не вказано';
-  return `<article class="equipment-fleet-unit"><span><strong>Одиниця №${unit.unit_number}</strong><small>${h(cost)}${unit.purchased_on?' · '+h(unit.purchased_on):' · дата не підтверджена'}</small>${pending||estimate?`<small class="equipment-fleet-warning">${pending?'Очікує звірки витрати':'Історична оцінка'}</small>`:''}</span><div class="equipment-unit-end"><span class="equipment-unit-status ${h(unit.status)}">${h(EQUIPMENT_STATUS_LABELS[unit.status]||unit.status)}</span><button class="btn subtle" type="button" data-eq-details="${h(unit.id)}" ${fleetState.mutating?'disabled':''}>Деталі</button></div></article>`;
+  const known=Number.isSafeInteger(unit.purchase_cost)&&unit.purchase_cost>0;
+  const cost=known?money(unit.purchase_cost):'Ціну не внесено';
+  const status=EQUIPMENT_STATUS_LABELS[unit.status]||'Невідомий стан';
+  const tone=['ready','repair','retired'].includes(unit.status)?unit.status:'unknown';
+  return `<article class="equipment-fleet-unit"><button class="equipment-unit-row" type="button" data-eq-details="${h(unit.id)}" aria-label="${h(equipmentModelLabel(unit)+' №'+unit.unit_number+', '+status+', деталі')}" ${fleetState.mutating?'disabled':''}><span class="equipment-unit-row-main"><strong>Одиниця №${unit.unit_number}</strong><span class="equipment-unit-cost ${known?'':'missing'}">${h(cost)}</span><small>${h(equipmentDateLabel(unit.purchased_on))}${pending?' · Очікує звірки':estimate?' · Історичні дані':''}</small></span><span class="equipment-unit-end"><span class="equipment-unit-status ${tone}">${h(status)}</span><svg class="equipment-unit-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button></article>`;
 }
 function equipmentFleetPanel(){
   const read=equipmentReadState();if(read)return read;
@@ -628,12 +634,16 @@ function equipmentFleetPanel(){
   const grouped=units=>{
     const models=new Map();
     for(const unit of units){const model=equipmentModelLabel(unit),key=unit.resource_code+'|'+model;if(!models.has(key))models.set(key,{model,code:unit.resource_code,units:[]});models.get(key).units.push(unit);}
-    return [...models.values()].map(group=>`<article class="equipment-fleet-card"><header><div><h3>${h(group.model)}</h3><small>${group.code==='jimmy'?'Спільний ресурс Jimmy/BX':'Фізичний парк'}</small></div><span>${group.units.length} шт</span></header><div class="equipment-fleet-unit-list">${group.units.map(equipmentUnitMarkup).join('')}</div></article>`).join('');
+    const order=['Kärcher Puzzi 8/1','Kärcher SC 2 Deluxe','ABIR WD8','Jimmy JV35','BX 7 Pro','Модель потребує звірки'];
+    return [...models.values()].sort((a,b)=>(order.indexOf(a.model)<0?99:order.indexOf(a.model))-(order.indexOf(b.model)<0?99:order.indexOf(b.model))).map(group=>{
+      const known=group.units.filter(u=>Number.isSafeInteger(u.purchase_cost)&&u.purchase_cost>0),sum=known.reduce((n,u)=>n+u.purchase_cost,0),missing=group.units.length-known.length;
+      return `<article class="equipment-fleet-card"><header><div><h3>${h(group.model)}</h3><small>${group.units.length} од.${group.code==='jimmy'?' · Jimmy/BX':''}${missing?' · '+missing+' без ціни':''}</small></div><span class="equipment-group-cost">${known.length?h((missing?'Відомо ':'')+money(sum)):'—'}</span></header><div class="equipment-fleet-unit-list">${group.units.map(equipmentUnitMarkup).join('')}</div></article>`;
+    }).join('');
   };
-  return `<section><div class="equipment-fleet-intro"><div><strong>${s.activeCount} одиниць · ${s.unknownActiveCost?'Відомо '+money(s.activeCost):money(s.activeCost)}</strong><p>${s.unknownActiveCost?s.unknownActiveCost+' без вартості. ':''}Стан техніки не означає, що вона вільна.</p></div></div>
+  return `<section><div class="equipment-fleet-intro"><div><strong>${s.activeCount} одиниць у парку</strong><p>${s.unknownActiveCost?s.unknownActiveCost+' без вартості · ':''}${s.repair} у ремонті · ${s.ready} справних</p></div><div class="equipment-fleet-total"><small>${s.unknownActiveCost?'Відома вартість':'Вартість парку'}</small><b>${h(equipmentCostText(s.activeCost,s.unknownActiveCost,s.activeCount))}</b></div></div>
   ${s.mismatch?'<p class="equipment-fleet-warning" role="alert">Місткість не узгоджена. Зміни доступності заблоковані до перевірки.</p>':''}
   <div class="equipment-fleet-grid">${grouped(s.active)||'<p>Чинних одиниць немає.</p>'}</div>
-  <details id="equipmentArchive" class="equipment-archive" ${fleetState.archiveOpen?'open':''}><summary>Архів списаної техніки <b>${s.retiredCount}</b></summary><div class="equipment-fleet-grid">${grouped(s.retired)||'<p>Списаних одиниць немає.</p>'}</div></details></section>`;
+  <details id="equipmentArchive" class="equipment-archive" ${fleetState.archiveOpen?'open':''}><summary><span>Архів техніки<small>${s.retiredCount} списано · ${h(equipmentCostText(s.retiredCost,s.unknownRetiredCost,s.retiredCount))}</small></span><b aria-hidden="true">›</b></summary><div class="equipment-fleet-grid">${grouped(s.retired)||'<p>Списаних одиниць немає.</p>'}</div></details></section>`;
 }
 function equipmentUsageRows(bookings,days,asOf){
   const day=x=>/^\d{4}-\d{2}-\d{2}$/.test(String(x||''))?Date.parse(x+'T00:00:00Z')/86400000:NaN;
@@ -799,7 +809,7 @@ function openEquipmentAcquisition(existing=null){
 }
 function equipmentHistoryMarkup(events){
   const labels={import:'Імпорт одиниці',create:'Створено одиницю',status_change:'Зміна стану',acquisition_reconciled:'Звірено придбання',acquisition_estimated:'Історична вартість',acquisition_recorded:'Зареєстровано придбання',note_updated:'Оновлено примітку',repair_recorded:'Ремонт',metadata_updated:'Змінено дані одиниці'};
-  if(!events.length)return '<p>Подій поки немає.</p>';
+  if(!events.length)return '<div class="equipment-history-empty"><strong>Історію ще не зафіксовано</strong><small>Наступні зміни даних і стану з’являтимуться тут.</small></div>';
   return events.map(e=>{
     let note=String(e.note||'');try{const data=JSON.parse(note);if(data&&typeof data==='object'){
       if(e.action==='repair_recorded')note=[data.reason,data.cost?money(data.cost):'Без витрати',data.spentOn||''].filter(Boolean).join(' · ');
@@ -814,15 +824,14 @@ function openEquipmentUnit(id){
   const unit=fleetState.data?.units?.find(u=>u.id===id);if(!unit)return;
   const s=equipmentFleetSummary(fleetState.data),resource=s.resources.find(r=>r.code===unit.resource_code),blocked=!resource||resource.mismatch||fleetState.mutating;
   const purchasePending=equipmentPending(equipmentPendingKey('purchase',id)),repairPending=equipmentPending(equipmentPendingKey('repair',id));
-  modal(`<div class="modal-form expense-form"><header><div><small>Фізична одиниця №${unit.unit_number}</small><h2>${h(equipmentModelLabel(unit))}</h2><p>${h(EQUIPMENT_STATUS_LABELS[unit.status]||unit.status)}</p></div><button type="button" class="close" data-close>×</button></header><div class="catalog-scroll"><section class="modal-section"><div class="equipment-detail-facts"><div><small>Вартість придбання</small><strong>${unit.purchase_cost?h(money(unit.purchase_cost)):'Не визначено'}</strong></div><div><small>Дата придбання</small><strong>${h(unit.purchased_on||'Не підтверджено')}</strong></div><div><small>Ресурс оренди</small><strong>${h(resource?.label||EQUIPMENT_RESOURCE_LABELS[unit.resource_code]||'Не визначено')}</strong></div><div><small>Примітка</small><strong>${h(unit.note||'—')}</strong></div></div>
-    <div class="equipment-unit-actions"><button type="button" class="btn primary" id="equipmentEditMetadata">Редагувати дані</button><button type="button" class="btn" id="equipmentEditNote">Редагувати примітку</button>
+  modal(`<div class="modal-form expense-form equipment-unit-detail"><header><div><small>Фізична одиниця №${unit.unit_number}</small><h2>${h(equipmentModelLabel(unit))}</h2><p><span class="equipment-unit-status ${h(unit.status)}">${h(EQUIPMENT_STATUS_LABELS[unit.status]||unit.status)}</span></p></div><button type="button" class="close" data-close>×</button></header><div class="catalog-scroll"><section class="modal-section"><div class="equipment-detail-facts"><div><small>Вартість придбання</small><strong>${unit.purchase_cost?h(money(unit.purchase_cost)):'Не визначено'}</strong></div><div><small>Дата придбання</small><strong>${h(equipmentDateLabel(unit.purchased_on))}</strong></div><div><small>Ресурс оренди</small><strong>${h(resource?.label||EQUIPMENT_RESOURCE_LABELS[unit.resource_code]||'Не визначено')}</strong></div><div><small>Примітка</small><strong>${h(unit.note||'—')}</strong></div></div>
+    <div class="equipment-unit-actions"><button type="button" class="btn primary equipment-edit-main" id="equipmentEditMetadata">Редагувати дані</button>
     ${unit.purchase_source!=='recorded_purchase'||purchasePending?'<button type="button" class="btn" id="equipmentReconcile">Звірити придбання</button>':''}
     ${unit.status==='ready'||repairPending?`<button type="button" class="btn" id="equipmentRepair" ${blocked&&!repairPending?'disabled':''}>${repairPending?'Підтвердити ремонт':'Відправити в ремонт'}</button>`:''}
-    ${unit.status==='repair'?`<button type="button" class="btn primary" id="equipmentReturn" ${blocked?'disabled':''}>Повернути з ремонту</button>`:''}
-    ${unit.status!=='retired'?`<button type="button" class="btn danger" id="equipmentRetire" ${blocked?'disabled':''}>Списати</button>`:''}</div></section>
-    <section class="modal-section"><h3>Історія одиниці</h3><div id="equipmentUnitHistory" data-unit-id="${h(id)}" role="status">Завантажуємо історію…</div></section></div><footer><button type="button" class="btn" data-close>Закрити</button></footer></div>`);
+    ${unit.status==='repair'?`<button type="button" class="btn" id="equipmentReturn" ${blocked?'disabled':''}>Повернути з ремонту</button>`:''}
+    ${unit.status!=='retired'?`<button type="button" class="btn danger equipment-retire-action" id="equipmentRetire" ${blocked?'disabled':''}>Списати</button>`:''}</div></section>
+    <section class="modal-section equipment-history-section"><h3>Історія одиниці</h3><div id="equipmentUnitHistory" data-unit-id="${h(id)}" role="status">Завантажуємо історію…</div></section></div><footer><button type="button" class="btn" data-close>Закрити</button></footer></div>`);
   $('#equipmentEditMetadata').onclick=()=>openEquipmentMetadata(unit);
-  $('#equipmentEditNote').onclick=()=>openEquipmentNote(unit);
   $('#equipmentReconcile')?.addEventListener('click',()=>openEquipmentAcquisition(unit));
   $('#equipmentRepair')?.addEventListener('click',()=>openEquipmentRepair(unit));
   $('#equipmentReturn')?.addEventListener('click',()=>equipmentChangeStatus(unit,'ready'));
@@ -856,16 +865,17 @@ function openEquipmentMetadata(unit){
     event.preventDefault();if(fleetState.mutating||!form.reportValidity())return;
     const payload=linked?{action:'update_note',unitId:unit.id,note:field('note').value}:{action:'update_metadata',unitId:unit.id,physicalModel:field('model').value,purchaseCost:field('cost').value===''?null:Number(field('cost').value),purchasedOn:field('date').value||null,note:field('note').value,expectedUpdatedAt:unit.updated_at};
     if(!linked&&payload.purchasedOn&&!payload.purchaseCost){error.hidden=false;error.textContent='Спочатку вкажіть вартість.';return;}
-    fleetState.mutating=true;submit.disabled=true;error.hidden=true;
+    fleetState.mutating=true;submit.disabled=true;submit.textContent='Зберігаємо…';error.hidden=true;form.setAttribute('aria-busy','true');
     try{
       await withUiTimeout(invokeAt(EQUIPMENT_API,payload));
       await loadEquipmentFleet();
       const fresh=fleetState.data?.units?.find(u=>u.id===unit.id);
       const confirmed=fresh&&(linked?fresh.note===payload.note.trim():fresh.physical_model===payload.physicalModel&&fresh.purchase_cost===payload.purchaseCost&&(fresh.purchased_on||null)===payload.purchasedOn&&fresh.note===payload.note.trim());
       if(!confirmed){error.hidden=false;error.textContent='Запит прийнято, але повторне читання не підтвердило зміни. Оновіть парк перед наступним редагуванням.';return;}
-      toast('Дані збережено.','success');closeLayer(false);openEquipmentUnit(unit.id);
+      fleetState.mutating=false;
+      toast('Дані збережено.','success');openEquipmentUnit(unit.id);
     }catch(err){if(error.isConnected){error.hidden=false;error.textContent=equipmentErrorMessage(err);}}
-    finally{fleetState.mutating=false;submit.disabled=false;if(state.view==='equipment')renderEquipment();}
+    finally{fleetState.mutating=false;submit.disabled=false;submit.textContent='Зберегти зміни';form.removeAttribute('aria-busy');if(state.view==='equipment')renderEquipment();}
   };
 }
 function openEquipmentNote(unit){

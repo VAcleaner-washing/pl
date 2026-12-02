@@ -177,6 +177,8 @@ def main():
                 expect(page.locator('#equipmentFleetHost')).to_be_visible()
                 expect(page.locator('.equipment-fleet-unit:visible')).to_have_count(2)
                 expect(page.locator('#equipmentPricingHost')).to_be_hidden();expect(page.locator('#editPrices')).to_be_hidden()
+                geometry=page.locator('[data-eq-details]').evaluate_all("""els=>els.filter(e=>e.getClientRects().length).map(e=>({height:e.getBoundingClientRect().height,scroll:e.scrollWidth,client:e.clientWidth}))""")
+                assert all(x['height']>=44 and x['scroll']<=x['client']+1 for x in geometry),geometry
                 assert not page.locator('#equipmentArchive').evaluate('el=>el.open')
                 page.locator('#equipmentArchive summary').click()
                 expect(page.locator('.equipment-fleet-unit:visible')).to_have_count(3)
@@ -192,7 +194,7 @@ def main():
                 metadata.locator('textarea[name=note]').fill('QA corrected purchase data')
                 metadata.locator('button[type=submit]').click()
                 expect(page.locator('#equipmentUnitHistory')).to_contain_text('Змінено дані одиниці')
-                expect(page.locator('.equipment-detail-facts')).to_contain_text('2026-06-18')
+                expect(page.locator('.equipment-detail-facts')).to_contain_text('18.06.2026')
                 page.locator('.modal-form footer [data-close]').click()
                 expect(page.locator('#equipmentUnitHistory')).to_have_count(0)
                 assert model['inventory'][0]['capacity']==1

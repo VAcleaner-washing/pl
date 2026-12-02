@@ -6350,3 +6350,7 @@ Build once; run static and both browser engines plus all operations lanes before
 
 ### TESTS
 - Staging metadata regression passed with rollback (initial edit, repeat edit, stale revision, invalid dates/models, permissions, event history, unchanged expenses and capacity, linked purchase guard). Browser tests added, awaiting CI. Linked-acquisition corrections remain incomplete and must not be treated as accepted.
+
+
+### 4376 visual refinement
+- Single full-width 44px+ tap row per unit; Ukrainian purchase date, explicit unknown cost, compact state chips, group-level known capital, stable model order, compact archive, one primary editor and separate destructive action. No inferred availability for individual devices. Metadata editor loading and error feedback; successful readback reopens the current unit with enabled controls. Existing financial protection remains unchanged.
