@@ -6362,3 +6362,5 @@ Build once; run static and both browser engines plus all operations lanes before
 
 ### Linked purchase metadata proposals
 - A linked purchase exposes editable model, cost, optional date and mandatory correction reason. Saving creates a separately persisted proposal and audit event; it does not rewrite the recorded expense, existing association, canonical purchase metadata, capacity, or status. Both recorded and proposed values are visibly distinguished. Pending proposals block a definitive resource payback claim. Reconciliation of the actual historical financial association remains a separate acceptance requirement; the proposal is not a substitute for an approved correction.
+
+- Staging linked-proposal regression passed (all fixtures rolled back); browser test now covers archived linked correction, distinct recorded/proposed dates, history, unchanged canonical cost and form persistence after reload.

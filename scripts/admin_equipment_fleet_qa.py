@@ -120,7 +120,7 @@ def main():
             forbidden=[];errors=[];calls=[];fail_next=[False];lost_add=[True];fail_read=[False]
             model={'inventory':[{'resource_code':'jimmy','label':'Jimmy','capacity':1,'active':True}],
                    'units':[{'id':'11111111-1111-4111-8111-111111111111','resource_code':'jimmy','unit_number':1,'status':'ready','note':'','physical_model':'BX 7 Pro','purchase_cost':3750,'purchased_on':'2026-06-17'},
-                            {'id':'22222222-2222-4222-8222-222222222222','resource_code':'jimmy','unit_number':2,'status':'repair','note':'Synthetic repair','physical_model':'Jimmy JV35','purchase_cost':2900}, {'id':'33333333-3333-4333-8333-333333333333','resource_code':'jimmy','unit_number':3,'status':'retired','physical_model':'Jimmy JV35','purchase_cost':4500,'purchased_on':'2024-04-02'}],
+                            {'id':'22222222-2222-4222-8222-222222222222','resource_code':'jimmy','unit_number':2,'status':'repair','note':'Synthetic repair','physical_model':'Jimmy JV35','purchase_cost':2900}, {'id':'33333333-3333-4333-8333-333333333333','resource_code':'jimmy','unit_number':3,'status':'retired','physical_model':'Jimmy JV35','purchase_cost':4500,'purchased_on':'2024-04-02','purchase_source':'recorded_purchase'}],
                    'issued':{'jimmy':1}}
             for unit in model['units']:
                 unit['updated_at']='2026-06-17T10:00:00+00:00'
@@ -139,6 +139,13 @@ def main():
                     assert body['expectedUpdatedAt']==unit['updated_at']
                     unit.update(physical_model=body['physicalModel'],purchase_cost=body['purchaseCost'],purchased_on=body['purchasedOn'],note=body['note'],purchase_source='legacy_baseline',updated_at='2026-06-17T10:01:00+00:00')
                     history[unit['id']]=[{'action':'metadata_updated','created_at':unit['updated_at'],'note':json.dumps({'newCost':unit['purchase_cost'],'newDate':unit['purchased_on'],'model':unit['physical_model']})}]
+                    data={'result':{'changed':True}}
+                elif body.get('action')=='propose_metadata':
+                    unit=next(u for u in model['units'] if u['id']==body['unitId'])
+                    assert unit['purchase_source']=='recorded_purchase' and body['expectedUpdatedAt']==unit['updated_at']
+                    unit['purchase_metadata_proposal']={'model':body['physicalModel'],'cost':body['purchaseCost'],'date':body['purchasedOn'],'reason':body['note']}
+                    unit['updated_at']='2026-06-17T10:02:00+00:00'
+                    history[unit['id']]=[{'action':'metadata_updated','created_at':unit['updated_at'],'note':json.dumps({'kind':'linked_purchase_proposal','proposal':unit['purchase_metadata_proposal']})}]
                     data={'result':{'changed':True}}
                 elif body.get('action')=='record_acquisition_batch':
                     assert body['resourceCode']=='jimmy' and body['physicalModel']=='BX 7 Pro'
@@ -182,7 +189,24 @@ def main():
                 assert not page.locator('#equipmentArchive').evaluate('el=>el.open')
                 page.locator('#equipmentArchive summary').click()
                 expect(page.locator('.equipment-fleet-unit:visible')).to_have_count(3)
-                page.locator('#equipmentArchive summary').click()
+                retired=page.locator('[data-eq-details="33333333-3333-4333-8333-333333333333"]')
+                retired.click();expect(page.locator('#equipmentRetire')).to_have_count(0)
+                page.locator('#equipmentEditMetadata').click()
+                correction=page.locator('#equipmentMetadataForm')
+                expect(correction.locator('input[name=cost]')).to_be_editable()
+                correction.locator('input[name=cost]').fill('4600')
+                correction.locator('input[name=date]').fill('2024-04-03')
+                correction.locator('textarea[name=note]').fill('QA corrected historical document')
+                correction.locator('button[type=submit]').click()
+                expect(page.locator('.equipment-metadata-proposal')).to_be_visible()
+                expect(page.locator('.equipment-detail-facts')).to_contain_text('02.04.2024')
+                expect(page.locator('.equipment-metadata-proposal')).to_contain_text('03.04.2024')
+                expect(page.locator('#equipmentUnitHistory')).to_contain_text('Запропоновано (без зміни фінансів)')
+                assert model['units'][2]['purchase_cost']==4500 and model['units'][2]['status']=='retired'
+                page.locator('.modal-form footer [data-close]').click()
+                expect(page.locator('#equipmentUnitHistory')).to_have_count(0)
+                if page.locator('#equipmentArchive').evaluate('el=>el.open'):
+                    page.locator('#equipmentArchive summary').click()
                 ready=page.locator('[data-eq-details="11111111-1111-4111-8111-111111111111"]')
                 repair=page.locator('[data-eq-details="22222222-2222-4222-8222-222222222222"]')
                 # Edit a physical unit through the real form without generating an expense or changing capacity.
@@ -243,6 +267,16 @@ def main():
                 page.locator('.modal-form footer [data-close]').click()
                 expect(page.locator('#equipmentUnitHistory')).to_have_count(0)
                 assert [x['action'] for x in calls].count('update_metadata')==1
+                if not page.locator('#equipmentArchive').evaluate('el=>el.open'):
+                    page.locator('#equipmentArchive summary').click()
+                retired.click();page.locator('#equipmentEditMetadata').click()
+                expect(page.locator('#equipmentMetadataForm input[name=cost]')).to_have_value('4600')
+                expect(page.locator('#equipmentMetadataForm input[name=date]')).to_have_value('2024-04-03')
+                page.locator('#equipmentMetadataForm footer [data-close]').click()
+                expect(page.locator('#equipmentUnitHistory')).to_be_visible()
+                page.locator('.modal-form footer [data-close]').click()
+                expect(page.locator('#equipmentUnitHistory')).to_have_count(0)
+                assert [x['action'] for x in calls].count('propose_metadata')==1
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'horizontal overflow'
                 assert not forbidden,forbidden
                 assert not errors,errors
