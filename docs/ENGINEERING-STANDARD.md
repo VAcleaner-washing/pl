@@ -8,9 +8,9 @@ Evaluate architecture, business correctness, UX, security, performance, maintain
 Scale analysis, documentation and preparation to task complexity and risk. Reuse verified context and evidence; repeat an audit only for a stated, justified need, such as a changed baseline or new evidence. Do not turn a simple change into a large engineering study.
 
 ## Product & Design Governance
-For VAcleaner, the Product Owner approves product and design decisions. ChatGPT provides CTO and UX/UI design oversight and independent control; Codex is responsible for technical implementation. Independent control must be a separate review of Codex's implementation, not Codex's self-review.
+For VAcleaner, the Product Owner approves product and design decisions. ChatGPT or Codex may be the executing agent within the owner-approved scope and available capabilities. ChatGPT may provide CTO and UX/UI oversight; independent technical and visual control must be performed separately from the implementing agent, against the exact candidate. Neither agent may approve its own implementation as independent review. If separate review is unavailable, keep release approval blocked.
 
-Before implementing substantial UX/UI changes, obtain Product Owner approval of a visual reference defining composition, information hierarchy, typography, spacing, colours and responsive behaviour. Codex must implement that approved concept, not substitute its own design. If a technical constraint requires a design deviation, explain it and obtain the Product Owner's decision before making that deviation.
+Before implementing substantial UX/UI changes, obtain Product Owner approval of a visual reference defining composition, information hierarchy, typography, spacing, colours and responsive behaviour. The executing agent must implement that approved concept, not substitute its own design. If a technical constraint requires a design deviation, explain it and obtain the Product Owner's decision before making that deviation.
 
 Product/design approval does not replace the existing same-change regression contract, CI/CD gates, independent exact-head review or production acceptance requirements below and in the canonical product specification.
 
