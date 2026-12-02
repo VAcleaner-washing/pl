@@ -125,6 +125,7 @@ def main():
             for unit in model['units']:
                 unit['updated_at']='2026-06-17T10:00:00+00:00'
             history={}
+            check_loading=[False]
             fallback=idle.fixtures(config,21,7,forbidden)
             linked_expense={'id':'44444444-4444-4444-8444-444444444444','equipment_unit_id':model['units'][2]['id'],'category':'equipment','cost_type':'investment','amount':4500,'spent_on':'2024-04-02','archived':False}
             def route(r):
@@ -136,6 +137,10 @@ def main():
                 if body.get('action')=='list' and fail_read[0]:
                     fail_read[0]=False;data={'error':'equipment_read_failed'};status=503
                 elif body.get('action')=='unit_history':
+                    if check_loading[0]:
+                        check_loading[0]=False
+                        expect(page.locator('#equipmentUnitHistory > [role=status]')).to_have_text('Завантажуємо…')
+                        expect(page.locator('#equipmentUnitHistory .equipment-history-empty')).to_have_count(0)
                     data={'events':history.get(body['unitId'],[]),'nextOffset':None}
                 elif body.get('action')=='update_metadata':
                     unit=next(u for u in model['units'] if u['id']==body['unitId'])
@@ -221,9 +226,13 @@ def main():
                 page.locator('#equipmentArchive summary').click()
                 expect(page.locator('.equipment-fleet-unit:visible')).to_have_count(3)
                 retired=page.locator('[data-eq-details="33333333-3333-4333-8333-333333333333"]')
+                check_loading[0]=True
                 retired.click();expect(page.locator('#equipmentRetire')).to_have_count(0)
                 expect(page.locator('.equipment-unit-detail header .close')).to_have_count(0)
                 expect(page.locator('.equipment-unit-detail header .admin-screen-back')).to_have_count(1)
+                expect(page.locator('#equipmentUnitHistory .equipment-history-empty')).to_be_visible()
+                expect(page.locator('#equipmentUnitHistory > [role=status]')).to_have_count(0)
+                assert not check_loading[0], 'controlled history loading assertion did not execute'
                 page.screenshot(path=str(out / f'{args.browser}-{width}-archived-unit.png'))
                 page.locator('#equipmentEditMetadata').click()
                 correction=page.locator('#equipmentMetadataForm')

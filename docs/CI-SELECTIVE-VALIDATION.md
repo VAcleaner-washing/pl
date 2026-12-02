@@ -191,7 +191,7 @@ Observed baseline: main `b06aadf3d5b3a3aa3cee22636cad29173b09af17`; [live releas
 | C6 — equipment residual QA | NOT STARTED | Reuse 4374–4377; verify four tabs, physical costs/dates, archive/history/notes/repairs/corrections and shared resource; fix confirmed residual defects only. No historical data rewrite. |
 | C7 — finance/analytics residual QA | NOT STARTED | Reuse #103/#107 and 4377; one financialSummary, operating profit, investments, result, margin, preliminary/unknown vs zero, delta, journal/filters/charts and C1 expense form. Use synthetic fixtures. |
 | C8 — final visual/production acceptance | NOT STARTED | After C1–C7, cross-screen navigation, iPhone keyboard/safe area, offline/update, error/empty, long values, persistence, desktop and live version/receipt. Footer #104 retained unless defect proven. |
- 
+
 Owner-approved sequence (2026-12-02): 4377 → Update Recovery → C1 → C2 → C3 → C4 → C5 → C6 → C7 → C8. Functional freeze; review current implementation before each package, count already satisfied requirements without rewriting, group coherent changes by component/risk, no parallel roadmap or changes to P0–P3. No next package until preceding acceptance. Browser emulation is not physical iPhone acceptance.
 | D — product performance / sustained CI / G09 | NOT STARTED | Preserve historical, PR and main baselines separately. Sustained acceptance remains open; G09 remains unresolved with original evidence retained. Neither closes from GREEN CI or invented measurements. |
 | E — final regression | NOT STARTED | Existing complete gates and synthetic write fixtures; no destructive production-data tests. |
