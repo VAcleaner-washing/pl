@@ -60,7 +60,7 @@ const cx=vm.createContext({fleetState:fakeFleet,state:{expenses:[]},h:s=>String(
  EQUIPMENT_RESOURCE_LABELS:{puzzi:'Puzzi',sc2:'SC2',abir:'ABIR',jimmy:'Jimmy / BX'},
  EQUIPMENT_STATUS_LABELS:{ready:'Справна',repair:'У ремонті',retired:'Списана'},
  EQUIPMENT_SECTION_NAMES:{overview:'Огляд',fleet:'Парк',pricing:'Тарифи',analytics:'Аналітика'}});
-for(const name of ['equipmentFleetSummary','equipmentReadState','equipmentCostText','equipmentOverviewPanel','equipmentModelLabel','equipmentDateLabel','equipmentUnitMarkup','equipmentFleetPanel','equipmentSectionTabs','equipmentUsageRows','equipmentCapitalForResource','equipmentCapitalModels','equipmentCapitalPanel'])vm.runInContext(extract(name),cx);
+for(const name of ['equipmentFleetSummary','equipmentReadState','equipmentCostText','equipmentOverviewPanel','equipmentMetadataProposal','equipmentModelLabel','equipmentDateLabel','equipmentUnitMarkup','equipmentFleetPanel','equipmentSectionTabs','equipmentUsageRows','equipmentCapitalForResource','equipmentCapitalModels','equipmentCapitalPanel'])vm.runInContext(extract(name),cx);
 const sum=cx.equipmentFleetSummary(fakeFleet.data),fleet=cx.equipmentFleetPanel(),overview=cx.equipmentOverviewPanel(),tabs=cx.equipmentSectionTabs();
 check('approved 9 purchased, 8 active, 1 retired and exact costs',sum.acquiredCount===9&&sum.activeCount===8&&sum.retiredCount===1&&sum.historicalCost===82150&&sum.activeCost===77650&&sum.retiredCost===4500);
 check('Jimmy and BX share capacity but show distinct physical models',sum.resources.find(r=>r.code==='jimmy').capacity===2&&fleet.includes('BX 7 Pro')&&fleet.includes('Jimmy JV35'));
@@ -79,6 +79,8 @@ const expenses=[{category:'equipment',cost_type:'investment',equipment_unit_id:'
 const capital=cx.equipmentCapitalForResource(fakeFleet.data,expenses,'jimmy');
 check('linked expenses never double count; pending date blocks payback',capital.startCost===11150&&capital.capitalIncomplete);
 check('Puzzi improvement does not create a physical acquisition',cx.equipmentCapitalForResource(fakeFleet.data,expenses,'puzzi').startCost===48000);
+const proposed=units.map(u=>u.id==='bx'?{...u,purchase_metadata_proposal:{model:'BX 7 Pro',cost:4000,date:'2026-06-18',reason:'QA'}}:u);
+check('proposed correction cannot silently alter canonical capital or payback',cx.equipmentFleetSummary({...fakeFleet.data,units:proposed}).historicalCost===82150&&cx.equipmentFleetSummary({...fakeFleet.data,units:proposed}).proposals===1&&cx.equipmentCapitalForResource({...fakeFleet.data,units:proposed},expenses,'jimmy').capitalIncomplete);
 const usage=cx.equipmentUsageRows([{status:'completed',start_date:'2026-12-01',return_date:'2026-12-02',pickup_window:'morning',return_window:'morning',vacleaner_booking_resources:[{resource_code:'jimmy',quantity:2},{resource_code:'puzzi',quantity:1}]}],7,'2026-12-02');
 check('actual resource slots account for kit quantity',usage.incomplete===0&&usage.rows.find(r=>r.code==='jimmy').slots===4&&usage.rows.find(r=>r.code==='jimmy').peak===2&&usage.rows.find(r=>r.code==='puzzi').slots===2);
 fakeFleet.data.units=units.map(u=>u.id==='bx'?{...u,status:'repair'}:u);

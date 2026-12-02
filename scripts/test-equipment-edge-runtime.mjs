@@ -76,3 +76,11 @@ await check('metadata uses authenticated actor and no ledger action',async()=>{
  }
  rpcError=null;
 });
+
+await check('linked metadata proposal is explicit and uses a separate non-ledger RPC',async()=>{
+ const body={...metadata,action:'propose_metadata'};
+ const n=rpcCalls.length;
+ for(const patch of [{purchaseCost:null},{note:''}])assert.equal((await call({...body,...patch})).status,400);
+ assert.equal(rpcCalls.length,n);
+ assert.equal((await call(body)).status,200);assert.equal(rpcCalls.at(-1).name,'vacleaner_admin_propose_equipment_metadata');assert.equal(rpcCalls.at(-1).args.p_actor_id,actor);
+});

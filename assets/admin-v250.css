@@ -7389,3 +7389,9 @@ html.keyboard-open #layer .modal .admin-screen-back{top:10px}
 .equipment-resource-finance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
 .equipment-resource-finance-grid strong{display:block;margin-top:2px;font-size:13px;overflow-wrap:anywhere}
 @media(min-width:901px){.equipment-capital-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.equipment-capital-metrics>div:first-child{grid-column:auto}.equipment-resource-finance-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.equipment-proposal-label{color:var(--gold-2)!important}
+.equipment-metadata-proposal{padding:12px;margin-top:10px;border-radius:10px;border:1px solid rgba(225,180,106,.25);background:rgba(225,180,106,.06);overflow-wrap:anywhere}
+.equipment-metadata-proposal strong{font-size:13px;color:var(--gold-2)}
+.equipment-metadata-proposal p{font-size:13px;margin:5px 0;line-height:1.4}
+.equipment-metadata-proposal small{color:var(--muted);font-size:11px;line-height:1.4}

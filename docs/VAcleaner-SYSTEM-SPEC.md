@@ -6358,3 +6358,7 @@ Build once; run static and both browser engines plus all operations lanes before
 
 ### 4376 capital analytics
 - Physical model capital groups show known active and retired costs, unknown prices, estimates and pending reconciliation. Resource-level lifetime rent revenue, repairs, improvements and payback use the existing finance authority; Jimmy/BX revenue is not split by device. Period controls govern utilization only. Compact finance payback includes all four resources. Tests cover exact capital totals and incomplete data; Edge metadata validation includes optimistic revision and linked-record conflict.
+
+
+### Linked purchase metadata proposals
+- A linked purchase exposes editable model, cost, optional date and mandatory correction reason. Saving creates a separately persisted proposal and audit event; it does not rewrite the recorded expense, existing association, canonical purchase metadata, capacity, or status. Both recorded and proposed values are visibly distinguished. Pending proposals block a definitive resource payback claim. Reconciliation of the actual historical financial association remains a separate acceptance requirement; the proposal is not a substitute for an approved correction.
