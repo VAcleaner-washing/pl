@@ -1,4 +1,5 @@
 """Exercise audit fixes on the shipped artifact with isolated API fixtures."""
+import re
 import argparse
 import json
 import os
@@ -159,7 +160,13 @@ def main():
                 expect(form.locator('[name="cost"]')).to_have_value('24000')
                 expect(form.locator('[name="date"]')).to_have_value('')
                 form.locator('footer [data-close]').click()
-                if page.locator('#equipmentUnitHistory').count(): page.locator('#layer [data-close]:visible').first.click()
+                expect(page.locator('#equipmentAcquisitionForm')).to_have_count(0)
+                # Returning to the parent uses requestAnimationFrame, so the
+                # absence of its history node immediately after click is not final.
+                expect(page.locator('#equipmentUnitHistory')).to_be_visible()
+                page.locator('#layer .modal-form footer [data-close]').click()
+                expect(page.locator('#layer .modal')).to_have_count(0)
+                expect(page.locator('body')).not_to_have_class(re.compile(r'\bmodal-open\b'))
                 checks.check(page.evaluate("localStorage.getItem('vacleaner_equipment_baselines')")==prior and flags['settings_writes']==0,f'{width}: canonical cost cannot be overwritten; reconciliation requires actual date and preserves baseline cache')
                 checks.screenshot(page,f'{width}-canonical-cost-read-only.png')
 
