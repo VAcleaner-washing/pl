@@ -44,11 +44,11 @@ def verify_equipment_tabs(page, widths, out=None, prefix='equipment'):
         for width in widths:
             page.set_viewport_size({'width': width, 'height': viewport['height']})
             positions = {}
-            for tab, host in [('fleet', '#equipmentFleetHost'), ('pricing', '#equipmentPricingHost'), ('finance', '#equipmentFinanceHost')]:
+            for tab, host in [('overview', '#equipmentOverviewHost'), ('fleet', '#equipmentFleetHost'), ('pricing', '#equipmentPricingHost'), ('analytics', '#equipmentAnalyticsHost')]:
                 page.locator(f'[data-eq-tab={tab}]').click()
                 expect(page.locator(host)).to_be_visible()
                 expect(page.locator(f'[data-eq-tab={tab}]')).to_have_attribute('aria-selected', 'true')
-                for other in ['fleet', 'pricing', 'finance']:
+                for other in ['overview', 'fleet', 'pricing', 'analytics']:
                     if other != tab:
                         expect(page.locator(f'[data-eq-tab={other}]')).to_have_attribute('aria-selected', 'false')
                 if tab == 'pricing':
@@ -78,12 +78,12 @@ def verify_equipment_tabs(page, widths, out=None, prefix='equipment'):
                 tabs.style.display='none';const hidden=measure(state);
                 return {displaced,hidden};
               }finally{style===null?tabs.removeAttribute('style'):tabs.setAttribute('style',style)}
-            }''', arg={'tab': 'finance', 'width': width})
+            }''', arg={'tab': 'analytics', 'width': width})
             try:
                 mutation = probe.json_value()
             finally:
                 probe.dispose()
-            wrong = {**positions, 'finance': mutation['displaced']['y']}
+            wrong = {**positions, 'analytics': mutation['displaced']['y']}
             rejected = False
             try:
                 assert_tab_alignment(wrong)
@@ -91,7 +91,7 @@ def verify_equipment_tabs(page, widths, out=None, prefix='equipment'):
                 rejected = True
             assert rejected, 'tab geometry assertion accepted a displaced tab bar'
             assert mutation['hidden'] is False, 'hidden zero-size tab bar accepted as a live measurement'
-            assert_tab_alignment({**positions, 'finance': equipment_tab_geometry(page, 'finance', width)['y']})
+            assert_tab_alignment({**positions, 'analytics': equipment_tab_geometry(page, 'analytics', width)['y']})
             results.append({'width': width, 'positions': positions, 'delta': max(positions.values()) - min(positions.values()), 'displacedTabsRejected': True, 'hiddenTabsRejected': True})
         page.set_viewport_size(viewport)
         page.locator('[data-eq-tab=pricing]').click()
@@ -119,8 +119,8 @@ def main():
         for width in [320,440,1440]:
             forbidden=[];errors=[];calls=[];fail_next=[False];lost_add=[True];fail_read=[False]
             model={'inventory':[{'resource_code':'jimmy','label':'Jimmy','capacity':1,'active':True}],
-                   'units':[{'id':'11111111-1111-4111-8111-111111111111','resource_code':'jimmy','unit_number':1,'status':'ready','note':''},
-                            {'id':'22222222-2222-4222-8222-222222222222','resource_code':'jimmy','unit_number':2,'status':'repair','note':'Synthetic repair'}],
+                   'units':[{'id':'11111111-1111-4111-8111-111111111111','resource_code':'jimmy','unit_number':1,'status':'ready','note':'','physical_model':'BX 7 Pro','purchase_cost':3750,'purchased_on':'2026-06-17'},
+                            {'id':'22222222-2222-4222-8222-222222222222','resource_code':'jimmy','unit_number':2,'status':'repair','note':'Synthetic repair','physical_model':'Jimmy JV35','purchase_cost':2900}, {'id':'33333333-3333-4333-8333-333333333333','resource_code':'jimmy','unit_number':3,'status':'retired','physical_model':'Jimmy JV35','purchase_cost':4500,'purchased_on':'2024-04-02'}],
                    'issued':{'jimmy':1}}
             fallback=idle.fixtures(config,21,7,forbidden)
             def route(r):
@@ -129,14 +129,24 @@ def main():
                 data=copy.deepcopy(model);status=200
                 if body.get('action')=='list' and fail_read[0]:
                     fail_read[0]=False;data={'error':'equipment_read_failed'};status=503
-                elif body.get('action')=='add_unit':
-                    if not any(u['id']==body['requestId'] for u in model['units']):
-                        model['units'].append({'id':body['requestId'],'resource_code':'jimmy','unit_number':3,'status':'ready','note':'Synthetic add'})
-                        model['inventory'][0]['capacity']+=1
+                elif body.get('action')=='unit_history':
+                    data={'events':[],'nextOffset':None}
+                elif body.get('action')=='record_acquisition_batch':
+                    assert body['resourceCode']=='jimmy' and body['physicalModel']=='BX 7 Pro'
+                    assert body['purchaseCost']==3750 and len(body['unitIds'])==2
+                    for uid in body['unitIds']:
+                        if not any(u['id']==uid for u in model['units']):
+                            model['units'].append({'id':uid,'resource_code':'jimmy','unit_number':len(model['units'])+1,'status':'ready','physical_model':body['physicalModel'],'purchase_cost':body['purchaseCost'],'purchased_on':body['purchasedOn']})
+                            model['inventory'][0]['capacity']+=1
                     data={'result':{'changed':True}}
                     if lost_add[0]:
                         lost_add[0]=False;fail_read[0]=True
                         return r.abort('failed')
+                elif body.get('action')=='start_repair':
+                    if fail_next[0]:data={'error':'equipment_reserved_overlap'};status=409;fail_next[0]=False
+                    else:
+                        unit=next(u for u in model['units'] if u['id']==body['unitId'])
+                        unit['status']='repair';model['inventory'][0]['capacity']=sum(u['status']=='ready' for u in model['units']);data={'result':{'changed':True}}
                 elif body.get('action')=='set_status':
                     if fail_next[0]:data={'error':'equipment_reserved_overlap'};status=409;fail_next[0]=False
                     else:
@@ -151,44 +161,60 @@ def main():
             try:
                 page.goto(base+'/admin/bronuvannia/');page.wait_for_selector('.booking-card,.upcoming-row')
                 idle.navigate(page,'equipment')
-                tab_geometry = verify_equipment_tabs(page, [320,375,390,430,768,1024,1440,1648] if width == 440 else [width], out, args.browser)
-                # The equipment workspace opens on the fleet tab for new users.
+                tab_geometry = verify_equipment_tabs(page, [320,375,390,430,440,768,1024,1440,1648] if width == 440 else [width], out, args.browser)
+                page.locator('[data-eq-tab=overview]').click()
+                expect(page.locator('.equipment-fleet-availability')).to_have_text('Немає вільних')
                 page.locator('[data-eq-tab=fleet]').click()
                 expect(page.locator('#equipmentFleetHost')).to_be_visible()
-                expect(page.locator('.equipment-fleet-unit')).to_have_count(2)
+                expect(page.locator('.equipment-fleet-unit:visible')).to_have_count(2)
                 expect(page.locator('#equipmentPricingHost')).to_be_hidden();expect(page.locator('#editPrices')).to_be_hidden()
-                expect(page.locator('.equipment-fleet-availability')).to_have_text('Немає вільних')
-                page.locator('[data-eq-tab=finance]').click()
-                expect(page.locator('#equipmentFleetHost')).to_be_hidden();expect(page.locator('#equipmentFinanceHost')).to_be_visible()
-                page.locator('[data-eq-tab=fleet]').click()
-                ready=page.locator('[data-eq-unit="11111111-1111-4111-8111-111111111111"]')
-                fail_next[0]=True;ready.select_option('repair')
-                expect(ready).to_have_value('ready')
+                expect(page.locator('#equipmentArchive')).not_to_have_attribute('open','')
+                page.locator('#equipmentArchive summary').click()
+                expect(page.locator('.equipment-fleet-unit:visible')).to_have_count(3)
+                page.locator('#equipmentArchive summary').click()
+                ready=page.locator('[data-eq-details="11111111-1111-4111-8111-111111111111"]')
+                repair=page.locator('[data-eq-details="22222222-2222-4222-8222-222222222222"]')
+                fail_next[0]=True
+                ready.click();page.locator('#equipmentRepair').click()
+                page.locator('#equipmentRepairForm textarea[name=note]').fill('Synthetic repair')
+                page.locator('#equipmentRepairForm button[type=submit]').click()
+                expect(ready).to_be_enabled()
                 assert model['inventory'][0]['capacity']==1
-                repair=page.locator('[data-eq-unit="22222222-2222-4222-8222-222222222222"]')
-                repair.select_option('ready');expect(repair).to_have_value('ready')
+                repair.click();page.locator('#equipmentReturn').click()
+                expect(repair).to_be_enabled()
+                page.locator('[data-eq-tab=overview]').click()
                 expect(page.locator('.equipment-fleet-availability')).to_have_text('Вільно 1')
-                page.locator('[data-eq-add=jimmy]').click()
+                page.locator('#equipmentAcquire').click()
+                form=page.locator('#equipmentAcquisitionForm')
+                form.locator('select[name=model]').select_option('BX 7 Pro')
+                form.locator('input[name=quantity]').fill('2')
+                form.locator('input[name=cost]').fill('3750')
+                form.locator('input[name=date]').fill('2026-06-17')
+                expect(form.locator('#equipmentPurchaseTotal')).to_contain_text('7')
+                form.locator('button[type=submit]').click()
                 expect(page.locator('#fleetRetry')).to_be_visible()
                 page.locator('#fleetRetry').click()
-                expect(page.locator('.equipment-fleet-unit')).to_have_count(3)
-                page.locator('[data-eq-add=jimmy]').click()
-                page.wait_for_function("()=>localStorage.getItem('vac_equipment_add_request_jimmy')===null")
-                expect(page.locator('.equipment-fleet-unit')).to_have_count(3)
-                adds=[x for x in calls if x['action']=='add_unit']
-                assert len(adds)==2 and adds[0]['requestId']==adds[1]['requestId'],adds
-                assert model['inventory'][0]['capacity']==3
+                expect(page.locator('#equipmentAcquire')).to_be_enabled()
+                page.locator('#equipmentAcquire').click()
+                page.locator('#equipmentRetryPending').click()
+                page.wait_for_function("()=>localStorage.getItem('vac_equipment_4375_purchase_new')===null")
+                page.locator('[data-eq-tab=fleet]').click()
+                expect(page.locator('.equipment-fleet-unit:visible')).to_have_count(4)
+                adds=[x for x in calls if x['action']=='record_acquisition_batch']
+                assert len(adds)==2 and adds[0]['unitIds']==adds[1]['unitIds'],adds
+                assert model['inventory'][0]['capacity']==4
                 idle.navigate(page,'bookings')
                 model['issued']['jimmy']=2
                 idle.navigate(page,'equipment')
-                expect(page.locator('.equipment-fleet-availability')).to_have_text('Вільно 1')
+                page.locator('[data-eq-tab=overview]').click()
+                expect(page.locator('.equipment-fleet-availability')).to_have_text('Вільно 2')
                 page.reload();page.wait_for_selector('.booking-card,.upcoming-row')
-                idle.navigate(page,'equipment');page.wait_for_selector('.equipment-fleet-unit')
-                expect(repair).to_have_value('ready')
+                idle.navigate(page,'equipment')
+                page.locator('[data-eq-tab=fleet]').click();expect(repair).to_be_enabled()
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'horizontal overflow'
                 assert not forbidden,forbidden
                 assert not errors,errors
-                assert [x['action'] for x in calls].count('set_status')==2,calls
+                assert [x['action'] for x in calls].count('set_status')==1 and [x['action'] for x in calls].count('start_repair')==1,calls
                 page.screenshot(path=str(out/f'{args.browser}-{width}-fleet.png'))
                 results.append({'width':width,'passed':True,'requests':len(calls),'productionWrites':0,'tabGeometry':tab_geometry})
                 print(f'PASS {args.browser}/{width}: tabs, conflicts, save/reload, lost add response plus failed refresh and idempotent retry',flush=True)
