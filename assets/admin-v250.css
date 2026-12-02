@@ -7307,3 +7307,10 @@ html.keyboard-open #layer .modal .admin-screen-back{top:10px}
 .equipment-usage .equipment-attention{margin-top:12px}
 @media(min-width:901px){.equipment-overview-counts{grid-template-columns:repeat(4,minmax(0,1fr))}.equipment-resource-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:390px){.equipment-metric{padding:10px}.equipment-metric strong{font-size:20px}.equipment-overview-costs .equipment-metric strong{font-size:15px}.equipment-unit-actions{grid-template-columns:minmax(0,1fr)}.equipment-resource-row{flex-wrap:wrap}.equipment-fleet-unit{grid-template-columns:minmax(0,1fr) auto}}
+
+/* 4376: compact physical unit rows, preserve accessible touch targets. */
+.equipment-fleet-card .equipment-fleet-unit-list{gap:0;margin-top:6px}
+.equipment-fleet-card .equipment-fleet-unit{border:0;border-top:1px solid rgba(255,255,255,.09);border-radius:0;align-items:center;padding:8px 0;min-height:54px}
+.equipment-unit-end{display:flex;align-items:center;gap:6px}
+.equipment-unit-end .btn{padding:0 10px;min-height:44px}
+@media(max-width:390px){.equipment-unit-end{flex-direction:column;align-items:flex-end;gap:2px}.equipment-unit-end .btn{min-height:44px}}
