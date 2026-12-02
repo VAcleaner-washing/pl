@@ -7,8 +7,8 @@ const atLeast=(actual,target)=>{const a=String(actual).split('.').map(Number),b=
 const checks=[
  ['release coherent',pkg.version===rel.version&&atLeast(rel.version,'4.2.16')&&Number(rel.build)>=4216],
  ['sidebar renders finances once', (js.match(/nav\('finances','Фінанси'/g)||[]).length===1],
- ['payback uses explicit start baselines',js.includes('DEFAULT_EQUIPMENT_BASELINES')&&js.includes('getEquipmentBaselines()')&&js.includes('startCost')],
- ['payback separates extra investment, repairs and upgrades from start cost',js.includes('additionalInvestment')&&js.includes('repairs')&&js.includes('upgrades')&&js.includes('totalCapital:startCost+costs.additionalInvestment+costs.repairs+costs.upgrades')],
+ ['payback uses physical-unit acquisition cost',js.includes('equipmentCapitalForResource(fleetState.data,state.expenses,item.key)')&&js.includes('known.reduce((n,u)=>n+u.purchase_cost,0)')],
+ ['payback counts physical purchase once and adds only repairs and upgrades',js.includes('capital=basis.capitalIncomplete?null:startCost+costs.repairs+costs.upgrades')&&!js.includes('totalCapital:startCost+costs.additionalInvestment')],
  ['delivery never renders dash distance tier',!js.includes("`До ${meta.quote.maxKm||'—'} км`")],
  ['unknown delivery distance does not fabricate fuel profit',js.includes('sample.filter(row=>row.routeKm>0)')&&js.includes('unknownCount:sample.length-known.length')&&!js.includes('meta.routeKm||8')],
  ['city delivery uses both cars and exposes their average',js.includes("consumptionL100:11")&&js.includes("consumptionL100:10")&&js.includes('carRows=cars.map')&&js.includes('Середнє пальне між Passat CC і Fiesta')],

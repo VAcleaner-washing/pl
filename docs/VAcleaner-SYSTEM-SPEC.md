@@ -1,9 +1,9 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.74
-**Baseline build:** 4374
-**Останнє оновлення:** 2026-12-01
+**Baseline version:** 4.3.75
+**Baseline build:** 4375
+**Останнє оновлення:** 2026-12-02
 **Власник логіки:** VAcleaner  
 
 > Якщо поведінка коду суперечить цьому документу, це вважається regression, доки зміна не була окремо погоджена, внесена сюди та захищена тестом.
@@ -6311,3 +6311,16 @@ Build once; run static and both browser engines plus all operations lanes before
 - Physical acquisition cost is the sum of per-unit `purchase_cost`, including retired units once; active cost excludes retired. Linked financial expenses represent the same event and are never added again. Repairs and improvements remain separate. Unknown or unreconciled acquisition data is disclosed and payback withheld where incomplete.
 - Atomic batch acquisition with stable unit IDs, actual acquisition date, one linked expense per unit; existing purchase reconciliation links existing expense rather than duplicating it. Pending reconciliation never fabricates a date or expense. Repair uses shared reservation mutex, checks active bookings, and may record an actual operating expense atomically. Retirement is terminal and keeps history.
 - Resource utilization uses persisted resource quantities and half-day booking slots; no per-unit utilization assignment or historical capacity estimate from current inventory. Explicitly disclose missing historic denominator.
+
+# Change record — v4.3.75
+
+### ADDED
+- Four equipment sections, separate physical models, atomic batch acquisitions, contextual reconciliation, event history and optional repair expense.
+### CHANGED
+- Physical unit costs replace editable aggregate baselines as the acquisition authority. Payback excludes duplicate linked expenses and discloses incomplete reconciliation.
+### FIXED
+- Jimmy/BX identity and approved reconciliation procedure; unavailable historical capacity is not fabricated.
+### PRESERVED
+- Shared resource codes, catalog, tariff and booking rules, financial settlement, booking mutex and VA HOME isolation.
+### TESTS
+- Isolated staging SQL: acquisition, reconciliation, repair, full approved nine-unit fixture; candidate JavaScript calculations verified. Full CI and independent artifact review required.
