@@ -981,7 +981,7 @@ function openEquipmentMetadata(unit){
   const form=$('#equipmentMetadataForm'),field=name=>form.elements.namedItem(name),submit=form.querySelector('[type=submit]'),error=$('#equipmentMetadataError');
   const dateInput=field('date'),dateDisplay=form.querySelector('.expense-date-display'),clearDate=form.querySelector('.equipment-date-clear');
   const syncDate=()=>{dateDisplay.textContent=equipmentDateLabel(dateInput.value);clearDate.disabled=!dateInput.value;};
-  dateInput.addEventListener('input',syncDate);dateInput.addEventListener('change',syncDate);clearDate.onclick=()=>{dateInput.value='';syncDate();};
+  dateInput.addEventListener('input',syncDate);dateInput.addEventListener('change',syncDate);clearDate.onclick=()=>{dateInput.value='';dateInput.dispatchEvent(new Event('change',{bubbles:true}));};
   form.onsubmit=async event=>{
     event.preventDefault();if(fleetState.mutating||!form.reportValidity())return;
     const payload={action:linked?'propose_metadata':'update_metadata',unitId:unit.id,physicalModel:field('model').value,purchaseCost:field('cost').value===''?null:Number(field('cost').value),purchasedOn:field('date').value||null,note:field('note').value,expectedUpdatedAt:unit.updated_at};

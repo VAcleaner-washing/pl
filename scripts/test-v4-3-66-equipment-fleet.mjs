@@ -100,4 +100,13 @@ check('reserved positive capacity keeps its busy label',calendarContext.calendar
 check('available positive capacity keeps its free label',calendarContext.calendarSlotHtml('2035-01-01','jimmy','morning',2,2).includes('Вільно'));
 
 check('equipment note editor has exactly one implementation with verified readback and return to unit', (js.match(/function openEquipmentNote\(/g)||[]).length===1&&js.includes("String(fresh.note||'')!==note")&&js.includes("if(form.isConnected)openEquipmentUnit(unit.id)")&&js.includes("action:'update_note',unitId:unit.id,note"));
+vm.runInContext(extract('equipmentHistoryMarkup'),cx);
+const historyEvent=(note,action='metadata_updated')=>({action,note:JSON.stringify(note),created_at:'2026-12-02T16:28:00Z'});
+const costHistory=cx.equipmentHistoryMarkup([historyEvent({oldCost:4500,newCost:3500,oldDate:'2024-04-02',newDate:'2024-04-02',oldModel:'Jimmy JV35',model:'Jimmy JV35'})]);
+check('cost-only history shows both amounts without unchanged date or model',costHistory.includes('4500 грн → 3500 грн')&&costHistory.includes('Змінено закупівельну вартість')&&!costHistory.includes('Дата придбання')&&!costHistory.includes('Jimmy JV35'));
+const proposedHistory=cx.equipmentHistoryMarkup([historyEvent({kind:'linked_purchase_proposal',recordedCost:4500,recordedDate:'2024-04-02',recordedModel:'Jimmy JV35',proposal:{cost:3500,date:'2024-04-02',model:'Jimmy JV35',reason:'<test>'}})]);
+check('proposal history is separate, escaped and shows actual differences',proposedHistory.includes('Запропоновано (без зміни фінансів)')&&proposedHistory.includes('4500 грн → 3500 грн')&&proposedHistory.includes('&lt;test>')&&!proposedHistory.includes('Дата придбання')&&!proposedHistory.includes('Jimmy JV35'));
+const confirmedHistory=cx.equipmentHistoryMarkup([historyEvent({kind:'linked_purchase_confirmed',oldCost:4500,newCost:3500,reason:'уточнення'})]);
+check('confirmation history remains distinct',confirmedHistory.includes('Фінансове коригування підтверджено')&&confirmedHistory.includes('4500 грн → 3500 грн'));
+check('clearing acquisition date notifies shared form change guard',js.includes("clearDate.onclick=()=>{dateInput.value='';dateInput.dispatchEvent(new Event('change',{bubbles:true}));};"));
 console.log(JSON.stringify({passed:checks.length,failed:0}));
