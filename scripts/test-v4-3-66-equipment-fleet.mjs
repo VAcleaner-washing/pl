@@ -32,47 +32,51 @@ check('status update via privileged RPC',api.includes('db.rpc("vacleaner_admin_s
 check('asset-addition via privileged RPC',api.includes('db.rpc("vacleaner_admin_add_equipment_unit"'));
 check('existing booking resource capacity gate preserved',booking.includes('from("vacleaner_inventory").select("resource_code,capacity")')&&admin.includes('from("vacleaner_inventory").select("resource_code,capacity")'));
 check('public booking rejects overselling',booking.includes('if (minimum < Number(product.resources?.[code] || 0)) available = false'));
-check('all 3 equipment tabs in the same admin view',js.includes('Парк і стан')&&js.includes('Вартість і окупність')&&js.includes('Тарифи'));
-check('fleet client uses separate authenticated API',js.includes("EQUIPMENT_API=SUPABASE+'/functions/v1/vacleaner-equipment-admin-v1'")&&js.includes("invokeAt(EQUIPMENT_API,{action:'set_status'"));
-check('purchase baseline editor belongs to equipment finance, not settings',js.includes('function equipmentBaselineEditor()')&&js.includes('${equipmentBaselineEditor()}')&&!js.includes("settingsTabButton('equipment'"));
+check('four equipment tabs in the same admin view',js.includes("overview:'Огляд'")&&js.includes("fleet:'Парк'")&&js.includes("pricing:'Тарифи'")&&js.includes("analytics:'Аналітика'"));
+check('fleet client uses separate authenticated API',js.includes("EQUIPMENT_API=SUPABASE+'/functions/v1/vacleaner-equipment-admin-v1'")&&js.includes("action:'set_status'"));
+check('physical units are the acquisition cost authority',js.includes('function equipmentFleetSummary(')&&js.includes('function equipmentCapitalForResource(')&&!js.includes('function equipmentBaselineEditor('));
 check('no changes to financial baseline when changing unit status',!api.includes('equipment_baselines'));
-check('mobile has explicit unit controls',css.includes('.equipment-fleet-unit select')&&css.includes('@media(max-width:900px)'));
+check('mobile has explicit unit controls',css.includes('.equipment-unit-end')&&css.includes('@media(max-width:900px)'));
 check('spec explains inventory/finance separation',spec.includes('FLEET-001'));
 
 function extract(name){
  const start=js.indexOf('function '+name+'(');
  assert.ok(start>=0,'missing function '+name);
  const tail=js.slice(start);
- const end=tail.indexOf('\nfunction ',name.length+10);
- return end<0?tail:tail.slice(0,end);
+ const end=tail.slice(1).search(/\n(?=(?:async )?function )/)+1;
+ return end<=0?tail:tail.slice(0,end);
 }
-const fakeFleet={
- tab:'fleet',loading:false,error:'',
- data:{inventory:[{resource_code:'jimmy',label:'Jimmy JV35',capacity:1,active:true}],
- units:[
-  {id:'00000000-0000-4000-8000-000000000001',resource_code:'jimmy',unit_number:1,status:'ready',note:'В оренді'},
-  {id:'00000000-0000-4000-8000-000000000002',resource_code:'jimmy',unit_number:2,status:'repair',note:'Не працює'}
- ],issued:{jimmy:1}}
-};
-const cx=vm.createContext({
- fleetState:fakeFleet,
- state:{expenses:[{equipment_unit_id:'fixture',equipment_resource_code:'jimmy',category:'equipment',cost_type:'investment',amount:2900}]},
- expenseEquipmentKey:x=>x.equipment_resource_code,
- h:s=>String(s).replaceAll('<','&lt;'),
- money:n=>String(n)+' грн',
- getEquipmentBaselines:()=>({puzzi:{qty:2,total:48000},sc2:{qty:2,total:13000},jimmy:{qty:1,total:4500},abir:{qty:2,total:10000}}),
- EQUIPMENT_SECTION_NAMES:{fleet:'Парк і стан',pricing:'Тарифи',finance:'Вартість і окупність'}
-});
-vm.runInContext(extract('equipmentFleetPanel')+'\n'+extract('equipmentBaselineEditor')+'\n'+extract('equipmentFinancePanel')+'\n'+extract('equipmentSectionTabs'),cx);
-const fleet=cx.equipmentFleetPanel(),finance=cx.equipmentFinancePanel(),tabs=cx.equipmentSectionTabs();
-check('Jimmy has physical total 2',fleet.includes('Усього <b>2</b>'));
-check('Jimmy has repair 1',fleet.includes('Ремонт <b>1</b>'));
-check('Jimmy has issued 1',fleet.includes('В оренді <b>1</b>'));
-check('Jimmy has safe free 0',fleet.includes('Немає вільних'));
-check('unit statuses are editable individually',fleet.includes('data-eq-unit=')&&fleet.includes('value="repair" selected'));
-check('three tabs rendered',tabs.includes('data-eq-tab="fleet"')&&tabs.includes('data-eq-tab="pricing"')&&tabs.includes('data-eq-tab="finance"'));
-check('financial original fleet investment preserved',finance.includes('78400 грн')&&finance.includes('2 шт · 7400 грн')&&finance.includes('readonly'));
-
+const units=[
+ ...Array.from({length:2},(_,i)=>({id:'p'+i,resource_code:'puzzi',unit_number:i+1,status:'ready',purchase_cost:24000,purchase_source:'legacy_baseline'})),
+ ...Array.from({length:2},(_,i)=>({id:'s'+i,resource_code:'sc2',unit_number:i+1,status:'ready',purchase_cost:6500,purchase_source:'legacy_baseline'})),
+ ...Array.from({length:2},(_,i)=>({id:'a'+i,resource_code:'abir',unit_number:i+1,status:'ready',purchase_cost:5000,purchase_source:'legacy_baseline'})),
+ {id:'old',resource_code:'jimmy',unit_number:1,status:'retired',physical_model:'Jimmy JV35',purchase_cost:4500,purchase_source:'recorded_purchase',purchased_on:'2024-04-02'},
+ {id:'bx',resource_code:'jimmy',unit_number:2,status:'ready',physical_model:'BX 7 Pro',purchase_cost:3750,purchase_source:'recorded_purchase',purchased_on:'2026-06-17'},
+ {id:'new',resource_code:'jimmy',unit_number:3,status:'ready',physical_model:'Jimmy JV35',purchase_cost:2900,purchase_source:'pending_reconciliation'}
+];
+const fakeFleet={tab:'fleet',loading:false,error:'',data:{units,inventory:['puzzi','sc2','abir','jimmy'].map(resource_code=>({resource_code,capacity:2})),issued:{jimmy:1}}};
+const cx=vm.createContext({fleetState:fakeFleet,state:{expenses:[]},h:s=>String(s).replaceAll('<','&lt;'),money:n=>String(n)+' грн',expenseEquipmentKey:e=>e.equipment_resource_code||'',
+ EQUIPMENT_MODELS:{'Jimmy JV35':'jimmy','BX 7 Pro':'jimmy'},
+ EQUIPMENT_RESOURCE_LABELS:{puzzi:'Puzzi',sc2:'SC2',abir:'ABIR',jimmy:'Jimmy / BX'},
+ EQUIPMENT_STATUS_LABELS:{ready:'Справна',repair:'У ремонті',retired:'Списана'},
+ EQUIPMENT_SECTION_NAMES:{overview:'Огляд',fleet:'Парк',pricing:'Тарифи',analytics:'Аналітика'}});
+for(const name of ['equipmentFleetSummary','equipmentReadState','equipmentCostText','equipmentOverviewPanel','equipmentModelLabel','equipmentUnitMarkup','equipmentFleetPanel','equipmentSectionTabs','equipmentUsageRows','equipmentCapitalForResource'])vm.runInContext(extract(name),cx);
+const sum=cx.equipmentFleetSummary(fakeFleet.data),fleet=cx.equipmentFleetPanel(),overview=cx.equipmentOverviewPanel(),tabs=cx.equipmentSectionTabs();
+check('approved 9 purchased, 8 active, 1 retired and exact costs',sum.acquiredCount===9&&sum.activeCount===8&&sum.retiredCount===1&&sum.historicalCost===82150&&sum.activeCost===77650&&sum.retiredCost===4500);
+check('Jimmy and BX share capacity but show distinct physical models',sum.resources.find(r=>r.code==='jimmy').capacity===2&&fleet.includes('BX 7 Pro')&&fleet.includes('Jimmy JV35'));
+check('issued and free are aggregate, not per-unit assignments',sum.issued===1&&sum.free===7&&overview.includes('Вільно 1')&&!fleet.includes('В оренді'));
+check('archive collapsed with retired cost preserved',fleet.includes('id="equipmentArchive"')&&!fleet.includes('class="equipment-archive" open')&&fleet.includes('4500 грн'));
+check('four real tabs and unit details',tabs.includes('data-eq-tab="overview"')&&tabs.includes('data-eq-tab="fleet"')&&tabs.includes('data-eq-tab="pricing"')&&tabs.includes('data-eq-tab="analytics"')&&fleet.includes('data-eq-details="bx"'));
+check('unknown acquisition date is disclosed',fleet.includes('дата не підтверджена')&&fleet.includes('Очікує звірки витрати'));
+const expenses=[{category:'equipment',cost_type:'investment',equipment_unit_id:'old',amount:4500,spent_on:'2024-04-02'},{category:'equipment',cost_type:'investment',equipment_unit_id:'bx',amount:3750,spent_on:'2026-06-17'},{category:'improvement',cost_type:'investment',amount:3050,equipment_resource_code:'puzzi'}];
+const capital=cx.equipmentCapitalForResource(fakeFleet.data,expenses,'jimmy');
+check('linked expenses never double count; pending date blocks payback',capital.startCost===11150&&capital.capitalIncomplete);
+check('Puzzi improvement does not create a physical acquisition',cx.equipmentCapitalForResource(fakeFleet.data,expenses,'puzzi').startCost===48000);
+const usage=cx.equipmentUsageRows([{status:'completed',start_date:'2026-12-01',return_date:'2026-12-02',pickup_window:'morning',return_window:'morning',vacleaner_booking_resources:[{resource_code:'jimmy',quantity:2},{resource_code:'puzzi',quantity:1}]}],7,'2026-12-02');
+check('actual resource slots account for kit quantity',usage.incomplete===0&&usage.rows.find(r=>r.code==='jimmy').slots===4&&usage.rows.find(r=>r.code==='jimmy').peak===2&&usage.rows.find(r=>r.code==='puzzi').slots===2);
+fakeFleet.data.units=units.map(u=>u.id==='bx'?{...u,status:'repair'}:u);
+fakeFleet.data.inventory=fakeFleet.data.inventory.map(r=>r.resource_code==='jimmy'?{...r,capacity:1}:r);
+check('repair preserves capital and reduces ready availability',cx.equipmentFleetSummary(fakeFleet.data).activeCost===77650&&cx.equipmentFleetSummary(fakeFleet.data).repair===1&&cx.equipmentFleetSummary(fakeFleet.data).resources.find(r=>r.code==='jimmy').free===0);
 
 // Zero ready units is now a valid state. Calendar must not call 0/0 free.
 const calendarContext=vm.createContext({calendarSlotPast:()=>false});

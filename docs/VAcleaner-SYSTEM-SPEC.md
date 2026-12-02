@@ -6303,3 +6303,11 @@ Change record 4.3.68 / 4368, 2026-11-23: owner explicitly authorized this separa
 
 ### Candidate QA and release approval
 Build once; run static and both browser engines plus all operations lanes before final receipt approval. A PR candidate is unapproved until the exact tested production-pages tree matches the reviewed receipt in Release readiness. Never approve a hash solely from a CI log: independently inspect the archive and verify its digest. Main deployment requires successful readiness and all mandatory gates; no rebuild, bypass or production data mutation. Update workflow contract tests and negative controls in the same change as workflow edits. Run targeted local tests before pushing; report unavailable checks explicitly.
+
+
+### FLEET-003 — Equipment Management 4.3.75 (candidate)
+
+- Four sections: overview, physical fleet, tariffs, resource utilization. Tariffs and booking formulas remain unchanged. Physical models Jimmy JV35 and BX 7 Pro share resource `jimmy`.
+- Physical acquisition cost is the sum of per-unit `purchase_cost`, including retired units once; active cost excludes retired. Linked financial expenses represent the same event and are never added again. Repairs and improvements remain separate. Unknown or unreconciled acquisition data is disclosed and payback withheld where incomplete.
+- Atomic batch acquisition with stable unit IDs, actual acquisition date, one linked expense per unit; existing purchase reconciliation links existing expense rather than duplicating it. Pending reconciliation never fabricates a date or expense. Repair uses shared reservation mutex, checks active bookings, and may record an actual operating expense atomically. Retirement is terminal and keeps history.
+- Resource utilization uses persisted resource quantities and half-day booking slots; no per-unit utilization assignment or historical capacity estimate from current inventory. Explicitly disclose missing historic denominator.
