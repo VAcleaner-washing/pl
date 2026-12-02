@@ -16,6 +16,17 @@ begin
  raise exception 'direct mutation accepted'; exception when others then if sqlerrm<>'linked_acquisition_requires_correction' then raise; end if; end;
  begin perform public.vacleaner_admin_confirm_equipment_correction(u,'BX 7 Pro',3832,'2026-06-18','QA confirmed correction',s,a);
  raise exception 'unreviewed change accepted'; exception when others then if sqlerrm<>'equipment_metadata_stale' then raise; end if; end;
+ begin perform public.vacleaner_admin_confirm_equipment_correction(u,'BX 7 Pro',3831,'2026-06-18','QA confirmed correction',s,null);
+ raise exception 'unauthorized confirmation accepted'; exception when others then if sqlerrm<>'forbidden' then raise; end if; end;
+ begin perform public.vacleaner_admin_confirm_equipment_correction(u,'BX 7 Pro',3831,'2026-06-18','QA confirmed correction',s-interval '1 second',a);
+ raise exception 'stale revision accepted'; exception when others then if sqlerrm<>'equipment_metadata_stale' then raise; end if; end;
+ -- Even a service-role caller who knows the exact transaction marker cannot edit the linked expense directly.
+ perform pg_catalog.set_config('vacleaner.equipment_confirmed_correction',e::text||':'||u::text||':3831:2026-06-18:'||a::text,true);
+ execute 'set local role service_role';
+ begin update public.vacleaner_expenses set amount=3831,spent_on='2026-06-18',updated_by=a where id=e;
+ raise exception 'direct service role mutation accepted'; exception when others then if sqlerrm<>'linked_acquisition_requires_correction' then raise; end if; end;
+ execute 'reset role';
+ perform pg_catalog.set_config('vacleaner.equipment_confirmed_correction','',true);
  r:=public.vacleaner_admin_confirm_equipment_correction(u,'BX 7 Pro',3831,'2026-06-18','QA confirmed correction',s,a);
  if not (r->>'changed')::boolean then raise exception 'confirmation missing'; end if;
  if not exists(select 1 from public.vacleaner_equipment_units where id=u and purchase_cost=3831 and purchased_on='2026-06-18' and purchase_metadata_proposal is null) then raise exception 'unit mismatch'; end if;
