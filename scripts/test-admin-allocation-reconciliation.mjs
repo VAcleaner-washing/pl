@@ -5,8 +5,9 @@ const runtimeArg=process.argv.find(value=>value.startsWith('--runtime='));
 const runtime=fs.readFileSync(runtimeArg?.slice(10)||'assets/admin-v250.js','utf8');
 function extract(name){const start=runtime.indexOf(`function ${name}(`);if(start<0)return'';const ends=['\nfunction ','\nasync function '].map(token=>runtime.indexOf(token,start+1)).filter(n=>n>=0);return runtime.slice(start,Math.min(...ends));}
 const state={bookings:[],expenses:[]};
-const c=vm.createContext({state,bookingResourceQuantities:b=>b.resources||{puzzi:1},equipmentRevenueWeightsForBooking:()=>({puzzi:700,sc2:500,jimmy:350,abir:800}),getEquipmentBaselines:()=>({puzzi:{qty:1,unitCost:1000,total:1000}}),equipmentExpenseTotals:()=>({additionalInvestment:0,repairs:0,upgrades:0}),money:n=>`${n} грн`,h:x=>String(x),console});
-for(const name of ['bookingRentalRevenue','bookingEquipmentAllocationState','bookingEquipmentRevenueAllocation','equipmentPaybackRows','equipmentAllocationWarningsMarkup','equipmentPaybackMarkup','equipmentPaybackCompactMarkup']){const source=extract(name);if(source)vm.runInContext(source,c);}
+const fleetState={data:{units:[{id:'historical',resource_code:'puzzi',purchase_cost:1000,purchase_source:'legacy_baseline'}]}};
+const c=vm.createContext({state,fleetState,expenseEquipmentKey:e=>e.equipment_resource_code||'puzzi',bookingResourceQuantities:b=>b.resources||{puzzi:1},equipmentRevenueWeightsForBooking:()=>({puzzi:700,sc2:500,jimmy:350,abir:800}),getEquipmentBaselines:()=>({puzzi:{qty:1,unitCost:1000,total:1000}}),equipmentExpenseTotals:()=>({repairs:0,upgrades:0}),money:n=>`${n} грн`,h:x=>String(x),console});
+for(const name of ['bookingRentalRevenue','bookingEquipmentAllocationState','bookingEquipmentRevenueAllocation','equipmentCapitalForResource','equipmentPaybackRows','equipmentAllocationWarningsMarkup','equipmentPaybackMarkup','equipmentPaybackCompactMarkup']){const source=extract(name);if(source)vm.runInContext(source,c);}
 const snapshot=(revenue,amounts,extra={})=>({status:'completed',booking_code:'R4-ALLOCATION-QA',base_amount:revenue,total_amount:revenue,resources:{puzzi:1},extras:{equipment_revenue_allocation:{amounts,...extra}}});
 const plain=value=>JSON.parse(JSON.stringify(value));
 const checks=[];
@@ -53,16 +54,18 @@ check('payback excludes invalid snapshot and both surfaces disclose its booking 
   }
 });
 check('gross recovery uses total costs including additional purchases and repairs',()=>{
-  const previous=c.equipmentExpenseTotals;
+  const previous=c.equipmentExpenseTotals,previousUnits=fleetState.data.units,previousExpenses=state.expenses;
   try{
-    c.equipmentExpenseTotals=()=>({additionalInvestment:500,repairs:100,upgrades:400});
+    c.equipmentExpenseTotals=()=>({repairs:100,upgrades:400});
+    fleetState.data.units=[...previousUnits,{id:'purchase',resource_code:'puzzi',purchase_cost:500,purchase_source:'recorded_purchase',purchased_on:'2026-12-01'}];
+    state.expenses=[{category:'equipment',cost_type:'investment',equipment_unit_id:'purchase',amount:500,spent_on:'2026-12-01'}];
     state.bookings=[snapshot(1000,{puzzi:1000})];
     const row=c.equipmentPaybackRows()[0];
     assert.equal(row.totalCapital,2000);
     assert.equal(row.payback,50);
     assert.equal(row.remaining,1000);
     assert.equal(row.status,'work');
-  }finally{c.equipmentExpenseTotals=previous}
+  }finally{c.equipmentExpenseTotals=previous;fleetState.data.units=previousUnits;state.expenses=previousExpenses}
 });
 vm.runInContext(extract('expenseInBounds'),c);
 vm.runInContext(extract('financialSummary'),c);
