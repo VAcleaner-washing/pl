@@ -108,6 +108,7 @@ const dashboardIcons={
  utilization:'<path d="M12 3v9h9A9 9 0 0 0 12 3Z"/><path d="M8 5a8 8 0 1 0 11 11L8 13Z"/>',
  ledger:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/>',
  investment:'<path d="m3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4"/>',
+ result:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-12 4 2 2 4-4"/>',
  delivery:'<path d="M3 7h12v12H3zM15 11h4l3 4v4h-7M6 19a2 2 0 1 0 4 0m7 0a2 2 0 1 0 4 0"/>'
 };
 function dashboardIcon(kind){const node=el('span','ux01-icon');node.setAttribute('aria-hidden','true');node.innerHTML=`<svg viewBox="0 0 24 24" focusable="false">${dashboardIcons[kind]||dashboardIcons.ledger}</svg>`;return node}
@@ -167,14 +168,14 @@ function dashboardUI(){
   const [revenue,cost,profit,margin]=cards,summary=el('section','finance-kpis ux01-finance-summary'),primary=el('div','ux01-finance-primary'),components=el('div','ux01-finance-components');summary.setAttribute('aria-label','Фінансовий результат');
   profit.classList.add('ux01-finance-profit');profit.prepend(dashboardIcon('profit'));margin.classList.add('ux01-finance-margin');
   const warning=profit.querySelector('small'),equation=profit.querySelector('small:last-child');warning?.classList.add('ux01-finance-warning');equation?.classList.add('ux01-equation');
-  primary.append(profit,margin);for(const [card,kind] of [[revenue,'profit'],[cost,'expense']]){card.prepend(dashboardIcon(kind));components.append(card)}
-  for(const card of cards.slice(4))components.append(card);
+  primary.append(profit,margin);for(const [card,kind] of [[revenue,'revenue'],[cost,'expense']]){card.prepend(dashboardIcon(kind));components.append(card)}
+  for(const [i,card] of cards.slice(4).entries()){card.classList.add('ux01-finance-investment');card.prepend(dashboardIcon(i===0?'investment':'result'));components.append(card);}
   summary.append(primary,components);if(warning)summary.append(warning);if(equation&&equation!==warning)notes.append(equation);
   for(const card of [revenue,cost,margin,...cards.slice(4)]){const context=el('div','ux01-metric-context');context.append(el('b','',text(card.querySelector('span:not(.ux01-icon)'))));for(const detail of card.querySelectorAll(':scope>small'))context.append(detail);notes.append(context)}
   const shown=text(margin.querySelector('strong')),percent=/^\d+(?:[.,]\d+)?%$/.test(shown)?Number(shown.slice(0,-1).replace(',','.')):NaN;
   if(Number.isFinite(percent)&&percent>=0&&percent<=100){const meter=el('div','ux01-margin-meter'),bar=el('i','');meter.setAttribute('aria-hidden','true');bar.style.width=percent+'%';meter.append(bar);primary.after(meter)}
   const panels=[root.querySelector('.finance-ledger'),root.querySelector('.equipment-payback-card'),root.querySelector('.delivery-map-card'),root.querySelector('.finance-breakdown'),root.querySelector('.finance-method')].filter(Boolean),details=el('div','ux01-finance-details');
-  panels.forEach((surface,index)=>details.append(dashboardDisclosure(surface,view,index,['ledger','revenue','delivery','expense','investment'][index])));
+  panels.forEach((surface,index)=>{const disclosure=dashboardDisclosure(surface,view,index,['ledger','revenue','delivery','expense','investment'][index]);if(surface.classList.contains('finance-method'))disclosure.classList.add('ux01-finance-method-disclosure');details.append(disclosure);});
   const native=el('div','ux01-native-actions');native.hidden=true;native.append(toolbar);
   workspace.append(summary,details,notes,native);
  }
