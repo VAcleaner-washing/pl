@@ -93,6 +93,24 @@ Deno.serve(async request=>{
     }
     return json({result:data});
   }
+  if(action==="confirm_metadata"){
+    const unitId=clean(body.unitId,40),model=String(body.physicalModel||"");
+    const cost=body.purchaseCost,date=body.purchasedOn,expected=body.expectedUpdatedAt;
+    if(body.confirmed!==true||!uuid.test(unitId)||!physicalModels.has(model)||!validCost(cost)||!validDate(date)||
+      typeof body.note!=="string"||!clean(body.note)||body.note.length>300||
+      typeof expected!=="string"||expected.length>64||!Number.isFinite(Date.parse(expected)))
+      return json({error:"invalid_equipment_metadata"},400);
+    const {data,error}=await db.rpc("vacleaner_admin_confirm_equipment_correction",{
+      p_unit_id:unitId,p_model:model,p_cost:cost,p_date:date,p_reason:clean(body.note),
+      p_expected_updated_at:expected,p_actor_id:userData.user.id
+    });
+    if(error){
+      const key=["invalid_equipment_metadata","equipment_unit_not_found","equipment_metadata_stale","equipment_purchase_not_linked","reconciliation_conflict","existing_expense_requires_reconciliation","forbidden"].find(x=>String(error.message||"").includes(x));
+      if(key)return json({error:key},key==="invalid_equipment_metadata"?400:key==="forbidden"?403:key==="equipment_unit_not_found"?404:409);
+      console.error("equipment_correction_failed",error.code);return json({error:"equipment_save_failed"},500);
+    }
+    return json({result:data});
+  }
   if(action==="update_note"){
     const unitId=clean(body.unitId,40);
     if(!uuid.test(unitId)||typeof body.note!=="string"||body.note.length>300)

@@ -84,3 +84,13 @@ await check('linked metadata proposal is explicit and uses a separate non-ledger
  assert.equal(rpcCalls.length,n);
  assert.equal((await call(body)).status,200);assert.equal(rpcCalls.at(-1).name,'vacleaner_admin_propose_equipment_metadata');assert.equal(rpcCalls.at(-1).args.p_actor_id,actor);
 });
+
+await check('linked correction requires explicit confirmation, valid date and authenticated actor',async()=>{
+ const body={...metadata,action:'confirm_metadata',purchasedOn:'2026-06-18',confirmed:true,note:' QA corrected receipt '};
+ const n=rpcCalls.length;
+ for(const patch of [{confirmed:false},{confirmed:undefined},{purchasedOn:null},{note:''},{purchaseCost:null},{expectedUpdatedAt:'bad'}])assert.equal((await call({...body,...patch})).status,400);
+ assert.equal(rpcCalls.length,n);
+ assert.equal((await call({...body,actorId:'attacker'})).status,200);
+ assert.deepEqual(JSON.parse(JSON.stringify(rpcCalls.at(-1))),{name:'vacleaner_admin_confirm_equipment_correction',args:{p_unit_id:body.unitId,p_model:body.physicalModel,p_cost:2900,p_date:'2026-06-18',p_reason:'QA corrected receipt',p_expected_updated_at:body.expectedUpdatedAt,p_actor_id:actor}});
+ rpcError={message:'equipment_metadata_stale'};const r=await call(body);assert.equal(r.status,409);rpcError=null;
+});
