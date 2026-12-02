@@ -879,12 +879,14 @@ function openEquipmentUnit(id){
   modal(`<div class="modal-form expense-form equipment-unit-detail"><header><div><small>Фізична одиниця №${unit.unit_number}</small><h2>${h(equipmentModelLabel(unit))}</h2><p><span class="equipment-unit-status ${h(unit.status)}">${h(EQUIPMENT_STATUS_LABELS[unit.status]||unit.status)}</span></p></div><button type="button" class="close" data-close>×</button></header><div class="catalog-scroll"><section class="modal-section"><div class="equipment-detail-facts"><div><small>Вартість придбання</small><strong>${unit.purchase_cost?h(money(unit.purchase_cost)):'Не визначено'}</strong></div><div><small>Дата придбання</small><strong>${h(equipmentDateLabel(unit.purchased_on))}</strong></div><div><small>Ресурс оренди</small><strong>${h(resource?.label||EQUIPMENT_RESOURCE_LABELS[unit.resource_code]||'Не визначено')}</strong></div><div><small>Примітка</small><strong>${h(unit.note||'—')}</strong></div></div>
     ${proposal?`<div class="equipment-metadata-proposal"><strong>Запропоноване коригування</strong><p>${h(proposal.model)} · ${h(money(proposal.cost))} · ${h(equipmentDateLabel(proposal.date))}</p><small>Не замінює наявну фінансову витрату до підтвердження.</small><p>${h(proposal.reason)}</p><button type="button" class="btn primary" id="equipmentConfirmCorrection" ${!proposal.date||fleetState.mutating?'disabled':''}>Перевірити й підтвердити</button>${!proposal.date?'<small>Спочатку вкажіть фактичну дату придбання.</small>':''}</div>`:''}
     <div class="equipment-unit-actions"><button type="button" class="btn primary equipment-edit-main" id="equipmentEditMetadata">Редагувати дані</button>
+    ${unit.purchase_source==='recorded_purchase'?'<button type="button" class="btn" id="equipmentEditNote">Редагувати примітку</button>':''}
     ${unit.purchase_source!=='recorded_purchase'||purchasePending?'<button type="button" class="btn" id="equipmentReconcile">Звірити придбання</button>':''}
     ${unit.status==='ready'||repairPending?`<button type="button" class="btn" id="equipmentRepair" ${blocked&&!repairPending?'disabled':''}>${repairPending?'Підтвердити ремонт':'Відправити в ремонт'}</button>`:''}
     ${unit.status==='repair'?`<button type="button" class="btn" id="equipmentReturn" ${blocked?'disabled':''}>Повернути з ремонту</button>`:''}
     ${unit.status!=='retired'?`<button type="button" class="btn danger equipment-retire-action" id="equipmentRetire" ${blocked?'disabled':''}>Списати</button>`:''}</div></section>
     <section class="modal-section equipment-history-section"><h3>Історія одиниці</h3><div id="equipmentUnitHistory" data-unit-id="${h(id)}" role="status">Завантажуємо історію…</div></section></div><footer><button type="button" class="btn" data-close>Закрити</button></footer></div>`);
   $('#equipmentEditMetadata').onclick=()=>openEquipmentMetadata(unit);
+  $('#equipmentEditNote')?.addEventListener('click',()=>openEquipmentNote(unit));
   $('#equipmentConfirmCorrection')?.addEventListener('click',()=>openEquipmentCorrection(unit));
   $('#equipmentReconcile')?.addEventListener('click',()=>openEquipmentAcquisition(unit));
   $('#equipmentRepair')?.addEventListener('click',()=>openEquipmentRepair(unit));
@@ -900,11 +902,29 @@ function openEquipmentUnit(id){
   }
   void load();
 }
+function openEquipmentNote(unit){
+  if(fleetState.loading||fleetState.mutating)return;
+  modal(`<form id="equipmentNoteForm" class="modal-form expense-form"><header><div><small>Фізична одиниця №${unit.unit_number}</small><h2>Редагувати примітку</h2><p>${h(equipmentModelLabel(unit))}</p></div><button type="button" class="close" data-close>×</button></header><div class="catalog-scroll"><section class="modal-section"><label class="field"><span>Примітка до одиниці</span><textarea name="note" maxlength="300">${h(unit.note||'')}</textarea></label><p class="equipment-fleet-warning">Примітка не змінює фінанси, стан або доступність техніки.</p><p id="equipmentNoteError" role="alert" hidden></p></section></div><footer><button class="btn" type="button" data-close>Скасувати</button><button class="btn primary" type="submit">Зберегти примітку</button></footer></form>`,{returnTo:()=>openEquipmentUnit(unit.id),backLabel:'До одиниці'});
+  const form=$('#equipmentNoteForm'),submit=form.querySelector('[type=submit]'),error=$('#equipmentNoteError');
+  form.onsubmit=async event=>{
+    event.preventDefault();if(fleetState.mutating||!form.reportValidity())return;
+    const note=form.elements.namedItem('note').value.trim();
+    fleetState.mutating=true;submit.disabled=true;submit.textContent='Зберігаємо…';error.hidden=true;form.setAttribute('aria-busy','true');
+    try{
+      let failure=null;try{await withUiTimeout(invokeAt(EQUIPMENT_API,{action:'update_note',unitId:unit.id,note}));}catch(err){failure=err;}
+      await loadEquipmentFleet();
+      const fresh=fleetState.data?.units?.find(u=>u.id===unit.id);
+      if(!fresh||String(fresh.note||'')!==note){error.hidden=false;error.textContent=failure?equipmentErrorMessage(failure):'Примітку не підтверджено повторним читанням. Оновіть дані.';return;}
+      fleetState.mutating=false;toast('Примітку збережено.','success');if(form.isConnected)openEquipmentUnit(unit.id);
+    }catch(err){if(error.isConnected){error.hidden=false;error.textContent=equipmentErrorMessage(err);}}
+    finally{fleetState.mutating=false;submit.disabled=false;submit.textContent='Зберегти примітку';form.removeAttribute('aria-busy');if(state.view==='equipment')renderEquipment();}
+  };
+}
 function openEquipmentCorrection(unit){
   if(fleetState.loading||fleetState.mutating)return;
   const proposal=equipmentMetadataProposal(unit);
   if(!proposal?.date||unit.purchase_source!=='recorded_purchase')return;
-  modal(`<form id="equipmentCorrectionForm" class="modal-form expense-form"><header><div><small>Фізична одиниця №${unit.unit_number}</small><h2>Підтвердження коригування</h2><p>${h(equipmentModelLabel(unit))}</p></div><button type="button" class="close" data-close>×</button></header><div class="catalog-scroll"><section class="modal-section"><div class="equipment-detail-facts"><div><small>Записано зараз</small><strong>${h(money(unit.purchase_cost))}</strong><small>${h(equipmentDateLabel(unit.purchased_on))} · ${h(equipmentModelLabel(unit))}</small></div><div><small>Після коригування</small><strong>${h(money(proposal.cost))}</strong><small>${h(equipmentDateLabel(proposal.date))} · ${h(proposal.model)}</small></div></div><p class="equipment-fleet-warning">Зміниться наявна інвестиційна витрата та її фінансовий період. Попередні значення залишаться в історії. Нова витрата або одиниця не створюється.</p><p><strong>Причина:</strong> ${h(proposal.reason)}</p><label class="field"><span><input name="confirmed" type="checkbox" required> Підтверджую зміну пов’язаної фінансової витрати</span></label><p id="equipmentCorrectionError" role="alert" hidden></p></section></div><footer><button type="button" class="btn" data-close>Скасувати</button><button type="submit" class="btn primary">Підтвердити коригування</button></footer></form>`,{returnTo:()=>openEquipmentUnit(unit.id),backLabel:'До одиниці'});
+  modal(`<form id="equipmentCorrectionForm" class="modal-form expense-form"><header><div><small>Фізична одиниця №${unit.unit_number}</small><h2>Підтвердження коригування</h2><p>${h(equipmentModelLabel(unit))}</p></div><button type="button" class="close" data-close>×</button></header><div class="catalog-scroll"><section class="modal-section"><div class="equipment-detail-facts"><div><small>Записано зараз</small><strong>${h(money(unit.purchase_cost))}</strong><small>${h(equipmentDateLabel(unit.purchased_on))} · ${h(equipmentModelLabel(unit))}</small></div><div><small>Після коригування</small><strong>${h(money(proposal.cost))}</strong><small>${h(equipmentDateLabel(proposal.date))} · ${h(proposal.model)}</small></div></div><p class="equipment-fleet-warning">Зміниться наявна інвестиційна витрата та її фінансовий період. Попередні значення залишаться в історії. Нова витрата або одиниця не створюється.</p><p><strong>Причина:</strong> ${h(proposal.reason)}</p><label class="equipment-correction-confirm"><input name="confirmed" type="checkbox" required><span>Підтверджую зміну пов’язаної фінансової витрати</span></label><p id="equipmentCorrectionError" role="alert" hidden></p></section></div><footer><button type="button" class="btn" data-close>Скасувати</button><button type="submit" class="btn primary">Підтвердити коригування</button></footer></form>`,{returnTo:()=>openEquipmentUnit(unit.id),backLabel:'До одиниці'});
   const form=$('#equipmentCorrectionForm'),submit=form.querySelector('[type=submit]'),error=$('#equipmentCorrectionError');
   form.onsubmit=async event=>{
     event.preventDefault();if(fleetState.mutating||!form.reportValidity())return;

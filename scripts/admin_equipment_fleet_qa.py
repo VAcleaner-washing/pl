@@ -150,6 +150,12 @@ def main():
                     unit['updated_at']='2026-06-17T10:02:00+00:00'
                     history[unit['id']]=[{'action':'metadata_updated','created_at':unit['updated_at'],'note':json.dumps({'kind':'linked_purchase_proposal','proposal':unit['purchase_metadata_proposal']})}]
                     data={'result':{'changed':True}}
+                elif body.get('action')=='update_note':
+                    unit=next(u for u in model['units'] if u['id']==body['unitId'])
+                    assert unit['purchase_source']=='recorded_purchase'
+                    unit.update(note=body['note'],updated_at='2026-06-17T10:04:00+00:00')
+                    history.setdefault(unit['id'],[]).insert(0,{'action':'note_updated','created_at':unit['updated_at'],'note':json.dumps({'newNote':unit['note']})})
+                    data={'result':{'changed':True}}
                 elif body.get('action')=='confirm_metadata':
                     unit=next(u for u in model['units'] if u['id']==body['unitId'])
                     p=unit['purchase_metadata_proposal']
@@ -247,6 +253,13 @@ def main():
                 assert model['units'][2]['purchase_cost']==4600 and model['units'][2]['status']=='retired'
                 assert model['inventory'][0]['capacity']==1
                 assert [x['action'] for x in calls].count('confirm_metadata')==1
+                page.locator('#equipmentEditNote').click()
+                note_form=page.locator('#equipmentNoteForm')
+                note_form.locator('textarea[name=note]').fill('QA archive note')
+                note_form.locator('[type=submit]').click()
+                expect(page.locator('.equipment-detail-facts')).to_contain_text('QA archive note')
+                expect(page.locator('#equipmentUnitHistory')).to_contain_text('Оновлено примітку')
+                assert model['units'][2]['status']=='retired' and linked_expense['amount']==4600 and model['inventory'][0]['capacity']==1
                 page.locator('.modal-form footer [data-close]').click()
                 expect(page.locator('#equipmentUnitHistory')).to_have_count(0)
                 if page.locator('#equipmentArchive').evaluate('el=>el.open'):
@@ -313,7 +326,10 @@ def main():
                 assert [x['action'] for x in calls].count('update_metadata')==1
                 if not page.locator('#equipmentArchive').evaluate('el=>el.open'):
                     page.locator('#equipmentArchive summary').click()
-                retired.click();page.locator('#equipmentEditMetadata').click()
+                retired.click()
+                expect(page.locator('.equipment-detail-facts')).to_contain_text('QA archive note')
+                assert [x['action'] for x in calls].count('update_note')==1
+                page.locator('#equipmentEditMetadata').click()
                 expect(page.locator('#equipmentMetadataForm input[name=cost]')).to_have_value('4600')
                 expect(page.locator('#equipmentMetadataForm input[name=date]')).to_have_value('2024-04-03')
                 page.locator('#equipmentMetadataForm footer [data-close]').click()
