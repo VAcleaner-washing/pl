@@ -57,6 +57,8 @@ def main():
                 idle.navigate(page,'bookings')
                 expect(page.locator('html')).to_have_attribute('data-admin-ui','operations')
                 expect(page.locator('#view .booking-list .booking-card')).to_have_count(2,timeout=10000)
+                filters=page.locator('.c3-bar').get_by_role('button', name='Фільтри', exact=True)
+                filters.click()
                 expect(page.locator('#labListMode [data-compact=false]')).to_be_visible(timeout=5000)
                 page.locator('#labListMode [data-compact=false]').click()
                 ids=lambda:page.locator('.booking-list .booking-card').evaluate_all('nodes=>nodes.map(n=>n.dataset.id)')
@@ -68,6 +70,8 @@ def main():
                 page.locator('#labListMode [data-compact=true]').click()
                 assert 'lab-compact' in (page.locator('.booking-list').get_attribute('class') or '')
                 assert ids()==expected,f'{width}px compact order: {ids()} expected {expected}'
+                filters.click()
+                expect(page.locator('#labListMode')).to_be_hidden()
                 page.screenshot(path=str(artifact/f'{args.browser}-{width}-next-action.png'),full_page=True)
                 assert not errors,errors
                 assert not forbidden,forbidden

@@ -174,6 +174,7 @@ def check_c2_header(page, checks, label, width):
         expect(row.locator('.admin-c2-wordmark')).to_be_visible()
         expect(row.locator('.admin-c2-wordmark')).to_have_attribute('aria-hidden', 'true')
         expect(head.locator('.native-alert-button')).to_be_visible()
+        expect(page.locator('html')).to_have_attribute('data-c3-active', view)
         geometry = row.evaluate("""row=>{
           const [brand,title]=row.children, snippet=new Range();
           snippet.selectNodeContents(title);
@@ -182,10 +183,13 @@ def check_c2_header(page, checks, label, width):
           const center=document.elementFromPoint(bell.x+bell.width/2,bell.y+bell.height/2);
           return [Math.round(tr.left-br.right),row.getBoundingClientRect().height,
             snippet.getClientRects().length, snippet.getBoundingClientRect().right<=bell.left+1,
-            Boolean(center?.closest('.native-alert-button'))];
+            Boolean(center?.closest('.native-alert-button')),
+            Math.abs((tr.left+tr.right)/2-innerWidth/2)<=1,
+            bell.width>=44 && bell.height>=44];
         }""")
-        checks.check(geometry == [20 if width <= 340 else 26,35,1,True,True],
-                     f'{label}/{view}: C2 header fits, bell tappable {geometry}')
+        gap_ok = (geometry[0] >= 8 and geometry[5]) if view == 'upcoming' else geometry[0] == (20 if width <= 340 else 26)
+        checks.check(gap_ok and geometry[1:5] == [35,1,True,True] and geometry[6],
+                     f'{label}/{view}: C3 header fits, bell remains a 44px target {geometry}')
     idle.navigate(page, 'bookings')
 
 
@@ -229,8 +233,13 @@ def main():
                         bookings_tab = page.locator('.mobile-nav [data-mobile-view="bookings"]')
                         if bookings_tab.is_visible():
                             bookings_tab.click()
+                            filters = page.locator('.c3-bar').get_by_role('button',name='Фільтри',exact=True)
+                            filters.click()
                         page.locator('#labListMode [data-compact="false"]').click()
                         expect(page.locator('#labListMode [data-compact="false"]')).to_have_attribute('aria-pressed', 'true')
+                        if bookings_tab.is_visible():
+                            filters.click()
+                            expect(page.locator('#labListMode')).to_be_hidden()
                     finance_exercise(page, checks, label)
                     booking_form(page, checks, label)
                     client_card(page, checks, label, width)
