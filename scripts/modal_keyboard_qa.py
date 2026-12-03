@@ -33,8 +33,10 @@ def expense_keyboard(page, artifacts):
     amount.fill('125')
     background_scroll = page.locator('.main').evaluate('el=>el.scrollTop')
     page.screenshot(path=artifacts / 'expense-full.png')
-    scenarios = [(330, 0, 'resize', amount, 'amount'), (405, 18, 'resize', form.locator('[name=note]'), 'note'),
-                 (405, 40, 'scroll', form.locator('[name=note]'), 'note-panned')]
+    note = form.locator('[name=note]')
+    landscape = page.viewport_size['height'] < page.viewport_size['width']
+    scenarios = [(222, 0, 'resize', note, 'note')] if landscape else [(330, 0, 'resize', amount, 'amount'), (405, 18, 'resize', form.locator('[name=note]'), 'note'),
+                 (405, 40, 'scroll', note, 'note-panned'), (405, 100, 'scroll', note, 'note-panned-far')]
     for cut, top, event, field, label in scenarios:
         field.focus()
         page.evaluate('([cut,top,event])=>resizeKeyboard(cut,top,event)', [cut, top, event])
@@ -42,12 +44,12 @@ def expense_keyboard(page, artifacts):
         geometry = '''target => {
           const form=target.form, footer=form.querySelector('footer').getBoundingClientRect();
           const bounds=target.getBoundingClientRect(), viewport=visualViewport;
-          const frame=form.closest(".modal").getBoundingClientRect();
+          const frame=form.closest(".modal").getBoundingClientRect(), header=form.querySelector("header").getBoundingClientRect();
           const inside = el => el.top>=viewport.offsetTop-1 && el.bottom<=viewport.offsetTop+viewport.height+1;
           const hit=document.elementFromPoint(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
           const save=form.querySelector('[type=submit]'), button=save.getBoundingClientRect();
           const hitSave=document.elementFromPoint(button.x+button.width/2,button.y+button.height/2);
-          return Math.abs(frame.top-viewport.offsetTop)<=1 && inside(footer) && save.contains(hitSave) && inside(bounds) && bounds.bottom<=footer.top+1 && hit===target;
+          return Math.abs(frame.top-viewport.offsetTop)<=1 && inside(header) && inside(footer) && save.contains(hitSave) && inside(bounds) && bounds.bottom<=footer.top+1 && hit===target;
         }'''
         try:
             page.wait_for_function(geometry, arg=field.element_handle(), timeout=3000)
@@ -78,6 +80,7 @@ def main():
     parser.add_argument('--artifacts', required=True)
     parser.add_argument('--browser', choices=['webkit', 'chromium'], default='webkit')
     parser.add_argument('--executable')
+    parser.add_argument('--landscape', action='store_true')
     args = parser.parse_args()
     artifacts = Path(args.artifacts)
     artifacts.mkdir(parents=True, exist_ok=True)
@@ -87,7 +90,8 @@ def main():
         browser = getattr(p, args.browser).launch(executable_path=args.executable)
         context = browser.new_context(**{**{k:v for k,v in p.devices['iPhone 13'].items()
                                              if k != 'default_browser_type'},
-                                         'device_scale_factor': 1, 'service_workers': 'block'})
+                                         'device_scale_factor': 1, 'service_workers': 'block',
+                                         'viewport': {'width':844,'height':390} if args.landscape else {'width':390,'height':664}})
         context.add_init_script(smoke.session_script())
         context.add_init_script(KEYBOARD_FIXTURE)
         smoke.install_routes(context, base, readonly_api(config, forbidden))

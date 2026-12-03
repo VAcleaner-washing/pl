@@ -4352,3 +4352,26 @@ html.native-v28 .finance-form .finance-manual-charge-row strong{color:#efc16b}
     padding-block:6px!important;
   }
 }
+
+/* Give the expense editor a real scroll row between its heading and actions
+   when an on-screen keyboard leaves very little landscape height. */
+@media(max-width:900px) and (max-height:500px) and (orientation:landscape){
+  html.native-test.keyboard-open #layer #expenseForm>header.admin-screen-header{
+    min-block-size:46px;
+    padding-block:6px;
+    align-items:center;
+  }
+  html.native-test.keyboard-open #layer #expenseForm>header small{display:none}
+  html.native-test.keyboard-open #layer #expenseForm>header .admin-screen-back{top:1px}
+  html.native-test.keyboard-open #layer #expenseForm>footer{
+    position:relative!important;
+    inset:auto!important;
+    min-height:56px!important;
+    padding-block:2px!important;
+  }
+  html.native-test.keyboard-open #expenseForm textarea[name="note"]{
+    height:48px;
+    min-height:48px!important;
+    padding-block:6px!important;
+  }
+}

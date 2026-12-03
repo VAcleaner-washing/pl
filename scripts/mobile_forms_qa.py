@@ -209,21 +209,22 @@ def main():
                     context.close()
         if (Path(args.root)/'assets/admin-operations-forms.js').is_file():
             # Isolate simulated viewport events from all native form exercises.
-            profile.update(viewport={'width':390,'height':664})
-            context = browser.new_context(**profile)
-            context.add_init_script(smoke.session_script())
-            context.add_init_script(KEYBOARD_FIXTURE)
-            smoke.install_routes(context, base, readonly_api(config, forbidden))
-            page = context.new_page()
-            try:
-                page.goto(base+'/admin/bronuvannia/#bookings', wait_until='networkidle')
-                expense_keyboard(page, checks.artifacts/'c1-expense-keyboard')
-                checks.check(True, 'C1: expense field and submit stay above keyboard; input retained')
-            except Exception as exc:
-                checks.check(False, 'C1 expense keyboard: '+str(exc))
-                checks.capture_failure(page, 'c1-expense-keyboard')
-            finally:
-                context.close()
+            for width, height in ((390,664),(844,390)):
+                profile.update(viewport={'width':width,'height':height})
+                context = browser.new_context(**profile)
+                context.add_init_script(smoke.session_script())
+                context.add_init_script(KEYBOARD_FIXTURE)
+                smoke.install_routes(context, base, readonly_api(config, forbidden))
+                page = context.new_page()
+                try:
+                    page.goto(base+'/admin/bronuvannia/#bookings', wait_until='networkidle')
+                    expense_keyboard(page, checks.artifacts/f'c1-expense-keyboard-{width}')
+                    checks.check(True, f'C1/{width}: expense field and submit stay above keyboard; input retained')
+                except Exception as exc:
+                    checks.check(False, f'C1/{width} expense keyboard: '+str(exc))
+                    checks.capture_failure(page, f'c1-expense-keyboard-{width}')
+                finally:
+                    context.close()
         browser.close()
     checks.check(not forbidden, 'No business mutations attempted: '+repr(forbidden))
     checks.artifacts.mkdir(parents=True, exist_ok=True)

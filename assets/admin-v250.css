@@ -7451,7 +7451,7 @@ html.keyboard-open #layer .modal .admin-screen-back{top:10px}
 /* C1: constrain the modal overlay, not the page shell, to the keyboard viewport. */
 @media(max-width:900px){
   html.keyboard-open #layer .modal{
-    top:var(--keyboard-viewport-top,0px);
+    top:var(--modal-keyboard-top,var(--keyboard-viewport-top,0px));
     bottom:auto;
     height:var(--keyboard-viewport-height,100dvh);
   }

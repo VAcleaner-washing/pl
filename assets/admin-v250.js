@@ -94,14 +94,14 @@ function initPwaViewport(){
   };
   const onViewportChange=()=>{
     syncPwaViewport();
-    document.querySelector('#layer .modal')?.style.removeProperty('top');
+    document.querySelector('#layer .modal')?.style.removeProperty('--modal-keyboard-top');
     revealModalControl();
   };
   const onModalViewportPan=()=>{
     if(!document.documentElement.classList.contains('keyboard-open'))return;
     const modal=document.querySelector('#layer .modal');
     if(!modal)return;
-    modal.style.top=Math.max(0,Math.round(window.visualViewport.offsetTop))+'px';
+    modal.style.setProperty('--modal-keyboard-top',Math.max(0,Math.round(window.visualViewport.offsetTop))+'px');
     revealModalControl();
   };
   window.addEventListener('pageshow',syncDisplayMode,{passive:true});

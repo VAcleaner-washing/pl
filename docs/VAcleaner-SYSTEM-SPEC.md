@@ -6424,11 +6424,11 @@ Candidate 4377 — owner-approved equipment/finance visual refinement. Not produ
 - A shared header reuses its close button as Back rather than rendering two header exits. The booking wizard retains distinct previous-step and exit controls; the legacy SMS workspace retains its navigation. Keyboard-only header/footer compaction retains the existing touch-target sizes.
 
 ### FIXED
-- The modal overlay follows the keyboard visual viewport height and offset. The focused control scrolls within its own form above the footer; the primary action stays tappable.
+- The modal overlay follows the keyboard visual viewport height and offset, including offset-only panning in the normal production shell. The focused control scrolls within its own form above the footer; the primary action stays tappable. A compact landscape expense layout reserves separate scroll and action space when the keyboard is open.
 - Keep the keyboard layout latched until the viewport recovers, even when focus blurs first.
 
 ### PRESERVED
 - Existing form data, modal navigation, background scroll position and normal layout. No booking, finance, backend or PWA update rules change.
 
 ### TESTS
-- Mandatory mobile forms QA: expense amount and notes, offset-only changes, visible and tappable submit, one Back, background scroll and retained input after keyboard dismissal. Browser emulation is not physical iPhone evidence.
+- Mandatory mobile forms QA: expense amount and notes, offset-only changes through 100 px, short landscape with 168 px visible, visible and tappable submit, one Back, background scroll and retained input after keyboard dismissal. Browser emulation is not physical iPhone evidence.
