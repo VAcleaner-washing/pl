@@ -52,7 +52,7 @@ def suite(browser,qa,width,height,label):
         qa.check(layout_scroll['scrollWidth']<=layout_scroll['clientWidth']+1, f'{label}: issue modal layout has no internal horizontal scroll')
         qa.check(pwa.no_overflow(page),f'{label}: issue modal has no horizontal overflow')
         qa.shot(page,f'{label}-issue.png')
-        page.locator('#issueForm .close').click(); page.wait_for_timeout(30)
+        page.locator('#issueForm>header [data-close]:visible').click(); page.wait_for_timeout(30)
         # Finance modal
         target=pwa.BOOKINGS[3]['id']; page.locator(f'.booking-card[data-id="{target}"] [data-action="finance"]').click(); page.wait_for_selector('#financeForm')
         finance=page.locator('.modal-card').bounding_box(); finance_btn=page.locator('#financeForm>footer .btn').last.bounding_box()

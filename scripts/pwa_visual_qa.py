@@ -9,7 +9,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from playwright.sync_api import Browser, Page, sync_playwright
+from playwright.sync_api import Browser, Page, expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 ADMIN_HTML = (ROOT / "admin/bronuvannia/index.html").read_text(encoding="utf-8")
@@ -557,7 +557,11 @@ def mobile_suite(browser: Browser, qa: QA, width: int, label: str) -> None:
         client_result.click();page.wait_for_timeout(60)
         stats=page.locator('.client-editor-summary:visible').first
         qa.check(page.locator('#clientEditor').count()==1 and stats.count()==1 and 'ОРЕНД' in stats.inner_text() and 'грн' in stats.inner_text(), f"{label}: global client result opens rental count and total spend")
-        page.locator('#clientEditor .close').click();page.wait_for_timeout(30)
+        page.locator('#clientEditor>header [data-close]:visible').click()
+        page.locator('#clientEditor').wait_for(state='detached')
+        expect(page.locator('[data-search-client]').first).to_be_visible()
+        qa.check(page.locator('#globalSearch').input_value()=='Анна',
+                 f"{label}: leaving the client editor restores the same global search")
         page.locator('#clearSearch').click();page.wait_for_timeout(30)
         page.locator('#globalSearch').fill('VA4827');page.wait_for_timeout(60)
         qa.check(page.locator('[data-search-client]').count()==1 and 'VA4827' in page.locator('[data-search-client]').first.inner_text(), f"{label}: global search resolves the current referral code")
@@ -832,7 +836,8 @@ def mobile_suite(browser: Browser, qa: QA, width: int, label: str) -> None:
                 qa.check(page.locator('#saveProcess').count()==1 and page.locator('#confirmProcess').count()==1, f"{label}: processing has separate save and confirm actions")
                 qa.check(page.locator('#confirmProcess').is_disabled(), f"{label}: confirmation stays locked until 200 UAH is marked received")
             if label=='mobile-390': qa.shot(page, f"mobile-390-{action}-modal.png")
-            page.locator(f"{selector} .close").click()
+            page.locator(f"{selector}>header [data-close]:visible").click()
+            page.locator(selector).wait_for(state="detached")
         if label=='mobile-390': qa.shot(page, f"{label}-bookings.png")
     finally:
         page.close()

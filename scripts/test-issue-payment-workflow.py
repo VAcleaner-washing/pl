@@ -52,7 +52,7 @@ def run_width(browser, width: int) -> int:
         check('Клієнт має доплатити' not in issue_summary, f"{prefix}: issue modal contains no final due")
         check('1000' in issue_summary.replace('\u00a0','').replace(' ',''), f"{prefix}: issue modal highlights the expected security deposit")
         passed += 3
-        page.locator('#issueForm .close').click()
+        page.locator('#issueForm>header [data-close]:visible').click()
         page.wait_for_timeout(20)
 
         issued = page.locator(f'.booking-card[data-id="{BOOKINGS[3]["id"]}"]')
@@ -67,7 +67,7 @@ def run_width(browser, width: int) -> int:
         preview = page.locator('#financeForm .modal-summary').inner_text()
         check('Орієнтовно' in preview or 'Орієнтовний' in preview, f"{prefix}: pre-return finance result is labelled approximate")
         passed += 2
-        page.locator('#financeForm .close').click()
+        page.locator('#financeForm>header [data-close]:visible').click()
 
         return passed
     finally:
