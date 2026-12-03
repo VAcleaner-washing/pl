@@ -278,3 +278,9 @@ html[data-admin-lab] .sidebar .admin-c2-wordmark-copy>small{font-size:8px}
  html[data-admin-lab] .admin-c2-heading-line{gap:20px}
  html[data-admin-lab] .admin-c2-heading-line>#pageTitle{font-size:19px!important}
 }
+/* Financial dashboards must keep their compact safe-area and overview budget.
+   The expense action remains 44px; only the title row stops reserving extra height. */
+@media(max-width:900px){
+ html[data-admin-lab][data-ux01-ready] .admin-c2-heading-line{min-height:26px}
+ html[data-admin-lab][data-ux01-ready] .page-head:has(.ux01-page-action){align-items:flex-start!important}
+}
