@@ -1025,8 +1025,8 @@ body{touch-action:manipulation}
 .modal,.detail{height:100dvh;max-height:100dvh}
 .modal-card{max-height:calc(100dvh - 32px)}
 .pwa-update-prompt{position:fixed;z-index:500;right:max(14px,var(--pwa-safe-right));bottom:calc(18px + var(--pwa-safe-bottom));width:min(560px,calc(100vw - 28px - var(--pwa-safe-left) - var(--pwa-safe-right)));padding:12px;border:1px solid rgba(226,177,103,.36);border-radius:16px;background:linear-gradient(145deg,#172127,#0b1216);box-shadow:0 24px 70px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.04);display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;color:#f4f1eb}
-.pwa-update-prompt>div{min-width:0;display:grid;gap:3px}.pwa-update-prompt b{font-size:14px}.pwa-update-prompt span{color:#9ba4a8;font-size:11px;line-height:1.35}
-.pwa-update-prompt button{min-height:42px;padding:0 13px;border:1px solid rgba(255,255,255,.12);border-radius:11px;background:#10181d;color:#dde1e2;font:inherit;font-size:12px;font-weight:760;white-space:nowrap}
+.pwa-update-prompt>div{min-width:0;display:grid;gap:3px}.pwa-update-prompt b{font-size:14px;font-weight:620}.pwa-update-prompt span{color:#9ba4a8;font-size:11px;line-height:1.35}
+.pwa-update-prompt button{min-height:42px;padding:0 13px;border:1px solid rgba(255,255,255,.12);border-radius:11px;background:#10181d;color:#dde1e2;font:inherit;font-size:12px;font-weight:560;white-space:nowrap}
 .pwa-update-prompt .pwa-update-now{border-color:#e2b167;background:linear-gradient(180deg,#efbd72,#d89d4e);color:#17110a}.pwa-update-prompt.is-updating{pointer-events:none;opacity:.78}
 html.pwa-update-transition .mobile-nav{visibility:hidden;opacity:0;pointer-events:none;transition:none}
 

@@ -6407,6 +6407,7 @@ Candidate 4377 — owner-approved equipment/finance visual refinement. Not produ
 
 ### FIXED
 - On activation failure or expiry, restore both prompt actions without reloading. Duplicate taps cannot reach a business action underneath.
+- The visible update banner follows the existing typography limits while retaining the original button sizes and action emphasis.
 
 ### PRESERVED
 - Preserve form input, registration, caches, session, and all booking and finance rules. Older workers without build evidence retain a usable prompt without claiming version identity. Frontend-only; no data changes.

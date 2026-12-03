@@ -373,6 +373,17 @@ def exercise(browser, server, base, config, checks, width, browser_name='chromiu
         # Worker installation and the recovering page bootstrap settle independently.
         expect(page.locator('.pwa-update-prompt')).to_be_visible(timeout=30000)
         checks.check(page.evaluate('navigator.serviceWorker.getRegistration().then(reg=>reg.active !== reg.waiting && !!reg.waiting)'), label + ': update waits while current app remains active')
+        prompt_styles = page.locator('.pwa-update-prompt').evaluate('''prompt=>({
+          title:Number(getComputedStyle(prompt.querySelector('b')).fontWeight),
+          buttons:[...prompt.querySelectorAll('button')].map(button=>({
+            weight:Number(getComputedStyle(button).fontWeight), height:button.getBoundingClientRect().height
+          }))
+        })''')
+        checks.check(prompt_styles['title'] <= 620 and len(prompt_styles['buttons']) == 2 and
+                     all(button['weight'] <= 560 and button['height'] >= 42
+                         for button in prompt_styles['buttons']),
+                     label + ': visible update banner follows text hierarchy and retains tap sizes')
+
         # A real booking form hides the prompt and protects its inputs.
         mobile_new = page.locator('#mobileNewBooking')
         (mobile_new if mobile_new.is_visible() else page.locator('#newBooking')).click()
