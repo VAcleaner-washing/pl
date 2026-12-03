@@ -1,29 +1,34 @@
 {
-  "version": "4.3.78",
-  "build": 4378,
-  "reviewMode": "pwa-update-recovery-ci-evidence-pinned-independent-review",
-  "baselineApplicationSourceCommit": "49a6a089bdcc5c7b7eb5a6ca872d6bb7c8a43aff",
+  "version": "4.3.79",
+  "build": 4379,
+  "reviewMode": "c1-mobile-forms-ci-evidence-pinned-independent-review",
+  "baselineApplicationSourceCommit": "e4d130fab428500ab19939547bd844a535f5c2cd",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "0c772510d7aa9a409af57a55559c146cb4e1587373eeae60d7721947843115c0",
-      "reason": "Reviewed installed PWA recovery, exact waiting-worker reconciliation, guarded retry and visible version."
+      "sha256": "8c1666f18f172082ef5b4751f7d777f88f7012e12c09615a1bb9eec2357d1f18",
+      "reason": "One Back on ordinary modals; keyboard positioning follows the current visual viewport."
     },
     {
       "path": "assets/admin-v250.css",
-      "sha256": "6b34f4696dfefaa76de5a38176b57b953ece5506dc8b8e011a6d80c05b87ca95",
-      "reason": "Existing update banner typography and visible version styling, with no new interactive version control."
+      "sha256": "7a3133f1eaf4bf797a90b98f5f2522c072ac1a13a244330fa974cbacc9536c78",
+      "reason": "Shared modal positioning and keyboard-constrained layout."
     },
     {
-      "path": "admin/sw.js",
-      "sha256": "0ea501adbee11a78e33734093fb9b89b778c75b8e1e8c10d147737858c346fc9",
-      "reason": "Reviewed 4378 service-worker version handshake and unchanged cache/activation policy."
+      "path": "assets/admin-v430.css",
+      "sha256": "f4448fa8978834832c1f966ba0ba1085d501fcdf7f3845818ef3dcdfe6c7b07d",
+      "reason": "Keyboard-aware expense form retains accessible controls."
+    },
+    {
+      "path": "assets/admin-operations.css",
+      "sha256": "a493cfa1c5689fbffe69816cf6d80cd0f5e2c27b18297522be5aac0c85e16115",
+      "reason": "Generated operations CSS honors keyboard offset and keeps controls tappable in short landscape."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "84678b2b2081ebbcb2b56405b84bd9d8aff4867e82047c13fd68925e7bc55289",
+  "artifactTreeSha256": "56a2037cc7c92c7f796e2c80446dc8b8f21e1b669d42b04797f35b4d59400c9c",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "2c4cfa97c62080d179b196a13317fad9659642c5e098aa40a0e8c321db5abd63",
+  "reviewArchiveSha256": "72cc12d3b47781da5fc558f1e8d22f63730f26de591576e711b15672100b07b0",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -34,15 +39,16 @@
   "preservedProductDecision": "Two-finger pinch zoom remains blocked as explicitly required by the owner.",
   "integratedPullRequests": [
     113,
-    114
+    114,
+    115
   ],
   "backendFixes": [
-    "None in 4378: no production schema, data, or Edge Function deployment changes."
+    "None in 4379: no production schema, data, or Edge Function deployment changes."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 47077610198,
-  "candidateEvidenceCommit": "49a6a089bdcc5c7b7eb5a6ca872d6bb7c8a43aff",
-  "candidateEvidenceArtifact": 15704198090,
-  "candidateEvidenceOuterSha256": "bbcaa24eb4d6ab52085259fbbc243cebf8571674db2370aba51a6eceb4a2c24a",
-  "reviewEvidence": "Separate Codex reviewer approved exact 49a6a08 after independently matching all 274 Pages files and the outer ZIP, inner ZIP and tree SHA-256. Browser reproduction confirmed obsolete workers receive no retry, their replacement waits for an explicit tap, and late activation preserves the open form. Mobile Chromium and WebKit each passed 56/56. Full pre-receipt tests passed. Physical installed-iPhone acceptance remains separate."
+  "candidateEvidenceRun": 47122765228,
+  "candidateEvidenceCommit": "e4d130fab428500ab19939547bd844a535f5c2cd",
+  "candidateEvidenceArtifact": 15731068687,
+  "candidateEvidenceOuterSha256": "adb5775efbe57c64dd1558baab16e4ff204d3779f09b7b7084eebf0d776ec689",
+  "reviewEvidence": "Separate Codex review, relayed and approved by the owner, matched the outer ZIP, inner ZIP, and all 274 files with production-pages artifact 15731377348. Exact candidate in Chromium 156 confirmed offset-only 18 -> 40 -> 100 px and landscape 844 x 390 with 168 px visible: header stays visible, Comment and Save receive taps, and typed amount and comment persist after keyboard dismissal. Hosted Chromium and WebKit passed. Physical installed-iPhone acceptance remains separate."
 }
