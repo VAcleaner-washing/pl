@@ -1,29 +1,29 @@
 {
-  "version": "4.3.80",
-  "build": 4380,
-  "reviewMode": "c2-compact-brand-and-focus-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "4a77cf0bd482280eff0e2638f7b2a16987e0ee89",
+  "version": "4.3.81",
+  "build": 4381,
+  "reviewMode": "c3-compact-bookings-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "423f7f7a1140caec1877b8d17d51badaa6de2554",
   "applicationFixes": [
     {
       "path": "assets/admin-operations-ui.js",
-      "sha256": "9c14f6b70ab0e938a4c4376cf275edf540442bf81f65e17d42595b7137ded8b9",
-      "reason": "Shared approved wordmark and preserved heading semantics."
+      "sha256": "ea6b334eba4c59bf4960ea95473fab9861efb4dd10bf4ac6f7c7220303b66d29",
+      "reason": "Centered Upcoming heading, compact mobile search and filters, and website-only pending badge; eight legacy desktop filters preserved after resize."
     },
     {
       "path": "assets/admin-operations.css",
-      "sha256": "ad6b57b5337307a42f7b4ad59c7970d0046b5929ec5c047b8f0870a7d2a1500c",
-      "reason": "Compact header, preserved dashboard geometry and a single amount/currency focus outline."
+      "sha256": "3be014346b108fb693b6d339ccc192c3d05278b53962c705ba7c80770599e838",
+      "reason": "Raised safe-area mobile header, compact controls and mobile-only filter visibility."
     },
     {
       "path": "assets/admin-v250.js",
-      "sha256": "cd118f99a47a06df2bb115245850165386dc244ae7ee4cc17b83814c93c3226a",
+      "sha256": "2c19293b8c35374496a9c7d71500777e885d06fa9e538f3ac840eb0212d9ff13",
       "reason": "Canonical PWA build stamp; no PWA update behavior changes."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "c96a9fc9d007a6284e98f874f9e10e1633dff40358ef2cec44cbc89a3eab23f0",
+  "artifactTreeSha256": "2609f2fcc39f5d12d37ab13ec2b1f1fd106e99f04f8a8db81b44c7ffeacfe6ae",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "55c8b3035f409e9c65f593f2b3b7739e0b2e8dbe351ac5cfe0bc45b218fbab2e",
+  "reviewArchiveSha256": "15cb2d250cb5507399026f50610c675f99781914ff9f753071e62bf735b07d8e",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -36,15 +36,16 @@
     113,
     114,
     115,
-    116
+    116,
+    117
   ],
   "backendFixes": [
-    "None in 4380: no production schema, data, or Edge Function deployment changes."
+    "None in 4381: no production schema, data, or Edge Function deployment changes."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 47148438418,
-  "candidateEvidenceCommit": "4a77cf0bd482280eff0e2638f7b2a16987e0ee89",
-  "candidateEvidenceArtifact": 15748623246,
-  "candidateEvidenceOuterSha256": "61666dcc6c6c0972d5920532d43885b8df219026448362b1bdb272a68cb25f56",
-  "reviewEvidence": "Separate Codex review relayed by the owner approved the exact candidate, confirmed outer and inner ZIP and byte parity of all 274 files with production-pages artifact 15746374297. Header fits 320/390 and desktop sidebar 1440. Bell hit target and existing behavior unchanged compared with 4379. Compact analytics chart fits above mobile navigation. Single 2px focus outline; amount and note retained after keyboard dismissal. Chromium, WebKit and all Operations passed. Physical iPhone verification remains separate."
+  "candidateEvidenceRun": 47188154576,
+  "candidateEvidenceCommit": "423f7f7a1140caec1877b8d17d51badaa6de2554",
+  "candidateEvidenceArtifact": 15767420511,
+  "candidateEvidenceOuterSha256": "52834e36cec39ceb64ba3430c651af2a8c41c54b907a98f0796047541fac5432",
+  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner. Verified eight original desktop filters at 1440 px on first load and after resizing from 320, 390 and 440 px. Mobile New shows pending public-form requests only and resets to All on desktop; Confirmed survives resizing. Hosted Chromium, WebKit and all four Operations passed. All 274 files matched production-pages artifact 15767345557 byte for byte. Physical iPhone verification remains separate."
 }
