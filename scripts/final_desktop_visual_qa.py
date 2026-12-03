@@ -141,7 +141,7 @@ def modal_check(page:Page,qa:QA,width:int,name:str,selector:str):
     qa.check(pwa.no_overflow(page),f'{width}: {name} modal does not widen document/main')
     bad=no_visible_overflow(page,'.modal-card');qa.check(not bad,f'{width}: {name} modal has no visible child outside viewport' + (f' ({bad[0]})' if bad else ''))
     qa.shot(page,f'{width}-modal-{name}.png')
-    page.locator(f'{selector} .close').click();page.wait_for_timeout(30)
+    page.locator(f'{selector}>header [data-close]:visible').click();page.wait_for_timeout(30)
 
 def modal_suite(page:Page,qa:QA,width:int):
     page.locator('.nav button[data-view="bookings"]').click();page.wait_for_timeout(30)
@@ -188,7 +188,7 @@ def run_size(browser,qa,width,height):
             page.locator('.client-row').first.locator('.client-name').click();page.wait_for_timeout(40)
             if page.locator('.client-card-form').count():
                 qa.check(pwa.no_overflow(page),f'{width}: client modal opened from client name without widening app')
-                close=page.locator('.client-card-form .close')
+                close=page.locator('.client-card-form>header [data-close]:visible')
                 if close.count():close.click();page.wait_for_timeout(20)
         modal_suite(page,qa,width)
     finally:page.close()

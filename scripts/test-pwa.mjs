@@ -40,7 +40,7 @@ ok(runtime.includes("icon:'/admin/icon-192.png',badge:'/admin/icon-192.png'"),'l
 for(const token of [
   'showPwaUpdatePrompt','SKIP_WAITING','controllerchange','bookingIdFromUrl','queueBookingDeepLink','openPendingBooking','VACLEANER_OPEN_BOOKING','visualViewport',"classList.toggle('keyboard-open',keyboard)","let pwaKeyboardLatched=false","const keyboard=Boolean(reduced&&(focused||pwaKeyboardLatched))",
 ]) ok(runtime.includes(token),`PWA runtime token: ${token}`);
-ok(!runtime.includes("visualViewport?.addEventListener('scroll'"),'visual viewport scroll cannot move shell');
+ok(runtime.includes("visualViewport?.addEventListener('scroll',onModalViewportPan"),'visual viewport pan is handled only by the modal');
 ok(runtime.includes('focused=document.activeElement instanceof HTMLElement'),'keyboard viewport mode requires an actually focused editable control');
 ok(runtime.includes(`navigator.serviceWorker.register('/admin/sw.js?v=${build}'`),'service-worker registration matches build');
 ok(runtime.includes("requestAnimationFrame(()=>openDetail(b))"),'deep-link opens booking after render');

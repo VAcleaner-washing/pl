@@ -30,7 +30,7 @@ html[data-admin-lab] .status.cancelled{color:#ffb4ac!important;background:#391f2
  html[data-admin-lab] .booking-form>header .mobile-booking-progress{position:relative!important;top:auto!important;margin:9px 0 0!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important}
  html[data-admin-lab] .booking-form>header .mobile-booking-progress::before,html[data-admin-lab] .booking-form>header .mobile-booking-progress::after{content:none!important;display:none!important}
  html[data-admin-lab] :is(.modal-form,.settings-section) :is(input,select,textarea):not([type="hidden"],[type="checkbox"],[type="radio"],[type="file"]){font-size:16px!important}
- html[data-admin-lab].keyboard-open:not([data-lab-zooming]){--lab-modal-top:max(var(--lab-bar),var(--keyboard-viewport-top,0px));--lab-modal-height:calc(var(--keyboard-viewport-height,100dvh) - max(0px,calc(var(--lab-bar) - var(--keyboard-viewport-top,0px))))}
+ html[data-admin-lab].keyboard-open:not([data-lab-zooming]) .modal{--lab-modal-top:max(var(--lab-bar),var(--modal-keyboard-top,var(--keyboard-viewport-top,0px)));--lab-modal-height:calc(var(--keyboard-viewport-height,100dvh) - max(0px,calc(var(--lab-bar) - var(--modal-keyboard-top,var(--keyboard-viewport-top,0px)))))}
  html[data-admin-lab].keyboard-open:not([data-lab-zooming]) .modal{top:var(--lab-modal-top)!important;height:var(--lab-modal-height)!important;max-height:var(--lab-modal-height)!important}
  html[data-admin-lab].keyboard-open:not([data-lab-zooming]) .modal>.modal-card{max-height:calc(var(--lab-modal-height) - 24px)!important}
 }

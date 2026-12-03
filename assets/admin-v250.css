@@ -7447,3 +7447,12 @@ html.keyboard-open #layer .modal .admin-screen-back{top:10px}
 .equipment-date-row .expense-date-control{flex:1 1 auto;min-width:0}
 .equipment-date-clear{flex:0 0 auto;min-height:44px;font-size:12px;padding-inline:10px}
 #equipmentMetadataForm .fields{grid-template-columns:minmax(0,1fr);gap:10px}
+
+/* C1: constrain the modal overlay, not the page shell, to the keyboard viewport. */
+@media(max-width:900px){
+  html.keyboard-open #layer .modal{
+    top:var(--modal-keyboard-top,var(--keyboard-viewport-top,0px));
+    bottom:auto;
+    height:var(--keyboard-viewport-height,100dvh);
+  }
+}

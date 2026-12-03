@@ -118,9 +118,9 @@ for(const token of ['def normalized_text(', 'def choose_booking_slot(', 'def sel
 if(e2eSmoke.includes('page.locator("[data-close]").click()'))errors.push('E2E uses ambiguous generic data-close click');
 if(e2eSmoke.includes('.select_option('))errors.push('E2E must drive the customer-visible booking slot cards instead of hidden native selects');
 
-if(/visualViewport\?\.addEventListener\('scroll'/.test(adminRuntime))errors.push('iPhone viewport must not resync on visualViewport scroll');
+if(!adminRuntime.includes("visualViewport?.addEventListener('scroll',onModalViewportPan"))errors.push('iPhone viewport pan must use the modal-only listener');
 for(const token of ["classList.toggle('keyboard-open'","keepFocusedControlVisible(target)","--keyboard-viewport-height","--keyboard-viewport-top","let pwaKeyboardLatched=false","if(reduced&&focused)pwaKeyboardLatched=true;else if(!reduced)pwaKeyboardLatched=false","const keyboard=Boolean(reduced&&(focused||pwaKeyboardLatched))"])if(!adminRuntime.includes(token))errors.push(`iPhone keyboard runtime hardening missing: ${token}`);
-if(adminRuntime.includes("visualViewport?.addEventListener('scroll'"))errors.push('visualViewport scroll listener must not move the app shell');
+
 if(!adminRuntime.includes('focused=document.activeElement instanceof HTMLElement'))errors.push('keyboard viewport mode must require a focused editable control');
 const swRegistrationVersions=[...adminRuntime.matchAll(/\/admin\/sw\.js\?v=(\d+)/g)].map(match=>match[1]);
 if(swRegistrationVersions.length!==1||swRegistrationVersions[0]!==build)errors.push(`service worker registration version mismatch: ${swRegistrationVersions.join(',')||'missing'}`);

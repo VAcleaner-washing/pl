@@ -85,7 +85,7 @@ has(admin,"classList.toggle('keyboard-open',keyboard)",'keyboard state is explic
 has(admin,"let pwaKeyboardLatched=false",'keyboard close is latched until visual viewport actually restores');
 has(admin,"if(reduced&&focused)pwaKeyboardLatched=true;else if(!reduced)pwaKeyboardLatched=false",'keyboard latch survives blur while iOS visual viewport is still reduced');
 has(admin,"const keyboard=Boolean(reduced&&(focused||pwaKeyboardLatched))",'keyboard state cannot clear early on focusout');
-lacks(admin,"visualViewport?.addEventListener('scroll'",'visual viewport scroll cannot move app shell');
+has(admin,"visualViewport?.addEventListener('scroll',onModalViewportPan",'visual viewport pan uses a dedicated modal handler');
 has(admin,'focused=document.activeElement instanceof HTMLElement','keyboard mode is focus-gated during refresh');
 lacks(admin,"scrollIntoView({block:'center'",'focus never forcibly centers the page');
 

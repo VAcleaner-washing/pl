@@ -49,7 +49,7 @@ def run(page,w,h):
  for kind in ['return','weekday','product','personal']:
   page.locator('#campaignForm select[name=campaignType]').select_option(kind);page.wait_for_timeout(5)
   ck(pwa.no_overflow(page),f'{w}: new campaign {kind} state has no horizontal overflow')
- page.locator('#campaignForm .close').click();page.wait_for_timeout(10)
+ page.locator('#campaignForm>header [data-close]:visible').click();page.wait_for_timeout(10)
  # Codes modal.
  page.locator('[data-campaign-codes]').first.click();page.wait_for_selector('.campaign-codes-modal')
  ck(pwa.no_overflow(page),f'{w}: campaign codes modal has no horizontal overflow')
@@ -59,7 +59,7 @@ def run(page,w,h):
   page.evaluate("()=>{const box=document.querySelector('.campaign-code-list'),row=box?.querySelector('div');if(row)while(box.querySelectorAll(':scope>div').length<60)box.append(row.cloneNode(true));}")
   box=page.locator('.campaign-code-list');ck(box.evaluate('e=>e.scrollHeight>e.clientHeight'),f'{w}: large promo-code list scrolls inside its own workspace')
   ck(inside(page,'.campaign-codes-modal>footer'),f'{w}: large promo-code list never hides modal actions')
- page.locator('.campaign-codes-modal .close').click();page.wait_for_timeout(10)
+ page.locator('.campaign-codes-modal>header [data-close]:visible').click();page.wait_for_timeout(10)
  # SMS all-base workflow ensures fixture has selectable recipients.
  page.locator('#smsCampaign').click();page.wait_for_selector('.sms-campaign-modal #smsAudienceList');page.wait_for_timeout(120)
  ck(pwa.no_overflow(page),f'{w}: SMS step 1 has no horizontal overflow')
