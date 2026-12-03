@@ -6382,6 +6382,7 @@ Candidate 4377 — owner-approved equipment/finance visual refinement. Not produ
 - Normal finance presentation in sandbox/ui.js and sandbox/ui.css: one period frame, separate investment/result row and consistent icons, thinner margin meter, compact navigation and secondary method disclosure. Canonical generator remains the single promotion path.
 
 ### FIXED
+- У «Фінансах» за наявності лише інвестицій повідомлення уточнює, що не внесено операційних витрат; без записів або за недоступних даних текст лишається незмінним. Суми й формули не змінено.
 - Мобільний фінансовий підсумок зберігає чинний ліміт висоти 235 px при 390 × 844; компактність досягається відступами, а не зменшенням тексту чи зон натискання.
 - До відповіді сервера історія одиниці показує лише завантаження; порожній стан з’являється тільки після успішного читання без подій.
 - Form entry resolves the current fleet unit by identity rather than using a stale captured record. History omits unchanged audited fields and uses Ukrainian date formatting.
