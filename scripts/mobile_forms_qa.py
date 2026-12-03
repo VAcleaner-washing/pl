@@ -166,6 +166,11 @@ def check_c2_header(page, checks, label, width):
         row = head.locator('.admin-c2-heading-line')
         expect(heading).to_have_text(title)
         expect(row.locator('.admin-c2-wordmark')).to_have_count(1)
+        if width > 900:
+            expect(row.locator('.admin-c2-wordmark')).to_be_hidden()
+            expect(page.locator('.sidebar .admin-c2-wordmark')).to_be_visible()
+            checks.check(True, f'{label}/{view}: desktop sidebar wordmark visible')
+            continue
         expect(row.locator('.admin-c2-wordmark')).to_be_visible()
         expect(row.locator('.admin-c2-wordmark')).to_have_attribute('aria-hidden', 'true')
         expect(head.locator('.native-alert-button')).to_be_visible()
