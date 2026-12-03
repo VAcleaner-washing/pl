@@ -1,9 +1,9 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.77
-**Baseline build:** 4377
-**Останнє оновлення:** 2026-12-02
+**Baseline version:** 4.3.78
+**Baseline build:** 4378
+**Останнє оновлення:** 2026-12-03
 **Власник логіки:** VAcleaner  
 
 > Якщо поведінка коду суперечить цьому документу, це вважається regression, доки зміна не була окремо погоджена, внесена сюди та захищена тестом.
@@ -6098,7 +6098,7 @@ The roadmap scope guard enforces process-modernization metadata and forbids prod
 
 Change record 4.3.68 / 4368, 2026-11-23: owner explicitly authorized this separate PWA fix and its release after full QA. It does not expand or reorder the process-modernization roadmap.
 
-- A requested PWA update may reload on `controllerchange` only when the current controller is `activated`. An `activating` controller is insufficient; an unrequested event or missing controller cannot reload.
+- A requested update may reload only when the explicitly chosen worker is both `activated` and the current controller and no editor form is open. Different, missing, transitional, redundant or late workers cannot acknowledge an unrequested or expired attempt.
 - Preserve the existing waiting-worker `statechange` handler, explicit update choice, dirty/pending form protection, Later behavior, bounded fallback, registration identity, offline cache and session behavior.
 - The CI WebKit reproduction observed activation in the outgoing document while a document navigated too early retained `activating` until the strict readiness deadline. Controller-event deferral passed ten isolated control runs; this sample is not proof that all native/browser failures are eliminated.
 - Regression: `scripts/test-pwa-registration-reuse.mjs` executes the actual callback with transitional/activated/missing controllers and retains the 4.3.67 failing callback fixture. `scripts/pwa_cache_qa.py` retains all existing checks and adds a journal asserting activated-before-reload for the outgoing current candidate in the immutable 4346 → candidate → 4346 scenario. Full Browser, WebKit and four Operations gates remain mandatory.
@@ -6394,3 +6394,22 @@ Candidate 4377 — owner-approved equipment/finance visual refinement. Not produ
 ### TESTS
 - scripts/admin_equipment_fleet_qa.py: existing synthetic write and readback journey, historical correction, archive note, current value on reopen, Ukrainian date/clear, unchanged model suppressed, actual modal screenshots, 320/390/440/1440 widths.
 - Existing static, normal artifact, finance regression and Chromium/WebKit operations gates remain required. Candidate review and production receipt pending; no claim of native iPhone acceptance.
+
+
+# Change record — v4.3.78 (PWA update recovery candidate)
+
+### ADDED
+- An installed waiting worker reports its real build from its stamped cache identity. Suppress an offered build only when it matches both the loaded app and its controlling worker; remember «Пізніше» for the identified build, not for a registration URL reused across releases.
+- Show the loaded app version and build in mobile «Ще», including offline, without adding a new interactive control or request.
+
+### CHANGED
+- An update reload requires the selected worker to be activated, the actual controller, and no open edit form. Accept an already-active target only by an explicit retry.
+
+### FIXED
+- On activation failure or expiry, restore both prompt actions without reloading. Duplicate taps cannot reach a business action underneath.
+
+### PRESERVED
+- Preserve form input, registration, caches, session, and all booking and finance rules. Older workers without build evidence retain a usable prompt without claiming version identity. Frontend-only; no data changes.
+
+### TESTS
+- Keep all offline/upgrade/rollback checks. Verify real waiting-worker identity, post-update banner, delayed native activation and retained input, and deterministic duplicate/same-build/different-build branches. Physical installed-iPhone acceptance remains separate.
