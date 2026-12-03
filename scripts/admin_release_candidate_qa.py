@@ -275,6 +275,15 @@ def main():
                 expect(search).to_be_hidden()
                 capture(page, 'c3-upcoming-compact')
             navigate(page, 'bookings')
+            desktop_keys = ['all','pending','waiting_payment','confirmed','issued','completed','finished','cancelled']
+            def assert_desktop_booking_filters():
+                visible = page.locator('#view .booking-toolbar [data-filter]:visible')
+                expect(visible).to_have_count(8)
+                assert visible.evaluate_all('buttons=>buttons.map(b=>b.dataset.filter)') == desktop_keys
+                expect(page.locator('.c3-bar')).to_be_hidden()
+            if args.width == 1440:
+                assert_desktop_booking_filters()
+                check('desktop shows the eight original booking filters in a fresh session', True)
             if args.width == 440:
                 expect(page.locator('#labListMode')).to_be_hidden()
                 bar = page.locator('.c3-bar')
@@ -297,6 +306,16 @@ def main():
                 bar.get_by_role('button',name='Усі',exact=False).click()
                 expect(cards).to_have_count(3)
                 capture(page, 'c3-bookings-new-site')
+                new_site.click()
+                expect(cards).to_have_count(1)
+                page.set_viewport_size({'width':1440,'height':956})
+                assert_desktop_booking_filters()
+                expect(page.locator('#view .booking-toolbar [data-filter="all"]')).to_have_class('chip active')
+                expect(cards).to_have_count(3)
+                page.set_viewport_size({'width':440,'height':956})
+                expect(new_site).to_be_visible()
+                expect(new_site).to_have_attribute('aria-pressed','false')
+                check('resizing to desktop restores the original eight filters and unfiltered rows', True)
                 dashboard_fixture[0] = None
                 page.reload(wait_until='networkidle')
                 restore_dashboard_chrome_fixture()

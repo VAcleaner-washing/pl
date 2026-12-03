@@ -309,7 +309,7 @@ html[data-admin-lab] .c3-bar{display:none}
  html[data-admin-lab][data-c3-active] .native-search-row.c3-search-open input{font-size:16px!important}
 }
 @media(min-width:901px){
- html[data-admin-lab] .booking-toolbar [data-filter="new_website"]{display:none!important}
+ html[data-admin-lab] #view .booking-toolbar > [data-filter="new_website"]{display:none!important}
 }
 @media(max-width:900px){
  html[data-admin-lab][data-c3-active="bookings"] #view.c3-filters-open .booking-toolbar{

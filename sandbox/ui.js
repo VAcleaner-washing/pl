@@ -254,9 +254,20 @@ const c3Icon=(label,path)=>{
 };
 const c3UI=()=>{
  const html=document.documentElement,view=html.dataset.adminView||'upcoming';
- const active=matchMedia('(max-width:900px)').matches&&['bookings','upcoming'].includes(view);
+ const mobile=matchMedia('(max-width:900px)').matches;
  const row=document.querySelector('.native-search-row'),root=document.querySelector('#view'),input=row?.querySelector('input');
- if(!active||!root||!input){html.removeAttribute('data-c3-active');return}
+ if(!mobile){
+  html.removeAttribute('data-c3-active');
+  root?.classList.remove('c3-filters-open');
+  c3View='';c3FiltersOpen=false;
+  // The desktop toolbar cannot display the mobile-only selection. Restore All
+  // through the usual filter action so there is no invisible restriction.
+  if(view==='bookings'&&root?.querySelector('.booking-toolbar [data-filter="new_website"].active')){
+   root.querySelector('.booking-toolbar [data-filter="all"]')?.click();
+  }
+  return;
+ }
+ if(!['bookings','upcoming'].includes(view)||!root||!input){html.removeAttribute('data-c3-active');return}
  if(c3View!==view){c3View=view;c3SearchOpen=false;c3FiltersOpen=false}
  const originals=[...root.querySelectorAll(view==='upcoming'?'.upcoming-scope [data-upcoming-scope]':'.booking-toolbar [data-filter]')];
  if(!originals.length&&!input.value.trim()){html.removeAttribute('data-c3-active');return}
@@ -319,8 +330,8 @@ if(hosted){
  // Retain the MediaQueryList and also observe viewport resize. WebKit can
  // deliver the breakpoint update later than its first responsive style pass.
  layoutMedia.addEventListener('change',schedule);
- window.addEventListener('resize',schedule,{passive:true});
 }
+window.addEventListener('resize',schedule,{passive:true});
 const observer=new MutationObserver(records=>{for(const record of records)for(const removed of record.removedNodes)dashboardRemember(removed);timeUI();schedule()});
 observer.observe(document.querySelector('#adminMount'),{childList:true,subtree:true});
 observer.observe(document.querySelector('#layer'),{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
