@@ -1,34 +1,29 @@
 {
-  "version": "4.3.79",
-  "build": 4379,
-  "reviewMode": "c1-mobile-forms-ci-evidence-pinned-independent-review",
-  "baselineApplicationSourceCommit": "e4d130fab428500ab19939547bd844a535f5c2cd",
+  "version": "4.3.80",
+  "build": 4380,
+  "reviewMode": "c2-compact-brand-and-focus-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "4a77cf0bd482280eff0e2638f7b2a16987e0ee89",
   "applicationFixes": [
     {
-      "path": "assets/admin-v250.js",
-      "sha256": "8c1666f18f172082ef5b4751f7d777f88f7012e12c09615a1bb9eec2357d1f18",
-      "reason": "One Back on ordinary modals; keyboard positioning follows the current visual viewport."
-    },
-    {
-      "path": "assets/admin-v250.css",
-      "sha256": "7a3133f1eaf4bf797a90b98f5f2522c072ac1a13a244330fa974cbacc9536c78",
-      "reason": "Shared modal positioning and keyboard-constrained layout."
-    },
-    {
-      "path": "assets/admin-v430.css",
-      "sha256": "f4448fa8978834832c1f966ba0ba1085d501fcdf7f3845818ef3dcdfe6c7b07d",
-      "reason": "Keyboard-aware expense form retains accessible controls."
+      "path": "assets/admin-operations-ui.js",
+      "sha256": "9c14f6b70ab0e938a4c4376cf275edf540442bf81f65e17d42595b7137ded8b9",
+      "reason": "Shared approved wordmark and preserved heading semantics."
     },
     {
       "path": "assets/admin-operations.css",
-      "sha256": "a493cfa1c5689fbffe69816cf6d80cd0f5e2c27b18297522be5aac0c85e16115",
-      "reason": "Generated operations CSS honors keyboard offset and keeps controls tappable in short landscape."
+      "sha256": "ad6b57b5337307a42f7b4ad59c7970d0046b5929ec5c047b8f0870a7d2a1500c",
+      "reason": "Compact header, preserved dashboard geometry and a single amount/currency focus outline."
+    },
+    {
+      "path": "assets/admin-v250.js",
+      "sha256": "cd118f99a47a06df2bb115245850165386dc244ae7ee4cc17b83814c93c3226a",
+      "reason": "Canonical PWA build stamp; no PWA update behavior changes."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "56a2037cc7c92c7f796e2c80446dc8b8f21e1b669d42b04797f35b4d59400c9c",
+  "artifactTreeSha256": "c96a9fc9d007a6284e98f874f9e10e1633dff40358ef2cec44cbc89a3eab23f0",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "72cc12d3b47781da5fc558f1e8d22f63730f26de591576e711b15672100b07b0",
+  "reviewArchiveSha256": "55c8b3035f409e9c65f593f2b3b7739e0b2e8dbe351ac5cfe0bc45b218fbab2e",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -40,15 +35,16 @@
   "integratedPullRequests": [
     113,
     114,
-    115
+    115,
+    116
   ],
   "backendFixes": [
-    "None in 4379: no production schema, data, or Edge Function deployment changes."
+    "None in 4380: no production schema, data, or Edge Function deployment changes."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 47122765228,
-  "candidateEvidenceCommit": "e4d130fab428500ab19939547bd844a535f5c2cd",
-  "candidateEvidenceArtifact": 15731068687,
-  "candidateEvidenceOuterSha256": "adb5775efbe57c64dd1558baab16e4ff204d3779f09b7b7084eebf0d776ec689",
-  "reviewEvidence": "Separate Codex review, relayed and approved by the owner, matched the outer ZIP, inner ZIP, and all 274 files with production-pages artifact 15731377348. Exact candidate in Chromium 156 confirmed offset-only 18 -> 40 -> 100 px and landscape 844 x 390 with 168 px visible: header stays visible, Comment and Save receive taps, and typed amount and comment persist after keyboard dismissal. Hosted Chromium and WebKit passed. Physical installed-iPhone acceptance remains separate."
+  "candidateEvidenceRun": 47148438418,
+  "candidateEvidenceCommit": "4a77cf0bd482280eff0e2638f7b2a16987e0ee89",
+  "candidateEvidenceArtifact": 15748623246,
+  "candidateEvidenceOuterSha256": "61666dcc6c6c0972d5920532d43885b8df219026448362b1bdb272a68cb25f56",
+  "reviewEvidence": "Separate Codex review relayed by the owner approved the exact candidate, confirmed outer and inner ZIP and byte parity of all 274 files with production-pages artifact 15746374297. Header fits 320/390 and desktop sidebar 1440. Bell hit target and existing behavior unchanged compared with 4379. Compact analytics chart fits above mobile navigation. Single 2px focus outline; amount and note retained after keyboard dismissal. Chromium, WebKit and all Operations passed. Physical iPhone verification remains separate."
 }

@@ -230,7 +230,22 @@ document.addEventListener('keydown',event=>{
 // One scheduled pass per DOM batch. Existing listeners, status guards and saves stay owned
 // by the canonical application. No timers, network polling or duplicate business handlers.
 let queued=false;
-const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;listUI();detailUI();dashboardUI()})};
+const addAdminWordmark=(host, before)=>{
+ const logo=document.createElement('span');logo.className='admin-c2-wordmark';
+ logo.setAttribute('aria-hidden','true');
+ logo.innerHTML='<span class="admin-c2-mark">VA</span><span class="admin-c2-wordmark-copy"><b>CLEANER</b><small>POLTAVA</small></span>';
+ host.insertBefore(logo,before||null);
+};
+const brandUI=()=>{
+ const title=document.querySelector('.page-head #pageTitle');
+ if(title&&!title.closest('.admin-c2-heading-line')){
+  const row=document.createElement('div');row.className='admin-c2-heading-line';
+  title.before(row);addAdminWordmark(row);row.append(title);
+ }
+ const desktop=document.querySelector('.sidebar .brand');
+ if(desktop&&!desktop.querySelector('.admin-c2-wordmark'))addAdminWordmark(desktop,desktop.firstChild);
+};
+const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;brandUI();listUI();detailUI();dashboardUI()})};
 if(hosted){
  // Retain the MediaQueryList and also observe viewport resize. WebKit can
  // deliver the breakpoint update later than its first responsive style pass.

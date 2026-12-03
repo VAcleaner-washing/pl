@@ -9,6 +9,9 @@ html[data-admin-lab] :is(.modal-form,.settings-section) :is(input,select,textare
    like a second blue caret beside its unit in Safari. Keep the real caret. */
 html[data-admin-lab] :is(.settings-inline-field>div,.delivery-tariff-row label,.settings-origin-row>div,.settings-form-grid label>div,.equipment-baseline-row label>div):focus-within{outline:2px solid var(--form-focus)!important;outline-offset:0;border-color:var(--form-focus)!important}
 html[data-admin-lab] :is(.settings-inline-field>div,.delivery-tariff-row label,.settings-origin-row>div,.settings-form-grid label>div,.equipment-baseline-row label>div)>input:focus-visible{outline:0!important;box-shadow:none!important}
+/* The amount input and its currency suffix share one focus outline. */
+html[data-admin-lab] .modal-form .expense-money:has(>input:focus-visible){outline:2px solid var(--form-focus)!important;outline-offset:0}
+html[data-admin-lab] .modal-form .expense-money>input:focus-visible{outline:0!important}
 html[data-admin-lab] :is(.modal-form,.settings-section) :is(input,select,textarea)[aria-invalid="true"]{border-color:#ff8e88!important;box-shadow:0 0 0 1px #ff8e88!important}
 html[data-admin-lab] .field>.lab-field-error{display:block;font-size:13px!important;font-weight:500;line-height:1.45;color:var(--form-error)!important;letter-spacing:normal;text-transform:none}
 html[data-admin-lab] :is(.modal-form,.settings-section) :is(button,input,select,textarea):disabled{opacity:.6;cursor:default}

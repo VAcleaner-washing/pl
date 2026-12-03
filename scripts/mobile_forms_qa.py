@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 import e2e_smoke as smoke
+import admin_idle_qa as idle
 from modal_keyboard_qa import KEYBOARD_FIXTURE, expense_keyboard
 from admin_entrypoint_finance_qa import exercise as finance_exercise, fixtures, pages_server
 
@@ -157,6 +158,37 @@ def client_card(page, checks, label, width):
     close_edited_form(page, form, checks, label+'/client')
 
 
+def check_c2_header(page, checks, label, width):
+    for view, title in [('bookings', 'Бронювання'), ('upcoming', 'Найближчі')]:
+        idle.navigate(page, view)
+        head = page.locator('.page-head')
+        heading = head.locator('#pageTitle')
+        row = head.locator('.admin-c2-heading-line')
+        expect(heading).to_have_text(title)
+        expect(row.locator('.admin-c2-wordmark')).to_have_count(1)
+        if width > 900:
+            expect(row.locator('.admin-c2-wordmark')).to_be_hidden()
+            expect(page.locator('.sidebar .admin-c2-wordmark')).to_be_visible()
+            checks.check(True, f'{label}/{view}: desktop sidebar wordmark visible')
+            continue
+        expect(row.locator('.admin-c2-wordmark')).to_be_visible()
+        expect(row.locator('.admin-c2-wordmark')).to_have_attribute('aria-hidden', 'true')
+        expect(head.locator('.native-alert-button')).to_be_visible()
+        geometry = row.evaluate("""row=>{
+          const [brand,title]=row.children, snippet=new Range();
+          snippet.selectNodeContents(title);
+          const br=brand.getBoundingClientRect(), tr=title.getBoundingClientRect();
+          const bell=row.closest('.page-head').querySelector('.native-alert-button').getBoundingClientRect();
+          const center=document.elementFromPoint(bell.x+bell.width/2,bell.y+bell.height/2);
+          return [Math.round(tr.left-br.right),row.getBoundingClientRect().height,
+            snippet.getClientRects().length, snippet.getBoundingClientRect().right<=bell.left+1,
+            Boolean(center?.closest('.native-alert-button'))];
+        }""")
+        checks.check(geometry == [20 if width <= 340 else 26,35,1,True,True],
+                     f'{label}/{view}: C2 header fits, bell tappable {geometry}')
+    idle.navigate(page, 'bookings')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--root', default='dist')
@@ -191,6 +223,7 @@ def main():
                 try:
                     page.goto(base+'/admin/bronuvannia/#bookings', wait_until='networkidle')
                     if page.locator('html').get_attribute('data-admin-ui') == 'operations':
+                        check_c2_header(page, checks, label, width)
                         # Full-view finance assertions stay intact; select it using
                         # the same visible preference control as the administrator.
                         bookings_tab = page.locator('.mobile-nav [data-mobile-view="bookings"]')

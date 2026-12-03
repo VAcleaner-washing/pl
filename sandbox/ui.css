@@ -255,3 +255,32 @@ html[data-admin-lab][data-ux01-ready] #view .ux01-finance-method-disclosure .ux0
  html[data-admin-lab][data-ux01-ready] #view .ux01-finance-components>.ux01-finance-investment>.ux01-icon{top:6px}
  html[data-admin-lab][data-ux01-ready] #view .ux01-finance-warning{margin-top:2px;padding-top:2px}
 }
+
+/* C2 brand: the existing heading and actions retain their own semantics. */
+html[data-admin-lab] .admin-c2-wordmark{display:inline-flex;align-items:center;flex:none;gap:4px;color:#edc879;white-space:nowrap}
+html[data-admin-lab] .admin-c2-mark{display:block;font:26px/1 Georgia,serif;letter-spacing:-.13em;padding-right:6px;border-right:1px solid rgba(214,164,95,.40)}
+html[data-admin-lab] .admin-c2-wordmark-copy{display:grid;gap:3px;font-size:8px;line-height:1;letter-spacing:.05em}
+html[data-admin-lab] .admin-c2-wordmark-copy>b{font-weight:760}
+html[data-admin-lab] .admin-c2-wordmark-copy>small{font-size:6px;letter-spacing:.12em;font-weight:680}
+html[data-admin-lab] .admin-c2-heading-line>.admin-c2-wordmark{display:none}
+html[data-admin-lab] .sidebar .brand:has(>.admin-c2-wordmark)>.brand-mark{display:none}
+html[data-admin-lab] .sidebar .brand:has(>.admin-c2-wordmark)>.brand-copy{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+html[data-admin-lab] .sidebar .admin-c2-wordmark{gap:8px}
+html[data-admin-lab] .sidebar .admin-c2-mark{font-size:34px;padding-right:9px}
+html[data-admin-lab] .sidebar .admin-c2-wordmark-copy{font-size:12px}
+html[data-admin-lab] .sidebar .admin-c2-wordmark-copy>small{font-size:8px}
+@media(max-width:900px){
+ html[data-admin-lab] .admin-c2-heading-line{display:flex;align-items:center;gap:26px;min-height:35px;min-width:0}
+ html[data-admin-lab] .admin-c2-heading-line>.admin-c2-wordmark{display:inline-flex}
+ html[data-admin-lab] .admin-c2-heading-line>#pageTitle{min-width:0;margin:0;overflow-wrap:anywhere;font-size:22px!important;font-weight:650!important;line-height:1.12!important;letter-spacing:-.025em!important}
+}
+@media(max-width:340px){
+ html[data-admin-lab] .admin-c2-heading-line{gap:20px}
+ html[data-admin-lab] .admin-c2-heading-line>#pageTitle{font-size:19px!important}
+}
+/* Financial dashboards must keep their compact safe-area and overview budget.
+   The expense action remains 44px; only the title row stops reserving extra height. */
+@media(max-width:900px){
+ html[data-admin-lab][data-ux01-ready] .admin-c2-heading-line{min-height:26px}
+ html[data-admin-lab][data-ux01-ready] .page-head:has(.ux01-page-action){align-items:flex-start!important}
+}

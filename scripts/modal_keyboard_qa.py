@@ -31,8 +31,26 @@ def expense_keyboard(page, artifacts):
     expect(form.locator('header button.close:visible')).to_have_count(0)
     amount = form.locator('[name=amount]')
     amount.fill('125')
-    background_scroll = page.locator('.main').evaluate('el=>el.scrollTop')
+    # On iOS the inner input's clipped outline looks like a second caret
+    # beside the currency. The visible focus indicator belongs to the shell.
+    focus_state = """input => {
+      const shell=input.closest('.expense-money'), inside=getComputedStyle(input);
+      const outer=getComputedStyle(shell), unit=shell.querySelector('em');
+      return {
+        inputFocused: input === document.activeElement && input.matches(':focus-visible'),
+        inputOutline: inside.outlineStyle,
+        shellOutline: outer.outlineStyle,
+        shellOutlineWidth: outer.outlineWidth,
+        unitInside: unit.textContent.trim().toLowerCase()==='грн' &&
+          unit.getBoundingClientRect().right <= shell.getBoundingClientRect().right
+      };
+    }"""
     page.screenshot(path=artifacts / 'expense-full.png')
+    state = amount.evaluate(focus_state)
+    assert state == {'inputFocused': True, 'inputOutline': 'none',
+                     'shellOutline': 'solid', 'shellOutlineWidth': '2px',
+                     'unitInside': True}, state
+    background_scroll = page.locator('.main').evaluate('el=>el.scrollTop')
     note = form.locator('[name=note]')
     landscape = page.viewport_size['height'] < page.viewport_size['width']
     scenarios = [(222, 0, 'resize', note, 'note')] if landscape else [(330, 0, 'resize', amount, 'amount'), (405, 18, 'resize', form.locator('[name=note]'), 'note'),
@@ -62,6 +80,10 @@ def expense_keyboard(page, artifacts):
         assert page.evaluate('window.scrollY') == 0
         assert page.locator('.main').evaluate('el=>el.scrollTop') == background_scroll
         expect(amount).to_have_value('125')
+        if label == 'amount':
+            assert amount.evaluate(focus_state) == state
+        else:
+            expect(amount.locator('..')).to_have_css('outline-style', 'none')
         if label == 'note':
             field.fill('Тестова примітка')
     # Safari can blur before its viewport has recovered.

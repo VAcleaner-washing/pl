@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.79
-**Baseline build:** 4379
+**Baseline version:** 4.3.80
+**Baseline build:** 4380
 **Останнє оновлення:** 2026-12-03
 **Власник логіки:** VAcleaner  
 
@@ -6432,3 +6432,22 @@ Candidate 4377 — owner-approved equipment/finance visual refinement. Not produ
 
 ### TESTS
 - Mandatory mobile forms QA: expense amount and notes, offset-only changes through 100 px, short landscape with 168 px visible, visible and tappable submit, one Back, background scroll and retained input after keyboard dismissal. Browser emulation is not physical iPhone evidence.
+
+# Change record — v4.3.80 (C2 design-system candidate)
+
+### ADDED
+- The normal artifact regression checks one visible focus outline around the expense amount and its currency, with no inner outline.
+
+### CHANGED
+- The shared admin header adds the existing VA | CLEANER POLTAVA wordmark. On mobile, the section title uses a quieter size and the same header row; the brand gap is 26 px, or 20 px on narrow screens. Section titles remain semantic, desktop branding stays in the sidebar and modal navigation is unchanged.
+- Focus is indicated on the whole amount control; the input remains the active, editable element.
+
+### FIXED
+- Avoid the clipped blue focus stripe next to «грн» observed on the installed iPhone.
+
+### PRESERVED
+- Native input caret, amount and currency layout, keyboard viewport handling, finance rules, persistence and PWA update policy.
+
+### TESTS
+- Normal-artifact mobile forms QA verifies branded headings and existing bell hit targets in Bookings and Upcoming across the existing viewport matrix.
+- Check the computed focus styles and currency containment; retain the C1 portrait, offset-only panning, short landscape, and value-retention assertions.
