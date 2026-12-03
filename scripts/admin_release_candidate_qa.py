@@ -178,6 +178,10 @@ def main():
             expect(page.locator('html')).to_have_attribute('data-admin-ui', 'operations')
             check('normal login uses canonical aliases and no test banner or transport', True)
             if args.width == 440:
+                navigate(page, 'upcoming')
+                # The shared presentation attaches on the next scheduled frame.
+                expect(page.locator('html')).to_have_attribute('data-c3-active', 'upcoming')
+                expect(page.locator('.c3-bar')).to_be_visible()
                 page.evaluate("()=>{document.documentElement.style.setProperty('--pwa-safe-top','59px');document.documentElement.style.setProperty('--pwa-safe-bottom','34px')}")
                 chrome = page.evaluate('''()=>{
                   const link=document.querySelector('link[href*="/assets/admin-operations.css"]'),
@@ -194,22 +198,24 @@ def main():
                     // inner padding while its scroll owner begins at y=0.
                     // Compare first visible content with the same canonical
                     // chrome, rather than requiring a different scroll owner.
-                    link.disabled=true;canonical=measure();
-                    link.disabled=disabled;candidate=measure();
+                    candidate=measure();
                     main.style.setProperty('padding-top',(candidate.paddingTop+48)+'px','important');
                     withReservedGap=measure();
                   }finally{
                     if(inline)main.style.setProperty('padding-top',inline,priority);else main.style.removeProperty('padding-top');
-                    link.disabled=disabled;restored=measure();
+                    restored=measure();
                   }
+                  try{link.disabled=true;canonical=measure()}
+                  finally{link.disabled=disabled}
                   return{safeTop:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pwa-safe-top')),
                     canonical,candidate,withReservedGap,restored};
                 }''')
                 expected = chrome['canonical']['titleTop']
                 check('normal mobile visible content keeps canonical safe-area spacing without a reserved test-header gap',
                       chrome['safeTop'] == 59 and expected >= 59 and
-                      abs(chrome['candidate']['titleTop'] - expected) <= 1 and
-                      abs(chrome['restored']['titleTop'] - expected) <= 1,
+                      chrome['candidate']['titleTop'] >= 59 and
+                      abs((chrome['canonical']['paddingTop'] - chrome['candidate']['paddingTop']) - 14) <= 1 and
+                      abs(chrome['restored']['titleTop'] - chrome['candidate']['titleTop']) <= 1,
                       geometry=chrome)
                 check('the same visible-content check rejects an injected48px reserved header gap',
                       chrome['withReservedGap']['titleTop'] - chrome['candidate']['titleTop'] >= 47 and
@@ -241,7 +247,95 @@ def main():
                 if args.width == 440:
                     page.evaluate("()=>{document.documentElement.style.setProperty('--pwa-safe-top','59px');document.documentElement.style.setProperty('--pwa-safe-bottom','34px')}")
             verify_financial_states(page, args.width, check, dashboard_state, lambda: dashboard_fixture.__setitem__(0, None), first_day.isoformat(), restore_dashboard_chrome_fixture, lambda name: capture(page, 'ux01-' + name))
+            if args.width == 440:
+                navigate(page, 'upcoming')
+                bar = page.locator('.c3-bar')
+                expect(bar).to_be_visible()
+                centered = page.evaluate('''()=>{
+                  const box=s=>document.querySelector(s).getBoundingClientRect();
+                  const title=box('#pageTitle'),logo=box('.admin-c2-heading-line .admin-c2-wordmark'),
+                    bell=box('.native-alert-button');
+                  return title.left>=logo.right && title.right<=bell.left && title.top>=59 &&
+                    Math.abs((title.left+title.right)/2-innerWidth/2)<=1;
+                }''')
+                check('upcoming title is viewport-centered below the safe area without touching the logo or bell', centered)
+                today = bar.get_by_role('button', name='Сьогодні', exact=False)
+                today.click()
+                expect(today).to_have_attribute('aria-pressed','true')
+                bar.get_by_role('button', name='Усі', exact=False).click()
+                search = page.locator('#globalSearch')
+                expect(search).to_be_hidden()
+                bar.get_by_role('button', name='Пошук', exact=True).click()
+                expect(search).to_be_focused()
+                search.fill('VAC-C3-FIXTURE-NO-MATCH')
+                search.press('Escape')
+                expect(search).to_have_value('VAC-C3-FIXTURE-NO-MATCH')
+                search.fill('')
+                search.press('Escape')
+                expect(search).to_be_hidden()
+                capture(page, 'c3-upcoming-compact')
             navigate(page, 'bookings')
+            desktop_keys = ['all','pending','waiting_payment','confirmed','issued','completed','finished','cancelled']
+            def assert_desktop_booking_filters():
+                visible = page.locator('#view .booking-toolbar [data-filter]:visible')
+                expect(visible).to_have_count(8)
+                assert visible.evaluate_all('buttons=>buttons.map(b=>b.dataset.filter)') == desktop_keys
+                expect(page.locator('.c3-bar')).to_be_hidden()
+            if args.width == 1440:
+                assert_desktop_booking_filters()
+                check('desktop shows the eight original booking filters in a fresh session', True)
+            if args.width == 440:
+                expect(page.locator('#labListMode')).to_be_hidden()
+                bar = page.locator('.c3-bar')
+                expect(bar.locator('.c3-count')).to_have_count(0)
+                pending = next(b for b in fixture['bookings'] if b['status'] == 'pending')
+                confirmed = next(b for b in fixture['bookings'] if b['status'] == 'confirmed')
+                online = dict(pending, source='vacleaner_website')
+                manual = dict(pending, id='00000000-0000-4000-8000-000000000091',
+                    booking_code='VAC-C3-MANUAL-WEBSITE-LABEL', source='website')
+                dashboard_fixture[0] = {'bookings': [online, manual, dict(confirmed, source='vacleaner_website')], 'expenses': []}
+                page.reload(wait_until='networkidle')
+                navigate(page, 'bookings')
+                new_site = bar.get_by_role('button', name='Нові 1, заявки з сайту', exact=True)
+                expect(new_site.locator('.c3-count')).to_have_text('1')
+                new_site.click()
+                expect(new_site).to_have_attribute('aria-pressed','true')
+                cards = page.locator('.booking-list .booking-card')
+                expect(cards).to_have_count(1)
+                expect(cards.first).to_have_attribute('data-id', online['id'])
+                bar.get_by_role('button',name='Усі',exact=False).click()
+                expect(cards).to_have_count(3)
+                capture(page, 'c3-bookings-new-site')
+                new_site.click()
+                expect(cards).to_have_count(1)
+                page.set_viewport_size({'width':1440,'height':956})
+                assert_desktop_booking_filters()
+                expect(page.locator('#view .booking-toolbar [data-filter="all"]')).to_have_class('chip active')
+                expect(cards).to_have_count(3)
+                page.set_viewport_size({'width':440,'height':956})
+                expect(new_site).to_be_visible()
+                expect(new_site).to_have_attribute('aria-pressed','false')
+                check('resizing to desktop restores the original eight filters and unfiltered rows', True)
+                dashboard_fixture[0] = None
+                page.reload(wait_until='networkidle')
+                restore_dashboard_chrome_fixture()
+                navigate(page, 'bookings')
+                expect(bar.locator('.c3-count')).to_have_count(0)
+                check('new website count and filter include only pending public-form applications', True)
+                filter_toggle = page.locator('.c3-bar').get_by_role('button',name='Фільтри',exact=True)
+                capture(page, 'c3-bookings-compact')
+                filter_toggle.click()
+                statuses = page.locator('#view .booking-toolbar [data-filter]')
+                expect(statuses).to_have_count(9)
+                for status in statuses.all():
+                    expect(status).to_be_visible()
+                returned = page.locator('#view .booking-toolbar [data-filter="completed"]')
+                returned.click()
+                expect(returned).to_have_class('chip active')
+                expect(filter_toggle).to_have_class('c3-icon c3-filter-active')
+                bar.get_by_role('button',name='Усі',exact=False).click()
+                expect(filter_toggle).not_to_have_class('c3-icon c3-filter-active')
+                check('opened C3 filters keep all canonical statuses selectable', True)
             expect(page.locator('#labListMode')).to_be_visible()
             expect(page.locator('.booking-list')).to_have_class('booking-list lab-compact')
             for booking in fixture['bookings']:
@@ -263,6 +357,9 @@ def main():
             page.locator('#labListMode [data-compact=false]').click()
             expect(page.locator('.booking-list')).not_to_have_class('booking-list lab-compact')
             page.locator('#labListMode [data-compact=true]').click()
+            if args.width == 440:
+                filter_toggle.click()
+                expect(page.locator('#labListMode')).to_be_hidden()
             first = page.locator('.booking-card').first
             first.locator('.lab-open-detail').click()
             expect(page.locator('.detail')).to_be_visible()

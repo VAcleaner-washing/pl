@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.80
-**Baseline build:** 4380
+**Baseline version:** 4.3.81
+**Baseline build:** 4381
 **Останнє оновлення:** 2026-12-03
 **Власник логіки:** VAcleaner  
 
@@ -3860,6 +3860,7 @@ The final archive may be handed off only after the aggregate status is recorded 
 - Approved Native mobile UI is promoted to the canonical `/admin/bronuvannia/` production route.
 - Production process flow exposes private document-photo add/replace/view controls through the existing canonical document service.
 - Header filter control opens a real status/scope action sheet on `Бронювання` and `Найближчі`.
+- C3 mobile: Bookings offers direct All and New shortcuts, with other statuses, KPI and list mode behind Filters. New is restricted to pending rows with canonical public-form source `vacleaner_website`; show the gold count only above zero. The existing pending status filter remains unchanged. Upcoming keeps its three scopes in one row alongside search and filters. The loupe opens and focuses the existing search field inline; collapsing it cannot discard an active query. Both screens reduce only the extra space above the safe area; Upcoming centers its heading relative to the viewport without shrinking the bell tap target. Desktop and business rules are unchanged.
 - Header bell is functional: it opens pending/new bookings when they exist and gives an explicit empty-state message when none exist.
 
 ### CHANGED
@@ -6451,3 +6452,22 @@ Candidate 4377 — owner-approved equipment/finance visual refinement. Not produ
 ### TESTS
 - Normal-artifact mobile forms QA verifies branded headings and existing bell hit targets in Bookings and Upcoming across the existing viewport matrix.
 - Check the computed focus styles and currency containment; retain the C1 portrait, offset-only panning, short landscape, and value-retention assertions.
+
+# Change record — v4.3.81 (C3 compact booking and upcoming)
+
+### ADDED
+- Mobile search toggle delegates to the existing global search input on Upcoming and Bookings.
+- Mobile Bookings places New beside All, with a gold count of pending public-site applications only.
+
+### CHANGED
+- Upcoming and Bookings use a compact first row; Bookings retains its canonical statuses, list mode and operational metrics through Filters.
+- Reduce excess mobile header padding on both screens and center the Upcoming title independently of the logo and bell.
+
+### FIXED
+- The mobile first viewport no longer permanently reserves space for the search input and full booking toolbar.
+
+### PRESERVED
+- Existing search, booking status, chronology, list preferences, actions, finance and desktop behavior. Device safe area and the bell touch target remain intact.
+
+### TESTS
+- Production Operations QA verifies heading geometry, scope delegation, search focus and query retention, and access to both list modes.

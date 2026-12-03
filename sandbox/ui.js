@@ -245,13 +245,93 @@ const brandUI=()=>{
  const desktop=document.querySelector('.sidebar .brand');
  if(desktop&&!desktop.querySelector('.admin-c2-wordmark'))addAdminWordmark(desktop,desktop.firstChild);
 };
-const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;brandUI();listUI();detailUI();dashboardUI()})};
+// C3 proxies existing scopes; the original search input and handlers never move.
+let c3View='',c3SearchOpen=false,c3FiltersOpen=false;
+let c3Bar;
+const c3Icon=(label,path)=>{
+ const button=el('button','c3-icon');button.type='button';button.setAttribute('aria-label',label);
+ button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>';return button;
+};
+const c3UI=()=>{
+ const html=document.documentElement,view=html.dataset.adminView||'upcoming';
+ const mobile=matchMedia('(max-width:900px)').matches;
+ const row=document.querySelector('.native-search-row'),root=document.querySelector('#view'),input=row?.querySelector('input');
+ if(!mobile){
+  html.removeAttribute('data-c3-active');
+  root?.classList.remove('c3-filters-open');
+  c3View='';c3FiltersOpen=false;
+  // The desktop toolbar cannot display the mobile-only selection. Restore All
+  // through the usual filter action so there is no invisible restriction.
+  if(view==='bookings'&&root?.querySelector('.booking-toolbar [data-filter="new_website"].active')){
+   root.querySelector('.booking-toolbar [data-filter="all"]')?.click();
+  }
+  return;
+ }
+ if(!['bookings','upcoming'].includes(view)||!root||!input){html.removeAttribute('data-c3-active');return}
+ if(c3View!==view){c3View=view;c3SearchOpen=false;c3FiltersOpen=false}
+ const originals=[...root.querySelectorAll(view==='upcoming'?'.upcoming-scope [data-upcoming-scope]':'.booking-toolbar [data-filter]')];
+ if(!originals.length&&!input.value.trim()){html.removeAttribute('data-c3-active');return}
+ if(!c3Bar?.isConnected){
+  c3Bar=el('div','c3-bar');const scopes=el('div','c3-scopes');scopes.setAttribute('role','group');scopes.setAttribute('aria-label','Статус');
+  const search=c3Icon('Пошук','<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>');
+  const filter=c3Icon('Фільтри','<path d="M4 7h10m4 0h2M4 17h4m4 0h8M14 4v6M8 14v6"/>');
+  search.setAttribute('aria-controls','c3SearchRow');
+  search.onclick=()=>{
+   if(input.value.trim()&&c3SearchOpen){input.focus();return}
+   c3SearchOpen=!c3SearchOpen;c3FiltersOpen=false;c3UI();
+   if(c3SearchOpen)input.focus({preventScroll:true});
+  };
+  filter.onclick=()=>{
+   if(c3View==='upcoming'){row.querySelector('.native-search-options')?.click();return}
+   c3FiltersOpen=!c3FiltersOpen;c3UI();
+  };
+  row.id='c3SearchRow';row.before(c3Bar);c3Bar.append(scopes,search,filter);
+  input.addEventListener('input',()=>{if(c3SearchOpen)c3UI()});
+  input.addEventListener('keydown',event=>{
+   if(event.key!=='Escape'||!c3SearchOpen||!html.hasAttribute('data-c3-active'))return;
+   event.preventDefault();event.stopPropagation();
+   if(input.value.trim()){c3Bar.children[1].focus();return}
+   c3SearchOpen=false;c3UI();c3Bar.children[1].focus();
+  });
+ }
+ const scope=c3Bar.children[0],search=c3Bar.children[1],filter=c3Bar.children[2];
+ const selected=originals.find(button=>button.classList.contains('active'))||originals[0];
+ const wanted=view==='upcoming'?originals:originals.filter(button=>['all','new_website'].includes(button.dataset.filter));
+ while(scope.children.length>wanted.length)scope.lastElementChild.remove();
+ wanted.forEach((original,i)=>{
+  let proxy=scope.children[i];if(!proxy){proxy=el('button','c3-scope');proxy.type='button';scope.append(proxy)}
+  const count=text(original.querySelector('b'));
+  const website=original.dataset.filter==='new_website';
+  const label=website?'Нові':text(original.querySelector('span'))||text(original).replace(/\s*\d+$/,'');
+  const accent=website&&Number(count)>0;
+  if(accent){
+   if(proxy.dataset.c3Count!==count||!proxy.querySelector('b'))proxy.replaceChildren(document.createTextNode(label+' '),el('b','c3-count',count));
+  }else{
+   const value=label+(count&&!website?' '+count:'');
+   if(proxy.textContent!==value||proxy.children.length)proxy.textContent=value;
+  }
+  proxy.dataset.c3Count=accent?count:'';
+  if(website)proxy.setAttribute('aria-label',Number(count)>0?'Нові '+count+', заявки з сайту':'Нові, заявок з сайту немає');else proxy.removeAttribute('aria-label');
+  proxy.setAttribute('aria-pressed',String(original===selected));
+  proxy.onclick=()=>original.click();
+ });
+ html.dataset.c3Active=view;
+ filter.hidden=!originals.length;
+ // Keep a nonempty query visible, including after a route change.
+ if(input.value.trim())c3SearchOpen=true;
+ row.classList.toggle('c3-search-open',c3SearchOpen);
+ root.classList.toggle('c3-filters-open',c3FiltersOpen);
+ search.setAttribute('aria-expanded',String(c3SearchOpen));
+ if(view==='bookings')filter.setAttribute('aria-expanded',String(c3FiltersOpen));else filter.removeAttribute('aria-expanded');
+ filter.classList.toggle('c3-filter-active',!!selected&&(view==='upcoming'?selected!==originals[0]:!wanted.includes(selected)));
+};
+const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;brandUI();listUI();detailUI();dashboardUI();c3UI()})};
 if(hosted){
  // Retain the MediaQueryList and also observe viewport resize. WebKit can
  // deliver the breakpoint update later than its first responsive style pass.
  layoutMedia.addEventListener('change',schedule);
- window.addEventListener('resize',schedule,{passive:true});
 }
+window.addEventListener('resize',schedule,{passive:true});
 const observer=new MutationObserver(records=>{for(const record of records)for(const removed of record.removedNodes)dashboardRemember(removed);timeUI();schedule()});
 observer.observe(document.querySelector('#adminMount'),{childList:true,subtree:true});
 observer.observe(document.querySelector('#layer'),{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
