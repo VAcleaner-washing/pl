@@ -4337,3 +4337,18 @@ html.native-v28 .finance-form .finance-manual-charge-row strong{color:#efc16b}
 .admin-state-notice{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:12px 0;padding:14px 16px;border:1px solid #806637;border-radius:12px;background:#242117;color:#f3e4c7;font-size:14px;line-height:1.45;}
 .admin-state-notice p{margin:4px 0 0;color:#d4c9b6;font-size:13px;}
 .admin-state-notice .btn{min-height:44px;flex-shrink:0;}
+
+/* C1: reclaim keyboard space without shrinking controls or changing the full form. */
+@media(max-width:900px){
+  html.native-test.keyboard-open #layer .modal .modal-form>header.admin-screen-header:not(.sms-workspace-header){
+    min-block-size:64px;
+    padding-block:10px;
+  }
+  html.native-test.keyboard-open #layer .modal .modal-form>header.admin-screen-header:not(.sms-workspace-header)>div>p{
+    display:none;
+  }
+  html.native-test.keyboard-open #layer .modal .modal-form>footer{
+    min-height:64px!important;
+    padding-block:6px!important;
+  }
+}

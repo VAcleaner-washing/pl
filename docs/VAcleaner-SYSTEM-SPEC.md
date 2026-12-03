@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.78
-**Baseline build:** 4378
+**Baseline version:** 4.3.79
+**Baseline build:** 4379
 **Останнє оновлення:** 2026-12-03
 **Власник логіки:** VAcleaner  
 
@@ -6414,3 +6414,21 @@ Candidate 4377 — owner-approved equipment/finance visual refinement. Not produ
 
 ### TESTS
 - Keep all offline/upgrade/rollback checks. Verify real waiting-worker identity, post-update banner, delayed native activation and retained input, and deterministic duplicate/same-build/different-build branches. Physical installed-iPhone acceptance remains separate.
+
+# Change record — v4.3.79 (C1 mobile forms candidate)
+
+### ADDED
+- Normal artifact QA exercises the expense form in a simulated keyboard viewport, including panning without resizing and retention of the amount and note.
+
+### CHANGED
+- A shared header reuses its close button as Back rather than rendering two header exits. The booking wizard retains distinct previous-step and exit controls; the legacy SMS workspace retains its navigation. Keyboard-only header/footer compaction retains the existing touch-target sizes.
+
+### FIXED
+- The modal overlay follows the keyboard visual viewport height and offset. The focused control scrolls within its own form above the footer; the primary action stays tappable.
+- Keep the keyboard layout latched until the viewport recovers, even when focus blurs first.
+
+### PRESERVED
+- Existing form data, modal navigation, background scroll position and normal layout. No booking, finance, backend or PWA update rules change.
+
+### TESTS
+- Mandatory mobile forms QA: expense amount and notes, offset-only changes, visible and tappable submit, one Back, background scroll and retained input after keyboard dismissal. Browser emulation is not physical iPhone evidence.

@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 import e2e_smoke as smoke
+from modal_keyboard_qa import KEYBOARD_FIXTURE, expense_keyboard
 from admin_entrypoint_finance_qa import exercise as finance_exercise, fixtures, pages_server
 
 
@@ -206,6 +207,23 @@ def main():
                     checks.capture_failure(page, label)
                 finally:
                     context.close()
+        if (Path(args.root)/'assets/admin-operations-forms.js').is_file():
+            # Isolate simulated viewport events from all native form exercises.
+            profile.update(viewport={'width':390,'height':664})
+            context = browser.new_context(**profile)
+            context.add_init_script(smoke.session_script())
+            context.add_init_script(KEYBOARD_FIXTURE)
+            smoke.install_routes(context, base, readonly_api(config, forbidden))
+            page = context.new_page()
+            try:
+                page.goto(base+'/admin/bronuvannia/#bookings', wait_until='networkidle')
+                expense_keyboard(page, checks.artifacts/'c1-expense-keyboard')
+                checks.check(True, 'C1: expense field and submit stay above keyboard; input retained')
+            except Exception as exc:
+                checks.check(False, 'C1 expense keyboard: '+str(exc))
+                checks.capture_failure(page, 'c1-expense-keyboard')
+            finally:
+                context.close()
         browser.close()
     checks.check(not forbidden, 'No business mutations attempted: '+repr(forbidden))
     checks.artifacts.mkdir(parents=True, exist_ok=True)
