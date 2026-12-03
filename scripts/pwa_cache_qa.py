@@ -650,6 +650,37 @@ def exercise_update_recovery(browser, server, base, checks, width, devices=None)
             page.locator('.pwa-update-now').click()
         wait_worker_state(page, 'settled', server.next_build)
         checks.check(True, label + ': an already-activated target still needs explicit acceptance before reload')
+
+        # Keep the current controller, hold one genuine waiting build, and
+        # let the next build replace it at the same registration URL.
+        server.next_build = server.build + 3
+        page.evaluate("navigator.serviceWorker.getRegistration('/admin/').then(reg=>reg.update())")
+        wait_worker_state(page, 'waiting', server.next_build)
+        expect(page.locator('.pwa-update-now')).to_be_enabled()
+        page.evaluate("""async()=>{
+          const reg=await navigator.serviceWorker.getRegistration('/admin/');
+          window.__qaSuperseded=reg.waiting;
+          window.__qaOriginalUpdateAction=document.querySelector('.pwa-update-now');
+        }""")
+        before = len(navigations)
+        attempts_before = page.evaluate("JSON.parse(sessionStorage.getItem('vac_pwa_qa_reload_events')||'[]').length")
+        page.locator('.pwa-update-now').click()
+        assert activation_state(page) == {'requests': 1, 'held': True}
+        server.next_build = server.build + 4
+        page.evaluate("navigator.serviceWorker.getRegistration('/admin/').then(reg=>reg.update())")
+        wait_worker_state(page, 'waiting', server.next_build)
+        page.wait_for_function("""()=>window.__qaSuperseded.state==='redundant' &&
+            !window.__qaOriginalUpdateAction.isConnected &&
+            document.querySelector('.pwa-update-now')?.disabled===false""")
+        assert len(navigations) == before
+        assert page.evaluate("JSON.parse(sessionStorage.getItem('vac_pwa_qa_reload_events')||'[]').length") == attempts_before
+        assert activation_state(page) == {'requests': 0, 'held': True}
+        checks.check(True, label + ': a newer native waiting worker replaces the stale prompt without auto-applying')
+        page.evaluate("navigator.serviceWorker.getRegistration('/admin/').then(reg=>reg.waiting.postMessage({type:'QA_ALLOW_ACTIVATION'}))")
+        with page.expect_navigation(wait_until='domcontentloaded'):
+            page.locator('.pwa-update-now').click()
+        wait_worker_state(page, 'settled', server.next_build)
+        checks.check(True, label + ': explicit retry applies the replacement build, not the redundant worker')
         allowed = {None, 'list', 'calendar', 'clients', 'campaigns', 'referrals_expiring', 'referral_analytics', 'lookup_customer', 'audit_log', 'health'}
         assert all(call['action'] in allowed for call in server.api_actions[starting_actions:]), server.api_actions[starting_actions:]
         assert not errors and not unexpected, (errors, unexpected)

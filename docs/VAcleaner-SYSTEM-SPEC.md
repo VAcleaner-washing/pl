@@ -6406,7 +6406,7 @@ Candidate 4377 — owner-approved equipment/finance visual refinement. Not produ
 - An update reload requires the selected worker to be activated, the actual controller, and no open edit form. Accept an already-active target only by an explicit retry.
 
 ### FIXED
-- On activation failure or expiry, restore both prompt actions without reloading. Duplicate taps cannot reach a business action underneath.
+- On activation failure or expiry, re-read the actual waiting worker before restoring actions. A superseded prompt is replaced without auto-activating its successor; if no usable target remains there is no stale retry. An already activated controller still requires explicit acceptance. Duplicate taps cannot reach a business action underneath.
 - The visible update banner follows the existing typography limits while retaining the original button sizes and action emphasis.
 
 ### PRESERVED

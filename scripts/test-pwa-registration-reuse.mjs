@@ -126,6 +126,7 @@ async function promptHarness({legacyTimeout=false}={}){
   const classes=()=>{const values=new Set();return{add:(...items)=>items.forEach(x=>values.add(x)),remove:(...items)=>items.forEach(x=>values.delete(x)),contains:x=>values.has(x)}};
   let current=null,serial=0,formOpen=false,postError=false;
   const target=h.worker(h.registration.active.scriptURL,'installed');
+  h.registration.waiting=target;
   target.postMessage=message=>{messages.push(message);if(postError)throw new Error('synthetic postMessage failure')};
   Object.assign(h.context,{PWA_BUILD:'4369',PWA_UPDATE_FALLBACK_MS:8000,pwaWaitingWorker:null,pwaReloading:false,pwaUpdateRequested:false,pwaUpdateFallbackTimer:0,
     clearTimeout:id=>timers.delete(id),toast:message=>toasts.push(message),sessionStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)}});
@@ -183,10 +184,30 @@ await check('postMessage failure recovers honestly and allows a new attempt',asy
   h.postError=false;h.now.onclick();assert.equal(h.messages.length,2);h.target.state='activated';h.controlTarget();h.target.emit();assert.equal(h.navigation.length,1);
 });
 await check('an activated waiting reference cannot acknowledge a different activated controller at timeout',async()=>{
-  const h=await promptHarness();h.now.onclick();h.target.state='activated';h.target.emit();h.controllerChange();assert.equal(h.navigation.length,0);h.expire();h.assertRecovered();
+  const h=await promptHarness();h.now.onclick();h.target.state='activated';h.registration.waiting=null;h.target.emit();h.controllerChange();assert.equal(h.navigation.length,0);h.expire();assert.equal(h.navigation.length,0);assert.equal(h.node,null);assert.equal(h.timers.size,0);
 });
 await check('a redundant worker cannot turn a failed attempt into reload',async()=>{
-  const h=await promptHarness();h.now.onclick();h.target.state='redundant';h.controlTarget();h.target.emit();h.controllerChange();h.expire();h.assertRecovered();
+  const h=await promptHarness();h.now.onclick();h.target.state='redundant';h.registration.waiting=null;h.target.emit();h.controllerChange();h.expire();
+  assert.equal(h.navigation.length,0);assert.equal(h.timers.size,0);assert.equal(h.target.listeners.length,0);assert.equal(h.node,null);
+});
+await check('timeout retires the obsolete prompt and explicitly retries the actual replacement only',async()=>{
+  const h=await promptHarness(),stale=h.now.onclick;
+  const replacement=h.worker(h.target.scriptURL,'installed'),requests=[];
+  replacement.postMessage=message=>requests.push(message.type);
+  h.now.onclick();h.target.state='redundant';h.registration.waiting=replacement;h.target.emit();
+  h.context.showPwaUpdatePrompt(replacement);assert.equal(h.now.disabled,true);
+  h.expire();stale();assert.equal(h.messages.length,1);assert.deepEqual(requests,[]);assert.equal(h.target.listeners.length,0);assert.equal(h.navigation.length,0);
+  h.formOpen=true;h.now.onclick();assert.deepEqual(requests,[]);assert.equal(h.storage.get('synthetic-draft'),'preserve-me');
+  h.formOpen=false;h.now.onclick();assert.deepEqual(requests,['SKIP_WAITING']);
+  replacement.state='activated';h.registration.waiting=null;h.context.navigator.serviceWorker.controller=replacement;replacement.emit();
+  assert.deepEqual(h.navigation,[replacement]);assert.equal(replacement.listeners.length,0);
+});
+await check('a click racing a newer waiting worker rebinds without applying either worker',async()=>{
+  const h=await promptHarness(),replacement=h.worker(h.target.scriptURL,'installed'),before=h.node,requests=[];
+  replacement.postMessage=message=>requests.push(message.type);
+  h.target.state='redundant';h.registration.waiting=replacement;
+  h.now.onclick();assert.notEqual(h.node,before);assert.equal(h.messages.length,0);assert.deepEqual(requests,[]);
+  h.now.onclick();assert.deepEqual(requests,['SKIP_WAITING']);
 });
 await check('an open layer form retains the existing update protection and dispatches nothing',async()=>{
   const h=await promptHarness();h.formOpen=true;h.now.onclick();assert.equal(h.messages.length,0);assert.equal(h.navigation.length,0);assert.equal(h.timers.size,0);assert.match(h.toasts.at(-1),/Закрийте або збережіть/);
@@ -201,7 +222,7 @@ await check('same installed build is not offered again even when the registratio
 });
 await check('deferred build does not hide a different build at the same registration URL',async()=>{
   const h=await promptHarness();h.later.onclick();
-  h.context.showPwaUpdatePrompt(h.worker(h.target.scriptURL,'installed'),'4370');h.later.onclick();
+  h.registration.waiting=h.worker(h.target.scriptURL,'installed');h.context.showPwaUpdatePrompt(h.registration.waiting,'4370');h.later.onclick();
   assert.equal(h.storage.get('vac_pwa_update_later'),'build:4370');
   h.context.showPwaUpdatePrompt(h.worker(h.target.scriptURL,'installed'),'4370');assert.equal(h.node,null);
   h.context.showPwaUpdatePrompt(h.worker(h.target.scriptURL,'installed'),'4371');assert.ok(h.node);

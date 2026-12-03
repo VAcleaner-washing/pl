@@ -69,6 +69,13 @@ function readPwaWaitingBuild(worker){
   try{worker.postMessage({type:'VACLEANER_READ_BUILD'},[channel.port2])}catch{finish('')}
  });
 }
+function reconcilePwaUpdateTarget(worker){
+ const waiting=pwaRegistration?.waiting;
+ if(waiting?.state==='installed'?waiting===worker:worker.state==='activated'&&navigator.serviceWorker.controller===worker)return true;
+ pwaWaitingWorker=null;removePwaUpdatePrompt();
+ if(waiting?.state==='installed')showPwaUpdatePrompt(waiting);
+ return false;
+}
 function showPwaUpdatePrompt(worker=pwaWaitingWorker,announcedBuild,controllingBuild){
  if(!worker||!navigator.serviceWorker?.controller||pwaReloading||pwaUpdateRequested||pwaDismissedWorkers.has(worker))return;
  if(worker===pwaWaitingWorker&&document.querySelector('.pwa-update-prompt'))return;
@@ -90,10 +97,10 @@ function showPwaUpdatePrompt(worker=pwaWaitingWorker,announcedBuild,controllingB
  const node=document.createElement('aside');node.className='pwa-update-prompt';node.setAttribute('role','status');node.setAttribute('aria-live','polite');
  node.innerHTML='<div><b>Доступне оновлення</b><span>Нова версія VAcleaner готова.</span></div><button type="button" class="pwa-update-later">Пізніше</button><button type="button" class="pwa-update-now">Оновити зараз</button>';document.body.appendChild(node);
  const later=node.querySelector('.pwa-update-later'),now=node.querySelector('.pwa-update-now');
- later.onclick=()=>{pwaDismissedWorkers.add(worker);if(updateKey)sessionStorage.setItem('vac_pwa_update_later',updateKey);removePwaUpdatePrompt()};
+ later.onclick=()=>{if(pwaUpdateRequested||pwaWaitingWorker!==worker||!reconcilePwaUpdateTarget(worker))return;pwaDismissedWorkers.add(worker);if(updateKey)sessionStorage.setItem('vac_pwa_update_later',updateKey);removePwaUpdatePrompt()};
  now.onclick=()=>{
   if(document.querySelector('#layer form')){toast('Закрийте або збережіть відкриту форму перед оновленням застосунку');return}
-  if(pwaUpdateRequested)return;
+  if(pwaUpdateRequested||pwaWaitingWorker!==worker||!reconcilePwaUpdateTarget(worker))return;
   // Keep the pending panel hit-testable: disabling its controls must not send a second tap to a business action underneath.
   pwaUpdateRequested=true;clearPwaUpdateFallback();document.documentElement.classList.add('pwa-update-transition');node.classList.add('is-updating');node.style.pointerEvents='auto';later.disabled=true;now.disabled=true;now.textContent='Оновлюємо…';
   const cleanup=()=>{clearPwaUpdateFallback();worker.removeEventListener?.('statechange',reloadWhenActivated)};
@@ -101,7 +108,8 @@ function showPwaUpdatePrompt(worker=pwaWaitingWorker,announcedBuild,controllingB
    if(pwaUpdateRequested&&pwaWaitingWorker===worker&&worker.state==='activated'&&navigator.serviceWorker.controller===worker&&!document.querySelector('#layer form')){cleanup();reloadPwaAfterUpdate()}
   };
   const recover=()=>{
-   cleanup();pwaUpdateRequested=false;document.documentElement.classList.remove('pwa-update-transition');node.classList.remove('is-updating');node.style.pointerEvents='';later.disabled=false;now.disabled=false;now.textContent='Оновити зараз';
+   cleanup();pwaUpdateRequested=false;document.documentElement.classList.remove('pwa-update-transition');
+   if(reconcilePwaUpdateTarget(worker)){node.classList.remove('is-updating');node.style.pointerEvents='';later.disabled=false;now.disabled=false;now.textContent='Оновити зараз'}
    toast('Оновлення не завершено. Спробуйте ще раз.');
   };
   worker.addEventListener?.('statechange',reloadWhenActivated);
