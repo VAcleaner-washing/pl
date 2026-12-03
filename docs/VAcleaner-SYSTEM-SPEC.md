@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.76
-**Baseline build:** 4376
+**Baseline version:** 4.3.77
+**Baseline build:** 4377
 **Останнє оновлення:** 2026-12-02
 **Власник логіки:** VAcleaner  
 
@@ -6368,3 +6368,29 @@ Build once; run static and both browser engines plus all operations lanes before
 ### 4376 explicit linked acquisition confirmation
 - A saved proposal with an actual date may be reviewed in a second confirmation form. The owner explicitly accepts the change to the existing investment expense; the backend applies only the exact stored proposal and revision, with validated admin identity and a single linked expense. Old and new model, amount and date, reason and actor are retained in the unit event history. No new expense or unit is created, status and capacity are unchanged, and the ordinary direct expense mutation guard remains in force.
 - The UI verifies both the authoritative unit and its linked expense after the write, including when the response is ambiguous. An unverified result is not shown as success. No offline financial write queue is used.
+
+# Change record — v4.3.77
+
+Candidate 4377 — owner-approved equipment/finance visual refinement. Not production acceptance.
+
+### ADDED
+- Readable, escaped audit-event fields with old/new values from persisted evidence; distinct acquisition/repair/retirement/correction treatments; unknown history remains unknown.
+- Ukrainian date display with native date input, optional clearing and repeat-read verification unchanged. Single-model resources use their one permitted model; Jimmy/BX retains the model selector and shared-resource label.
+
+### CHANGED
+- Scoped unit detail, edit/note/correction surfaces: standard header back, no duplicate X, full-width single close, compact purchase facts and note; primary edit and understated protected retirement.
+- Normal finance presentation in sandbox/ui.js and sandbox/ui.css: one period frame, separate investment/result row and consistent icons, thinner margin meter, compact navigation and secondary method disclosure. Canonical generator remains the single promotion path.
+
+### FIXED
+- У «Фінансах» за наявності лише інвестицій повідомлення уточнює, що не внесено операційних витрат; без записів або за недоступних даних текст лишається незмінним. Суми й формули не змінено.
+- Мобільний фінансовий підсумок зберігає чинний ліміт висоти 235 px при 390 × 844; компактність досягається відступами, а не зменшенням тексту чи зон натискання.
+- До відповіді сервера історія одиниці показує лише завантаження; порожній стан з’являється тільки після успішного читання без подій.
+- Form entry resolves the current fleet unit by identity rather than using a stale captured record. History omits unchanged audited fields and uses Ukrainian date formatting.
+
+### PRESERVED
+- Archive remains terminal; acquisition confirmation, repairs, financial correction proposals and audited confirmation retain existing backend and readback safeguards. No production data changes, no altered tariffs, booking/availability, referrals, delivery, chemistry, financialSummary, deposits, prepayments or VA HOME changes. No new migration.
+- PWA Update Recovery follows 4377 production acceptance; C1–C8 then follow the existing execution tracker with functional freeze. Existing accepted design and components are retained; no repeated redesign or separate roadmap. C6/C7 close only confirmed remaining defects. Physical iPhone acceptance is separate from browser evidence.
+
+### TESTS
+- scripts/admin_equipment_fleet_qa.py: existing synthetic write and readback journey, historical correction, archive note, current value on reopen, Ukrainian date/clear, unchanged model suppressed, actual modal screenshots, 320/390/440/1440 widths.
+- Existing static, normal artifact, finance regression and Chromium/WebKit operations gates remain required. Candidate review and production receipt pending; no claim of native iPhone acceptance.

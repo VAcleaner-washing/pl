@@ -242,8 +242,12 @@ def verify_financial_states(page, width, check, set_fixture, reset_fixture, spen
             expect(summary.locator('.ux01-finance-profit>span:not(.ux01-icon)')).to_have_text('Попередній операційний прибуток')
             expect(summary.locator('.ux01-finance-margin>span')).to_have_text('Попередня маржинальність')
             expect(page.locator('.finance-onboarding')).to_have_count(0)
-            expect(summary.locator('.ux01-finance-warning')).to_have_text('Витрати не внесено. Прибуток і маржинальність попередні')
+            warning = ('Операційні витрати не внесено.' if name == 'investment-only'
+                       else 'Витрати не внесено. Прибуток і маржинальність попередні')
+            expect(summary.locator('.ux01-finance-warning')).to_have_text(warning)
             if name == 'investment-only':
+                expect(summary.locator('.ux01-finance-investment>strong').first).to_have_text(re.compile(r'^1\s200\sгрн$'))
+                expect(summary.locator('.ux01-finance-components>.kpi').last.locator('strong')).to_have_text(re.compile(r'^300\sгрн$'))
                 check(f'UX01/{name}/{width}: investment remains separate', page.locator('.finance-investment-note>strong').text_content() != canonical[1])
             if name == 'unknown':
                 page.locator('#dashboardAddExpense').click()

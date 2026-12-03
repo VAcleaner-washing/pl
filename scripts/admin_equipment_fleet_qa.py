@@ -116,7 +116,7 @@ def main():
     results=[];config=json.loads((smoke.PROJECT_ROOT/'config/vacleaner.json').read_text())
     with pages_server(Path(args.root).resolve()) as base,sync_playwright() as pw:
         browser=getattr(pw,args.browser).launch(headless=True,**({'args':['--no-sandbox']} if args.browser=='chromium' else {}))
-        for width in [320,440,1440]:
+        for width in [320,390,440,1440]:
             forbidden=[];errors=[];calls=[];fail_next=[False];lost_add=[True];fail_read=[False]
             model={'inventory':[{'resource_code':'jimmy','label':'Jimmy','capacity':1,'active':True}],
                    'units':[{'id':'11111111-1111-4111-8111-111111111111','resource_code':'jimmy','unit_number':1,'status':'ready','note':'','physical_model':'BX 7 Pro','purchase_cost':3750,'purchased_on':'2026-06-17'},
@@ -125,6 +125,7 @@ def main():
             for unit in model['units']:
                 unit['updated_at']='2026-06-17T10:00:00+00:00'
             history={}
+            check_loading=[False]
             fallback=idle.fixtures(config,21,7,forbidden)
             linked_expense={'id':'44444444-4444-4444-8444-444444444444','equipment_unit_id':model['units'][2]['id'],'category':'equipment','cost_type':'investment','amount':4500,'spent_on':'2024-04-02','archived':False}
             def route(r):
@@ -136,12 +137,17 @@ def main():
                 if body.get('action')=='list' and fail_read[0]:
                     fail_read[0]=False;data={'error':'equipment_read_failed'};status=503
                 elif body.get('action')=='unit_history':
+                    if check_loading[0]:
+                        check_loading[0]=False
+                        expect(page.locator('#equipmentUnitHistory > [role=status]')).to_have_text('Завантажуємо…')
+                        expect(page.locator('#equipmentUnitHistory .equipment-history-empty')).to_have_count(0)
                     data={'events':history.get(body['unitId'],[]),'nextOffset':None}
                 elif body.get('action')=='update_metadata':
                     unit=next(u for u in model['units'] if u['id']==body['unitId'])
                     assert body['expectedUpdatedAt']==unit['updated_at']
+                    old={'oldModel':unit['physical_model'],'oldCost':unit['purchase_cost'],'oldDate':unit.get('purchased_on'),'oldNote':unit.get('note')}
                     unit.update(physical_model=body['physicalModel'],purchase_cost=body['purchaseCost'],purchased_on=body['purchasedOn'],note=body['note'],purchase_source='legacy_baseline',updated_at='2026-06-17T10:01:00+00:00')
-                    history[unit['id']]=[{'action':'metadata_updated','created_at':unit['updated_at'],'note':json.dumps({'newCost':unit['purchase_cost'],'newDate':unit['purchased_on'],'model':unit['physical_model']})}]
+                    history[unit['id']]=[{'action':'metadata_updated','created_at':unit['updated_at'],'note':json.dumps({**old,'newCost':unit['purchase_cost'],'newDate':unit['purchased_on'],'model':unit['physical_model'],'newNote':unit['note']})}]
                     data={'result':{'changed':True}}
                 elif body.get('action')=='propose_metadata':
                     unit=next(u for u in model['units'] if u['id']==body['unitId'])
@@ -220,10 +226,19 @@ def main():
                 page.locator('#equipmentArchive summary').click()
                 expect(page.locator('.equipment-fleet-unit:visible')).to_have_count(3)
                 retired=page.locator('[data-eq-details="33333333-3333-4333-8333-333333333333"]')
+                check_loading[0]=True
                 retired.click();expect(page.locator('#equipmentRetire')).to_have_count(0)
+                expect(page.locator('.equipment-unit-detail header .close')).to_have_count(0)
+                expect(page.locator('.equipment-unit-detail header .admin-screen-back')).to_have_count(1)
+                expect(page.locator('#equipmentUnitHistory .equipment-history-empty')).to_be_visible()
+                expect(page.locator('#equipmentUnitHistory > [role=status]')).to_have_count(0)
+                assert not check_loading[0], 'controlled history loading assertion did not execute'
+                page.screenshot(path=str(out / f'{args.browser}-{width}-archived-unit.png'))
                 page.locator('#equipmentEditMetadata').click()
                 correction=page.locator('#equipmentMetadataForm')
                 expect(correction.locator('input[name=cost]')).to_be_editable()
+                expect(correction.locator('select[name=model]')).to_be_visible()
+                page.screenshot(path=str(out / f'{args.browser}-{width}-metadata.png'))
                 correction.locator('input[name=cost]').fill('4600')
                 correction.locator('input[name=date]').fill('2024-04-03')
                 correction.locator('textarea[name=note]').fill('QA corrected historical document')
@@ -239,6 +254,7 @@ def main():
                 expect(confirmation).to_be_visible()
                 expect(confirmation).to_contain_text('02.04.2024')
                 expect(confirmation).to_contain_text('03.04.2024')
+                page.screenshot(path=str(out / f'{args.browser}-{width}-correction.png'))
                 confirmation.locator('button[type=submit]').click()
                 assert not any(x['action']=='confirm_metadata' for x in calls)
                 confirmation.locator('footer [data-close]').click()
@@ -255,6 +271,7 @@ def main():
                 assert [x['action'] for x in calls].count('confirm_metadata')==1
                 page.locator('#equipmentEditNote').click()
                 note_form=page.locator('#equipmentNoteForm')
+                page.screenshot(path=str(out / f'{args.browser}-{width}-note.png'))
                 note_form.locator('textarea[name=note]').fill('QA archive note')
                 note_form.locator('[type=submit]').click()
                 expect(page.locator('.equipment-detail-facts')).to_contain_text('QA archive note')
@@ -267,14 +284,26 @@ def main():
                 ready=page.locator('[data-eq-details="11111111-1111-4111-8111-111111111111"]')
                 repair=page.locator('[data-eq-details="22222222-2222-4222-8222-222222222222"]')
                 # Edit a physical unit through the real form without generating an expense or changing capacity.
-                ready.click();page.locator('#equipmentEditMetadata').click()
+                ready.click()
+                expect(page.locator('.equipment-detail-resource')).to_contain_text('Jimmy / BX')
+                page.screenshot(path=str(out / f'{args.browser}-{width}-active-unit.png'))
+                page.locator('#equipmentEditMetadata').click()
                 metadata=page.locator('#equipmentMetadataForm')
+                expect(metadata.locator('.expense-date-display')).to_have_text('17.06.2026')
+                metadata.locator('.equipment-date-clear').click()
+                expect(metadata.locator('input[name=date]')).to_have_value('')
+                expect(metadata.locator('.expense-date-display')).to_have_text('Дата невідома')
                 expect(metadata.locator('input[name=cost]')).to_have_value('3750')
                 metadata.locator('input[name=cost]').fill('3850')
                 metadata.locator('input[name=date]').fill('2026-06-18')
                 metadata.locator('textarea[name=note]').fill('QA corrected purchase data')
                 metadata.locator('button[type=submit]').click()
                 expect(page.locator('#equipmentUnitHistory')).to_contain_text('Змінено дані одиниці')
+                event=page.locator('#equipmentUnitHistory .equipment-history-event').first
+                expect(event).to_contain_text('→')
+                expect(event).to_contain_text('17.06.2026 → 18.06.2026')
+                expect(event).not_to_contain_text('BX 7 Pro')
+                page.screenshot(path=str(out / f'{args.browser}-{width}-history.png'))
                 expect(page.locator('.equipment-detail-facts')).to_contain_text('18.06.2026')
                 page.locator('.modal-form footer [data-close]').click()
                 expect(page.locator('#equipmentUnitHistory')).to_have_count(0)
@@ -319,6 +348,7 @@ def main():
                 ready.click();page.locator('#equipmentEditMetadata').click()
                 expect(page.locator('#equipmentMetadataForm input[name=cost]')).to_have_value('3850')
                 expect(page.locator('#equipmentMetadataForm input[name=date]')).to_have_value('2026-06-18')
+                expect(page.locator('#equipmentMetadataForm .expense-date-display')).to_have_text('18.06.2026')
                 page.locator('#equipmentMetadataForm footer [data-close]').click()
                 expect(page.locator('#equipmentUnitHistory')).to_be_visible()
                 page.locator('.modal-form footer [data-close]').click()
