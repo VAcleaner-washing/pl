@@ -284,3 +284,26 @@ html[data-admin-lab] .sidebar .admin-c2-wordmark-copy>small{font-size:8px}
  html[data-admin-lab][data-ux01-ready] .admin-c2-heading-line{min-height:26px}
  html[data-admin-lab][data-ux01-ready] .page-head:has(.ux01-page-action){align-items:flex-start!important}
 }
+
+/* C3: preserve the installed safe area and move the row, not just its text. */
+html[data-admin-lab] .c3-bar{display:none}
+@media(max-width:900px){
+ html[data-admin-lab][data-c3-active] .main{padding-top:calc(12px + var(--pwa-safe-top,0px))!important}
+ html[data-admin-lab][data-c3-active] .page-head{margin-bottom:12px!important}
+ html[data-admin-lab][data-c3-active="upcoming"] .page-head{position:relative;padding-right:0!important}
+ html[data-admin-lab][data-c3-active="upcoming"] .admin-c2-heading-line>#pageTitle{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:clamp(18px,5.4vw,22px)!important}
+ html[data-admin-lab][data-c3-active] .c3-bar{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:6px;align-items:center;margin:0 0 10px}
+ html[data-admin-lab][data-c3-active] .c3-scopes{display:flex;gap:3px;min-width:0;align-items:stretch}
+ html[data-admin-lab][data-c3-active] :is(.c3-icon,.c3-scope){min-height:44px;padding:0 6px;border:1px solid #293236;border-radius:13px;background:#11171b;color:#e4e8eb;font:600 13px/1.2 system-ui,sans-serif}
+ html[data-admin-lab][data-c3-active] .c3-icon{width:44px;display:grid;place-items:center}
+ html[data-admin-lab][data-c3-active] .c3-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+ html[data-admin-lab][data-c3-active] :is(.c3-icon[aria-expanded="true"],.c3-filter-active,.c3-scope[aria-pressed="true"]){border-color:#775e38;color:#efca83;background:#252219}
+ html[data-admin-lab][data-c3-active="upcoming"] .c3-scope{padding-inline:4px;flex:1 1 auto;font-size:clamp(10px,3vw,13px);overflow-wrap:anywhere}
+ html[data-admin-lab][data-c3-active="bookings"] .c3-scope{padding-inline:12px;color:#efca83}
+ html[data-admin-lab][data-c3-active] .native-search-row:not(.c3-search-open),
+ html[data-admin-lab][data-c3-active] .native-search-options,
+ html[data-admin-lab][data-c3-active="upcoming"] #view .upcoming-scope,
+ html[data-admin-lab][data-c3-active="bookings"] #view:not(.c3-filters-open) :is(.booking-toolbar,.operations-bar,#labListMode){display:none!important}
+ html[data-admin-lab][data-c3-active] .native-search-row.c3-search-open{grid-template-columns:minmax(0,1fr)!important;margin-bottom:10px!important}
+ html[data-admin-lab][data-c3-active] .native-search-row.c3-search-open input{font-size:16px!important}
+}

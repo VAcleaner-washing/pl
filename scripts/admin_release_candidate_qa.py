@@ -208,8 +208,9 @@ def main():
                 expected = chrome['canonical']['titleTop']
                 check('normal mobile visible content keeps canonical safe-area spacing without a reserved test-header gap',
                       chrome['safeTop'] == 59 and expected >= 59 and
-                      abs(chrome['candidate']['titleTop'] - expected) <= 1 and
-                      abs(chrome['restored']['titleTop'] - expected) <= 1,
+                      chrome['candidate']['titleTop'] >= 59 and
+                      abs((chrome['canonical']['paddingTop'] - chrome['candidate']['paddingTop']) - 14) <= 1 and
+                      abs(chrome['restored']['titleTop'] - chrome['candidate']['titleTop']) <= 1,
                       geometry=chrome)
                 check('the same visible-content check rejects an injected48px reserved header gap',
                       chrome['withReservedGap']['titleTop'] - chrome['candidate']['titleTop'] >= 47 and
@@ -241,7 +242,39 @@ def main():
                 if args.width == 440:
                     page.evaluate("()=>{document.documentElement.style.setProperty('--pwa-safe-top','59px');document.documentElement.style.setProperty('--pwa-safe-bottom','34px')}")
             verify_financial_states(page, args.width, check, dashboard_state, lambda: dashboard_fixture.__setitem__(0, None), first_day.isoformat(), restore_dashboard_chrome_fixture, lambda name: capture(page, 'ux01-' + name))
+            if args.width == 440:
+                navigate(page, 'upcoming')
+                bar = page.locator('.c3-bar')
+                expect(bar).to_be_visible()
+                centered = page.evaluate('''()=>{
+                  const box=s=>document.querySelector(s).getBoundingClientRect();
+                  const title=box('#pageTitle'),logo=box('.admin-c2-heading-line .admin-c2-wordmark'),
+                    bell=box('.native-alert-button');
+                  return title.left>=logo.right && title.right<=bell.left && title.top>=59 &&
+                    Math.abs((title.left+title.right)/2-innerWidth/2)<=1;
+                }''')
+                check('upcoming title is viewport-centered below the safe area without touching the logo or bell', centered)
+                today = bar.get_by_role('button', name='Сьогодні', exact=False)
+                today.click()
+                expect(today).to_have_attribute('aria-pressed','true')
+                bar.get_by_role('button', name='Усі', exact=False).click()
+                search = page.locator('#globalSearch')
+                expect(search).to_be_hidden()
+                bar.get_by_role('button', name='Пошук', exact=True).click()
+                expect(search).to_be_focused()
+                search.fill('VAC-C3-FIXTURE-NO-MATCH')
+                search.press('Escape')
+                expect(search).to_have_value('VAC-C3-FIXTURE-NO-MATCH')
+                search.fill('')
+                search.press('Escape')
+                expect(search).to_be_hidden()
+                capture(page, 'c3-upcoming-compact')
             navigate(page, 'bookings')
+            if args.width == 440:
+                expect(page.locator('#labListMode')).to_be_hidden()
+                filter_toggle = page.locator('.c3-bar').get_by_role('button',name='Фільтри',exact=True)
+                capture(page, 'c3-bookings-compact')
+                filter_toggle.click()
             expect(page.locator('#labListMode')).to_be_visible()
             expect(page.locator('.booking-list')).to_have_class('booking-list lab-compact')
             for booking in fixture['bookings']:
@@ -263,6 +296,9 @@ def main():
             page.locator('#labListMode [data-compact=false]').click()
             expect(page.locator('.booking-list')).not_to_have_class('booking-list lab-compact')
             page.locator('#labListMode [data-compact=true]').click()
+            if args.width == 440:
+                filter_toggle.click()
+                expect(page.locator('#labListMode')).to_be_hidden()
             first = page.locator('.booking-card').first
             first.locator('.lab-open-detail').click()
             expect(page.locator('.detail')).to_be_visible()
