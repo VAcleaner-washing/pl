@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import time
 from datetime import date, timedelta
 from pathlib import Path
@@ -695,20 +696,33 @@ def mobile_suite(browser: Browser, qa: QA, width: int, label: str) -> None:
         date_back=page.locator('#bookingForm .date-control').first.bounding_box()
         qa.check(date_after is not None and date_back is not None and abs(date_after['y']-date_back['y'])<=0.5 and abs(date_after['height']-date_back['height'])<=0.5, f"{label}: admin date returns to identical geometry after step navigation")
 
-        # Keyboard mode is explicit and must hide bottom navigation instead of moving it.
-        page.locator('.mobile-booking-next').click(); page.locator('#bookingForm input[name="customerPhone"]').focus()
-        page.wait_for_timeout(160)
-        page.evaluate("document.documentElement.classList.add('keyboard-open');document.documentElement.style.setProperty('--keyboard-viewport-height','560px');document.documentElement.style.setProperty('--keyboard-viewport-top','0px')")
-        page.wait_for_timeout(40)
+        # Drive VisualViewport events through the shipped handler. The page shell
+        # stays full-size during typing; only the modal follows the visible region.
+        page.locator('.mobile-booking-next').click()
+        phone=page.locator('#bookingForm input[name="customerPhone"]')
+        phone.fill('0501234567')
+        page.evaluate("""()=>{const v=window.visualViewport;
+          Object.defineProperties(v,{height:{configurable:true,value:560},offsetTop:{configurable:true,value:0}});
+          v.dispatchEvent(new Event('resize'));
+        }""")
+        expect(page.locator('html')).to_have_class(re.compile(r'\bkeyboard-open\b'))
         keyboard_nav_state=page.locator('.mobile-nav').evaluate("el=>({display:getComputedStyle(el).display,visibility:getComputedStyle(el).visibility,opacity:parseFloat(getComputedStyle(el).opacity),pointer:getComputedStyle(el).pointerEvents,position:getComputedStyle(el).position,bottom:getComputedStyle(el).bottom,transform:getComputedStyle(el).transform})")
         qa.check(page.locator('.mobile-nav').count()==1 and keyboard_nav_state['display']!='none' and keyboard_nav_state['visibility']=='visible' and keyboard_nav_state['position']=='fixed' and keyboard_nav_state['opacity']<=0.05 and keyboard_nav_state['pointer']=='none' and keyboard_nav_state['transform']!='none', f"{label}: keyboard hides the existing floating nav without recreating or reflowing it")
-        modal_during_keyboard=page.locator('.modal-card').bounding_box()
-        qa.check(modal_during_keyboard is not None and abs(modal_during_keyboard['height']-height)<=1, f"{label}: keyboard visualViewport variables never shrink the modal to a half-screen shell")
+        qa.check(page.evaluate('innerHeight')==height and page.evaluate('window.scrollY')==0, f"{label}: keyboard keeps the background page at full height and locked")
+        modal_during_keyboard=page.locator('#layer .modal').bounding_box()
+        qa.check(modal_during_keyboard is not None and abs(modal_during_keyboard['height']-560)<=1 and abs(modal_during_keyboard['y'])<=1, f"{label}: booking overlay matches the reduced visual viewport")
         keyboard_footer=page.locator('#bookingForm>footer').bounding_box()
-        qa.check(keyboard_footer is not None and abs(keyboard_footer['y']+keyboard_footer['height']-height)<=1, f"{label}: modal footer geometry is not rewritten by keyboard viewport variables")
-        page.locator('#bookingForm input[name="customerPhone"]').evaluate('el=>el.blur()')
-        page.wait_for_timeout(180)
-        qa.check(not page.locator('html').evaluate("el=>el.classList.contains('keyboard-open')"), f"{label}: focusout clears stale keyboard state after keyboard or picker closes")
+        qa.check(keyboard_footer is not None and abs(keyboard_footer['y']+keyboard_footer['height']-560)<=1, f"{label}: booking footer ends above the simulated keyboard")
+        page.wait_for_function("""el=>{const r=el.getBoundingClientRect(),f=el.form.querySelector('footer').getBoundingClientRect();
+          return r.bottom<=f.top+1 && document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el;
+        }""",arg=phone.element_handle())
+        phone.evaluate('el=>el.blur()')
+        qa.check(page.locator('html').evaluate("el=>el.classList.contains('keyboard-open')"), f"{label}: keyboard layout stays latched after blur while viewport is reduced")
+        page.evaluate("""()=>{const v=window.visualViewport;delete v.height;delete v.offsetTop;v.dispatchEvent(new Event('resize'));}""")
+        expect(page.locator('html')).not_to_have_class(re.compile(r'\bkeyboard-open\b'))
+        expect(phone).to_have_value('0501234567')
+        restored_modal=page.locator('#layer .modal').bounding_box()
+        qa.check(restored_modal is not None and abs(restored_modal['height']-height)<=1, f"{label}: closing keyboard restores full booking overlay height")
         restored_nav=page.locator('.mobile-nav').bounding_box()
         qa.check(page.locator('.mobile-nav:visible').count()==1 and restored_nav is not None and abs((height-(restored_nav['y']+restored_nav['height']))-expected_nav_gap)<=1.5, f"{label}: floating bottom nav returns to the exact safe-area position after keyboard closes")
         if label=='mobile-390': qa.shot(page,'mobile-390-booking-step2.png')
@@ -758,7 +772,10 @@ def mobile_suite(browser: Browser, qa: QA, width: int, label: str) -> None:
         qa.check(page.locator('#bookingForm h2').inner_text().strip()=='Редагувати бронювання', f"{label}: edit opens the booking editor, not a separate legacy form")
         metrics=page.locator('#bookingForm .booking-form-scroll').evaluate("el=>({sh:el.scrollHeight,ch:el.clientHeight,oy:getComputedStyle(el).overflowY})")
         qa.check(metrics['oy'] in ('auto','scroll') and metrics['sh']>metrics['ch']+20, f"{label}: edit booking has a real internal vertical scroll region")
-        page.locator('#bookingForm .booking-form-scroll').evaluate("el=>el.scrollTop=Math.min(220,el.scrollHeight-el.clientHeight)")
+        # First allow the editor's own open/reset frame to settle, then move its
+        # scroll region. An initial reset is not a regression in user scrolling.
+        page.locator('#bookingForm .booking-form-scroll').evaluate(
+            "el=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{el.scrollTop=Math.min(220,el.scrollHeight-el.clientHeight);resolve()})))")
         page.wait_for_timeout(40)
         qa.check(page.locator('#bookingForm .booking-form-scroll').evaluate('el=>el.scrollTop')>0, f"{label}: edit booking content actually scrolls")
         edit_footer=page.locator('#bookingForm>footer').bounding_box()
