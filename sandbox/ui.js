@@ -285,16 +285,24 @@ const c3UI=()=>{
  }
  const scope=c3Bar.children[0],search=c3Bar.children[1],filter=c3Bar.children[2];
  const selected=originals.find(button=>button.classList.contains('active'))||originals[0];
- const wanted=view==='upcoming'?originals:selected?[selected]:[];
+ const wanted=view==='upcoming'?originals:originals.filter(button=>['all','new_website'].includes(button.dataset.filter));
  while(scope.children.length>wanted.length)scope.lastElementChild.remove();
  wanted.forEach((original,i)=>{
   let proxy=scope.children[i];if(!proxy){proxy=el('button','c3-scope');proxy.type='button';scope.append(proxy)}
-  const count=original.querySelector('b');
-  const label=text(original.querySelector('span'))||text(original).replace(/\s*\d+$/,'');
-  const value=label+(count?' '+text(count):'')+(view==='bookings'?' ⌄':'');
-  if(proxy.textContent!==value)proxy.textContent=value;
-  if(view==='upcoming')proxy.setAttribute('aria-pressed',String(original===selected));else proxy.removeAttribute('aria-pressed');
-  proxy.onclick=()=>{if(view==='upcoming')original.click();else row.querySelector('.native-search-options')?.click()};
+  const count=text(original.querySelector('b'));
+  const website=original.dataset.filter==='new_website';
+  const label=website?'Нові':text(original.querySelector('span'))||text(original).replace(/\s*\d+$/,'');
+  const accent=website&&Number(count)>0;
+  if(accent){
+   if(proxy.dataset.c3Count!==count||!proxy.querySelector('b'))proxy.replaceChildren(document.createTextNode(label+' '),el('b','c3-count',count));
+  }else{
+   const value=label+(count&&!website?' '+count:'');
+   if(proxy.textContent!==value||proxy.children.length)proxy.textContent=value;
+  }
+  proxy.dataset.c3Count=accent?count:'';
+  if(website)proxy.setAttribute('aria-label',Number(count)>0?'Нові '+count+', заявки з сайту':'Нові, заявок з сайту немає');else proxy.removeAttribute('aria-label');
+  proxy.setAttribute('aria-pressed',String(original===selected));
+  proxy.onclick=()=>original.click();
  });
  html.dataset.c3Active=view;
  filter.hidden=!originals.length;
@@ -304,7 +312,7 @@ const c3UI=()=>{
  root.classList.toggle('c3-filters-open',c3FiltersOpen);
  search.setAttribute('aria-expanded',String(c3SearchOpen));
  if(view==='bookings')filter.setAttribute('aria-expanded',String(c3FiltersOpen));else filter.removeAttribute('aria-expanded');
- filter.classList.toggle('c3-filter-active',!!selected&&selected!==originals[0]);
+ filter.classList.toggle('c3-filter-active',!!selected&&(view==='upcoming'?selected!==originals[0]:!wanted.includes(selected)));
 };
 const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;brandUI();listUI();detailUI();dashboardUI();c3UI()})};
 if(hosted){

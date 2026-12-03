@@ -299,7 +299,8 @@ html[data-admin-lab] .c3-bar{display:none}
  html[data-admin-lab][data-c3-active] .c3-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
  html[data-admin-lab][data-c3-active] :is(.c3-icon[aria-expanded="true"],.c3-filter-active,.c3-scope[aria-pressed="true"]){border-color:#775e38;color:#efca83;background:#252219}
  html[data-admin-lab][data-c3-active="upcoming"] .c3-scope{padding-inline:4px;flex:1 1 auto;font-size:clamp(10px,3vw,13px);overflow-wrap:anywhere}
- html[data-admin-lab][data-c3-active="bookings"] .c3-scope{padding-inline:12px;color:#efca83}
+ html[data-admin-lab][data-c3-active="bookings"] .c3-scope{padding-inline:12px}
+ html[data-admin-lab][data-c3-active="bookings"] .c3-count{display:inline-grid;min-width:20px;min-height:20px;place-items:center;margin-left:2px;padding-inline:4px;border-radius:100vw;background:#efca83;color:#231805;font-size:11px}
  html[data-admin-lab][data-c3-active] .native-search-row:not(.c3-search-open),
  html[data-admin-lab][data-c3-active] .native-search-options,
  html[data-admin-lab][data-c3-active="upcoming"] #view .upcoming-scope,

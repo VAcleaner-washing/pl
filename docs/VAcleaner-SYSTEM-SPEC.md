@@ -3860,7 +3860,7 @@ The final archive may be handed off only after the aggregate status is recorded 
 - Approved Native mobile UI is promoted to the canonical `/admin/bronuvannia/` production route.
 - Production process flow exposes private document-photo add/replace/view controls through the existing canonical document service.
 - Header filter control opens a real status/scope action sheet on `Бронювання` and `Найближчі`.
-- C3 mobile: Bookings shows the current status and the canonical status sheet, with KPI and list-mode controls available behind Filters. Upcoming keeps its three scopes in one row alongside search and filters. The loupe opens and focuses the existing search field inline; collapsing it cannot discard an active query. Both screens reduce only the extra space above the safe area; Upcoming centers its heading relative to the viewport without shrinking the bell tap target. Desktop and business rules are unchanged.
+- C3 mobile: Bookings offers direct All and New shortcuts, with other statuses, KPI and list mode behind Filters. New is restricted to pending rows with canonical public-form source `vacleaner_website`; show the gold count only above zero. The existing pending status filter remains unchanged. Upcoming keeps its three scopes in one row alongside search and filters. The loupe opens and focuses the existing search field inline; collapsing it cannot discard an active query. Both screens reduce only the extra space above the safe area; Upcoming centers its heading relative to the viewport without shrinking the bell tap target. Desktop and business rules are unchanged.
 - Header bell is functional: it opens pending/new bookings when they exist and gives an explicit empty-state message when none exist.
 
 ### CHANGED
@@ -6457,9 +6457,10 @@ Candidate 4377 — owner-approved equipment/finance visual refinement. Not produ
 
 ### ADDED
 - Mobile search toggle delegates to the existing global search input on Upcoming and Bookings.
+- Mobile Bookings places New beside All, with a gold count of pending public-site applications only.
 
 ### CHANGED
-- Upcoming and Bookings use a compact first row; Bookings retains its original status sheet and exposes list mode and operational metrics through Filters.
+- Upcoming and Bookings use a compact first row; Bookings retains its canonical statuses, list mode and operational metrics through Filters.
 - Reduce excess mobile header padding on both screens and center the Upcoming title independently of the logo and bell.
 
 ### FIXED
