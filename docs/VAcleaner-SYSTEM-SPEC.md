@@ -6439,6 +6439,7 @@ Candidate 4377 — owner-approved equipment/finance visual refinement. Not produ
 - The normal artifact regression checks one visible focus outline around the expense amount and its currency, with no inner outline.
 
 ### CHANGED
+- The shared admin header adds the existing VA | CLEANER POLTAVA wordmark. On mobile, the section title uses a quieter size and the same header row; the brand gap is 26 px, or 20 px on narrow screens. Section titles remain semantic, desktop branding stays in the sidebar and modal navigation is unchanged.
 - Focus is indicated on the whole amount control; the input remains the active, editable element.
 
 ### FIXED
@@ -6448,4 +6449,5 @@ Candidate 4377 — owner-approved equipment/finance visual refinement. Not produ
 - Native input caret, amount and currency layout, keyboard viewport handling, finance rules, persistence and PWA update policy.
 
 ### TESTS
+- Normal-artifact mobile forms QA verifies branded headings and existing bell hit targets in Bookings and Upcoming across the existing viewport matrix.
 - Check the computed focus styles and currency containment; retain the C1 portrait, offset-only panning, short landscape, and value-retention assertions.
