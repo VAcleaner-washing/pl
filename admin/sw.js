@@ -5,6 +5,7 @@ const CORE=[FALLBACK,'/assets/admin-v250.css?v=4373','/assets/admin-glass-test.c
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));});
 self.addEventListener('activate',event=>{event.waitUntil(Promise.all([caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))),self.clients.claim()]));});
 self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')self.skipWaiting();});
+self.addEventListener('message',event=>{if(event.data?.type==='VACLEANER_READ_BUILD')event.ports?.[0]?.postMessage({build:CACHE.slice('vacleaner-manager-'.length)});});
 // Only exact, release-addressed JS/CSS is immutable. HTML stays network-first.
 function isBuildAsset(url){return url.pathname.startsWith('/assets/')&&/\.(?:js|css)$/.test(url.pathname)&&url.search===`?v=${CACHE.slice('vacleaner-manager-'.length)}`;}
 async function readCached(request){try{return await (await caches.open(CACHE)).match(request,{ignoreSearch:false})}catch{return undefined}}

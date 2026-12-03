@@ -118,6 +118,8 @@ BOOKINGS[2]["customer_comment"] = ""
 
 
 def init_script(authenticated: bool = True, standalone: bool = False) -> str:
+    build = json.loads((ROOT / 'release.json').read_text())['build']
+    current_worker_build, next_worker_build = str(build), str(build + 1)
     session = {
         "access_token": "pwa-access",
         "refresh_token": "pwa-refresh",
@@ -136,9 +138,16 @@ def init_script(authenticated: bool = True, standalone: bool = False) -> str:
       localStorage.setItem('vacleaner_session_persistent','1');
       localStorage.setItem('vacleaner_session_seen',String(Date.now()));''' if authenticated else ''}
       window.__swMessages=[];window.__swListeners={{}};
-      const waiting={{state:'installed',postMessage:data=>window.__swMessages.push(data),addEventListener:()=>{{}}}};
+      // Reply through the same message port as the actual stamped worker.
+      // Keep a distinct waiting build so every existing banner/dismissal test still exercises it.
+      const swFixtureWorker=(state,build)=>({{state,postMessage(data,ports){{
+        if(data?.type==='VACLEANER_READ_BUILD'){{ports?.[0]?.postMessage({{build}});return}}
+        window.__swMessages.push(data);
+      }},addEventListener:()=>{{}}}});
+      const waiting=swFixtureWorker('installed',{next_worker_build!r});
+      const controller=swFixtureWorker('activated',{current_worker_build!r});
       const registration={{waiting,installing:null,update:async()=>{{}},addEventListener:()=>{{}},pushManager:{{getSubscription:async()=>null}}}};
-      const sw={{controller:{{}},ready:Promise.resolve(registration),getRegistrations:async()=>[],register:async()=>registration,addEventListener:(type,cb)=>window.__swListeners[type]=cb}};
+      const sw={{controller,ready:Promise.resolve(registration),getRegistrations:async()=>[],register:async()=>registration,addEventListener:(type,cb)=>window.__swListeners[type]=cb}};
       Object.defineProperty(navigator,'serviceWorker',{{value:sw,configurable:true}});
       window.__emitSwMessage=data=>window.__swListeners.message?.({{data}});
       Object.defineProperty(navigator,'onLine',{{value:true,writable:true,configurable:true}});
@@ -226,7 +235,9 @@ def render_page(browser: Browser, width: int, height: int, authenticated: bool =
     page.add_script_tag(content=(ROOT / "assets/admin-glass-test.js").read_text(encoding="utf-8"))
     page.add_script_tag(content=(ROOT / "assets/address-autocomplete.js").read_text(encoding="utf-8"))
     page.wait_for_selector(".app" if authenticated else ".auth-card")
-    if authenticated: page.wait_for_selector(".upcoming-scope" if width <= 900 else ".booking-list")
+    if authenticated:
+        page.wait_for_selector(".upcoming-scope" if width <= 900 else ".booking-list")
+        page.wait_for_selector(".pwa-update-prompt")
     page.wait_for_timeout(150)
     return page
 
