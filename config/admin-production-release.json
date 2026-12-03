@@ -1,45 +1,57 @@
 {
-  "version": "4.3.76",
-  "build": 4376,
-  "reviewMode": "equipment-metadata-and-fleet-ci-evidence-pinned-independent-review",
-  "baselineApplicationSourceCommit": "9a654af687b4c3ba6e131e6b898f257d9561aaef",
+  "version": "4.3.77",
+  "build": 4377,
+  "reviewMode": "equipment-finance-ci-evidence-pinned-independent-review",
+  "baselineApplicationSourceCommit": "e891cadc9ff3b2d7fef90a0788f44fec253be1ce",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "66983aad7584ec946206512d1328aab12301fdb26b26ab1ad77aca53e80249b8",
-      "reason": "Reviewed built asset: editable physical-unit metadata and notes, explicit linked expense correction, verified readback, compact overview and model capital analytics."
+      "sha256": "5e42772dc9981c678d80b729357f56db251cf72dfa1671689c6b16237bc6ade0",
+      "reason": "Equipment metadata and history states, 4377 PWA registration URL, and investment-only Finance notice."
     },
     {
       "path": "assets/admin-v250.css",
-      "sha256": "84a5fcc67b5b36774bd5eb501c5a9c289a10164f6889e27ed4a76cbd89d51464",
-      "reason": "Reviewed built asset: responsive fleet and canonical confirmation control."
+      "sha256": "f4d291b94c7e7d6e84b807bd52bbb42b6c4d2c85e2ad555d2bec756b14d03570",
+      "reason": "Reviewed equipment card and editable metadata forms."
+    },
+    {
+      "path": "assets/admin-operations-ui.js",
+      "sha256": "6e5aa70e04c0884407d7475cc2d1e8c7b0dd0163dac74969d56bb164550ff220",
+      "reason": "Canonical promoted Finance presentation separating operating results and investment."
+    },
+    {
+      "path": "assets/admin-operations.css",
+      "sha256": "ae9c5665d456e0e44f2b5317b44111a31e94eb2abb53f6365a76830cf50b9bb1",
+      "reason": "Reviewed compact mobile Finance spacing."
+    },
+    {
+      "path": "admin/sw.js",
+      "sha256": "8781867b152daff3949c13eb2db7ca50ad1fb9d50841b72a4af51a858f077f13",
+      "reason": "Verified release 4377 service-worker asset."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "15737dd73af9c5812be8b1ae2404284981db8b2d2f8399db835d51a138233f23",
+  "artifactTreeSha256": "295d56deba195eddb7e52a31445ff4c7b7017cc6020ca98856ef7a949eda9085",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "9057ba498b64d54b3c07f547136cf9e9e7b66364c7cb8e7a7a1ef8731c267fd6",
+  "reviewArchiveSha256": "f96cf3850adead29a8ab17aff080ba687c8b495c26cfd04042174f11f6bb38fd",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
     "production68": 45192405992
   },
-  "releaseGatePolicy": "Reviewed local candidate with a pinned tree and deterministic ZIP. Publication is not approved by this receipt. Full Static, Browser, WebKit and four Operations gates on the final source remain mandatory; an authorized main deployment and separate live HTTP readback are required for production acceptance.",
+  "releaseGatePolicy": "Independent approval covers the exact candidate tree. Full Static, Browser, WebKit, four Operations and Release readiness gates remain mandatory on final source; main deployment and separate live readback are required.",
   "privateLabOrR4OriginInstallation": "prohibited",
   "preservedProductDecision": "Two-finger pinch zoom remains blocked as explicitly required by the owner.",
   "integratedPullRequests": [
-    74,
-    75,
-    76,
-    77
+    113
   ],
   "backendFixes": [
-    "Staging-tested metadata, correction proposal and explicit financial confirmation migrations. Historical production fleet reconciliation completed; production migrations and Edge deployment remain prerequisites."
+    "None in 4377: no production schema, data, or Edge Function deployment changes."
   ],
-  "generatedBackendVersionStamp": "4.3.75 to 4.3.76; production backend deployment pending.",
-  "candidateEvidenceRun": 46879811356,
-  "candidateEvidenceCommit": "9a654af687b4c3ba6e131e6b898f257d9561aaef",
-  "candidateEvidenceArtifact": 15602801934,
-  "candidateEvidenceOuterSha256": "7d882dc5738d21d67d5df80bcd44489b87d5ccea1f17190618c8f90aaab79251",
-  "reviewEvidence": "Downloaded exact CI evidence artifact; independently recomputed outer ZIP SHA256, inner ZIP SHA256, all 274 file hashes and sorted tree SHA256, matched manifest and readiness log; ZIP CRC clean, no duplicate paths or symlinks. Static/build, browser aggregate, WebKit forms and all four production operations jobs passed. Receipt version was the sole readiness blocker. Receipt is not publication approval; visual acceptance and backend prerequisites remain."
+  "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
+  "candidateEvidenceRun": 47046368231,
+  "candidateEvidenceCommit": "e891cadc9ff3b2d7fef90a0788f44fec253be1ce",
+  "candidateEvidenceArtifact": 15690269895,
+  "candidateEvidenceOuterSha256": "32313aabf2b6026099e93a2f7bb182e1f9a92a3ba02a3d6e06ed8a364f373dfc",
+  "reviewEvidence": "The separate Codex reviewer approved e891cad; independently matched the outer ZIP, inner ZIP, and sorted tree digests, all 274 manifest hashes, and the exact Pages file bytes. Mobile Chromium and WebKit show the complete operating-expense notice and preserve 1,200 UAH investment and 300 UAH after investment. Full pre-receipt tests passed; old 4376 receipt was the only readiness blocker. Physical installed-iPhone acceptance remains separate."
 }
