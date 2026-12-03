@@ -270,16 +270,16 @@ class ConnectedRun:
         self.ready(page)
         page.locator('.mobile-nav [data-mobile-view=bookings]' if self.args.browser == 'webkit'
                      else '.nav [data-view=bookings]').click()
-        expect(page.locator('#labListMode')).to_be_visible()
+        filters = page.locator('.c3-bar').get_by_role('button',name='Фільтри',exact=True)
         if self.args.browser == 'webkit':
-            page.locator('.native-search-options').click()
-            sheet = page.locator('.v43-filter-sheet')
-            expect(sheet).to_be_visible()
-            sheet.locator('.native-v2-sheet-action').filter(has_text={
-                'all': 'Усі', 'completed': 'Повернені', 'cancelled': 'Скасовані'}[status]).click()
-            expect(sheet).to_have_count(0)
-        else:
-            page.locator(f'.booking-toolbar [data-filter="{status}"]').click()
+            expect(filters).to_be_visible()
+            if filters.get_attribute('aria-expanded') != 'true':
+                filters.click()
+        expect(page.locator('#labListMode')).to_be_visible()
+        page.locator(f'.booking-toolbar [data-filter="{status}"]').click()
+        if self.args.browser == 'webkit':
+            filters.click()
+            expect(page.locator('#labListMode')).to_be_hidden()
         # This is the real global search, which replaces cards with grouped
         # search-result rows. Stay in the actual booking list for its actions.
         expect(page.locator('#globalSearch')).to_have_value('')

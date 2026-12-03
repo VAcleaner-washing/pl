@@ -232,17 +232,14 @@ def main():
     def exercise_booking_actions(page,width):
         if page.locator('.detail').count():page.locator('.detail .back').click()
         page.locator('.mobile-nav [data-mobile-view=bookings]' if width<=900 else '.nav [data-view=bookings]').click()
+        if width<=900:
+            page.locator('.c3-bar').get_by_role('button',name='Фільтри',exact=True).click()
         expect(page.locator('#labListMode')).to_be_visible()
         action_sets={'pending':['process','edit','cancel'],'waiting_payment':['process','edit','status','cancel'],
                      'confirmed':['issue','edit','status','cancel'],'issued':['complete','finance','extend','status','cancel'],
                      'completed':['finance','referral','status'],'cancelled':['status']}
         def choose_filter(key):
-            if width<=900:
-                page.locator('.native-search-options').click()
-                sheet=page.locator('.v43-filter-sheet');expect(sheet).to_be_visible()
-                sheet.locator('.native-v2-sheet-action').filter(has_text={'all':'Усі','completed':'Повернені','cancelled':'Скасовані'}[key]).click()
-                expect(sheet).to_have_count(0)
-            else:page.locator(f'.booking-toolbar [data-filter="{key}"]').click()
+            page.locator(f'.booking-toolbar [data-filter="{key}"]').click()
             expect(page.locator('#labListMode')).to_be_visible()
         for compact in [False,True]:
             mode='compact' if compact else 'full'
@@ -341,10 +338,19 @@ def main():
                 if width<=900:expect(page.locator('.upcoming-row.native-v25-upcoming').first).to_be_visible()
                 page.evaluate('document.fonts.ready')
                 scope=page.locator('.search input').first
-                expect(scope).to_be_visible();scope.focus()
+                if width<=900:
+                    search_open=page.locator('.c3-bar').get_by_role('button',name='Пошук',exact=True)
+                    search_open.click()
+                    expect(scope).to_be_focused()
+                else:
+                    expect(scope).to_be_visible();scope.focus()
                 font=scope.evaluate('el=>parseFloat(getComputedStyle(el).fontSize)')
-                if width<=900:check(f'{width}: search avoids iOS small-input zoom',font>=16,fontSize=font)
-                scope.blur()
+                if width<=900:
+                    check(f'{width}: search avoids iOS small-input zoom',font>=16,fontSize=font)
+                    search_open.click()
+                    expect(scope).to_be_hidden()
+                else:
+                    scope.blur()
                 if width<=440:
                     page.evaluate("document.documentElement.style.setProperty('--pwa-safe-bottom','34px')")
                     nav=page.locator('.mobile-nav').bounding_box()
