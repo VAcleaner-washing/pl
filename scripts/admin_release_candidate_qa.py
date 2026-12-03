@@ -178,6 +178,10 @@ def main():
             expect(page.locator('html')).to_have_attribute('data-admin-ui', 'operations')
             check('normal login uses canonical aliases and no test banner or transport', True)
             if args.width == 440:
+                navigate(page, 'upcoming')
+                # The shared presentation attaches on the next scheduled frame.
+                expect(page.locator('html')).to_have_attribute('data-c3-active', 'upcoming')
+                expect(page.locator('.c3-bar')).to_be_visible()
                 page.evaluate("()=>{document.documentElement.style.setProperty('--pwa-safe-top','59px');document.documentElement.style.setProperty('--pwa-safe-bottom','34px')}")
                 chrome = page.evaluate('''()=>{
                   const link=document.querySelector('link[href*="/assets/admin-operations.css"]'),
@@ -194,14 +198,15 @@ def main():
                     // inner padding while its scroll owner begins at y=0.
                     // Compare first visible content with the same canonical
                     // chrome, rather than requiring a different scroll owner.
-                    link.disabled=true;canonical=measure();
-                    link.disabled=disabled;candidate=measure();
+                    candidate=measure();
                     main.style.setProperty('padding-top',(candidate.paddingTop+48)+'px','important');
                     withReservedGap=measure();
                   }finally{
                     if(inline)main.style.setProperty('padding-top',inline,priority);else main.style.removeProperty('padding-top');
-                    link.disabled=disabled;restored=measure();
+                    restored=measure();
                   }
+                  try{link.disabled=true;canonical=measure()}
+                  finally{link.disabled=disabled}
                   return{safeTop:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pwa-safe-top')),
                     canonical,candidate,withReservedGap,restored};
                 }''')
