@@ -233,13 +233,8 @@ def main():
                         bookings_tab = page.locator('.mobile-nav [data-mobile-view="bookings"]')
                         if bookings_tab.is_visible():
                             bookings_tab.click()
-                            filters = page.locator('.c3-bar').get_by_role('button',name='Фільтри',exact=True)
-                            filters.click()
                         page.locator('#labListMode [data-compact="false"]').click()
                         expect(page.locator('#labListMode [data-compact="false"]')).to_have_attribute('aria-pressed', 'true')
-                        if bookings_tab.is_visible():
-                            filters.click()
-                            expect(page.locator('#labListMode')).to_be_hidden()
                     finance_exercise(page, checks, label)
                     booking_form(page, checks, label)
                     client_card(page, checks, label, width)

@@ -248,7 +248,17 @@ def main():
                     page.evaluate("()=>{document.documentElement.style.setProperty('--pwa-safe-top','59px');document.documentElement.style.setProperty('--pwa-safe-bottom','34px')}")
             verify_financial_states(page, args.width, check, dashboard_state, lambda: dashboard_fixture.__setitem__(0, None), first_day.isoformat(), restore_dashboard_chrome_fixture, lambda name: capture(page, 'ux01-' + name))
             if args.width == 440:
-                navigate(page, 'upcoming')
+                for section in ['bookings','calendar','clients','equipment','campaigns','finances','analytics','chemistry','settings','upcoming']:
+                    navigate(page, section)
+                    centered_without_overlap = page.evaluate('''()=>{
+                      const title=document.querySelector('#pageTitle'), t=title.getBoundingClientRect(),
+                        logo=document.querySelector('.admin-c2-heading-line .admin-c2-wordmark').getBoundingClientRect();
+                      const bell=document.querySelector('.native-alert-button');
+                      return Math.abs((t.left+t.right)/2-innerWidth/2)<=1 && t.left-logo.right>=2 &&
+                        t.top>=59 && title.scrollWidth<=title.clientWidth+1 &&
+                        (!bell?.getClientRects().length || t.right+2<=bell.getBoundingClientRect().left);
+                    }''')
+                    check(f'{section}: mobile title centered with room for logo and actionable bell', centered_without_overlap)
                 bar = page.locator('.c3-bar')
                 expect(bar).to_be_visible()
                 centered = page.evaluate('''()=>{
@@ -285,8 +295,19 @@ def main():
                 assert_desktop_booking_filters()
                 check('desktop shows the eight original booking filters in a fresh session', True)
             if args.width == 440:
-                expect(page.locator('#labListMode')).to_be_hidden()
+                expect(page.locator('#labListMode')).to_be_visible()
                 bar = page.locator('.c3-bar')
+                for width in [390, 320, 440]:
+                    page.set_viewport_size({'width': width, 'height': 852})
+                    expect(bar.locator('#labListMode')).to_be_visible()
+                    fits = bar.evaluate('''el=>{
+                        const rect=s=>el.querySelector(s).getBoundingClientRect(),m=rect('#labListMode'),
+                          n=rect('.c3-scopes button:last-child'),q=rect('.c3-search-toggle'),
+                          b=el.getBoundingClientRect();
+                        return m.right<=b.right+1 && m.left>=b.left &&
+                          (innerWidth<=375 ? m.top>=q.bottom : Math.abs(m.top-q.top)<1 && m.left>=n.right && m.right<=q.left);
+                    }''')
+                    check(f'booking list mode visible without collision at {width}px', fits)
                 expect(bar.locator('.c3-count')).to_have_count(0)
                 pending = next(b for b in fixture['bookings'] if b['status'] == 'pending')
                 confirmed = next(b for b in fixture['bookings'] if b['status'] == 'confirmed')
@@ -354,12 +375,16 @@ def main():
                 check(f'compact {booking["status"]} separates service cost, received funds and deposit',
                       compact.locator('.lab-service-total strong').inner_text() == card.locator('.booking-finance-expenses b').inner_text())
             capture(page, 'normal-compact-finance')
+            if args.width == 440:
+                if filter_toggle.get_attribute('aria-expanded') == 'true':
+                    filter_toggle.click()
+                expect(filter_toggle).to_have_attribute('aria-expanded','false')
             page.locator('#labListMode [data-compact=false]').click()
             expect(page.locator('.booking-list')).not_to_have_class('booking-list lab-compact')
             page.locator('#labListMode [data-compact=true]').click()
             if args.width == 440:
-                filter_toggle.click()
-                expect(page.locator('#labListMode')).to_be_hidden()
+                expect(filter_toggle).to_have_attribute('aria-expanded','false')
+                expect(page.locator('#labListMode')).to_be_visible()
             first = page.locator('.booking-card').first
             first.locator('.lab-open-detail').click()
             expect(page.locator('.detail')).to_be_visible()

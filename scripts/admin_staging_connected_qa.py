@@ -279,7 +279,7 @@ class ConnectedRun:
         page.locator(f'.booking-toolbar [data-filter="{status}"]').click()
         if self.args.browser == 'webkit':
             filters.click()
-            expect(page.locator('#labListMode')).to_be_hidden()
+            expect(page.locator('#labListMode')).to_be_visible()
         # This is the real global search, which replaces cards with grouped
         # search-result rows. Stay in the actual booking list for its actions.
         expect(page.locator('#globalSearch')).to_have_value('')

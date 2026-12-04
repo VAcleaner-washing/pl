@@ -300,14 +300,8 @@ def main():
                 checks.check(idle<30,f'{width}: detail DOM settles at idle ({idle} changes/600ms)')
                 if width in [320,390,430,440,768,1440]:checks.screenshot(page,f'{width}-detail.png')
                 page.locator('.detail .back').click();expect(page.locator('.detail')).not_to_be_attached()
-                filters=page.locator('.c3-bar').get_by_role('button',name='Фільтри',exact=True)
-                if width<=900:
-                    expect(page.locator('#labListMode')).to_be_hidden()
-                    filters.click()
+                expect(page.locator('#labListMode')).to_be_visible()
                 page.locator('#labListMode button').filter(has_text='Повністю').click()
-                if width<=900:
-                    filters.click()
-                    expect(page.locator('#labListMode')).to_be_hidden()
                 expect(card.locator('.booking-row-body')).to_be_visible()
                 full_more=card.locator('.booking-action-more>summary').bounding_box()
                 checks.check(full_more['width']>=44 and full_more['height']>=44 and not card.locator('.booking-action-more>summary>em').is_visible(),f'{width}: full mode retains an uncluttered accessible More control')
@@ -315,12 +309,9 @@ def main():
                 if width<=900:checks.check(compact_height<full_height,f'{width}: compact card reduces height ({compact_height:.0f} vs {full_height:.0f}px)')
                 page.reload();page.wait_for_selector('.upcoming-row,.booking-card');navigate(page,'bookings')
                 expect(page.locator('.booking-list')).not_to_have_class('booking-list lab-compact')
-                if width<=900:
-                    filters.click()
+                expect(page.locator('#labListMode button').filter(has_text='Повністю')).to_have_attribute('aria-pressed','true')
                 page.locator('#labListMode button').filter(has_text='Стисло').click()
-                if width<=900:
-                    filters.click()
-                    expect(page.locator('#labListMode')).to_be_hidden()
+                expect(page.locator('#labListMode button').filter(has_text='Стисло')).to_have_attribute('aria-pressed','true')
                 checks.check(not external and not api_network,f'{width}: zero external/API network requests without mocked routing')
                 checks.check(not errors,f'{width}: no uncaught JS errors: {errors}')
                 if width==440:
