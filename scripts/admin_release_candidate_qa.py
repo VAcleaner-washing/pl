@@ -63,6 +63,8 @@ def main():
              activationCount=3, usedCount=2, revenue=2900, discountGiven=290, conversion=18.2,
              conversionBasis='sms', conversionBase=11, conversionUses=2,
              conversionDefinition='distinct_customers', codes=[]),
+        dict(id='c8-weekday', name='WEEKDAY', campaign_type='weekday', status='active',
+             discount_type='percent', discount_value=10, codes=[]),
         dict(id='c8-custom', name='Тестова назва власника', campaign_type='return', status='paused',
              assignedCodes=1, usedCount=0, revenue=0, discountGiven=0, conversion=None,
              conversionReason='missing_timestamps', conversionBasis='sms', smsRecipientCount=1,
@@ -352,8 +354,20 @@ def main():
                         check('fresh desktop calendar preserves the original 14-card list',True)
                 if name == 'campaigns':
                     items = page.locator('.campaign-item')
-                    expect(items).to_have_count(2)
-                    product, custom = items.nth(0), items.nth(1)
+                    expect(items).to_have_count(3)
+                    product, weekday, custom = items.nth(0), items.nth(1), items.nth(2)
+                    campaign_results = page.locator('[data-search-campaign]')
+                    aliases = (
+                        ('Кампанія для ABIR', 'PRODUCT · abir', 'c8-product'),
+                        ('Бонус на оренду в будні', 'WEEKDAY', 'c8-weekday'),
+                    )
+                    def check_campaign_query(query, expected_id, title=None):
+                        search.fill(query)
+                        expect(campaign_results).to_have_count(1 if expected_id else 0)
+                        if expected_id:
+                            expect(campaign_results).to_have_attribute('data-search-campaign', expected_id)
+                            if title:
+                                expect(campaign_results.locator('b')).to_have_text(title)
                     expect(product.locator('.campaign-metrics b').nth(0)).to_have_text('18.2%')
                     expect(custom.locator('.campaign-metrics b').nth(0)).to_have_text('—')
                     expect(custom.locator('.campaign-metrics-note')).to_be_visible()
@@ -365,7 +379,8 @@ def main():
                             toggle = page.locator('.c8-camp-search')
                             expect(toggle).to_have_attribute('aria-expanded','false')
                             expect(search).not_to_be_visible()
-                            expect(product.locator('.c8-camp-friendly-name')).to_have_text('Кампанія для ABIR')
+                            expect(product.locator('.c8-camp-friendly-name')).to_have_text(aliases[0][0])
+                            expect(weekday.locator('.c8-camp-friendly-name')).to_have_text(aliases[1][0])
                             expect(product.locator('.campaign-metrics-note')).not_to_be_visible()
                             check(f'{width}: compact Campaigns keeps 44px controls and no overflow', page.evaluate('''()=>{
                               const sels=['.c8-camp-search','#smsCampaign','#newCampaign','.campaign-more summary','[data-campaign-codes]'];
@@ -378,11 +393,20 @@ def main():
                         product.locator('.c8-camp-note summary').click()
                         page.locator('.c8-camp-search').click()
                         expect(search).to_be_focused()
-                        search.fill('Тестова назва власника')
-                        expect(page.locator('#pageTitle')).to_have_text('Пошук')
-                        expect(page.locator('[data-search-campaign]')).to_have_count(1)
+                        for alias, original, expected_id in aliases:
+                            check_campaign_query(alias, expected_id, alias)
+                            check_campaign_query(original, expected_id, alias)
+                        check_campaign_query('Тестова назва власника', 'c8-custom', 'Тестова назва власника')
+                        check_campaign_query(aliases[1][0], aliases[1][2], aliases[1][0])
+                        page.set_viewport_size({'width':1440,'height':956})
+                        expect(campaign_results).to_have_count(0)
+                        expect(search).to_have_value(aliases[1][0])
+                        page.set_viewport_size({'width':440,'height':956})
+                        expect(campaign_results).to_have_count(1)
+                        expect(campaign_results).to_have_attribute('data-search-campaign', aliases[1][2])
+                        check('Mobile Campaigns finds both visible aliases and originals, including across resize', True)
                         page.locator('#clearSearch').click()
-                        expect(items).to_have_count(2)
+                        expect(items).to_have_count(3)
                         search.focus()
                         search.press('Escape')
                         expect(search).not_to_be_visible()
@@ -404,7 +428,13 @@ def main():
                         expect(search).to_be_visible()
                         expect(product.locator('.campaign-main>strong')).to_have_text('PRODUCT · abir')
                         expect(product.locator('.campaign-metrics-note')).to_be_visible()
-                        check('fresh desktop Campaigns preserves the original title, search and explanation', True)
+                        for alias, original, expected_id in aliases:
+                            check_campaign_query(alias, None)
+                            check_campaign_query(original, expected_id, original)
+                        check_campaign_query('Тестова назва власника', 'c8-custom', 'Тестова назва власника')
+                        page.locator('#clearSearch').click()
+                        expect(items).to_have_count(3)
+                        check('fresh desktop Campaigns preserves original title, search results and explanation', True)
                 if name in ('finances', 'analytics'):
                     verify_dashboard(page, name, args.width, check)
             def dashboard_state(expenses, no_revenue):

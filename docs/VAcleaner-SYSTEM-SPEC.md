@@ -6580,7 +6580,7 @@ Candidate 4388 — C8 Campaigns, normal mobile admin presentation only.
 - One named 44px search disclosure reuses global search and focuses its existing input.
 
 ### CHANGED
-- Compact mobile campaign header and summary, aligned result metrics and direct actions. Explain normal conversion and campaign type in an accessible details control. Display localized names for exact, recognized generated names only; do not rewrite stored or user-entered names.
+- Compact mobile campaign header and summary, aligned result metrics and direct actions. Explain normal conversion and campaign type in an accessible details control. Display localized names for exact, recognized generated names only; do not rewrite stored or user-entered names. Mobile global search matches both the displayed alias and the original name, and shows the alias on the result when available. Desktop keeps the original matching and labels, including when an active search is resized.
 
 ### FIXED
 - Keep incomplete or unknown metric warnings immediately visible, distinct from recorded zero; ordinary conversion methodology remains one tap away.

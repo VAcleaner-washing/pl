@@ -348,17 +348,6 @@ const c3UI=()=>{
  filter.classList.toggle('c3-filter-active',!!selected&&(view==='upcoming'?selected!==originals[0]:!wanted.includes(selected)));
 };
 let c8CampaignSearchOpen=false,c8CampaignSearchRow=null,c8CampaignSearchButton=null;
-const c8FriendlyCampaignName=(name,type)=>{
- if(type==='RETURN'&&/^RETURN · \d+\+ днів$/u.test(name))return name.replace('RETURN','Повернення');
- if(type==='WEEKDAY'&&name==='WEEKDAY')return 'Бонус на оренду в будні';
- if(type==='PERSONAL'&&name==='PERSONAL')return 'Персональний бонус';
- if(type==='PRODUCT'){
-  const products={abir:'ABIR',puzzi:'Kärcher Puzzi',sc2:'Kärcher SC 2',jimmy:'Jimmy / BX'};
-  const match=name.match(/^PRODUCT · (abir|puzzi|sc2|jimmy)$/u);
-  if(match)return 'Кампанія для '+products[match[1]];
- }
- return name;
-};
 function c8CampaignUI(){
  const html=document.documentElement,head=document.querySelector('.page-head'),row=document.querySelector('.native-search-row'),input=row?.querySelector('input');
  const active=html.dataset.adminView==='campaigns'&&layoutMedia?.matches&&!!(head&&input);
@@ -400,8 +389,8 @@ function c8CampaignUI(){
   const note=main.querySelector('.campaign-metrics-note'),typeNode=main.querySelector('.campaign-type'),title=main.querySelector(':scope > strong');
   if(!note||!typeNode||!title)return;
   main.dataset.c8Enhanced='';
-  const type=text(typeNode),original=text(title),friendly=c8FriendlyCampaignName(original,type);
-  if(friendly!==original){
+  const type=text(typeNode),original=text(title),friendly=title.dataset.compactCampaignName;
+  if(friendly&&friendly!==original){
    title.replaceChildren(el('span','c8-camp-original-name',original),el('span','c8-camp-friendly-name',friendly));
   }
   const details=el('details','c8-camp-note');
