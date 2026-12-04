@@ -117,7 +117,8 @@ def main():
         elif action == 'campaigns':
             body = {'campaigns': []}
         elif action == 'calendar':
-            body = {'days': calendar}
+            from_date = datetime.date.fromisoformat(payload.get('from') or first_day.isoformat())
+            body = {'days': [dict(calendar[i],date=(from_date+datetime.timedelta(days=i)).isoformat()) for i in range(14)]}
         elif action == 'referrals_expiring':
             body = {'rewards': []}
         elif action == 'referral_analytics':
@@ -261,13 +262,28 @@ def main():
                               return {correct,cards:r(cards[0]).bottom+5<=r(cards[1]).top,width:innerWidth,scroll:document.documentElement.scrollWidth};
                             }''')
                             check(f'C4 {w}px: status labels stay inside separate 44px tap targets and cards do not touch',g['correct'] and g['cards'] and g['width']==w and g['scroll']<=w,geometry=g)
-                        dates=page.locator('[data-c4-select]').evaluate_all('els=>els.map(e=>e.dataset.c4Select)')
-                        assert dates==[iso(offset) for offset in range(7)], dates
-                        expect(page.locator(f'[data-c4-select="{iso(-1)}"],[data-c4-select="{iso(7)}"],[data-c4-action=prev],[data-c4-action=next]')).to_have_count(0)
+                        def assert_calendar_page(offset,page_index):
+                            expect(page.locator('.c4-calendar')).to_have_attribute('data-c4-page',str(page_index))
+                            dates=page.locator('[data-c4-select]').evaluate_all('els=>els.map(e=>e.dataset.c4Select)')
+                            assert dates==[iso(d) for d in range(offset,offset+7)], dates
+                        assert_calendar_page(0,0)
+                        expect(page.locator('[data-c4-action=prev]')).to_be_disabled()
+                        expect(page.locator(f'[data-c4-select="{iso(-1)}"],[data-c4-select="{iso(7)}"]')).to_have_count(0)
                         page.locator(f'[data-c4-select="{iso(6)}"]').click()
                         expect(cards).to_have_count(1)
                         expect(cards.first).to_have_attribute('data-c4-card',iso(6))
-                        expect(page.locator(f'[data-calendar-slot][data-date="{iso(7)}"]')).to_have_count(0)
+                        page.locator('[data-c4-action=next]').click()
+                        assert_calendar_page(7,1)
+                        expect(cards.first).to_have_attribute('data-c4-card',iso(7))
+                        expect(cards.last).to_have_attribute('data-c4-card',iso(8))
+                        expect(page.locator('[data-c4-action=next]')).to_be_disabled()
+                        expect(page.locator(f'[data-c4-select="{iso(14)}"]')).to_have_count(0)
+                        page.locator(f'[data-c4-select="{iso(13)}"]').click()
+                        expect(cards).to_have_count(1)
+                        expect(cards.first).to_have_attribute('data-c4-card',iso(13))
+                        page.locator('[data-c4-action=prev]').click()
+                        assert_calendar_page(0,0)
+                        page.locator('[data-c4-action=next]').click()
                         page.locator('[data-c4-action=today]').click()
                         expect(selected).to_have_attribute('data-c4-select',iso(0))
                         expect(cards).to_have_count(2)
@@ -276,8 +292,12 @@ def main():
                             page.clock.set_fixed_time(fixed+datetime.timedelta(days=offset))
                             page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
                             expect(page.locator('.c4-calendar')).to_have_attribute('data-c4-start',iso(offset))
-                            assert page.locator('[data-c4-select]').evaluate_all('els=>els.map(e=>e.dataset.c4Select)')==[iso(d) for d in range(offset,offset+7)]
-                        check('mobile seven-day range moves by one Kyiv date on resume, without keeping yesterday',True)
+                            assert_calendar_page(offset,0)
+                            if offset==1:
+                                page.locator('[data-c4-action=next]').click()
+                                assert_calendar_page(8,1)
+                                expect(page.locator(f'[data-c4-select="{iso(14)}"]')).to_be_enabled()
+                        check('rolling 14-day range refreshes day 14 on resume and displays seven dates per page',True)
                         search = page.locator('#globalSearch')
                         expect(search).to_be_hidden()
                         page.locator('.c4-search').click()
@@ -294,7 +314,7 @@ def main():
                         expect(form.locator('[name=pickupWindow]:checked')).to_have_value('morning')
                         form.locator('header [data-close]').click()
                         expect(form).to_have_count(0)
-                        check('exactly seven days from Kyiv today with no past or eighth day; today, search and slot prefill work', True)
+                        check('two rolling seven-day pages; today, search and slot prefill work', True)
                         capture(page,'c4-today-and-next')
                         page.set_viewport_size({'width':1440,'height':956})
                         expect(cards).to_have_count(14)

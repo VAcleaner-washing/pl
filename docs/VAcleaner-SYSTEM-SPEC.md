@@ -6495,7 +6495,7 @@ Candidate 4377 — owner-approved equipment/finance visual refinement. Not produ
 
 ### ADDED
 
-- Normal mobile operations (up to 900 CSS px): exactly seven consecutive dates starting with Kyiv today, with no past dates or navigation outside that range. “Сьогодні” returns to the first date. The range rolls forward with the Kyiv date, including when returning to an open Calendar. The visible cards show the selected date and the following date when it is still within the seven-day window; day seven shows one card. Canonical availability still uses the existing 14-day response; desktop and R4 retain that list.
+- Normal mobile operations (up to 900 CSS px): the same 14-day availability horizon is displayed as two pages of seven consecutive dates. Page one contains Kyiv today through today + 6; page two is today + 7 through today + 13. The previous arrow cannot reach past dates and the next arrow cannot reach a third page. “Сьогодні” returns to the first date. The horizon rolls with the Kyiv date when the app is open or resumes; if the cached calendar is stale, use the existing read-only calendar refresh. The selected day and the following day are both shown if they belong to the current page, with one card on its last day. Desktop and R4 retain the original list.
 
 ### CHANGED
 
@@ -6511,4 +6511,4 @@ Candidate 4377 — owner-approved equipment/finance visual refinement. Not produ
 
 ### TESTS
 
-- Candidate browser Operations verify two consecutive cards, real booked/unbooked markers, seven-day boundary, today, booking form prefill, compact search, responsive containment and separated 44 px targets at 320/390/440 px. Desktop verifies all 14 days on fresh load and after resizing from mobile. Physical iPhone evidence and exact artifact acceptance remain separate.
+- Candidate browser Operations verify two consecutive cards, real booked/unbooked markers, both seven-date pages, no past/15th date, Kyiv rollover, today, booking form prefill, compact search, responsive containment and separated 44 px targets at 320/390/440 px. Desktop verifies all 14 days on fresh load and after resizing from mobile. Physical iPhone evidence and exact artifact acceptance remain separate.

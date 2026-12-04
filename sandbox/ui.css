@@ -363,11 +363,13 @@ html[data-admin-ui="operations"][data-admin-view="calendar"] .page-head .c4-sear
 html[data-admin-ui="operations"][data-admin-view="calendar"]:not([data-c4-search-open]):has(.c4-calendar) .native-search-row{display:none!important}
 #view .c4-calendar{display:grid;gap:7px;min-width:0}
 #view .c4-calendar .c4-week{border:1px solid #293238;background:#11171a;border-radius:16px;padding:8px;min-width:0}
-#view .c4-calendar .c4-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;margin-bottom:8px}
+#view .c4-calendar .c4-tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:4px;margin-bottom:8px}
 #view .c4-calendar .c4-range{color:#f1f2ef;font-size:clamp(11px,3.5vw,14px);font-weight:700;padding-left:3px}
-#view .c4-calendar :is(.c4-today,.c4-day){border:1px solid #303a3e;background:#151e22;color:#f0f3f2;min-height:44px;min-width:0;padding:0;border-radius:10px;box-shadow:none}
-#view .c4-calendar :is(.c4-today,.c4-day):disabled{opacity:.38}
+#view .c4-calendar :is(.c4-today,.c4-arrow,.c4-day){border:1px solid #303a3e;background:#151e22;color:#f0f3f2;min-height:44px;min-width:0;padding:0;border-radius:10px;box-shadow:none}
+#view .c4-calendar :is(.c4-today,.c4-arrow,.c4-day):disabled{opacity:.38}
 #view .c4-calendar .c4-today{padding:0 8px;font-size:11px;font-weight:680;color:#efc778;border-color:#6a5330}
+#view .c4-calendar .c4-arrows{display:flex;gap:4px}
+#view .c4-calendar .c4-arrow{width:44px;font-size:22px;line-height:1}
 #view .c4-calendar .c4-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 #view .c4-calendar .c4-day{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;font-weight:650;font-size:15px;min-height:54px;padding-bottom:7px}
 #view .c4-calendar .c4-day small{font-weight:650;font-size:10px;color:#a5b2b4}
