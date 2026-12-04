@@ -443,3 +443,50 @@ html[data-admin-ui=operations] #layer #clientEditor .c5-duplicate-channel{displa
 
 html:not([data-admin-ui=operations]) .c5-no-deposit{display:none}
 html[data-admin-ui=operations] .c5-no-deposit{display:block;font-style:normal;color:#b4bdc8;font-size:10px}
+
+/* The mobile campaign layout delegates actions and search to the existing workspace. */
+html[data-admin-lab] :is(.c8-camp-search,.c8-camp-note,.c8-camp-friendly-name){display:none}
+@media(max-width:900px){
+html[data-admin-lab][data-c8-campaign-ready] #pageSub{display:none!important}
+html[data-admin-lab][data-c8-campaign-ready] .page-head{position:relative}
+html[data-admin-lab][data-c8-campaign-ready] .native-search-row:not(.c8-camp-open){display:none!important}
+html[data-admin-lab][data-c8-campaign-ready] .c8-camp-search{position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:44px;border:1px solid #263237;border-radius:12px;background:#11191d;color:#e9bf78;display:grid;place-items:center}
+html[data-admin-lab][data-c8-campaign-ready] .c8-camp-search svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-panel-head{padding:9px 10px!important;gap:8px!important}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-summary{gap:0!important}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-summary>span{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;min-height:34px!important;display:flex!important;align-items:center;justify-content:space-between;padding:4px 8px!important;gap:5px!important}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-summary>span:nth-child(even){border-left:1px solid #273237!important}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-summary>span:nth-child(n+3){border-top:1px solid #273237!important}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-summary small{font-size:11px!important;line-height:1.16!important}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-summary b{font-size:16px!important}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-head-actions{gap:7px!important;margin:0!important}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-head-actions button{min-height:44px!important;padding-inline:6px!important}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-list{gap:8px!important}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-item{padding:10px 11px!important;gap:7px!important}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-main{gap:4px!important}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-main>strong{font-size:16px!important;line-height:1.24!important}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-badges{gap:6px!important}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-badges>span{padding:3px 7px!important}
+html[data-admin-lab][data-c8-campaign-ready] .c8-camp-note summary{min-height:44px;display:flex;align-items:center;gap:6px;font-size:11px;color:#dec08a;cursor:pointer;list-style:none}
+html[data-admin-lab][data-c8-campaign-ready] .c8-camp-note summary::-webkit-details-marker{display:none}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-metrics{padding:7px 0 0!important;gap:0!important;margin:0!important}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-metrics>span{min-width:0;background:none!important;border:0!important;border-radius:0!important;padding:0 7px!important;box-shadow:none!important}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-metrics>span+span{border-left:1px solid #273237!important}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-metrics>span:first-child{padding-left:0!important}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-metrics>span:last-child{padding-right:0!important}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-metrics small{font-size:10.5px!important}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-metrics b{font-size:13px!important}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-actions{gap:6px!important;margin-top:2px!important}
+html[data-admin-lab][data-c8-campaign-ready] .campaign-actions .btn,html[data-admin-lab][data-c8-campaign-ready] .campaign-more summary{min-height:44px!important;height:44px!important}
+}
+@media(max-width:900px){
+ html[data-admin-lab][data-c8-campaign-ready] .page-head{min-height:44px}
+ html[data-admin-lab][data-c8-campaign-ready] .c8-camp-note{display:block}
+ html[data-admin-lab][data-c8-campaign-ready] .c8-camp-note .c8-camp-copy{display:block;margin-bottom:6px;color:var(--muted);font-size:12px}
+ html[data-admin-lab][data-c8-campaign-ready] .campaign-main[data-c8-enhanced] :is(.campaign-type,.c8-camp-original-name,.campaign-metrics-note:not([data-campaign-metric-alert])){display:none!important}
+ html[data-admin-lab][data-c8-campaign-ready] .campaign-main .c8-camp-friendly-name{display:inline}
+ html[data-admin-lab][data-c8-campaign-ready] .campaign-main>strong{overflow-wrap:anywhere}
+ html[data-admin-lab][data-c8-campaign-ready] .campaign-summary>span{min-width:0}
+ html[data-admin-lab][data-c8-campaign-ready] .campaign-summary b{overflow-wrap:anywhere}
+ html[data-admin-lab][data-c8-campaign-ready] .native-search-row input{font-size:16px!important}
+}

@@ -226,6 +226,9 @@ def main():
                 for view in ['upcoming','bookings','calendar','equipment','clients','campaigns','finances','analytics','chemistry','settings']:
                     navigate(page,view);page.wait_for_timeout(120)
                     checks.check(page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),f'{width}: {view} no document overflow')
+                    if view=='campaigns':
+                        checks.check(not errors,f'{width}: synthetic Campaigns initializes without JS errors: {errors}')
+                        checks.check(page.locator('#globalSearch').is_visible() and not page.locator('[data-c8-campaign-search]').count() and page.locator('html').get_attribute('data-c8-campaign-ready') is None,f'{width}: synthetic Campaigns retains its original search')
                     if width in [320,390,430,440,768,1440]:checks.screenshot(page,f'{width}-{view}.png')
                 navigate(page,'bookings')
                 expect(page.locator('.booking-list')).to_have_class('booking-list lab-compact')

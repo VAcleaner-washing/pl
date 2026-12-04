@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.87
-**Baseline build:** 4387
+**Baseline version:** 4.3.88
+**Baseline build:** 4388
 **Останнє оновлення:** 2026-12-04
 **Власник логіки:** VAcleaner  
 
@@ -6570,3 +6570,23 @@ Candidate 4387 — C8 first package, approved mobile new-booking presentation.
 
 ### TESTS
 - Normal-path back navigation QA verifies a single 44px Close and one completion state per step, full-width Next, step-back draft preservation, discard confirmation and return to the parent. Existing mobile form tests retain real logistics and input assertions. Physical iPhone acceptance is separate.
+
+
+# Change record — v4.3.88
+
+Candidate 4388 — C8 Campaigns, normal mobile admin presentation only.
+
+### ADDED
+- One named 44px search disclosure reuses global search and focuses its existing input.
+
+### CHANGED
+- Compact mobile campaign header and summary, aligned result metrics and direct actions. Explain normal conversion and campaign type in an accessible details control. Display localized names for exact, recognized generated names only; do not rewrite stored or user-entered names. Mobile global search matches both the displayed alias and the original name, and shows the alias on the result when available. Desktop keeps the original matching and labels, including when an active search is resized.
+
+### FIXED
+- Keep incomplete or unknown metric warnings immediately visible, distinct from recorded zero; ordinary conversion methodology remains one tap away.
+
+### PRESERVED
+- Existing desktop layout and labels, campaign lifecycle, creation, codes, SMS, global search sources, attribution and conversion definitions, authorization and all production data. No backend calls added and no deployment from tests.
+
+### TESTS
+- Normal artifact Operations verify breakpoints, 44px targets, finite/unknown values, custom names, global search focus and real results, explanation and codes, and desktop resize/fresh desktop. Synthetic LAB keeps its original Campaigns search, does not initialize the compact controls and must report no uncaught errors after opening Campaigns. Physical iPhone acceptance is separate.

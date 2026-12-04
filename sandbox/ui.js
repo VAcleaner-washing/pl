@@ -347,7 +347,60 @@ const c3UI=()=>{
  if(view==='bookings')filter.setAttribute('aria-expanded',String(c3FiltersOpen));else filter.removeAttribute('aria-expanded');
  filter.classList.toggle('c3-filter-active',!!selected&&(view==='upcoming'?selected!==originals[0]:!wanted.includes(selected)));
 };
-const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;brandUI();listUI();detailUI();dashboardUI();c3UI()})};
+let c8CampaignSearchOpen=false,c8CampaignSearchRow=null,c8CampaignSearchButton=null;
+function c8CampaignUI(){
+ const html=document.documentElement,head=document.querySelector('.page-head'),row=document.querySelector('.native-search-row'),input=row?.querySelector('input');
+ const active=html.dataset.adminView==='campaigns'&&layoutMedia?.matches&&!!(head&&input);
+ if(!active){
+  html.removeAttribute('data-c8-campaign-ready');
+  c8CampaignSearchButton?.remove();
+  c8CampaignSearchRow?.classList.remove('c8-camp-open');
+  c8CampaignSearchOpen=false;
+  return;
+ }
+ if(c8CampaignSearchRow!==row){
+  c8CampaignSearchButton?.remove();
+  c8CampaignSearchRow=row;
+  const button=c3Icon('Пошук','<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>');
+  button.classList.add('c8-camp-search');c8CampaignSearchButton=button;
+  const paint=()=>{
+   const open=c8CampaignSearchOpen||Boolean(input.value.trim());
+   row.classList.toggle('c8-camp-open',open);
+   button.setAttribute('aria-expanded',String(open));
+  };
+  button.onclick=()=>{
+   if(input.value.trim()){input.focus({preventScroll:true});return}
+   c8CampaignSearchOpen=!c8CampaignSearchOpen;paint();
+   if(c8CampaignSearchOpen)input.focus({preventScroll:true});
+  };
+  input.addEventListener('keydown',event=>{
+   if(event.key!=='Escape'||!html.hasAttribute('data-c8-campaign-ready')||input.value.trim())return;
+   event.preventDefault();event.stopPropagation();c8CampaignSearchOpen=false;paint();button.focus();
+  });
+  button.dataset.c8CampaignSearch='';
+ }
+ if(!head.contains(c8CampaignSearchButton))head.append(c8CampaignSearchButton);
+ if(!row.id)row.id='c3SearchRow';
+ c8CampaignSearchButton.setAttribute('aria-controls',row.id);
+ html.setAttribute('data-c8-campaign-ready','');
+ const shown=c8CampaignSearchOpen||Boolean(input.value.trim());
+ c8CampaignSearchButton.setAttribute('aria-expanded',String(shown));row.classList.toggle('c8-camp-open',shown);
+ document.querySelectorAll('#view .campaign-main:not([data-c8-enhanced])').forEach(main=>{
+  const note=main.querySelector('.campaign-metrics-note'),typeNode=main.querySelector('.campaign-type'),title=main.querySelector(':scope > strong');
+  if(!note||!typeNode||!title)return;
+  main.dataset.c8Enhanced='';
+  const type=text(typeNode),original=text(title),friendly=title.dataset.compactCampaignName;
+  if(friendly&&friendly!==original){
+   title.replaceChildren(el('span','c8-camp-original-name',original),el('span','c8-camp-friendly-name',friendly));
+  }
+  const details=el('details','c8-camp-note');
+  details.append(el('summary','','ⓘ Про конверсію'));
+  if(!note.hasAttribute('data-campaign-metric-alert'))details.append(el('small','c8-camp-copy',text(note)));
+  details.append(el('small','c8-camp-copy','Тип кампанії: '+type));
+  main.append(details);
+ });
+}
+const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;brandUI();listUI();detailUI();dashboardUI();c3UI();c8CampaignUI()})};
 if(hosted){
  // Retain the MediaQueryList and also observe viewport resize. WebKit can
  // deliver the breakpoint update later than its first responsive style pass.
