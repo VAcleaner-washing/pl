@@ -1,29 +1,29 @@
 {
-  "version": "4.3.89",
-  "build": 4389,
-  "reviewMode": "c8-inline-filters-and-rental-close-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "bfc395f97eb35f612f73fc84ca6a9e1f225b6280",
+  "version": "4.3.90",
+  "build": 4390,
+  "reviewMode": "c8-grouped-finance-analytics-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "7fc14a801acc60c585a15c53b93c387b1788dd7c",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "5c617bff5f61fb594216264dc18f404754d7ebc2578e5c37c85e217d0c70e146",
-      "reason": "Final rental closure: show existing paid chemistry portion count, remove duplicated chemistry guidance, and label secondary action Back. Preliminary settlement, draft guard and calculation remain unchanged."
+      "sha256": "d22d66f43f023115e0ff629724c9fdfffed12398dc73212bd9019553aecaa4d2",
+      "reason": "Expose existing 7- and 30-day comparison and occupied / available period figures in Analytics details; formulas and summary values unchanged."
     },
     {
       "path": "assets/admin-operations-ui.js",
-      "sha256": "5e13e76327762d44538bb5402d1147ad349791b074d63a901c699b3bd841c01e",
-      "reason": "Mobile Upcoming filters expand under the toolbar; mobile Bookings uses two separate outlined mode buttons with independent new-request filter."
+      "sha256": "87100da2de49cec3e393086d519eff80b575a29f3eee4f6af7c0e23f219b99d4",
+      "reason": "Group all 5 Finance and 13 Analytics mobile details; preserve one-tap opening, original desktop order and responsive focus."
     },
     {
       "path": "assets/admin-operations.css",
-      "sha256": "039618fa2c2b63b79ed67d3b0d35e36c68dec7f2c7f8959113b44f82b32d507b",
-      "reason": "Responsive outlined display modes and non-overlay Upcoming filter placement; desktop layout unchanged."
+      "sha256": "8e75ee6d105008c1faddd5d9919ffb10ce6b1708115f4a07c8fa175745a69d41",
+      "reason": "Mobile report groups only; chart, summaries and desktop layout unchanged."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "1327e4d42fa1b2bfd0e5d95238db0753f07d1cf7fc839ea90aa6f2d9790b9263",
+  "artifactTreeSha256": "1f9ce682b9ae610daf8b5fa948bb077fcec6611ba04718058b64163c7b4831ed",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "55476c1afadebf07af9e3db4238133f0b97310f1ab2ce3220487bfdf5dcf3ab1",
+  "reviewArchiveSha256": "80c5900ad2d3271ed996003189d19bbb07c770aeda6e9929276b3651a95cd19e",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -44,15 +44,16 @@
     121,
     122,
     124,
-    125
+    125,
+    126
   ],
   "backendFixes": [
-    "None in 4389: no production schema, data, or Edge Function deployment changes."
+    "None in 4390: no production schema, records, or Edge Function deployment changes."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 47386597544,
-  "candidateEvidenceCommit": "bfc395f97eb35f612f73fc84ca6a9e1f225b6280",
-  "candidateEvidenceArtifact": 15867297411,
-  "candidateEvidenceOuterSha256": "0f3715a54a49e2603afd5ceef3424c490f6393bc5510c2fa9a66b3635142bd46",
-  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner. On the exact artifact Chromium confirmed keyboard and touch filtering, focus return, independent new-request and mode controls with a two-digit count at 320–440 px, and final settlement with paid chemistry and the existing draft guard. Hosted Chromium, WebKit and all Operations passed. All 274 reviewed files match production-pages 15867617137 byte for byte. Physical iPhone acceptance remains separate."
+  "candidateEvidenceRun": 47404589781,
+  "candidateEvidenceCommit": "7fc14a801acc60c585a15c53b93c387b1788dd7c",
+  "candidateEvidenceArtifact": 15879001743,
+  "candidateEvidenceOuterSha256": "d4a0167c711e93ff3c9898baec44b8c0039235753c06846109e159aa5f1c72ed",
+  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner. Chromium checked all five Finance and thirteen Analytics reports at 320 px, the first expense journal, one-tap opening, disclosure and focus across desktop resize, 7/30-day comparison and occupied slots. Hosted Chromium, WebKit and four Operations passed. All 274 files are byte-identical to production-pages 15878886886. Physical iPhone acceptance remains separate."
 }
