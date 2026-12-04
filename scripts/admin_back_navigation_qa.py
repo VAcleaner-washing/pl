@@ -133,14 +133,43 @@ def main():
                 page.locator('#clientCreateBooking').click()
                 form = page.locator('#bookingForm')
                 expect(form).to_be_visible()
-                back('booking1', '#bookingForm>header')
+                polished = width <= 900 and page.locator('html').get_attribute('data-admin-ui') == 'operations'
+                if polished:
+                    expect(form).to_have_class(re.compile(r'\bc8-wizard-active\b'))
+                exit_button = form.locator('header [data-close]') if polished else form.locator('header .admin-screen-back')
+                wizard_back = form.locator('.mobile-booking-back') if polished else form.locator('header .admin-screen-back')
+                def booking_controls(step):
+                    if not polished:
+                        return back(f'booking{step}', '#bookingForm>header')
+                    head = form.locator('header')
+                    expect(head.locator('button:visible')).to_have_count(1)
+                    expect(exit_button).to_have_attribute('aria-label','Закрити бронювання')
+                    close, title = exit_button.bounding_box(), head.locator('h2').bounding_box()
+                    check(f'{label}/booking{step}: one 44px Close stays clear of the title', close['width'] >= 44 and close['height'] >= 44 and close['x'] >= title['x']+title['width']-1, close=close, title=title)
+                    expect(form.locator('[aria-current="step"]')).to_have_attribute('data-booking-progress',str(step))
+                    expect(form.locator('[data-booking-progress].c8-done')).to_have_count(step-1)
+                    expect(form.locator('footer [data-close]')).to_be_hidden()
+                    if step > 1:
+                        expect(wizard_back).to_be_visible()
+                        check(f'{label}/booking{step}: Back is a 44px footer target',wizard_back.bounding_box()['height']>=44)
+                    else:
+                        expect(wizard_back).to_be_hidden()
+                        check(f'{label}/booking1: Next spans entire footer', form.locator('.mobile-booking-next').evaluate('''el=>{const p=el.parentElement,s=getComputedStyle(p);return el.getBoundingClientRect().width >= p.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight)-2}'''))
+                    return wizard_back
+                booking_controls(1)
                 form.locator('[name=startDate]').fill(smoke.iso(8))
                 form.locator('[name=returnDate]').fill(smoke.iso(9))
+                if polished:
+                    for moment in form.locator('.rental-moment').all():
+                        time = moment.locator('.admin-v4315-time-trigger')
+                        expect(time).to_be_visible()
+                        check(f'{label}: date and exact-time controls fit in two columns',
+                              moment.evaluate('''el=>{const r=el.getBoundingClientRect(), d=el.querySelector('.booking-date-field').getBoundingClientRect(), t=el.querySelector('.booking-time-field').getBoundingClientRect();return d.right<=t.left+1&&t.right<=r.right&&Math.abs(d.top-t.top)<=1}'''))
                 if width <= 900:
                     form.locator('.mobile-booking-next').click()
                     expect(form).to_have_attribute('data-mobile-step', '2')
                     form.locator('[name=customerName]').fill('Незбережена локальна чернетка')
-                    back('booking2', '#bookingForm>header').click()
+                    booking_controls(2).click()
                     expect(form).to_have_attribute('data-mobile-step', '1')
                     expect(page.locator('#labLeaveDialog')).not_to_be_attached()
                     expect(form.locator('[name=customerName]')).to_have_value('Незбережена локальна чернетка')
@@ -150,18 +179,20 @@ def main():
                         form.locator('.mobile-booking-next').click()
                         expect(form).to_have_attribute('data-mobile-step', str(step))
                         if step >= 3:
-                            back(f'booking{step}', '#bookingForm>header')
+                            booking_controls(step)
                     for step in (3, 2, 1):
-                        form.locator('header .admin-screen-back').click()
+                        wizard_back.click()
                         expect(form).to_have_attribute('data-mobile-step', str(step))
                         expect(page.locator('#labLeaveDialog')).not_to_be_attached()
                     expect(form.locator('[name=customerName]')).to_have_value('Незбережена локальна чернетка')
                     check(f'{label}: all four wizard steps share Back and preserve the draft', True)
-                back('booking-exit', '#bookingForm>header').click()
+                if not polished:
+                    back('booking-exit', '#bookingForm>header')
+                exit_button.click()
                 expect(page.locator('#labLeaveDialog')).to_be_visible()
                 page.locator('#labLeaveDialog [data-lab-keep]').click()
-                expect(form.locator('header .admin-screen-back')).to_be_focused()
-                form.locator('header .admin-screen-back').click()
+                expect(exit_button).to_be_focused()
+                exit_button.click()
                 discard()
                 expect(page.locator('#clientEditor')).to_be_visible()
                 page.locator('#clientEditor .client-benefits-section>summary').click()

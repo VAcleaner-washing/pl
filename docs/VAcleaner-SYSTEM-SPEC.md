@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.85
-**Baseline build:** 4385
+**Baseline version:** 4.3.87
+**Baseline build:** 4387
 **Останнє оновлення:** 2026-12-04
 **Власник логіки:** VAcleaner  
 
@@ -6550,3 +6550,23 @@ Candidate 4385 — C6 equipment residual QA.
 
 ### TESTS
 - Fleet browser QA checks displayed counts and labels with synthetic ready, repair and archived units at 320, 390, 440 and 1440 px, alongside the existing operational journeys.
+
+
+# Change record — v4.3.87
+
+Candidate 4387 — C8 first package, approved mobile new-booking presentation.
+
+### ADDED
+- A distinct completed-step checkmark and one current step in the mobile new-booking wizard.
+
+### CHANGED
+- Keep one header Close, a full-width Next on step one, and footer Back on steps two through four. Compact existing date/time, optional extras and logistics controls; keep existing fields and full-size tap targets.
+
+### FIXED
+- Remove duplicate header/footer navigation from the new-booking wizard; prevent the active and completed steps from looking identical.
+
+### PRESERVED
+- Existing edit workflow, desktop form navigation, date/time and tariff logic, customer lookup, extras, two-leg logistics, deposit/prepayment/discounts, field validation, return targets and unsaved-changes confirmation. Existing preliminary settlement remains unchanged. No business writes during local tests.
+
+### TESTS
+- Normal-path back navigation QA verifies a single 44px Close and one completion state per step, full-width Next, step-back draft preservation, discard confirmation and return to the parent. Existing mobile form tests retain real logistics and input assertions. Physical iPhone acceptance is separate.

@@ -37,3 +37,48 @@ html[data-admin-lab] .status.cancelled{color:#ffb4ac!important;background:#391f2
  html[data-admin-lab].keyboard-open:not([data-lab-zooming]) .modal{top:var(--lab-modal-top)!important;height:var(--lab-modal-height)!important;max-height:var(--lab-modal-height)!important}
  html[data-admin-lab].keyboard-open:not([data-lab-zooming]) .modal>.modal-card{max-height:calc(var(--lab-modal-height) - 24px)!important}
 }
+@media(max-width:900px){
+html[data-admin-lab] #bookingForm.c8-wizard-active>header{padding-block:10px 12px!important;min-height:0!important}
+html[data-admin-lab] #bookingForm.c8-wizard-active>header h2{font-size:21px!important;line-height:1.16!important}
+html[data-admin-lab] #bookingForm.c8-wizard-active>header .admin-screen-back,
+html[data-admin-lab] #bookingForm.c8-wizard-active[data-mobile-step="1"] .booking-cancel{display:none!important}
+html[data-admin-lab] #bookingForm.c8-wizard-active[data-mobile-step="1"] footer .mobile-booking-next{grid-column:1/-1;flex:1 1 100%;width:100%!important}
+html[data-admin-lab] #bookingForm.c8-wizard-active [data-booking-progress].c8-done{border-color:#3d6556;background:#1a3029;color:#a8e0c5;box-shadow:none}
+html[data-admin-lab] #bookingForm.c8-wizard-active .form-section{padding:12px!important}
+html[data-admin-lab] #bookingForm.c8-wizard-active .section-title{margin-bottom:10px!important}
+html[data-admin-lab] #bookingForm.c8-wizard-active .section-title>span{display:none!important}
+html[data-admin-lab] #bookingForm.c8-wizard-active .form-section>.fields{gap:9px!important}
+html[data-admin-lab] #bookingForm.c8-wizard-active .rental-moment{padding:10px!important;gap:6px 8px!important;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)!important}
+html[data-admin-lab] #bookingForm.c8-wizard-active .rental-moment .group-label{grid-column:1/-1}
+html[data-admin-lab] #bookingForm.c8-wizard-active .rental-moment .field{min-width:0;gap:4px}
+html[data-admin-lab] #bookingForm.c8-wizard-active .rental-moment .booking-time-field{grid-column:2!important;grid-row:2}
+html[data-admin-lab] #bookingForm.c8-wizard-active .rental-moment .date-display{padding-inline:8px!important}
+html[data-admin-lab] #bookingForm.c8-wizard-active .rental-moment .date-display-value{white-space:nowrap}
+html[data-admin-lab] #bookingForm.c8-wizard-active .extras-check-grid{gap:5px!important}
+html[data-admin-lab] #bookingForm.c8-wizard-active .extra-check{min-height:44px!important;padding:7px 10px!important}
+html[data-admin-lab] #bookingForm.c8-wizard-active .admin-logistics-grid{gap:7px!important}
+html[data-admin-lab] #bookingForm.c8-wizard-active .admin-logistics-card{padding:8px!important;gap:6px!important}
+html[data-admin-lab] #bookingForm.c8-wizard-active .admin-logistics-card small{font-size:10px}
+html[data-admin-lab] #bookingForm.c8-wizard-active .deposit-preview{min-height:44px;padding:8px 10px!important}
+html[data-admin-lab] #bookingForm.c8-wizard-active .deposit-preview strong{font-size:18px!important}
+}
+@media(max-width:900px){
+html[data-admin-lab] #layer #bookingForm.c8-wizard-active>header{padding-left:16px!important;padding-right:67px!important}
+html[data-admin-lab] #bookingForm.c8-wizard-active .rental-moment>.field{align-content:start;align-self:start}
+html[data-admin-lab] #bookingForm.c8-wizard-active .rental-moment .admin-v4315-time-trigger{height:50px!important}
+html[data-admin-lab] #bookingForm.c8-wizard-active .manual-discount-editor{gap:7px!important;padding:9px!important}
+}
+@media(min-width:375px) and (max-width:900px){
+html[data-admin-lab] #bookingForm.c8-wizard-active .discount-choice{grid-template-columns:1.3fr 1fr 1fr 1fr!important;gap:4px!important}
+html[data-admin-lab] #bookingForm.c8-wizard-active .discount-choice button{padding-inline:4px!important}
+}
+@media(max-width:900px){
+html[data-admin-lab] #bookingForm.c8-wizard-active .rental-moment .admin-exact-time-picker{margin-top:0!important;padding:0!important;border:0!important;background:none!important}
+html[data-admin-lab] #bookingForm.c8-wizard-active .rental-moment .admin-v4315-time-trigger{height:50px!important;min-height:50px!important;border-radius:12px!important}
+}
+@media(max-width:900px){
+ html[data-admin-lab] #bookingForm.c8-wizard-active .rental-moment>.booking-date-field{grid-column:1;grid-row:2}
+ html[data-admin-lab] #bookingForm.c8-wizard-active .rental-moment>.field:has(>.window-choice[hidden]){display:none}
+ html[data-admin-lab] #bookingForm.c8-wizard-active .rental-moment>.field:has(>.window-choice:not([hidden])){grid-column:1/-1}
+ html[data-admin-lab] #layer #bookingForm.c8-wizard-active>header>[data-close]{min-width:44px;min-height:44px}
+}
