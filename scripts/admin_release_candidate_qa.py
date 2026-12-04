@@ -8,6 +8,7 @@ import argparse
 import datetime
 import json
 import os
+import re
 import traceback
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -353,9 +354,9 @@ def main():
                 returned = page.locator('#view .booking-toolbar [data-filter="completed"]')
                 returned.click()
                 expect(returned).to_have_class('chip active')
-                expect(filter_toggle).to_have_class('c3-icon c3-filter-active')
+                expect(filter_toggle).to_have_class(re.compile(r"\bc3-filter-active\b"))
                 bar.get_by_role('button',name='Усі',exact=False).click()
-                expect(filter_toggle).not_to_have_class('c3-icon c3-filter-active')
+                expect(filter_toggle).not_to_have_class(re.compile(r"\bc3-filter-active\b"))
                 check('opened C3 filters keep all canonical statuses selectable', True)
             expect(page.locator('#labListMode')).to_be_visible()
             expect(page.locator('.booking-list')).to_have_class('booking-list lab-compact')
