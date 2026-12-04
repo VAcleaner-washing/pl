@@ -536,3 +536,31 @@ html[data-admin-lab][data-c8-campaign-ready] .campaign-actions .btn,html[data-ad
 #view .ux01-report-rows>.ux01-detail[open]>.ux01-detail-title .ux01-chevron{transform:rotate(180deg)}
 }
 #view .revenue-structure-panel [data-revenue-period-comparison]>div{display:grid;gap:4px}
+
+
+/* C8: order the existing report figures for quick reading without changing their source. */
+html[data-admin-lab][data-ux01-ready] #view :is(.c8-report-scope,.c8-report-method){display:none}
+@media(max-width:900px){
+ html[data-admin-lab][data-ux01-ready] #view .c8-report-desktop-method{display:none}
+ html[data-admin-lab][data-ux01-ready] #view .c8-report-scope{display:block;color:#edc879;font-size:12px;font-weight:650}
+ html[data-admin-lab][data-ux01-ready] #view .c8-report-method{display:block;color:#b7c2c0}
+ html[data-admin-lab][data-ux01-ready] #view .c8-report-method>summary{display:flex;align-items:center;gap:7px;min-height:44px;font-size:13px;cursor:pointer;list-style:none}
+ html[data-admin-lab][data-ux01-ready] #view .c8-report-method>summary::-webkit-details-marker{display:none}
+ html[data-admin-lab][data-ux01-ready] #view .c8-report-method>summary::after{content:"⌄"}
+ html[data-admin-lab][data-ux01-ready] #view .c8-report-method[open]>summary::after{transform:rotate(180deg)}
+ html[data-admin-lab][data-ux01-ready] #view .c8-report-method>summary:focus-visible{outline:2px solid #e1ba6b;outline-offset:-2px}
+ html[data-admin-lab][data-ux01-ready] #view .equipment-payback-card .ops-mini-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;padding-block:10px}
+ html[data-admin-lab][data-ux01-ready] #view .equipment-payback-card .ops-mini-row::before{display:none}
+ html[data-admin-lab][data-ux01-ready] #view .equipment-payback-card .ops-mini-row>div{display:contents}
+ html[data-admin-lab][data-ux01-ready] #view .equipment-payback-card .ops-mini-row b{grid-row:1;grid-column:1}
+ html[data-admin-lab][data-ux01-ready] #view .equipment-payback-card .ops-mini-row strong{grid-row:1;grid-column:2;color:#edc879;font-size:18px}
+ html[data-admin-lab][data-ux01-ready] #view .equipment-payback-card .ops-mini-row.done strong{color:#8fe0b0}
+ html[data-admin-lab][data-ux01-ready] #view .equipment-payback-card .ops-mini-row small{grid-column:1/-1}
+ html[data-admin-lab][data-ux01-ready] #view .delivery-car-costs{gap:8px;border:0;background:none;overflow:visible}
+ html[data-admin-lab][data-ux01-ready] #view .delivery-map-card .delivery-car-cost{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px 12px;padding:10px!important;border:1px solid #2c3739!important;border-radius:13px;align-items:start}
+ html[data-admin-lab][data-ux01-ready] #view .delivery-car-cost .delivery-car-identity{grid-column:1/-1;padding:0 0 3px!important}
+ html[data-admin-lab][data-ux01-ready] #view .delivery-car-cost .delivery-car-metric{justify-items:start;text-align:left;min-width:0;padding:5px 0 0!important;border-top:1px solid #2c3739}
+ html[data-admin-lab][data-ux01-ready] #view .delivery-car-cost .delivery-car-metric>strong{color:#edc879}
+ html[data-admin-lab][data-ux01-ready] #view .delivery-car-cost[data-visible-net="positive"] .delivery-car-metric:last-child>strong{color:#8fe0b0}
+ html[data-admin-lab][data-ux01-ready] #view .delivery-car-cost.risk .delivery-car-metric:last-child>strong{color:#ff9e97}
+}
