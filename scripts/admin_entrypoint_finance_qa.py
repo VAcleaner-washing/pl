@@ -116,6 +116,37 @@ def exercise(page, checks, label):
         helper = form.locator('.finance-flow-received > div:not(.received-total) span > small')
         checks.check(helper.evaluate("el => getComputedStyle(el).display === 'block'"), f'{label}/{action}: deposit explanation occupies separate line')
         checks.check(smoke.no_horizontal_overflow(page), f'{label}/{action}: no horizontal overflow')
+        if action == 'finance':
+            result = form.locator('#preliminarySettlement .finance-flow-final')
+            expect(result).to_have_class(re.compile(r'\brefund\b'))
+            expect(result).to_contain_text('Орієнтовно')
+            checks.check(form.locator('.finance-flow-final').count() == 1 and
+                         form.locator('.modal-layout').evaluate('el => el.firstElementChild.id') == 'preliminarySettlement',
+                         f'{label}: one preliminary result, before the factual form')
+            checks.check(form.locator('.admin-screen-back').count() == 1 and form.locator('footer [data-close]').count() == 0,
+                         f'{label}: one preliminary back action')
+            checks.check(result.evaluate('''el => {
+                const r=el.getBoundingClientRect(), layout=el.closest('.modal-layout'), area=layout.getBoundingClientRect();
+                return layout.scrollTop === 0 && r.top >= area.top-1 && r.bottom <= area.bottom+1 &&
+                    r.bottom <= el.closest('form').querySelector('footer').getBoundingClientRect().top+1;
+            }'''), f'{label}: full estimated result is visible on opening without scrolling')
+            if page.viewport_size['width'] <= 900:
+                checks.check(form.locator('footer button[type="submit"]').evaluate('''el => {
+                    const footer=el.parentElement, css=getComputedStyle(footer), r=el.getBoundingClientRect();
+                    return r.height >= 44 && r.width >= footer.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight)-2;
+                }'''), f'{label}: one full-width mobile save target')
+            checks.screenshot(page, f'{label}-preliminary-top.png')
+            amount = form.locator('[name="manualChargeAmount"]')
+            amount.fill('200')
+            expect(result).to_have_class(re.compile(r'\bneutral\b'))
+            expect(result).to_contain_text('Попередній баланс')
+            expect(result.locator('strong')).to_have_text('0 грн')
+            amount.fill('350')
+            expect(result).to_have_class(re.compile(r'\bdue\b'))
+            expect(result.locator('strong')).to_have_text('150 грн')
+            amount.fill('')
+            expect(result).to_have_class(re.compile(r'\brefund\b'))
+            expect(result.locator('strong')).to_have_text('200 грн')
         form.locator('.finance-flow-final').scroll_into_view_if_needed()
         result_visible = form.locator('.finance-flow-final').evaluate('''el => {
           const result = el.getBoundingClientRect(), footer = el.closest('form').querySelector('footer').getBoundingClientRect();
@@ -124,7 +155,10 @@ def exercise(page, checks, label):
         }''')
         checks.check(result_visible, f'{label}/{action}: full settlement result scrolls clear of fixed header/footer')
         checks.screenshot(page, f'{label}-{action}.png')
-        form.get_by_role('button', name='Закрити', exact=True).click()
+        if action == 'finance':
+            form.locator('.admin-screen-back').click()
+        else:
+            form.get_by_role('button', name='Закрити', exact=True).click()
         expect(form).not_to_be_attached()
         if page.locator('.detail').count():
             page.locator('.detail .back').click()

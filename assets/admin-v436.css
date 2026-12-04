@@ -543,3 +543,23 @@
   html.v43-prod .booking-card .booking-finance>em.due>strong{color:#e09a90!important}
   html.v43-prod .booking-card .booking-finance>em.neutral>strong{color:#d7b36d!important}
 }
+
+/* C7: preliminary balance comes before the scrollable breakdown. */
+html.v43-prod .preliminary-form #preliminarySettlement{grid-column:1/-1;min-width:0}
+html.v43-prod .preliminary-form #preliminarySettlement .finance-flow-final{
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
+  align-items:center!important;gap:10px!important;margin:0!important;
+  min-height:44px!important;padding:8px 12px!important;border:0!important;border-radius:12px!important;
+}
+html.v43-prod .preliminary-form #preliminarySettlement .finance-flow-final>span{
+  display:grid!important;gap:2px!important;min-width:0!important;color:var(--text)!important;
+  font-size:13px!important;line-height:1.25!important;font-weight:600!important;
+}
+html.v43-prod .preliminary-form #preliminarySettlement .finance-flow-final small{font-size:10px!important;color:var(--muted)!important}
+html.v43-prod .preliminary-form #preliminarySettlement .finance-flow-final>strong{
+  justify-self:end!important;white-space:nowrap!important;font-size:17px!important;font-weight:700!important;
+}
+html.v43-prod .preliminary-form #preliminarySettlement .refund{background:rgba(49,151,101,.15)!important;color:#8ce0b3!important}
+html.v43-prod .preliminary-form #preliminarySettlement .due{background:rgba(190,91,79,.14)!important;color:#e99b91!important}
+html.v43-prod .preliminary-form #preliminarySettlement .neutral{background:rgba(230,180,95,.10)!important;color:#efbd62!important}
+@media(max-width:900px){html.v43-prod .preliminary-form>footer>.primary{grid-column:1/-1;width:100%;min-width:0}}

@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.85
-**Baseline build:** 4385
+**Baseline version:** 4.3.86
+**Baseline build:** 4386
 **Останнє оновлення:** 2026-12-04
 **Власник логіки:** VAcleaner  
 
@@ -6550,3 +6550,23 @@ Candidate 4385 — C6 equipment residual QA.
 
 ### TESTS
 - Fleet browser QA checks displayed counts and labels with synthetic ready, repair and archived units at 320, 390, 440 and 1440 px, alongside the existing operational journeys.
+
+# Change record — v4.3.86
+
+Candidate 4386 — C7 finance residual QA and preliminary settlement presentation.
+
+### ADDED
+- No new financial operation.
+
+### CHANGED
+- Open the preliminary settlement with the estimated amount first, before the scrollable breakdown. Show a single result (refund, amount due, or zero balance) from the existing calculation, updating when the form is edited.
+- Keep one header back control in the preliminary form. Describe the Stories gift eligibility once; keep the original choice and checkbox controls.
+
+### FIXED
+- The amount to return or collect no longer requires scrolling on opening the mobile preliminary form; a zero estimate is not labelled final.
+
+### PRESERVED
+- No changes to rental, surcharge, gift, discount, payment, deposit, expense or analytics rules. Retain final settlement, its confirmation and saving, the financialSummary authority and production data. Retain received/deducted line items and full-width mobile save.
+
+### TESTS
+- Normal-path and canonical finance-form regressions check the first visible result, one back control, refund → zero → due → refund on a synthetic edit, unchanged final result and aligned monetary rows. Native iPhone and production acceptance are separate.

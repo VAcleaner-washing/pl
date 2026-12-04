@@ -185,7 +185,7 @@ def main():
                     checks.check(sample['mutations'] <= 4 and sample['frames'] <= 6, f'{width}/{modal}: no idle enhancement loop')
                 checks.check(not forbidden and not errors, f'{width}/{modal}: no writes or runtime errors')
                 if modal == 'finance':
-                    page.locator('#financeForm').get_by_role('button', name='Закрити', exact=True).click()
+                    page.locator('#financeForm > header .admin-screen-back').click()
             checks.screenshot(page, f'{args.browser}-{width}-booking.png')
             context.close()
         browser.close()
