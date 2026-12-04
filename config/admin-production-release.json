@@ -1,29 +1,29 @@
 {
-  "version": "4.3.81",
-  "build": 4381,
-  "reviewMode": "c3-compact-bookings-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "423f7f7a1140caec1877b8d17d51badaa6de2554",
+  "version": "4.3.82",
+  "build": 4382,
+  "reviewMode": "c3-mobile-header-and-booking-view-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "13b2a1b953e1f033f44b72bb6fdd2bf5d1fdaa20",
   "applicationFixes": [
     {
       "path": "assets/admin-operations-ui.js",
-      "sha256": "ea6b334eba4c59bf4960ea95473fab9861efb4dd10bf4ac6f7c7220303b66d29",
-      "reason": "Centered Upcoming heading, compact mobile search and filters, and website-only pending badge; eight legacy desktop filters preserved after resize."
+      "sha256": "20862ed3d2c0f366c7a13fa924c9d69751c71cae48896f5a484c32d7a71e9350",
+      "reason": "Shared centered mobile section titles and responsive Bookings view control; New badge remains independently tappable and legacy desktop filters are unchanged."
     },
     {
       "path": "assets/admin-operations.css",
-      "sha256": "3be014346b108fb693b6d339ccc192c3d05278b53962c705ba7c80770599e838",
-      "reason": "Raised safe-area mobile header, compact controls and mobile-only filter visibility."
+      "sha256": "b608f5e1eeefa324f8e672919b556c0b9fdb9e5c71ce62871e3763b14b7572d9",
+      "reason": "Responsive spacing for the booking controls, with a visible separate view row when the badge and toolbar do not fit."
     },
     {
       "path": "assets/admin-v250.js",
-      "sha256": "2c19293b8c35374496a9c7d71500777e885d06fa9e538f3ac840eb0212d9ff13",
-      "reason": "Canonical PWA build stamp; no PWA update behavior changes."
+      "sha256": "9350e6ceb34d3b143d12537917d78326cee87a018e3c575270f4de2020ce8701",
+      "reason": "Canonical build stamp; PWA update behavior unchanged."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "2609f2fcc39f5d12d37ab13ec2b1f1fd106e99f04f8a8db81b44c7ffeacfe6ae",
+  "artifactTreeSha256": "e8384acd5d5802ea4bda8d7d85d1a9270b8c6b6bdc7f1d82571c419088fec8ef",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "15cb2d250cb5507399026f50610c675f99781914ff9f753071e62bf735b07d8e",
+  "reviewArchiveSha256": "e3fb8f02eef37cfb4ed4526fd8ae16048d96cc0d0aebc190dd2c7a7b11698323",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -37,15 +37,16 @@
     114,
     115,
     116,
-    117
+    117,
+    118
   ],
   "backendFixes": [
-    "None in 4381: no production schema, data, or Edge Function deployment changes."
+    "None in 4382: no production schema, data, or Edge Function deployment changes."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 47188154576,
-  "candidateEvidenceCommit": "423f7f7a1140caec1877b8d17d51badaa6de2554",
-  "candidateEvidenceArtifact": 15767420511,
-  "candidateEvidenceOuterSha256": "52834e36cec39ceb64ba3430c651af2a8c41c54b907a98f0796047541fac5432",
-  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner. Verified eight original desktop filters at 1440 px on first load and after resizing from 320, 390 and 440 px. Mobile New shows pending public-form requests only and resets to All on desktop; Confirmed survives resizing. Hosted Chromium, WebKit and all four Operations passed. All 274 files matched production-pages artifact 15767345557 byte for byte. Physical iPhone verification remains separate."
+  "candidateEvidenceRun": 47277882290,
+  "candidateEvidenceCommit": "13b2a1b953e1f033f44b72bb6fdd2bf5d1fdaa20",
+  "candidateEvidenceArtifact": 15814992300,
+  "candidateEvidenceOuterSha256": "12171ca2e824b2029e84e8d48873d83a31289229e34521f72c14ef5d6582d5b6",
+  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner. Chromium with 1 and 12 pending public-form requests on 320, 376, 390, 402 and 440 px confirmed no overlap, tap isolation, live counter reflow and persistent view mode. Hosted Chromium, WebKit and all four Operations passed. 274 files matched production-pages artifact 15814248677 byte for byte. Physical iPhone verification remains separate."
 }
