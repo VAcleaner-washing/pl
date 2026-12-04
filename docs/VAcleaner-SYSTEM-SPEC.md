@@ -6500,10 +6500,10 @@ Candidate 4377 — owner-approved equipment/finance visual refinement. Not produ
 ### CHANGED
 
 - Selected date is gold. A separate mint dot and matching label indicate booked capacity: at least one occupied canonical slot, not merely a resource with zero configured capacity. The UI reads canonical computed availability and does not maintain another calculation of stock. Jimmy and BX use one existing resource and one row. Past/unavailable slots remain disabled.
-- Keep the global search accessible via one calendar header button on mobile. Status buttons retain at least 44 px height, with lighter outlines and no border stacking. Tapping an available slot uses the unchanged booking form with its existing date, product and window preset.
+- Keep the global search accessible via one calendar header button on mobile. Status buttons retain at least 44 px height, with the visual badge inset from the hit target. Tapping an available slot uses the unchanged booking form with its existing date, product and window preset.
 ### FIXED
 
-- Mobile-only calendar card and slot outlines are thinner without dimming the status colors or reducing tap targets, and do not stack on neighboring borders.
+- Mobile calendar slot badges are visually smaller (inset 5 px vertically and 7 px horizontally), without dimming their colors or reducing tap targets. Day-card outlines are unchanged.
 
 ### PRESERVED
 

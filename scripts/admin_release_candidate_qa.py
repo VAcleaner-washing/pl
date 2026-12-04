@@ -253,7 +253,9 @@ def main():
                               const correct=rows.every(set=>set.every((row,i)=>{
                                 const [a,b]=[...row.querySelectorAll('.slot')].map(r);
                                 const data=[...row.querySelectorAll('.slot')];
-                                const text= data.every(x=>{const rg=document.createRange();rg.selectNodeContents(x);const z=rg.getBoundingClientRect(),p=r(x);return z.left>=p.left+1&&z.right<=p.right-1&&z.top>=p.top+1&&z.bottom<=p.bottom-1});
+                                const text=data.every(x=>{const rg=document.createRange();rg.selectNodeContents(x);const z=rg.getBoundingClientRect(),p=r(x),badge=getComputedStyle(x,'::before');
+                                  const ins=[badge.top,badge.right,badge.bottom,badge.left].map(parseFloat);
+                                  return badge.content==='""'&&ins[0]===5&&ins[1]===7&&ins[2]===5&&ins[3]===7&&z.left>=p.left+ins[3]&&z.right<=p.right-ins[1]&&z.top>=p.top+ins[0]&&z.bottom<=p.bottom-ins[2];});
                                 return a.height>=44&&b.height>=44&&a.right+5<=b.left&&text&&(!i||r(set[i-1].querySelector('.slot')).bottom+0.5<=a.top);
                               }));
                               return {correct,cards:r(cards[0]).bottom+5<=r(cards[1]).top,width:innerWidth,scroll:document.documentElement.scrollWidth};
@@ -272,7 +274,7 @@ def main():
                         tomorrow.click()
                         slot=cards.first.locator('[data-product=abir][data-window=morning]')
                         expect(slot).to_be_enabled()
-                        slot.click()
+                        slot.click(position={'x':2,'y':18})  # Outside the badge, inside the unchanged hit target.
                         form=page.locator('#bookingForm')
                         expect(form.locator('[name=startDate]')).to_have_value(iso(1))
                         expect(form.locator('[name=productCode]')).to_have_value('abir')
