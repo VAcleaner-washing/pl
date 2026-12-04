@@ -1,19 +1,24 @@
 {
-  "version": "4.3.85",
-  "build": 4385,
-  "reviewMode": "c6-equipment-count-labels-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "94a2f1edd01548867fda7919ce0e447f9c57359a",
+  "version": "4.3.87",
+  "build": 4387,
+  "reviewMode": "c8-booking-wizard-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "d1b5084be681ba35ec582565608cdf050a521e4e",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "ee5d90b93349a39a00c15d2e5d2565c0e2df16f8088ffef8f1d22a64749513da",
-      "reason": "Correct Equipment fleet, resource and capital count labels without changing values, availability or tariffs."
+      "sha256": "2d41b72a8dd03e8e3c95dcb8d7f28cb73e37681bd26620c398b67205f5bbfe2e",
+      "reason": "Only one closure action and clear step progression on the normal mobile new-booking wizard."
+    },
+    {
+      "path": "assets/admin-operations.css",
+      "sha256": "b0fbeaf11a55962088217838af315bd3c21f41a85ac0a68d9a6a33e1e06d8f62",
+      "reason": "Compact approved layout with unchanged controls, time inputs, pricing and form validation."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "db8ce5c19f317c6b4a0cea342f4e70521d04735baf394f373f2be0a5fe1dd9f8",
+  "artifactTreeSha256": "25f05f41424098155e1de542db0f117597fc65e58a6ec266e56ff2f249b65514",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "38146e5a92fb2c6fe2b26eb25395c43887e0c6fea294369469993d13966a6de1",
+  "reviewArchiveSha256": "588986d40cc5cdb25715868e0873b96e5802307d740b8eb7ac5b800c12ac710b",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -31,15 +36,16 @@
     118,
     119,
     120,
-    121
+    121,
+    122
   ],
   "backendFixes": [
-    "None in 4385: no production schema, data, or Edge Function deployment changes."
+    "None in 4387: no production schema, data, or Edge Function deployment changes."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 47326431082,
-  "candidateEvidenceCommit": "94a2f1edd01548867fda7919ce0e447f9c57359a",
-  "candidateEvidenceArtifact": 15837670598,
-  "candidateEvidenceOuterSha256": "26be2b1b7b123985a81fde903b0e99385a1aa25a7377bb23637f07a93a27c90b",
-  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner. Chromium at 320, 390, 440 and 1440 px confirmed two active units (one ready, one under repair), 6,650 UAH active value, separate retired equipment, and expected shared Jimmy/BX availability, without horizontal overflow. Hosted Chromium, WebKit and four Operations passed; 274/274 files matched production-pages artifact 15836103681. Physical iPhone verification remains separate."
+  "candidateEvidenceRun": 47339248074,
+  "candidateEvidenceCommit": "d1b5084be681ba35ec582565608cdf050a521e4e",
+  "candidateEvidenceArtifact": 15842811552,
+  "candidateEvidenceOuterSha256": "fc7f30b9ebeae4ea74c0df4dba5373839450840e809ac43cf1653ac9a9b52f7d",
+  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner. Chromium checked all four mobile steps at 320, 390 and 440 px, one close, first-step full-width Next, footer Back, time and input retention, and discard/parent return. Hosted Chromium, WebKit and four Operations passed. All 274 files match production-pages 15843681045. Physical iPhone acceptance remains separate."
 }
