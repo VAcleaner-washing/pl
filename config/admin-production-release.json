@@ -1,24 +1,29 @@
 {
-  "version": "4.3.87",
-  "build": 4387,
-  "reviewMode": "c8-booking-wizard-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "d1b5084be681ba35ec582565608cdf050a521e4e",
+  "version": "4.3.88",
+  "build": 4388,
+  "reviewMode": "c8-campaigns-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "734fe986dee53ed2b9b87542cd8240a40f43b626",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "2d41b72a8dd03e8e3c95dcb8d7f28cb73e37681bd26620c398b67205f5bbfe2e",
-      "reason": "Only one closure action and clear step progression on the normal mobile new-booking wizard."
+      "sha256": "3493f4d6b3f37cd677ada1e4dc4e7eb8157021e0f38eaf2cde815b7c69abb273",
+      "reason": "One canonical campaign alias mapping for mobile cards and search; original title and code search retained. Desktop behavior unchanged."
+    },
+    {
+      "path": "assets/admin-operations-ui.js",
+      "sha256": "7ad9208f241dcde7d4c265b6e89601daac8f8e4c9c30eb42d3f49afd68b2bfbe",
+      "reason": "Compact search disclosure uses the existing search input; synthetic LAB remains unchanged."
     },
     {
       "path": "assets/admin-operations.css",
-      "sha256": "b0fbeaf11a55962088217838af315bd3c21f41a85ac0a68d9a6a33e1e06d8f62",
-      "reason": "Compact approved layout with unchanged controls, time inputs, pricing and form validation."
+      "sha256": "98aeca719cf44b1177e99a81ca9faf62ca59e29fd1b43192b04001859691600f",
+      "reason": "Approved compact mobile Campaigns layout, with incomplete or unknown metric warnings visible."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "25f05f41424098155e1de542db0f117597fc65e58a6ec266e56ff2f249b65514",
+  "artifactTreeSha256": "786465f52e9967b7f636a1f3431933768ef9f219e74511b3c4092558b6a6daf7",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "588986d40cc5cdb25715868e0873b96e5802307d740b8eb7ac5b800c12ac710b",
+  "reviewArchiveSha256": "412d29ecb9a465cbe13d4f564bd396cdc31a30688272f10d2eb687e74a9176a2",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -37,15 +42,16 @@
     119,
     120,
     121,
-    122
+    122,
+    124
   ],
   "backendFixes": [
-    "None in 4387: no production schema, data, or Edge Function deployment changes."
+    "None in 4388: no production schema, data, or Edge Function deployment changes."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 47339248074,
-  "candidateEvidenceCommit": "d1b5084be681ba35ec582565608cdf050a521e4e",
-  "candidateEvidenceArtifact": 15842811552,
-  "candidateEvidenceOuterSha256": "fc7f30b9ebeae4ea74c0df4dba5373839450840e809ac43cf1653ac9a9b52f7d",
-  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner. Chromium checked all four mobile steps at 320, 390 and 440 px, one close, first-step full-width Next, footer Back, time and input retention, and discard/parent return. Hosted Chromium, WebKit and four Operations passed. All 274 files match production-pages 15843681045. Physical iPhone acceptance remains separate."
+  "candidateEvidenceRun": 47369235800,
+  "candidateEvidenceCommit": "734fe986dee53ed2b9b87542cd8240a40f43b626",
+  "candidateEvidenceArtifact": 15858331893,
+  "candidateEvidenceOuterSha256": "5f8ff4668aad41b25171b649107e5e4304999d95f4deefeeee958f5bae74c9b8",
+  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner. Chromium verified all four generated aliases, original title and code matching, resize query retention, and unchanged desktop labels and matching. Hosted Chromium, WebKit and all four Operations passed. All 274 reviewed files match production-pages 15858172088 byte for byte. Physical iPhone acceptance remains separate."
 }
