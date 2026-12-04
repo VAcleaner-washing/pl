@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.84
-**Baseline build:** 4384
+**Baseline version:** 4.3.85
+**Baseline build:** 4385
 **Останнє оновлення:** 2026-12-04
 **Власник логіки:** VAcleaner  
 
@@ -6531,3 +6531,22 @@ Candidate 4377 — owner-approved equipment/finance visual refinement. Not produ
 ### TESTS
 
 - normal-path browser Operations covers the same completed-rental spend with returned deposit, uncompleted rental excluded from totals, plural forms, mobile geometry and list → client → rental → client return. Calendar Operations verify the Today accent on initial selection, after selecting another date, and when returning from the second week. Physical iPhone acceptance remains separate.
+
+# Change record — v4.3.85
+
+Candidate 4385 — C6 equipment residual QA.
+
+### ADDED
+- No new user workflow.
+
+### CHANGED
+- Use label-first counts for the park and status summaries in Equipment.
+
+### FIXED
+- Eliminate incorrect Ukrainian count forms in the overview, park and equipment analytics.
+
+### PRESERVED
+- Counts, statuses, purchase costs and dates, availability, shared Jimmy/BX resource and tariff actions remain unchanged. No production data changes.
+
+### TESTS
+- Fleet browser QA checks displayed counts and labels with synthetic ready, repair and archived units at 320, 390, 440 and 1440 px, alongside the existing operational journeys.

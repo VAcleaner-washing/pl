@@ -187,8 +187,8 @@ Observed baseline: main `b06aadf3d5b3a3aa3cee22636cad29173b09af17`; [live releas
 | C2 — existing design system | NOT STARTED | Reuse accepted black/gold components, typography, semantic colours, touch targets, navigation, loading/error/empty/success, spacing and responsive rules; no new design framework. |
 | C3 — bookings/upcoming | NOT STARTED | Compact and consistent cards, KPI and existing filters, chronology and actions. Preserve all booking workflows and financial rules. |
 | C4 — calendar | COMPLETE | Published 4383: mobile week selector, two consecutive day cards, canonical booking markers, readable states and shared Jimmy/BX; no parallel availability calculation. |
-| C5 — clients | IN PROGRESS | Candidate 4384 implements the approved mobile list and card, Ukrainian plural forms, financial hierarchy excluding deposits, and history/referral preservation. Independent review and live readback pending. |
-| C6 — equipment residual QA | NOT STARTED | Reuse 4374–4377; verify four tabs, physical costs/dates, archive/history/notes/repairs/corrections and shared resource; fix confirmed residual defects only. No historical data rewrite. |
+| C5 — clients | COMPLETE | Published 4384: compact client list and card, financial totals excluding deposits, retained history and corrected calendar Today state. |
+| C6 — equipment residual QA | IN PROGRESS | Candidate 4385 corrects fleet counter labels confirmed on 4384. Existing tabs, unit cost/date, archive/history/repairs/corrections and the shared Jimmy/BX resource are retained and exercised in fleet QA. No data changes. |
 | C7 — finance/analytics residual QA | NOT STARTED | Reuse #103/#107 and 4377; one financialSummary, operating profit, investments, result, margin, preliminary/unknown vs zero, delta, journal/filters/charts and C1 expense form. Use synthetic fixtures. |
 | C8 — final visual/production acceptance | NOT STARTED | After C1–C7, cross-screen navigation, iPhone keyboard/safe area, offline/update, error/empty, long values, persistence, desktop and live version/receipt. Footer #104 retained unless defect proven. |
 
