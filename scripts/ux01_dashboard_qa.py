@@ -155,7 +155,13 @@ def verify_dashboard(page, view, width, check, exercise=True):
                 expect(trigger).to_be_focused()
                 trigger.tap(position={'x': tr['width']-16, 'y':20})
                 expect(panel).to_have_count(1)
-                choice = panel.locator(f'button[data-analytics-{period}]:not(.active):not(:disabled)').first
+                enabled = panel.locator(f'button[data-analytics-{period}]:not(:disabled)')
+                expect(enabled.first).to_be_visible()
+                if enabled.count() == 1:
+                    expect(enabled.first).to_have_class('active')
+                    choice = enabled.first
+                else:
+                    choice = panel.locator(f'button[data-analytics-{period}]:not(.active):not(:disabled)').first
                 chosen = choice.get_attribute(f'data-analytics-{period}')
                 choice.tap()
                 expect(panel).to_have_count(0)
