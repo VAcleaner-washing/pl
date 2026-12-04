@@ -5,6 +5,7 @@ Viewport/device flags are emulation, not physical iPhone certification.
 """
 import argparse
 import json
+from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -40,6 +41,11 @@ def main():
                 if request.method=='OPTIONS':return route.fulfill(status=204,headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET,POST,OPTIONS'})
                 if url.path.startswith('/auth/v1/'):
                     return route.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body='{"id":"00000000-0000-4000-8000-000000000099"}')
+                payload=(request.post_data_json or {}) if request.method=='POST' else {}
+                if not args.baseline and payload.get('action')=='calendar' and payload.get('from'):
+                    first=date.fromisoformat(payload['from'])
+                    days=[dict(day,date=(first+timedelta(days=i)).isoformat()) for i,day in enumerate(smoke.calendar_days())]
+                    return route.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body=json.dumps({'days':days}))
                 return api(route)
             context.route('**/*',handle)
             page=context.new_page();page.on('pageerror',lambda error:errors.append(str(error)))
@@ -48,12 +54,40 @@ def main():
             try:
                 page.goto(base+'/admin/bronuvannia/');page.wait_for_selector('#view .booking-card,#view .upcoming-row')
                 idle.navigate(page,'calendar')
-                geometry=page.locator('.day-card').evaluate_all('''cards=>cards.map(card=>{
-                  const c=card.getBoundingClientRect();return{width:c.width,client:card.clientWidth,scroll:card.scrollWidth,
-                    slots:[...card.querySelectorAll('.slot')].map(slot=>{const r=slot.getBoundingClientRect();return{
-                      rightOverflow:r.right-c.right,leftOverflow:c.left-r.left,width:r.width,height:r.height,
-                      scroll:slot.scrollWidth,client:slot.clientWidth}})};})''')
-                assert len(geometry)==14 and all(len(card['slots'])==8 for card in geometry),'All14days/four equipment rows must remain present'
+                def card_geometry(cards):
+                    return cards.evaluate_all('''cards=>cards.map(card=>{
+                      const c=card.getBoundingClientRect();return{date:card.querySelector('.slot')?.dataset.date,width:c.width,client:card.clientWidth,scroll:card.scrollWidth,
+                        slots:[...card.querySelectorAll('.slot')].map(slot=>{const r=slot.getBoundingClientRect();return{
+                          rightOverflow:r.right-c.right,leftOverflow:c.left-r.left,width:r.width,height:r.height,
+                          scroll:slot.scrollWidth,client:slot.clientWidth}})};})''')
+                cards=page.locator('.day-card')
+                mobile_c4=not args.baseline and width<=900 and page.locator('html').get_attribute('data-admin-ui')=='operations'
+                if mobile_c4:
+                    expect(page.locator('.c4-calendar')).to_be_visible()
+                    start=date.fromisoformat(page.locator('.c4-calendar').get_attribute('data-c4-start'))
+                    geometry=[]
+                    dates_seen=[]
+                    for index in range(2):
+                        if index==1:page.locator('[data-c4-action=next]').click()
+                        expect(page.locator('.c4-calendar')).to_have_attribute('data-c4-page',str(index))
+                        controls=page.locator('[data-c4-select]')
+                        keys=controls.evaluate_all('els=>els.map(el=>el.dataset.c4Select)')
+                        assert keys==[(start+timedelta(days=i)).isoformat() for i in range(index*7,index*7+7)],keys
+                        dates_seen.extend(keys)
+                        if index==0:expect(page.locator('[data-c4-action=prev]')).to_be_disabled()
+                        else:expect(page.locator('[data-c4-action=next]')).to_be_disabled()
+                        for i,key in enumerate(keys):
+                            controls.nth(i).click()
+                            expect(cards).to_have_count(1 if i==6 else 2)
+                            expect(cards.first).to_have_attribute('data-c4-card',key)
+                            if i<6:expect(cards.last).to_have_attribute('data-c4-card',keys[i+1])
+                            geometry.extend(card_geometry(cards.first))
+                    assert [card['date'] for card in geometry]==dates_seen,'every date must have its own canonical slots'
+                    page.locator('[data-c4-action=today]').click()
+                    expect(page.locator('.c4-calendar')).to_have_attribute('data-c4-page','0')
+                else:
+                    geometry=card_geometry(cards)
+                assert len(geometry)==14 and all(len(card['slots'])==8 for card in geometry),'All14days/four equipment rows must remain reachable'
                 overflow=max([max(slot['rightOverflow'],slot['leftOverflow']) for card in geometry for slot in card['slots']]+[0])
                 contained=overflow<=1 and all(card['scroll']<=card['client']+1 for card in geometry)
                 if args.baseline:
