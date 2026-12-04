@@ -579,7 +579,12 @@
     document.documentElement.dataset.v43HeaderBound='1';
     document.addEventListener('click',event=>{
       const filter=event.target.closest('.native-search-options');
-      if(filter){event.preventDefault();event.stopImmediatePropagation();openFilterSheet(document.documentElement.dataset.adminView||'');return}
+      if(filter){
+        event.preventDefault();event.stopImmediatePropagation();
+        const root=document.documentElement,view=root.dataset.adminView||'';
+        if(view==='clients'&&root.dataset.adminUi==='operations'&&document.querySelector('#view .clients-toolbar'))return;
+        openFilterSheet(view);return
+      }
       const bell=event.target.closest('.native-alert-button');
       if(bell){
         event.preventDefault();event.stopImmediatePropagation();

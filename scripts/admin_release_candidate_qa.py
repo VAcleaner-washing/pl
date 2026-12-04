@@ -386,6 +386,8 @@ def main():
                               return {correct,cards:r(cards[0]).bottom+5<=r(cards[1]).top,width:innerWidth,scroll:document.documentElement.scrollWidth};
                             }''')
                             check(f'C4 {w}px: status labels stay inside separate 44px tap targets and cards do not touch',g['correct'] and g['cards'] and g['width']==w and g['scroll']<=w,geometry=g)
+                            fonts=page.locator('.c4-calendar').evaluate("el=>['.day-row .slot','.day-row small','.day-labels>span','.c4-legend'].map(s=>{const n=el.querySelector(s);return n?parseFloat(getComputedStyle(n).fontSize):null})")
+                            check(f'C4 {w}px: mobile calendar fonts retain their increased size',fonts[0]==12 and fonts[2]==10.5 and fonts[3]==10 and fonts[1] in (None,10),sizes=fonts)
                         def assert_calendar_page(offset,page_index):
                             expect(page.locator('.c4-calendar')).to_have_attribute('data-c4-page',str(page_index))
                             dates=page.locator('[data-c4-select]').evaluate_all('els=>els.map(e=>e.dataset.c4Select)')
@@ -845,6 +847,11 @@ def main():
             trigger = pickup.locator('..').locator('.admin-v4315-time-trigger')
             trigger.click()
             overlay = page.locator('.admin-v4315-time-overlay')
+            if args.width == 440:
+                check('mobile time sheet uses a soft backdrop without blur', overlay.locator('.admin-v4315-time-backdrop').evaluate("el=>getComputedStyle(el).backdropFilter==='none'"))
+                page.emulate_media(reduced_motion='reduce')
+                check('mobile time sheet honors reduced motion',overlay.locator('.admin-v4315-time-sheet').evaluate("el=>getComputedStyle(el).animationName==='none'"))
+                page.emulate_media(reduced_motion='no-preference')
             values = []
             for period in ['morning', 'day', 'evening']:
                 overlay.locator(f'[data-time-period={period}]').click()
@@ -931,6 +938,11 @@ def main():
             row = page.locator('[data-client-open]').filter(has_text=customer)
             expect(row).to_have_count(1)
             expect(page.locator('.clients-toolbar > div')).to_have_text('1 клієнт')
+            expect(page.locator('.clients-toolbar select')).to_have_count(2)
+            if args.width == 440:
+                expect(page.locator('.native-search-row .native-search-options')).to_be_hidden()
+                page.locator('.native-search-row .native-search-options').evaluate('el=>el.click()')
+                expect(page.locator('.v43-filter-sheet')).to_have_count(0)
             expect(row.locator('a[href^="tel:"]')).to_be_visible()
             if args.width == 440:
                 expect(row.locator('.client-mobile-stats')).to_contain_text('2 оренди')

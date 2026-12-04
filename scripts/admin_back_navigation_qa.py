@@ -105,6 +105,22 @@ def main():
                     page.screenshot(path=str(out / f'{label}-{screen}.png'))
                 return button
 
+            def set_fixture_keyboard(opened):
+                # Exercise the runtime viewport detector. Mutating its derived
+                # CSS class races the focus and viewport handlers in Chromium.
+                page.evaluate("""opened=>{
+                  const vv=window.visualViewport;
+                  if(opened){
+                    Object.defineProperty(vv,'height',{configurable:true,get:()=>innerHeight-280});
+                    Object.defineProperty(vv,'offsetTop',{configurable:true,get:()=>0});
+                  }else{
+                    delete vv.height;
+                    delete vv.offsetTop;
+                  }
+                  vv.dispatchEvent(new Event('resize'));
+                }""",opened)
+                expect(page.locator('html')).to_have_class(re.compile(r'\bkeyboard-open\b')) if opened else expect(page.locator('html')).not_to_have_class(re.compile(r'\bkeyboard-open\b'))
+
             def discard():
                 dialog = page.locator('#labLeaveDialog')
                 expect(dialog).to_be_visible()
@@ -169,6 +185,17 @@ def main():
                     form.locator('.mobile-booking-next').click()
                     expect(form).to_have_attribute('data-mobile-step', '2')
                     form.locator('[name=customerName]').fill('Незбережена локальна чернетка')
+                    if polished:
+                        footer=form.locator(':scope>footer')
+                        form.locator('[name=customerName]').focus()
+                        try:
+                            set_fixture_keyboard(True)
+                            expect(footer).to_be_hidden()
+                            expect(form.locator('[name=customerName]')).to_have_value('Незбережена локальна чернетка')
+                        finally:
+                            set_fixture_keyboard(False)
+                        expect(footer).to_be_visible()
+                        check(f'{label}: step 2 footer hides only during the keyboard state',True)
                     booking_controls(2).click()
                     expect(form).to_have_attribute('data-mobile-step', '1')
                     expect(page.locator('#labLeaveDialog')).not_to_be_attached()
@@ -178,8 +205,33 @@ def main():
                     for step in (2, 3, 4):
                         form.locator('.mobile-booking-next').click()
                         expect(form).to_have_attribute('data-mobile-step', str(step))
+                        if step == 3 and polished:
+                            prices = form.locator('.extras-form-section .extra-check:visible > span > small')
+                            expect(prices.first).to_be_visible()
+                            sizes = prices.evaluate_all("""els => els.map(el => {
+                              const row=el.closest('label'), name=el.previousElementSibling;
+                              const p=el.getBoundingClientRect(), n=name.getBoundingClientRect(), r=row.getBoundingClientRect();
+                              const style=getComputedStyle(el);
+                              return {size:parseFloat(style.fontSize),weight:parseFloat(style.fontWeight),
+                                nowrap:style.whiteSpace==='nowrap',currency:/грн/.test(el.textContent),
+                                clear:p.left>=n.right-1 && p.right<=r.right-4,
+                                height:r.height};
+                            })""")
+                            check(f'{label}/booking3: add-on amounts are easy to read without overlap',
+                                  len(sizes) >= 8 and all(p['size']==14 and p['weight']>=650 and p['nowrap']
+                                  and p['currency'] and p['clear'] and p['height']>=44 for p in sizes), prices=sizes)
+                            if width in (320, 390, 440):
+                                page.screenshot(path=str(out / f'{label}-booking3-prices.png'))
                         if step >= 3:
                             booking_controls(step)
+                        if step == 4 and polished:
+                            form.locator('[name=adminNote]').focus()
+                            try:
+                                set_fixture_keyboard(True)
+                                expect(form.locator(':scope>footer .booking-submit')).to_be_visible()
+                            finally:
+                                set_fixture_keyboard(False)
+                            check(f'{label}: final footer remains present in keyboard state',True)
                     for step in (3, 2, 1):
                         wizard_back.click()
                         expect(form).to_have_attribute('data-mobile-step', str(step))

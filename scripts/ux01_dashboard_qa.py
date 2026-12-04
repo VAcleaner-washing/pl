@@ -137,9 +137,43 @@ def verify_dashboard(page, view, width, check, exercise=True):
         if period in ('month', 'year'):
             trigger = page.locator('#view .analytics-picker-trigger')
             expect(trigger).to_be_visible()
-            trigger.click()
-            expect(page.locator('#view .analytics-picker-popover:visible')).to_have_count(1)
-            page.locator('#view .analytics-picker-close:visible').click()
+            panel = page.locator('#view .analytics-picker-popover:visible')
+            if width <= 900:
+                before = page.locator('.main').evaluate('e=>e.scrollTop')
+                trigger.tap(position={'x': 20, 'y': 20})
+                expect(panel).to_have_count(1)
+                expect(trigger).to_have_attribute('aria-expanded', 'true')
+                tr, pr = trigger.bounding_box(), panel.bounding_box()
+                check(f'UX01/{view}/{period}: tapping the date text opens one panel directly below it',
+                      tr['height'] >= 44 and tr['y']+tr['height'] <= pr['y'] <= tr['y']+tr['height']+10
+                      and pr['x']>=0 and pr['x']+pr['width']<=width+1)
+                page.evaluate('() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+                check(f'UX01/{view}/{period}: opening does not scroll the outer report',
+                      page.locator('.main').evaluate('e=>e.scrollTop') == before)
+                page.keyboard.press('Escape')
+                expect(panel).to_have_count(0)
+                expect(trigger).to_be_focused()
+                trigger.tap(position={'x': tr['width']-16, 'y':20})
+                expect(panel).to_have_count(1)
+                enabled = panel.locator(f'button[data-analytics-{period}]:not(:disabled)')
+                expect(enabled.first).to_be_visible()
+                if enabled.count() == 1:
+                    expect(enabled.first).to_have_class('active')
+                    choice = enabled.first
+                else:
+                    choice = panel.locator(f'button[data-analytics-{period}]:not(.active):not(:disabled)').first
+                chosen = choice.get_attribute(f'data-analytics-{period}')
+                choice.tap()
+                expect(panel).to_have_count(0)
+                expect(trigger).to_have_attribute('aria-expanded', 'false')
+                trigger.click()
+                expect(panel.locator(f'button[data-analytics-{period}="{chosen}"]')).to_have_class('active')
+                page.locator('#view .analytics-picker-close:visible').click()
+                expect(trigger).to_be_focused()
+            else:
+                trigger.click()
+                expect(panel).to_have_count(1)
+                page.locator('#view .analytics-picker-close:visible').click()
     if width <= 900:
         page.locator('.native-search-options').click()
         sheet = page.locator('.v43-filter-sheet')
@@ -150,6 +184,14 @@ def verify_dashboard(page, view, width, check, exercise=True):
         expect(sheet).not_to_be_attached()
         page.locator('#dashboardPeriod').select_option('30')
         check(f'UX01/{view}: existing mobile filter sheet still delegates all canonical period actions', True)
+        pointer_select = page.locator('#dashboardPeriod')
+        pointer_select.focus()
+        pointer_select.dispatch_event('pointerdown', {'pointerType': 'touch'})
+        pointer_select.select_option('7')
+        expect(pointer_select).to_have_value('7')
+        check(f'UX01/{view}: touch-based period change does not refocus the recreated native picker',
+              page.evaluate("document.activeElement.id!=='dashboardPeriod'"))
+        pointer_select.select_option('30')
     page.locator('#dashboardPeriod').focus()
     page.locator('#dashboardPeriod').select_option('7')
     expect(page.locator('#dashboardPeriod')).to_be_focused()
@@ -364,7 +406,7 @@ def main():
             opts['executable_path'] = os.environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE', '/usr/bin/chromium')
         browser = getattr(pw, args.browser).launch(**opts)
         for width in map(int, args.widths.split(',')):
-            context = browser.new_context(viewport={'width': width, 'height': 956 if width <= 440 else 1000}, service_workers='block', timezone_id='Europe/Kyiv')
+            context = browser.new_context(viewport={'width': width, 'height': 956 if width <= 440 else 1000}, service_workers='block', timezone_id='Europe/Kyiv', has_touch=width<=900)
             context.add_init_script(smoke.session_script() + ("Object.defineProperty(navigator,'standalone',{value:true})" if width <= 440 else ''))
             api = idle.fixtures(config, 414, 322, forbidden)
             def route_request(route):
