@@ -330,7 +330,11 @@ def main():
                         toggle.click()
                         page.set_viewport_size({'width':1440,'height':956})
                         expect(board.locator('.upcoming-scope [data-upcoming-scope]:visible')).to_have_count(3)
+                        # CSS switches immediately; wait for the shared C3 controller
+                        # to leave mobile mode before testing entry back into it.
+                        expect(page.locator('html')).not_to_have_attribute('data-c3-active','upcoming')
                         page.set_viewport_size({'width':440,'height':956})
+                        expect(page.locator('html')).to_have_attribute('data-c3-active','upcoming')
                         expect(scopes).not_to_be_visible()
                         check('C8 Upcoming filters preserve canonical rows, empty state, keyboard, search and desktop resize',True)
                     else:
