@@ -338,6 +338,43 @@ def main():
                 expect(new_site).to_be_visible()
                 expect(new_site).to_have_attribute('aria-pressed','false')
                 check('resizing to desktop restores the original eight filters and unfiltered rows', True)
+
+                for count in (1, 12):
+                    incoming = [dict(online, id=f'00000000-0000-4000-8000-{550+i:012d}',
+                        booking_code=f'VAC-C3-WEBSITE-{i:02d}') for i in range(count)]
+                    dashboard_fixture[0] = {'bookings': [*incoming, manual, dict(confirmed, source='vacleaner_website')], 'expenses': []}
+                    page.reload(wait_until='networkidle')
+                    navigate(page, 'bookings')
+                    target = bar.get_by_role('button', name=f'Нові {count}, заявки з сайту', exact=True)
+                    badge = target.locator('.c3-count')
+                    expect(badge).to_have_text(str(count))
+                    for width in (376, 390, 440):
+                        page.set_viewport_size({'width': width, 'height': 852})
+                        expect(bar.locator('#labListMode')).to_be_visible()
+                        full = bar.get_by_role('button', name='Повністю', exact=True)
+                        full.click()
+                        expect(full).to_have_attribute('aria-pressed','true')
+                        rect = badge.bounding_box()
+                        geometry = target.evaluate('''button=>{
+                          const bar=button.closest('.c3-bar'), m=bar.querySelector('#labListMode').getBoundingClientRect(),
+                            n=button.getBoundingClientRect(), b=button.querySelector('.c3-count').getBoundingClientRect(),
+                            q=bar.querySelector('.c3-search-toggle').getBoundingClientRect(),
+                            bounds=bar.getBoundingClientRect();
+                          const x=b.right-2,y=b.top+b.height/2;
+                          return m.left>=bounds.left-1 && m.right<=bounds.right+1 && b.right<=n.right &&
+                            (m.top>=n.bottom || (m.left>=n.right && m.right<=q.left)) &&
+                            document.elementFromPoint(x,y)?.closest('button')===button;
+                        }''')
+                        check(f'{width}px: badge {count} fits and its right edge hits New, not list mode', geometry)
+                        page.mouse.click(rect['x']+rect['width']-2, rect['y']+rect['height']/2)
+                        expect(target).to_have_attribute('aria-pressed','true')
+                        expect(full).to_have_attribute('aria-pressed','true')
+                        expect(cards).to_have_count(count)
+                        capture(page, f'c3-website-badge-{count}-{width}')
+                        bar.get_by_role('button',name='Усі',exact=False).click()
+                        expect(target).to_have_attribute('aria-pressed','false')
+                    bar.get_by_role('button',name='Стисло',exact=True).click()
+                page.set_viewport_size({'width':440,'height':956})
                 dashboard_fixture[0] = None
                 page.reload(wait_until='networkidle')
                 restore_dashboard_chrome_fixture()

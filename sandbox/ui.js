@@ -324,6 +324,20 @@ const c3UI=()=>{
   proxy.onclick=()=>original.click();
  });
  html.dataset.c3Active=view;
+ const mode=view==='bookings'?c3Bar.querySelector('#labListMode'):null;
+ const controlSpan=group=>{
+  const children=[...group.children];
+  return children.length?children.at(-1).getBoundingClientRect().right-children[0].getBoundingClientRect().left:0;
+ };
+ if(mode){
+  // Read occupied label widths, not the stretched grid columns. Counts can
+  // grow on live refresh without a viewport resize.
+  const gap=parseFloat(getComputedStyle(c3Bar).columnGap)||0;
+  const required=controlSpan(scope)+controlSpan(mode)+
+    search.getBoundingClientRect().width+filter.getBoundingClientRect().width+gap*3;
+  c3Bar.toggleAttribute('data-c3-mode-inline',innerWidth>375&&
+    Math.ceil(required)+1<=Math.floor(c3Bar.getBoundingClientRect().width));
+ }else c3Bar.removeAttribute('data-c3-mode-inline');
  filter.hidden=!originals.length;
  // Keep a nonempty query visible, including after a route change.
  if(input.value.trim())c3SearchOpen=true;
