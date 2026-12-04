@@ -1,9 +1,9 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.82
-**Baseline build:** 4382
-**Останнє оновлення:** 2026-12-03
+**Baseline version:** 4.3.83
+**Baseline build:** 4383
+**Останнє оновлення:** 2026-12-04
 **Власник логіки:** VAcleaner  
 
 > Якщо поведінка коду суперечить цьому документу, це вважається regression, доки зміна не була окремо погоджена, внесена сюди та захищена тестом.
@@ -6489,3 +6489,26 @@ Candidate 4377 — owner-approved equipment/finance visual refinement. Not produ
 
 ### TESTS
 - Production Operations verifies title geometry and direct list mode across relevant widths; LAB verifies mode persistence.
+
+
+# Change record — v4.3.83 (C4 mobile calendar)
+
+### ADDED
+
+- Normal mobile operations (up to 900 CSS px): Monday–Sunday strip, explicit previous/next week, Kyiv “Сьогодні,” and the chosen date plus its next available consecutive date in vertical cards (a single card at the end of the existing window). Week controls do not fetch or extend the 14-day availability horizon.
+
+### CHANGED
+
+- Selected date is gold. A separate mint dot and matching label indicate booked capacity: at least one occupied canonical slot, not merely a resource with zero configured capacity. The UI reads canonical computed availability and does not maintain another calculation of stock. Jimmy and BX use one existing resource and one row. Past/unavailable slots remain disabled.
+- Keep the global search accessible via one calendar header button on mobile. Status buttons retain at least 44 px height, with lighter outlines and no border stacking. Tapping an available slot uses the unchanged booking form with its existing date, product and window preset.
+### FIXED
+
+- Mobile-only calendar card and slot outlines are thinner without dimming the status colors or reducing tap targets, and do not stack on neighboring borders.
+
+### PRESERVED
+
+- Desktop and isolated R4 calendar remain on the existing list. No changes to availability calculation, booking/financial policies, authentication, production records or release gates.
+
+### TESTS
+
+- Candidate browser Operations verify two consecutive cards, real booked/unbooked markers, week navigation, today, booking form prefill, compact search, responsive containment and separated 44 px targets at 320/390/440 px. Desktop verifies all 14 days on fresh load and after resizing from mobile. Physical iPhone evidence and exact artifact acceptance remain separate.

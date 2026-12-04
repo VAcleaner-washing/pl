@@ -228,6 +228,69 @@ def main():
             for name in ['upcoming', 'bookings', 'calendar', 'equipment', 'clients', 'campaigns', 'finances', 'analytics', 'chemistry', 'settings']:
                 navigate(page, name)
                 surface(page, name)
+                if name == 'calendar':
+                    if args.width == 440:
+                        selected = page.locator('[data-c4-select][aria-pressed=true]')
+                        cards = page.locator('.calendar-grid .day-card')
+                        iso = lambda offset: (first_day + datetime.timedelta(days=offset)).isoformat()
+                        expect(selected).to_have_attribute('data-c4-select',iso(0))
+                        expect(cards).to_have_count(2)
+                        tomorrow = page.locator(f'[data-c4-select="{iso(1)}"]')
+                        unbooked = page.locator(f'[data-c4-select="{iso(2)}"]')
+                        expect(tomorrow).to_have_attribute('data-booked','true')
+                        expect(unbooked).to_have_attribute('data-booked','false')
+                        tomorrow.click()
+                        expect(cards.first).to_have_attribute('data-c4-card',iso(1))
+                        expect(cards.last).to_have_attribute('data-c4-card',iso(2))
+                        expect(cards.first.locator('.c4-booked-note')).to_have_text('Є бронювання')
+                        expect(cards.last.locator('.c4-booked-note')).to_have_count(0)
+                        check('mobile calendar uses real booked capacity to mark tomorrow, without marking the available next day', True)
+                        for w in [320,390,440]:
+                            page.set_viewport_size({'width':w,'height':956})
+                            g=page.locator('.c4-calendar').evaluate('''el=>{
+                              const cards=[...el.querySelectorAll('.day-card')], r=x=>x.getBoundingClientRect();
+                              const rows=cards.map(c=>[...c.querySelectorAll('.day-row')]);
+                              const correct=rows.every(set=>set.every((row,i)=>{
+                                const [a,b]=[...row.querySelectorAll('.slot')].map(r);
+                                const data=[...row.querySelectorAll('.slot')];
+                                const text= data.every(x=>{const rg=document.createRange();rg.selectNodeContents(x);const z=rg.getBoundingClientRect(),p=r(x);return z.left>=p.left+1&&z.right<=p.right-1&&z.top>=p.top+1&&z.bottom<=p.bottom-1});
+                                return a.height>=44&&b.height>=44&&a.right+5<=b.left&&text&&(!i||r(set[i-1].querySelector('.slot')).bottom+0.5<=a.top);
+                              }));
+                              return {correct,cards:r(cards[0]).bottom+5<=r(cards[1]).top,width:innerWidth,scroll:document.documentElement.scrollWidth};
+                            }''')
+                            check(f'C4 {w}px: status labels stay inside separate 44px tap targets and cards do not touch',g['correct'] and g['cards'] and g['width']==w and g['scroll']<=w,geometry=g)
+                        page.locator('[data-c4-action=next]').click()
+                        expect(selected).to_have_attribute('data-c4-select',iso(5))
+                        page.locator('[data-c4-action=today]').click()
+                        expect(selected).to_have_attribute('data-c4-select',iso(0))
+                        search = page.locator('#globalSearch')
+                        expect(search).to_be_hidden()
+                        page.locator('.c4-search').click()
+                        expect(search).to_be_focused()
+                        search.press('Escape')
+                        expect(search).to_be_hidden()
+                        tomorrow.click()
+                        slot=cards.first.locator('[data-product=abir][data-window=morning]')
+                        expect(slot).to_be_enabled()
+                        slot.click()
+                        form=page.locator('#bookingForm')
+                        expect(form.locator('[name=startDate]')).to_have_value(iso(1))
+                        expect(form.locator('[name=productCode]')).to_have_value('abir')
+                        expect(form.locator('[name=pickupWindow]:checked')).to_have_value('morning')
+                        form.locator('header [data-close]').click()
+                        expect(form).to_have_count(0)
+                        check('week and today controls, compact search, and canonical date/product/window preset work from mobile calendar', True)
+                        capture(page,'c4-today-and-next')
+                        page.set_viewport_size({'width':1440,'height':956})
+                        expect(cards).to_have_count(14)
+                        expect(page.locator('.c4-calendar')).to_have_count(0)
+                        page.set_viewport_size({'width':440,'height':956})
+                        expect(cards).to_have_count(2)
+                        check('calendar restores all 14 desktop cards on resize and returns to two on mobile', True)
+                    else:
+                        expect(page.locator('.calendar-grid .day-card')).to_have_count(14)
+                        expect(page.locator('.c4-calendar')).to_have_count(0)
+                        check('fresh desktop calendar preserves the original 14-card list',True)
                 if name in ('finances', 'analytics'):
                     verify_dashboard(page, name, args.width, check)
             def dashboard_state(expenses, no_revenue):
