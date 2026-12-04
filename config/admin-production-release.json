@@ -1,29 +1,29 @@
 {
-  "version": "4.3.88",
-  "build": 4388,
-  "reviewMode": "c8-campaigns-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "734fe986dee53ed2b9b87542cd8240a40f43b626",
+  "version": "4.3.89",
+  "build": 4389,
+  "reviewMode": "c8-inline-filters-and-rental-close-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "bfc395f97eb35f612f73fc84ca6a9e1f225b6280",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "3493f4d6b3f37cd677ada1e4dc4e7eb8157021e0f38eaf2cde815b7c69abb273",
-      "reason": "One canonical campaign alias mapping for mobile cards and search; original title and code search retained. Desktop behavior unchanged."
+      "sha256": "5c617bff5f61fb594216264dc18f404754d7ebc2578e5c37c85e217d0c70e146",
+      "reason": "Final rental closure: show existing paid chemistry portion count, remove duplicated chemistry guidance, and label secondary action Back. Preliminary settlement, draft guard and calculation remain unchanged."
     },
     {
       "path": "assets/admin-operations-ui.js",
-      "sha256": "7ad9208f241dcde7d4c265b6e89601daac8f8e4c9c30eb42d3f49afd68b2bfbe",
-      "reason": "Compact search disclosure uses the existing search input; synthetic LAB remains unchanged."
+      "sha256": "5e13e76327762d44538bb5402d1147ad349791b074d63a901c699b3bd841c01e",
+      "reason": "Mobile Upcoming filters expand under the toolbar; mobile Bookings uses two separate outlined mode buttons with independent new-request filter."
     },
     {
       "path": "assets/admin-operations.css",
-      "sha256": "98aeca719cf44b1177e99a81ca9faf62ca59e29fd1b43192b04001859691600f",
-      "reason": "Approved compact mobile Campaigns layout, with incomplete or unknown metric warnings visible."
+      "sha256": "039618fa2c2b63b79ed67d3b0d35e36c68dec7f2c7f8959113b44f82b32d507b",
+      "reason": "Responsive outlined display modes and non-overlay Upcoming filter placement; desktop layout unchanged."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "786465f52e9967b7f636a1f3431933768ef9f219e74511b3c4092558b6a6daf7",
+  "artifactTreeSha256": "1327e4d42fa1b2bfd0e5d95238db0753f07d1cf7fc839ea90aa6f2d9790b9263",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "412d29ecb9a465cbe13d4f564bd396cdc31a30688272f10d2eb687e74a9176a2",
+  "reviewArchiveSha256": "55476c1afadebf07af9e3db4238133f0b97310f1ab2ce3220487bfdf5dcf3ab1",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -43,15 +43,16 @@
     120,
     121,
     122,
-    124
+    124,
+    125
   ],
   "backendFixes": [
-    "None in 4388: no production schema, data, or Edge Function deployment changes."
+    "None in 4389: no production schema, data, or Edge Function deployment changes."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 47369235800,
-  "candidateEvidenceCommit": "734fe986dee53ed2b9b87542cd8240a40f43b626",
-  "candidateEvidenceArtifact": 15858331893,
-  "candidateEvidenceOuterSha256": "5f8ff4668aad41b25171b649107e5e4304999d95f4deefeeee958f5bae74c9b8",
-  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner. Chromium verified all four generated aliases, original title and code matching, resize query retention, and unchanged desktop labels and matching. Hosted Chromium, WebKit and all four Operations passed. All 274 reviewed files match production-pages 15858172088 byte for byte. Physical iPhone acceptance remains separate."
+  "candidateEvidenceRun": 47386597544,
+  "candidateEvidenceCommit": "bfc395f97eb35f612f73fc84ca6a9e1f225b6280",
+  "candidateEvidenceArtifact": 15867297411,
+  "candidateEvidenceOuterSha256": "0f3715a54a49e2603afd5ceef3424c490f6393bc5510c2fa9a66b3635142bd46",
+  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner. On the exact artifact Chromium confirmed keyboard and touch filtering, focus return, independent new-request and mode controls with a two-digit count at 320–440 px, and final settlement with paid chemistry and the existing draft guard. Hosted Chromium, WebKit and all Operations passed. All 274 reviewed files match production-pages 15867617137 byte for byte. Physical iPhone acceptance remains separate."
 }
