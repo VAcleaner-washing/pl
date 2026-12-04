@@ -182,6 +182,22 @@ html[data-admin-lab][data-ux01-ready] #view .ux01-detail-title:focus-visible,htm
  html[data-admin-lab][data-ux01-ready] .native-search-row input{font-size:16px!important}
  html[data-admin-lab][data-ux01-ready] #view>.ux01-dashboard{gap:8px!important}
  html[data-admin-lab][data-ux01-ready] #view .ux01-period-row{width:100%}
+ /* Present the same month/year panel in the report's flow so it cannot open
+    behind a footer or outside the scroll area of installed Safari. */
+ html[data-admin-lab][data-ux01-ready] #view .ux01-period-select{-webkit-tap-highlight-color:transparent;outline-offset:-3px}
+ html[data-admin-lab][data-ux01-ready] #view .analytics-calendar-picker{grid-template-columns:44px minmax(0,1fr) 44px;gap:7px;width:100%;z-index:auto}
+ html[data-admin-lab][data-ux01-ready] #view .analytics-picker-wrap{display:contents}
+ html[data-admin-lab][data-ux01-ready] #view .analytics-picker-field>span{display:none}
+ html[data-admin-lab][data-ux01-ready] #view .analytics-picker-trigger{grid-row:1;grid-column:2;min-height:44px;-webkit-tap-highlight-color:transparent}
+ html[data-admin-lab][data-ux01-ready] #view .analytics-step{grid-row:1;min-height:44px}
+ html[data-admin-lab][data-ux01-ready] #view .analytics-step:last-child{grid-column:3}
+ html[data-admin-lab][data-ux01-ready] #view .analytics-picker-popover:not([hidden]){grid-column:1/-1;grid-row:2;position:relative;inset:auto;width:100%;max-height:none;z-index:auto;background:#131a1d;box-shadow:none;border-radius:16px}
+ html[data-admin-lab][data-ux01-ready] #view .analytics-picker-head{padding:8px 12px}
+ html[data-admin-lab][data-ux01-ready] #view .analytics-picker-head small{display:none}
+ html[data-admin-lab][data-ux01-ready] #view .analytics-picker-close{min-width:44px;min-height:44px}
+ html[data-admin-lab][data-ux01-ready] #view .analytics-picker-scroll{max-height:min(35dvh,320px)}
+ html[data-admin-lab][data-ux01-ready] #view .analytics-picker-trigger:focus-visible{outline:2px solid #e1ba6b;outline-offset:-3px}
+
  html[data-admin-lab][data-ux01-ready] #view .ux01-canonical-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;grid-template-areas:'profit profit' 'revenue expense' 'completed utilization' 'average average'}
  html[data-admin-lab][data-ux01-ready] #view .ux01-profit-hero{padding:8px!important;grid-template-columns:30px minmax(0,1fr) auto;gap:3px 9px}
  html[data-admin-lab][data-ux01-ready] #view .ux01-profit-hero>strong{font-size:26px!important;color:#eed080}
