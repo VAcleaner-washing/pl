@@ -6589,4 +6589,4 @@ Candidate 4388 — C8 Campaigns, normal mobile admin presentation only.
 - Existing desktop layout and labels, campaign lifecycle, creation, codes, SMS, global search sources, attribution and conversion definitions, authorization and all production data. No backend calls added and no deployment from tests.
 
 ### TESTS
-- Normal artifact Operations verify breakpoints, 44px targets, finite/unknown values, custom names, global search focus and real results, explanation and codes, and desktop resize/fresh desktop. Physical iPhone acceptance is separate.
+- Normal artifact Operations verify breakpoints, 44px targets, finite/unknown values, custom names, global search focus and real results, explanation and codes, and desktop resize/fresh desktop. Synthetic LAB keeps its original Campaigns search, does not initialize the compact controls and must report no uncaught errors after opening Campaigns. Physical iPhone acceptance is separate.

@@ -361,7 +361,7 @@ const c8FriendlyCampaignName=(name,type)=>{
 };
 function c8CampaignUI(){
  const html=document.documentElement,head=document.querySelector('.page-head'),row=document.querySelector('.native-search-row'),input=row?.querySelector('input');
- const active=html.dataset.adminView==='campaigns'&&layoutMedia.matches&&!!(head&&input);
+ const active=html.dataset.adminView==='campaigns'&&layoutMedia?.matches&&!!(head&&input);
  if(!active){
   html.removeAttribute('data-c8-campaign-ready');
   c8CampaignSearchButton?.remove();
