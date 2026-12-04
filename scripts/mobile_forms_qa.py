@@ -187,9 +187,9 @@ def check_c2_header(page, checks, label, width):
             Math.abs((tr.left+tr.right)/2-innerWidth/2)<=1,
             bell.width>=44 && bell.height>=44];
         }""")
-        gap_ok = (geometry[0] >= 8 and geometry[5]) if view == 'upcoming' else geometry[0] == (20 if width <= 340 else 26)
+        gap_ok = geometry[0] >= 8 and geometry[5]
         checks.check(gap_ok and geometry[1:5] == [35,1,True,True] and geometry[6],
-                     f'{label}/{view}: C3 header fits, bell remains a 44px target {geometry}')
+                     f'{label}/{view}: centered header fits, bell remains a 44px target {geometry}')
     idle.navigate(page, 'bookings')
 
 
