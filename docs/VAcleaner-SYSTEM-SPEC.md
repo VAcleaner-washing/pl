@@ -1,9 +1,9 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.82
-**Baseline build:** 4382
-**Останнє оновлення:** 2026-12-03
+**Baseline version:** 4.3.83
+**Baseline build:** 4383
+**Останнє оновлення:** 2026-12-04
 **Власник логіки:** VAcleaner  
 
 > Якщо поведінка коду суперечить цьому документу, це вважається regression, доки зміна не була окремо погоджена, внесена сюди та захищена тестом.
@@ -6489,3 +6489,26 @@ Candidate 4377 — owner-approved equipment/finance visual refinement. Not produ
 
 ### TESTS
 - Production Operations verifies title geometry and direct list mode across relevant widths; LAB verifies mode persistence.
+
+
+# Change record — v4.3.83 (C4 mobile calendar)
+
+### ADDED
+
+- Normal mobile operations (up to 900 CSS px): the same 14-day availability horizon is displayed as two pages of seven consecutive dates. Page one contains Kyiv today through today + 6; page two is today + 7 through today + 13. The previous arrow cannot reach past dates and the next arrow cannot reach a third page. “Сьогодні” returns to the first date. The horizon rolls with the Kyiv date when the app is open or resumes; if the cached calendar is stale, use the existing read-only calendar refresh. The selected day and the following day are both shown if they belong to the current page, with one card on its last day. Desktop and R4 retain the original list.
+
+### CHANGED
+
+- Selected date is gold. A separate mint dot and matching label indicate booked capacity: at least one occupied canonical slot, not merely a resource with zero configured capacity. The UI reads canonical computed availability and does not maintain another calculation of stock. Jimmy and BX use one existing resource and one row. Past/unavailable slots remain disabled.
+- Keep the global search accessible via one calendar header button on mobile. Status buttons retain at least 44 px height, with the visual badge inset from the hit target. Tapping an available slot uses the unchanged booking form with its existing date, product and window preset.
+### FIXED
+
+- Mobile calendar slot badges are visually smaller (inset 5 px vertically and 7 px horizontally), without dimming their colors or reducing tap targets. Day-card outlines are unchanged.
+
+### PRESERVED
+
+- Desktop and isolated R4 calendar remain on the existing list. No changes to availability calculation, booking/financial policies, authentication, production records or release gates.
+
+### TESTS
+
+- Candidate browser Operations verify two consecutive cards, real booked/unbooked markers, both seven-date pages, no past/15th date, Kyiv rollover, today, booking form prefill, compact search, responsive containment and separated 44 px targets at 320/390/440 px. Desktop verifies all 14 days on fresh load and after resizing from mobile. Physical iPhone evidence and exact artifact acceptance remain separate.

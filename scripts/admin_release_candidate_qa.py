@@ -117,7 +117,8 @@ def main():
         elif action == 'campaigns':
             body = {'campaigns': []}
         elif action == 'calendar':
-            body = {'days': calendar}
+            from_date = datetime.date.fromisoformat(payload.get('from') or first_day.isoformat())
+            body = {'days': [dict(calendar[i],date=(from_date+datetime.timedelta(days=i)).isoformat()) for i in range(14)]}
         elif action == 'referrals_expiring':
             body = {'rewards': []}
         elif action == 'referral_analytics':
@@ -228,6 +229,103 @@ def main():
             for name in ['upcoming', 'bookings', 'calendar', 'equipment', 'clients', 'campaigns', 'finances', 'analytics', 'chemistry', 'settings']:
                 navigate(page, name)
                 surface(page, name)
+                if name == 'calendar':
+                    if args.width == 440:
+                        selected = page.locator('[data-c4-select][aria-pressed=true]')
+                        cards = page.locator('.calendar-grid .day-card')
+                        iso = lambda offset: (first_day + datetime.timedelta(days=offset)).isoformat()
+                        expect(selected).to_have_attribute('data-c4-select',iso(0))
+                        expect(cards).to_have_count(2)
+                        tomorrow = page.locator(f'[data-c4-select="{iso(1)}"]')
+                        unbooked = page.locator(f'[data-c4-select="{iso(2)}"]')
+                        expect(tomorrow).to_have_attribute('data-booked','true')
+                        expect(unbooked).to_have_attribute('data-booked','false')
+                        tomorrow.click()
+                        expect(cards.first).to_have_attribute('data-c4-card',iso(1))
+                        expect(cards.last).to_have_attribute('data-c4-card',iso(2))
+                        expect(cards.first.locator('.c4-booked-note')).to_have_text('Є бронювання')
+                        expect(cards.last.locator('.c4-booked-note')).to_have_count(0)
+                        check('mobile calendar uses real booked capacity to mark tomorrow, without marking the available next day', True)
+                        for w in [320,390,440]:
+                            page.set_viewport_size({'width':w,'height':956})
+                            g=page.locator('.c4-calendar').evaluate('''el=>{
+                              const cards=[...el.querySelectorAll('.day-card')], r=x=>x.getBoundingClientRect();
+                              const rows=cards.map(c=>[...c.querySelectorAll('.day-row')]);
+                              const correct=rows.every(set=>set.every((row,i)=>{
+                                const [a,b]=[...row.querySelectorAll('.slot')].map(r);
+                                const data=[...row.querySelectorAll('.slot')];
+                                const text=data.every(x=>{const rg=document.createRange();rg.selectNodeContents(x);const z=rg.getBoundingClientRect(),p=r(x),badge=getComputedStyle(x,'::before');
+                                  const ins=[badge.top,badge.right,badge.bottom,badge.left].map(parseFloat);
+                                  return badge.content==='""'&&ins[0]===5&&ins[1]===7&&ins[2]===5&&ins[3]===7&&z.left>=p.left+ins[3]&&z.right<=p.right-ins[1]&&z.top>=p.top+ins[0]&&z.bottom<=p.bottom-ins[2];});
+                                return a.height>=44&&b.height>=44&&a.right+5<=b.left&&text&&(!i||r(set[i-1].querySelector('.slot')).bottom+0.5<=a.top);
+                              }));
+                              return {correct,cards:r(cards[0]).bottom+5<=r(cards[1]).top,width:innerWidth,scroll:document.documentElement.scrollWidth};
+                            }''')
+                            check(f'C4 {w}px: status labels stay inside separate 44px tap targets and cards do not touch',g['correct'] and g['cards'] and g['width']==w and g['scroll']<=w,geometry=g)
+                        def assert_calendar_page(offset,page_index):
+                            expect(page.locator('.c4-calendar')).to_have_attribute('data-c4-page',str(page_index))
+                            dates=page.locator('[data-c4-select]').evaluate_all('els=>els.map(e=>e.dataset.c4Select)')
+                            assert dates==[iso(d) for d in range(offset,offset+7)], dates
+                        assert_calendar_page(0,0)
+                        expect(page.locator('[data-c4-action=prev]')).to_be_disabled()
+                        expect(page.locator(f'[data-c4-select="{iso(-1)}"],[data-c4-select="{iso(7)}"]')).to_have_count(0)
+                        page.locator(f'[data-c4-select="{iso(6)}"]').click()
+                        expect(cards).to_have_count(1)
+                        expect(cards.first).to_have_attribute('data-c4-card',iso(6))
+                        page.locator('[data-c4-action=next]').click()
+                        assert_calendar_page(7,1)
+                        expect(cards.first).to_have_attribute('data-c4-card',iso(7))
+                        expect(cards.last).to_have_attribute('data-c4-card',iso(8))
+                        expect(page.locator('[data-c4-action=next]')).to_be_disabled()
+                        expect(page.locator(f'[data-c4-select="{iso(14)}"]')).to_have_count(0)
+                        page.locator(f'[data-c4-select="{iso(13)}"]').click()
+                        expect(cards).to_have_count(1)
+                        expect(cards.first).to_have_attribute('data-c4-card',iso(13))
+                        page.locator('[data-c4-action=prev]').click()
+                        assert_calendar_page(0,0)
+                        page.locator('[data-c4-action=next]').click()
+                        page.locator('[data-c4-action=today]').click()
+                        expect(selected).to_have_attribute('data-c4-select',iso(0))
+                        expect(cards).to_have_count(2)
+                        fixed = datetime.datetime.fromisoformat(fixture['fixedTime'])
+                        for offset in [1,0]:
+                            page.clock.set_fixed_time(fixed+datetime.timedelta(days=offset))
+                            page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+                            expect(page.locator('.c4-calendar')).to_have_attribute('data-c4-start',iso(offset))
+                            assert_calendar_page(offset,0)
+                            if offset==1:
+                                page.locator('[data-c4-action=next]').click()
+                                assert_calendar_page(8,1)
+                                expect(page.locator(f'[data-c4-select="{iso(14)}"]')).to_be_enabled()
+                        check('rolling 14-day range refreshes day 14 on resume and displays seven dates per page',True)
+                        search = page.locator('#globalSearch')
+                        expect(search).to_be_hidden()
+                        page.locator('.c4-search').click()
+                        expect(search).to_be_focused()
+                        search.press('Escape')
+                        expect(search).to_be_hidden()
+                        tomorrow.click()
+                        slot=cards.first.locator('[data-product=abir][data-window=morning]')
+                        expect(slot).to_be_enabled()
+                        slot.click(position={'x':2,'y':18})  # Outside the badge, inside the unchanged hit target.
+                        form=page.locator('#bookingForm')
+                        expect(form.locator('[name=startDate]')).to_have_value(iso(1))
+                        expect(form.locator('[name=productCode]')).to_have_value('abir')
+                        expect(form.locator('[name=pickupWindow]:checked')).to_have_value('morning')
+                        form.locator('header [data-close]').click()
+                        expect(form).to_have_count(0)
+                        check('two rolling seven-day pages; today, search and slot prefill work', True)
+                        capture(page,'c4-today-and-next')
+                        page.set_viewport_size({'width':1440,'height':956})
+                        expect(cards).to_have_count(14)
+                        expect(page.locator('.c4-calendar')).to_have_count(0)
+                        page.set_viewport_size({'width':440,'height':956})
+                        expect(cards).to_have_count(2)
+                        check('calendar restores all 14 desktop cards on resize and returns to two on mobile', True)
+                    else:
+                        expect(page.locator('.calendar-grid .day-card')).to_have_count(14)
+                        expect(page.locator('.c4-calendar')).to_have_count(0)
+                        check('fresh desktop calendar preserves the original 14-card list',True)
                 if name in ('finances', 'analytics'):
                     verify_dashboard(page, name, args.width, check)
             def dashboard_state(expenses, no_revenue):
