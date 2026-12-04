@@ -64,7 +64,7 @@ def run_width(browser, width: int) -> int:
         issued.locator('[data-action="finance"]').click()
         page.wait_for_selector('#financeForm')
         check(page.locator('#financeForm header h2').inner_text().strip() == 'Попередній розрахунок', f"{prefix}: issued finance modal is explicitly preliminary")
-        preview = page.locator('#financeForm .modal-summary').inner_text()
+        preview = page.locator('#preliminarySettlement').inner_text()
         check('Орієнтовно' in preview or 'Орієнтовний' in preview, f"{prefix}: pre-return finance result is labelled approximate")
         passed += 2
         page.locator('#financeForm>header [data-close]:visible').click()

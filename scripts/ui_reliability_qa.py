@@ -163,7 +163,7 @@ def main():
             trap(page, detail, checks, f'admin {width}')
             detail.locator('[data-action="finance"]:visible').click()
             expect(page.locator('#financeForm')).to_be_visible()
-            page.locator('#financeForm').get_by_role('button', name='Закрити', exact=True).click()
+            page.locator('#financeForm > header .admin-screen-back').click()
             expect(detail).to_be_visible()
             trap(page, detail, checks, f'admin {width} after finance')
             checks.screenshot(page, f'admin-detail-{width}.png')

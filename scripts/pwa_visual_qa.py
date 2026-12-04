@@ -1195,7 +1195,11 @@ def finance_preview_native_suite(browser: Browser, qa: QA) -> None:
                 qa.check(settlement.count()==0 and page.locator('.finance-form #settlementHeadline').count()==0, f"Finance preview {width}: preliminary mode has no duplicated legacy settlement result")
                 live=summary.locator('.live').inner_text()
                 qa.check(all(x in live for x in ['Передоплата','Залог','Оренда','Доставка','Додатково']), f"Finance preview {width}: summary explains all monetary components")
-                qa.check(all(x in live for x in ['Отримано','Списується','Підсумок']) and ('До повернення клієнту' in live or 'До доплати клієнтом' in live or 'Фінальний баланс' in live), f"Finance preview {width}: summary has received, deducted and final-result hierarchy")
+                result=page.locator('#preliminarySettlement .finance-flow-final')
+                result_text=result.inner_text()
+                qa.check(all(x in live for x in ['Отримано','Списується']) and summary.locator('.finance-flow-final').count()==0 and
+                         'Орієнтовно' in result_text and any(x in result_text for x in ['До повернення клієнту','До доплати клієнтом','Попередній баланс']),
+                         f"Finance preview {width}: one estimated result and distinct received/deducted groups")
                 qa.check(summary.locator('.finance-flow-title strong').count()==0 and summary.locator('.received-total').count()==1 and summary.locator('.expenses-total').count()==1, f"Finance preview {width}: section headings do not duplicate subtotal amounts")
                 frame=summary.evaluate("""el=>({border:getComputedStyle(el).borderTopWidth,bg:getComputedStyle(el).backgroundColor})""")
                 qa.check(frame['border']=='0px', f"Finance preview {width}: financial breakdown has no redundant inner frame")
