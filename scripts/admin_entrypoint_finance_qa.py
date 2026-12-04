@@ -124,7 +124,8 @@ def exercise(page, checks, label):
         }''')
         checks.check(result_visible, f'{label}/{action}: full settlement result scrolls clear of fixed header/footer')
         checks.screenshot(page, f'{label}-{action}.png')
-        form.get_by_role('button', name='Закрити', exact=True).click()
+        footer = form.locator(':scope > footer')
+        footer.get_by_role('button', name='Назад' if action == 'complete' else 'Закрити', exact=True).click()
         expect(form).not_to_be_attached()
         if page.locator('.detail').count():
             page.locator('.detail .back').click()
