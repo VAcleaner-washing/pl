@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.83
-**Baseline build:** 4383
+**Baseline version:** 4.3.84
+**Baseline build:** 4384
 **Останнє оновлення:** 2026-12-04
 **Власник логіки:** VAcleaner  
 
@@ -6512,3 +6512,22 @@ Candidate 4377 — owner-approved equipment/finance visual refinement. Not produ
 ### TESTS
 
 - Candidate browser Operations verify two consecutive cards, real booked/unbooked markers, both seven-date pages, no past/15th date, Kyiv rollover, today, booking form prefill, compact search, responsive containment and separated 44 px targets at 320/390/440 px. Desktop verifies all 14 days on fresh load and after resizing from mobile. Physical iPhone evidence and exact artifact acceptance remain separate.
+
+
+# Change record — v4.3.84 (C5 clients)
+
+### ADDED
+
+- in the normal admin client card, explain that the displayed completed-rental spend excludes refundable deposits; no change to arithmetic or payment state.
+### CHANGED
+
+- approved mobile directory uses compact cards, with tappable phone, completed count, amount and last completed date. Search, segment and sorting remain in the same flow. Contacts sit side by side when there is space, the preferred channel is shown once, and the rental history begins earlier in the same card.
+### FIXED
+
+- apply Ukrainian plural forms to client count, rental counts and history entry count, including global search. Keep the displayed figures unchanged.
+### PRESERVED
+
+- native list/search and booking-detail entry points, direct rental opening and return to the client card, phone/booking actions, editing, documents, bonuses, referrals, SMS, and desktop directory structure. No backend, data, booking, pricing or icon changes.
+### TESTS
+
+- normal-path browser Operations covers the same completed-rental spend with returned deposit, uncompleted rental excluded from totals, plural forms, mobile geometry and list → client → rental → client return. Calendar Operations verify the Today accent on initial selection, after selecting another date, and when returning from the second week. Physical iPhone acceptance remains separate.

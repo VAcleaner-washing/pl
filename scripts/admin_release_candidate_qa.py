@@ -240,7 +240,16 @@ def main():
                         unbooked = page.locator(f'[data-c4-select="{iso(2)}"]')
                         expect(tomorrow).to_have_attribute('data-booked','true')
                         expect(unbooked).to_have_attribute('data-booked','false')
+                        today_button = page.locator('[data-c4-action=today]')
+                        today_date = page.locator(f'[data-c4-select="{iso(0)}"]')
+                        expect(today_date).to_have_attribute('aria-current','date')
+                        expect(today_button).to_have_attribute('aria-pressed','true')
+                        active_color = today_button.evaluate('el=>getComputedStyle(el).color')
                         tomorrow.click()
+                        expect(today_button).to_have_attribute('aria-pressed','false')
+                        expect(today_button).to_be_enabled()
+                        expect(today_date).to_have_attribute('aria-pressed','false')
+                        assert today_button.evaluate('el=>getComputedStyle(el).color') != active_color
                         expect(cards.first).to_have_attribute('data-c4-card',iso(1))
                         expect(cards.last).to_have_attribute('data-c4-card',iso(2))
                         expect(cards.first.locator('.c4-booked-note')).to_have_text('Є бронювання')
@@ -274,6 +283,7 @@ def main():
                         expect(cards.first).to_have_attribute('data-c4-card',iso(6))
                         page.locator('[data-c4-action=next]').click()
                         assert_calendar_page(7,1)
+                        expect(today_button).to_have_attribute('aria-pressed','false')
                         expect(cards.first).to_have_attribute('data-c4-card',iso(7))
                         expect(cards.last).to_have_attribute('data-c4-card',iso(8))
                         expect(page.locator('[data-c4-action=next]')).to_be_disabled()
@@ -284,7 +294,10 @@ def main():
                         page.locator('[data-c4-action=prev]').click()
                         assert_calendar_page(0,0)
                         page.locator('[data-c4-action=next]').click()
-                        page.locator('[data-c4-action=today]').click()
+                        today_button.click()
+                        expect(today_button).to_have_attribute('aria-pressed','true')
+                        assert today_button.evaluate('el=>getComputedStyle(el).color') == active_color
+                        check('Today is visually selected only when the Kyiv date is selected', True)
                         expect(selected).to_have_attribute('data-c4-select',iso(0))
                         expect(cards).to_have_count(2)
                         fixed = datetime.datetime.fromisoformat(fixture['fixedTime'])
@@ -627,6 +640,72 @@ def main():
             expect(page.locator('.toast').last).to_contain_text('Не вдалося зберегти налаштування')
             check('rejected canonical save retains its draft and last acknowledged cache', page.evaluate("localStorage.getItem('vacleaner_catalog')") == before)
             capture(page, 'normal-rejected-save')
+            page.locator('#catalogForm header [data-close]').click()
+            if page.locator('#labLeaveDialog').is_visible():
+                page.locator('#labLeaveDialog [data-lab-discard]').click()
+            expect(catalog).to_have_count(0)
+            # Use the actual directory, client card and booking screen on synthetic read-only data.
+            client_phone = '+380501230001'
+            customer = 'Клієнт C5'
+            original = fixture['bookings'][0]
+            client_rows = []
+            for i, (status, price, days_ago) in enumerate((('completed', 700, 1), ('completed', 500, 8),
+                                                           ('confirmed', 950, 0)), 1):
+                start = (first_day - datetime.timedelta(days=days_ago)).isoformat()
+                client_rows.append(dict(original, id=f'00000000-0000-4000-8000-00000000009{i}',
+                                        booking_code=f'C5-{i}', customer_name=customer, customer_phone=client_phone,
+                                        status=status, product_code='puzzi', product_label='Kärcher Puzzi 8/1',
+                                        start_date=start, return_date=start, total_amount=price, base_amount=price,
+                                        deposit_amount=1000, deposit_paid=status == 'completed',
+                                        deposit_returned=status == 'completed', fulfillment='pickup',
+                                        fulfillment_address='', fulfillment_address_detail=''))
+            dashboard_fixture[0] = {'bookings':client_rows, 'expenses':[]}
+            page.set_viewport_size({'width':args.width,'height':956})
+            page.reload()
+            page.wait_for_selector('.booking-card,.upcoming-row')
+            if args.width == 440:
+                page.locator('.mobile-nav .more-nav').click()
+                page.locator('[data-more-view=clients]').click()
+            else:
+                page.locator('.nav [data-view=clients]').click()
+            row = page.locator('[data-client-open]').filter(has_text=customer)
+            expect(row).to_have_count(1)
+            expect(page.locator('.clients-toolbar > div')).to_have_text('1 клієнт')
+            expect(row.locator('a[href^="tel:"]')).to_be_visible()
+            if args.width == 440:
+                expect(row.locator('.client-mobile-stats')).to_contain_text('2 оренди')
+                expect(row.locator('.c5-date')).to_have_text((first_day-datetime.timedelta(days=1)).strftime('%d.%m.%Y'))
+                for width in (320,390,440):
+                    page.set_viewport_size({'width':width,'height':956})
+                    assert row.evaluate('''el=>el.scrollWidth<=el.clientWidth+1 &&
+                        el.querySelector('a').getBoundingClientRect().height>=44 &&
+                        document.documentElement.scrollWidth<=innerWidth+1'''), width
+            else:
+                expect(row.locator('.client-last-date')).to_be_visible()
+                expect(row.locator('.c5-date')).to_be_hidden()
+            capture(page,'c5-client-directory')
+            row.locator('.client-name').click()
+            client = page.locator('#clientEditor')
+            expect(client.locator('h2')).to_have_text(customer)
+            expect(client.locator('.client-editor-summary')).to_contain_text(re.compile(r'1\s200 грн'))
+            expect(client.locator('.c5-no-deposit')).to_be_visible()
+            expect(client.locator('.client-history-section .client-section-head')).to_contain_text('3 записи')
+            expect(client.locator('.client-rental-history article')).to_have_count(3)
+            expect(client.locator('.client-rental-history')).to_contain_text('950 грн')
+            assert client.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+            capture(page,'c5-client-card')
+            client.locator('[data-client-booking]').first.click()
+            expect(page.locator('.detail')).to_be_visible()
+            page.locator('.detail .back').click()
+            expect(client.locator('h2')).to_have_text(customer)
+            client.locator('header [data-close]').click()
+            expect(row).to_be_visible()
+            page.locator('#globalSearch').fill(customer)
+            found = page.locator('[data-search-client]').filter(has_text=customer)
+            expect(found).to_contain_text('2 оренди')
+            found.click()
+            expect(client.locator('.client-editor-summary')).to_contain_text(re.compile(r'1\s200 грн'))
+            check('C5 clients preserve rental spend excluding deposits, localised counts, contact and return paths', True)
         except Exception as error:
             check('candidate acceptance completed', False, error=str(error), trace=traceback.format_exc())
             try:
