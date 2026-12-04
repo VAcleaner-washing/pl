@@ -2309,6 +2309,8 @@ Input та button одного ряду мають однакову оптичн
 
 # 18. PWA
 
+The admin home-screen icon uses the owner-approved stacked cream `VA`, gold `CLEANER` and `ADMIN` on a near-black tile with a thin gold frame. Keep the iOS 180 px and manifest 192/512 px variants visually consistent; the public site icons, admin route and manifest identity are unchanged. Existing iOS Home Screen shortcuts can retain the previously installed icon.
+
 ## PWA-001 — edge-to-edge shell + bottom navigation
 
 Standalone PWA використовує edge-to-edge content shell: основний scroll surface фізично доходить до верхнього і нижнього краю viewport.
