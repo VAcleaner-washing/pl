@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.89
-**Baseline build:** 4389
+**Baseline version:** 4.3.90
+**Baseline build:** 4390
 **Останнє оновлення:** 2026-12-04
 **Власник логіки:** VAcleaner  
 
@@ -6607,3 +6607,21 @@ Candidate 4388 — C8 Campaigns, normal mobile admin presentation only.
 
 ### TESTS
 - Normal-artifact Operations cover 320/390/440px, 44px targets, canonical all/today/empty-overdue results, keyboard focus and Escape, independent search, and resize to and from the original desktop controls. Booking modes cover separate borders and hit targets plus one- and two-digit new-request badges at 320/376/390/402/440px. Final closure tests compare no-bonus, fully covered and partially covered chemistry with unchanged refunds, and verify unchanged preliminary settlement.
+
+## Change record — v4.3.90
+
+### ADDED
+- Inside the revenue detail for 7- and 30-day reports, show the previous date range and previous → current revenue and completed rentals on the existing reporting basis.
+- Inside utilization detail, show occupied and available slots for the park and per resource using the existing tallies.
+
+### CHANGED
+- Mobile Finance and Analytics group the existing collapsed reports into compact rows; each report still expands directly with one tap. Finance keeps the journal first. Analytics groups are Money, Equipment, and Customers and demand.
+
+### FIXED
+- Visually distinct report icons and disclosure indicators make the collapsed lists easier to scan. Preserve open state and focus when switching between mobile groups and original desktop layout.
+
+### PRESERVED
+- KPI header, graph, date selector, report drivers, formulae, actions, content and desktop report order. No backend or accounting changes.
+
+### TESTS
+- Verify all five Finance and thirteen Analytics disclosures, grouping, one-tap open, expanded content across resize, 44px minimum controls, comparison data and capacity context on synthetic normal-path artifact.

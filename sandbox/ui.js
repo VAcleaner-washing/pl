@@ -137,10 +137,75 @@ function dashboardExpenseAction(view,root){
  if(!proxy){proxy=el('button','btn primary ux01-page-action','＋ Витрата');proxy.id='dashboardAddExpense';proxy.type='button';proxy.setAttribute('aria-label','Додати витрату');proxy.onclick=()=>{const button=document.querySelector('#view #addExpense');if(button&&!button.disabled)button.click()};header.append(proxy)}
  if(proxy.disabled!==native.disabled)proxy.disabled=native.disabled;
 }
+const financeReportGroups=[
+  ['Витрати', [['Журнал витрат','ledger'],['Структура операційних витрат','expense']]],
+  ['Техніка й доставка',[['Окупність техніки','payback'],['Доставка по факту','truck']]],
+  ['', [['Як читається результат','info']]],
+ ];
+const analyticsReportGroups=[
+  ['Гроші',[['З чого складається виручка','bars'],['Прибуток і витрати','expense'],['Тижневий звіт','calendar'],['Продажі додаткових засобів','bag']]],
+  ['Техніка',[['Окупність техніки','payback'],['Завантаження по техніці','gauge'],['Популярність техніки','star']]],
+  ['Клієнти й попит',[['Звідки приходять заявки','pin'],['Попит за днями видачі','calendar'],['Повторні клієнти','people'],['Приведи друга','link'],['Кого повертати першими','clock'],['Воронка заявок','funnel']]],
+ ];
+const groupedReportIcons={
+  ledger:'M6 3h10l3 3v15H6z M9 9h7 M9 13h7 M9 17h4',expense:'M3 6h18v12H3z M3 10h18 M7 14h4',
+  payback:'M3 20h18 M5 16l5-5 4 2 5-7 M15 6h4v4',truck:'M3 6h12v12H3z M15 11h4l3 4v3h-7 M7 21a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2z M18 21a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2z',
+  info:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 10v6m0-9v.4',
+  bars:'M4 20v-5h3v5 M10 20V11h3v9 M16 20V5h3v15',calendar:'M4 6h16v15H4z M8 3v6 M16 3v6 M4 10h16 M8 14h3 M13 14h3 M8 17h3',
+  gauge:'M3 16a9 9 0 1 1 18 0H3z M12 16l4-5',star:'m12 3 2.7 5.5 6.1.9-4.4 4.3 1.1 6-5.5-2.8-5.5 2.8 1.1-6L3.2 9.4l6.1-.9z',
+  pin:'M19 10c0 4-7 10-7 10S5 14 5 10a7 7 0 1 1 14 0z M12 8a2 2 0 1 0 .01 4.01A2 2 0 0 0 12 8z',
+  people:'M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8v-2c0-3 4-4 7-4s7 1 7 4v2 M17 5a3 3 0 0 1 0 6m2 3c2 0 3 2 3 4v2',
+  bag:'M5 8h14l1 12H4z M9 9V6a3 3 0 0 1 6 0v3',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 7v5l3 2',funnel:'M3 5h18l-7 8v5l-4 2v-7z',
+  link:'M10 8l2-2a4 4 0 1 1 6 6l-2 2 M14 16l-2 2a4 4 0 0 1-6-6l2-2 M9 15l6-6',
+ };
+const dashboardReportLayouts=new WeakMap();
+function syncDashboardReports(root,view){
+ if(document.documentElement.dataset.adminUi!=='operations')return;
+ const list=root.querySelector(':is(.ux01-finance-details,.ux01-analytics-details)');
+ if(!list)return;
+ const mobile=matchMedia('(max-width:900px)').matches;
+ let state=dashboardReportLayouts.get(list);
+ if(!mobile&&!state||state?.mobile===mobile)return;
+ if(!state){
+  state={mobile:false,originals:[...list.querySelectorAll(':scope > .ux01-detail')].map(row=>({
+   row,title:text(row.querySelector('summary h3')),icon:row.querySelector('.ux01-icon'),indicator:row.querySelector('.ux01-chevron')
+  })).map(item=>({...item,iconHtml:item.icon.innerHTML,indicatorText:item.indicator.textContent}))};
+  dashboardReportLayouts.set(list,state);
+ }
+ const focus=list.contains(document.activeElement)?document.activeElement:null;
+ if(mobile){
+  const remaining=new Set(state.originals);
+  const renderGroup=(label,items)=>{
+   if(!items.length)return;
+   const group=el('section','ux01-report-group'),groupRows=el('div','ux01-report-rows');
+   if(label)group.append(el('h3','ux01-report-label',label));
+   group.append(groupRows);list.append(group);
+   for(const {item,kind} of items){
+    item.icon.innerHTML=`<svg viewBox="0 0 24 24" focusable="false"><path d="${groupedReportIcons[kind]||groupedReportIcons.ledger}"/></svg>`;
+    item.indicator.innerHTML='<svg viewBox="0 0 16 16" focusable="false"><path d="m4 6 4 4 4-4"/></svg>';
+    groupRows.append(item.row);remaining.delete(item);
+   }
+  };
+  const groups=view==='finances'?financeReportGroups:analyticsReportGroups;
+  for(const [label,pairs] of groups){
+   const items=pairs.map(([name,kind])=>({item:[...remaining].find(item=>item.title===name),kind})).filter(({item})=>item);
+   renderGroup(label,items);
+  }
+  renderGroup('Інші звіти',[...remaining].map(item=>({item,kind:'ledger'})));
+ }else{
+  for(const item of state.originals){
+   item.icon.innerHTML=item.iconHtml;item.indicator.textContent=item.indicatorText;list.append(item.row);
+  }
+  list.querySelectorAll(':scope > .ux01-report-group').forEach(group=>group.remove());
+ }
+ state.mobile=mobile;
+ list.classList.toggle('ux01-report-list',mobile);
+ if(focus?.isConnected)focus.focus({preventScroll:true});
+}
 function dashboardUI(){
  const view=document.documentElement.dataset.adminView,root=document.querySelector('#view');dashboardExpenseAction(view,root);
  if(!root||!['analytics','finances'].includes(view)){dashboardPeriodFocus=null;if(document.documentElement.hasAttribute('data-ux01-ready'))document.documentElement.removeAttribute('data-ux01-ready');return}
- if(root.querySelector(':scope>.ux01-dashboard'))return;
+ if(root.querySelector(':scope>.ux01-dashboard')){syncDashboardReports(root,view);return}
  const cards=[...root.querySelectorAll(view==='analytics'?'.analytics-kpis>.kpi':'.finance-kpis>.kpi')];
  const toolbar=root.querySelector(view==='analytics'?'.analytics-toolbar':'.finance-toolbar'),control=root.querySelector(view==='analytics'?'.analytics-period-controls':'.finance-period-row>.analytics-period-controls'),trend=root.querySelector('.analytics-trend-chart')?.closest('article');
  if((view==='analytics'?cards.length!==4:![4,6].includes(cards.length))||!toolbar||!control||(view==='analytics'&&!trend)){if(document.documentElement.hasAttribute('data-ux01-ready'))document.documentElement.removeAttribute('data-ux01-ready');return}
@@ -180,7 +245,7 @@ function dashboardUI(){
   const native=el('div','ux01-native-actions');native.hidden=true;native.append(toolbar);
   workspace.append(summary,details,notes,native);
  }
- root.replaceChildren(workspace);document.documentElement.setAttribute('data-ux01-ready','true');dashboardExpenseAction(view,root);
+ root.replaceChildren(workspace);document.documentElement.setAttribute('data-ux01-ready','true');dashboardExpenseAction(view,root);syncDashboardReports(root,view);
  if(dashboardPeriodFocus===view){dashboardPeriodFocus=null;workspace.querySelector('#dashboardPeriod')?.focus({preventScroll:true})}
 }
 
