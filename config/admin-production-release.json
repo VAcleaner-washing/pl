@@ -1,24 +1,24 @@
 {
-  "version": "4.3.83",
-  "build": 4383,
-  "reviewMode": "c4-mobile-calendar-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "07ae5bce2fa0b71fce02545aad9f32b54b8752c8",
+  "version": "4.3.84",
+  "build": 4384,
+  "reviewMode": "c5-clients-and-today-selection-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "4213d352cf3c4c3c791692642a5365b0b05c5b16",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "cb76f00aff32cf117317e9564ad19d2dfa3d565992adf3dac5c7b832b9bbcb47",
-      "reason": "Mobile Operations calendar shows 14 dates from Kyiv today in two seven-day pages, rolls at Kyiv midnight and preserves native reservation prefill."
+      "sha256": "424c31703de228cdc772fab9e8dfb833fcbe96d1634ed919e093ab549389c3cc",
+      "reason": "Correct Ukrainian client counts, label deposit exclusion and derive Today emphasis from Kyiv date selection."
     },
     {
       "path": "assets/admin-operations.css",
-      "sha256": "8829d1c35e1d1c3ea72c4a62bab5b062ac6b62b7a9accc7c305ad74feb1ee85a",
-      "reason": "Compact accessible date navigation, booking markers and inset status pills without reducing touch targets."
+      "sha256": "752e8ad1f4e7d21638141d694bb33fce60411e63fa0d70556b3161650a61d970",
+      "reason": "Approved compact mobile client list and detail; neutral Today shortcut when another date is selected."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "a0f01aa0d75e53a22b66310d4b90392490f1ee718bcace4c2d87fc60ac29c857",
+  "artifactTreeSha256": "24ae2fac383d5b4622bc9d826df93ec47c9e9fc13ba920dfc60a265d2ece7956",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "72a8d846a24647231d8655ae5e1e487fae3cacc9cbd3d1555f9f2af44c7af7ab",
+  "reviewArchiveSha256": "79ebcca6539568175cf4a4051d050f4b5545e1e2124479259d78533119dd75a1",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -34,15 +34,16 @@
     116,
     117,
     118,
-    119
+    119,
+    120
   ],
   "backendFixes": [
-    "None in 4383: no production schema, data, or Edge Function deployment changes."
+    "None in 4384: no production schema, data, or Edge Function deployment changes."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 47297862346,
-  "candidateEvidenceCommit": "07ae5bce2fa0b71fce02545aad9f32b54b8752c8",
-  "candidateEvidenceArtifact": 15823023326,
-  "candidateEvidenceOuterSha256": "35ca677bcf4d437176ca603f727acbecbc9295f7c7a07bb7521f14761bbc0606",
-  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner. Chromium at 320, 390 and 440 px confirmed two seven-day pages, Kyiv midnight rollover, correct slot prefill and unchanged 14-card desktop range. Hosted Chromium, WebKit and four Operations passed. All 274 files match production-pages artifact 15822768798 byte for byte. Physical iPhone verification remains separate."
+  "candidateEvidenceRun": 47310259770,
+  "candidateEvidenceCommit": "4213d352cf3c4c3c791692642a5365b0b05c5b16",
+  "candidateEvidenceArtifact": 15828281838,
+  "candidateEvidenceOuterSha256": "f27cef39316db7182787b89c8826ca190a2f13d6f028e65f8e685821be633c64",
+  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner. Chromium at 320, 390 and 440 px confirmed compact client rows without overflow, two completed rentals totaling 1,200 UAH excluding deposits, unfinished rental retained, search and return to client. Calendar Today accent tracks Kyiv date selection in both weeks. Hosted Chromium, WebKit and four Operations passed; 274/274 files matched production-pages artifact 15828356696. Physical iPhone verification remains separate."
 }
