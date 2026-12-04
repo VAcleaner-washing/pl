@@ -301,6 +301,12 @@ def main():
                 for width in [390, 320, 440]:
                     page.set_viewport_size({'width': width, 'height': 852})
                     expect(bar.locator('#labListMode')).to_be_visible()
+                    # The toolbar settles in a scheduled layout pass after resizing.
+                    # Wait for the required state, then test the actual bounds below.
+                    if width <= 375:
+                        expect(bar).not_to_have_attribute('data-c3-mode-inline', '')
+                    else:
+                        expect(bar).to_have_attribute('data-c3-mode-inline', '')
                     fits = bar.evaluate('''el=>{
                         const rect=s=>el.querySelector(s).getBoundingClientRect(),m=rect('#labListMode'),
                           n=rect('.c3-scopes button:last-child'),q=rect('.c3-search-toggle'),
