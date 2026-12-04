@@ -57,6 +57,17 @@ def main():
     ])
     fleet_fixture = {'units': fleet_units, 'inventory':[{'resource_code': code, 'capacity':2,'active':True} for code in ('puzzi','sc2','abir','jimmy')], 'issued':{'jimmy':1}}
 
+    campaign_fixture = [
+        dict(id='c8-product', name='PRODUCT · abir', campaign_type='product', status='active',
+             discount_type='percent', discount_value=10, smsRecipientCount=11, assignedCodes=3,
+             activationCount=3, usedCount=2, revenue=2900, discountGiven=290, conversion=18.2,
+             conversionBasis='sms', conversionBase=11, conversionUses=2,
+             conversionDefinition='distinct_customers', codes=[]),
+        dict(id='c8-custom', name='Тестова назва власника', campaign_type='return', status='paused',
+             assignedCodes=1, usedCount=0, revenue=0, discountGiven=0, conversion=None,
+             conversionReason='missing_timestamps', conversionBasis='sms', smsRecipientCount=1,
+             conversionDefinition='distinct_customers', codes=[]),
+    ]
     settings_without_baseline = {key: value for key, value in fixture['settings'].items() if key != 'equipmentBaselines'}
 
     def check(name, passed, **evidence):
@@ -115,7 +126,7 @@ def main():
         elif action == 'clients':
             body = {'customers': []}
         elif action == 'campaigns':
-            body = {'campaigns': []}
+            body = {'campaigns': campaign_fixture}
         elif action == 'calendar':
             from_date = datetime.date.fromisoformat(payload.get('from') or first_day.isoformat())
             body = {'days': [dict(calendar[i],date=(from_date+datetime.timedelta(days=i)).isoformat()) for i in range(14)]}
@@ -339,6 +350,61 @@ def main():
                         expect(page.locator('.calendar-grid .day-card')).to_have_count(14)
                         expect(page.locator('.c4-calendar')).to_have_count(0)
                         check('fresh desktop calendar preserves the original 14-card list',True)
+                if name == 'campaigns':
+                    items = page.locator('.campaign-item')
+                    expect(items).to_have_count(2)
+                    product, custom = items.nth(0), items.nth(1)
+                    expect(product.locator('.campaign-metrics b').nth(0)).to_have_text('18.2%')
+                    expect(custom.locator('.campaign-metrics b').nth(0)).to_have_text('—')
+                    expect(custom.locator('.campaign-metrics-note')).to_be_visible()
+                    expect(custom.locator('.campaign-main>strong')).to_have_text('Тестова назва власника')
+                    search = page.locator('#globalSearch')
+                    if args.width == 440:
+                        for width in (320, 390, 440):
+                            page.set_viewport_size({'width':width,'height':956})
+                            toggle = page.locator('.c8-camp-search')
+                            expect(toggle).to_have_attribute('aria-expanded','false')
+                            expect(search).not_to_be_visible()
+                            expect(product.locator('.c8-camp-friendly-name')).to_have_text('Кампанія для ABIR')
+                            expect(product.locator('.campaign-metrics-note')).not_to_be_visible()
+                            check(f'{width}: compact Campaigns keeps 44px controls and no overflow', page.evaluate('''()=>{
+                              const sels=['.c8-camp-search','#smsCampaign','#newCampaign','.campaign-more summary','[data-campaign-codes]'];
+                              const fits=sel=>{const b=document.querySelector(sel).getBoundingClientRect();return b.height>=44&&b.left>=0&&b.right<=innerWidth+1};
+                              const first=document.querySelector('.campaign-item').getBoundingClientRect();
+                              return sels.every(fits)&&document.documentElement.scrollWidth<=innerWidth+1&&first.top<330;
+                            }'''))
+                        product.locator('.c8-camp-note summary').click()
+                        expect(product.locator('.c8-camp-copy').first).to_contain_text('не підтверджує доставку')
+                        product.locator('.c8-camp-note summary').click()
+                        page.locator('.c8-camp-search').click()
+                        expect(search).to_be_focused()
+                        search.fill('Тестова назва власника')
+                        expect(page.locator('#pageTitle')).to_have_text('Пошук')
+                        expect(page.locator('[data-search-campaign]')).to_have_count(1)
+                        page.locator('#clearSearch').click()
+                        expect(items).to_have_count(2)
+                        search.focus()
+                        search.press('Escape')
+                        expect(search).not_to_be_visible()
+                        product.locator('[data-campaign-codes]').click()
+                        expect(page.locator('.campaign-codes-modal')).to_be_visible()
+                        page.locator('.campaign-codes-modal header [data-close],.campaign-codes-modal header .admin-screen-back').first.click()
+                        expect(page.locator('.campaign-codes-modal')).not_to_be_attached()
+                        capture(page,'c8-campaign-mobile')
+                        page.set_viewport_size({'width':1440,'height':956})
+                        expect(page.locator('.c8-camp-search')).not_to_be_visible()
+                        expect(search).to_be_visible()
+                        expect(product.locator('.c8-camp-original-name')).to_be_visible()
+                        expect(product.locator('.campaign-metrics-note')).to_be_visible()
+                        page.set_viewport_size({'width':440,'height':956})
+                        expect(search).not_to_be_visible()
+                        check('Campaigns search, conversion disclosure, codes and desktop resize use the existing flows', True)
+                    else:
+                        expect(page.locator('.c8-camp-search')).to_have_count(0)
+                        expect(search).to_be_visible()
+                        expect(product.locator('.campaign-main>strong')).to_have_text('PRODUCT · abir')
+                        expect(product.locator('.campaign-metrics-note')).to_be_visible()
+                        check('fresh desktop Campaigns preserves the original title, search and explanation', True)
                 if name in ('finances', 'analytics'):
                     verify_dashboard(page, name, args.width, check)
             def dashboard_state(expenses, no_revenue):
