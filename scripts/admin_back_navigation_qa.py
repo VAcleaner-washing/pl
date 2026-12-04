@@ -178,6 +178,23 @@ def main():
                     for step in (2, 3, 4):
                         form.locator('.mobile-booking-next').click()
                         expect(form).to_have_attribute('data-mobile-step', str(step))
+                        if step == 3 and polished:
+                            prices = form.locator('.extras-form-section .extra-check:visible > span > small')
+                            expect(prices.first).to_be_visible()
+                            sizes = prices.evaluate_all("""els => els.map(el => {
+                              const row=el.closest('label'), name=el.previousElementSibling;
+                              const p=el.getBoundingClientRect(), n=name.getBoundingClientRect(), r=row.getBoundingClientRect();
+                              const style=getComputedStyle(el);
+                              return {size:parseFloat(style.fontSize),weight:parseFloat(style.fontWeight),
+                                nowrap:style.whiteSpace==='nowrap',currency:/грн/.test(el.textContent),
+                                clear:p.left>=n.right-1 && p.right<=r.right-4,
+                                height:r.height};
+                            })""")
+                            check(f'{label}/booking3: add-on amounts are easy to read without overlap',
+                                  len(sizes) >= 8 and all(p['size']==14 and p['weight']>=650 and p['nowrap']
+                                  and p['currency'] and p['clear'] and p['height']>=44 for p in sizes), prices=sizes)
+                            if width in (320, 390, 440):
+                                page.screenshot(path=str(out / f'{label}-booking3-prices.png'))
                         if step >= 3:
                             booking_controls(step)
                     for step in (3, 2, 1):

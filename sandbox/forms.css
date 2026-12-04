@@ -56,6 +56,7 @@ html[data-admin-lab] #bookingForm.c8-wizard-active .rental-moment .date-display{
 html[data-admin-lab] #bookingForm.c8-wizard-active .rental-moment .date-display-value{white-space:nowrap}
 html[data-admin-lab] #bookingForm.c8-wizard-active .extras-check-grid{gap:5px!important}
 html[data-admin-lab] #bookingForm.c8-wizard-active .extra-check{min-height:44px!important;padding:7px 10px!important}
+html[data-admin-lab] #bookingForm.c8-wizard-active .extras-form-section .extra-check>span>small{flex:none;font-size:14px;font-weight:650;line-height:1.25}
 html[data-admin-lab] #bookingForm.c8-wizard-active .admin-logistics-grid{gap:7px!important}
 html[data-admin-lab] #bookingForm.c8-wizard-active .admin-logistics-card{padding:8px!important;gap:6px!important}
 html[data-admin-lab] #bookingForm.c8-wizard-active .admin-logistics-card small{font-size:10px}
