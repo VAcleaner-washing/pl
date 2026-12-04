@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.90
-**Baseline build:** 4390
+**Baseline version:** 4.3.91
+**Baseline build:** 4391
 **Останнє оновлення:** 2026-12-04
 **Власник логіки:** VAcleaner  
 
@@ -2309,6 +2309,8 @@ Input та button одного ряду мають однакову оптичн
 
 # 18. PWA
 
+Mobile C8 polish: ordinary new-booking steps 1–3 hide the navigation footer only while the keyboard is open, preserving final Save, draft and editor rules. The add-on amounts are legible without wrapping; the calendar uses slightly larger text, and the normal Clients list exposes only its existing inline segment and sort. The mobile time sheet keeps all canonical choices and respects reduced motion. Desktop flows are unchanged.
+
 ## PWA-001 — edge-to-edge shell + bottom navigation
 
 Standalone PWA використовує edge-to-edge content shell: основний scroll surface фізично доходить до верхнього і нижнього краю viewport.
@@ -2481,7 +2483,7 @@ Finance відповідає за фінансову правду.
 
 - Product Owner's final attached visual reference takes precedence over the earlier UX-01/R2 proposals. Preserve the existing global header, navigation, search and business actions.
 - Analytics emphasizes the existing operating-profit result, with compact revenue, recorded operating expenses, completed-rental count and utilization surfaces, the real revenue/rentals trend, and access to every existing metric/report. Average check and comparisons remain available. Never invent a profit comparison or copy the reference's demonstration values/graph.
-- The compact mobile/desktop period dropdown exposes the same7/30/month/year/all periods and preserves the existing month/year pickers, step controls and synchronization with Finance. Both reports use the same dropdown geometry and touch targets of at least44px.
+- The compact mobile/desktop period dropdown exposes the same7/30/month/year/all periods and preserves the existing month/year pickers, step controls and synchronization with Finance. Both reports use the same dropdown geometry and touch targets of at least44px. The full month/year button opens one inline panel directly below the mobile date row. The native period select keeps keyboard focus continuity after keyboard selection but does not refocus the replacement select after a touch change. Desktop behavior and reporting calculations are unchanged.
 - Finance presents one summary: operating profit, revenue, operating expenses and margin; the incomplete-expense warning remains visible. Unknown is not zero, negative profit must not look positive, and deposits/investments retain their existing accounting meaning.
 - Expense creation/editing/category filters, equipment payback, delivery detail, expense structure and explanatory data remain accessible. Disclosures retain existing controls/handlers and user open state across report rerenders; they do not create a second calculator, save path or data authority.
 - Mobile uses the actual canonical line/area trend with actual points, scales, revenue/rental toggle and readable date labels. Desktop keeps a real line plot. This replaces the former mobile-bars visual assertion in the same change; trend calculations/data selection and fail-closed financial contracts are unchanged.
@@ -6625,3 +6627,20 @@ Candidate 4388 — C8 Campaigns, normal mobile admin presentation only.
 
 ### TESTS
 - Verify all five Finance and thirteen Analytics disclosures, grouping, one-tap open, expanded content across resize, 44px minimum controls, comparison data and capacity context on synthetic normal-path artifact.
+
+## Change record — v4.3.91
+
+### ADDED
+- No new feature; improve the existing keyboard, time, calendar, Clients and reporting controls.
+
+### CHANGED
+- Slightly larger mobile calendar text and add-on prices; compact graphite time sheet with 180 ms opening motion or no motion when requested.
+
+### FIXED
+- Before the final step, the new-booking navigation footer no longer competes with the open keyboard. Mobile Clients no longer show a duplicate filter. Mobile month/year lists open directly below the date, and changing the report period by touch does not refocus the replaced select.
+
+### PRESERVED
+- Booking values, prices, drafts, final Save, canonical time choices, existing segment and sort, calendar date rules, reporting formulas and desktop routes. No backend or data changes.
+
+### TESTS
+- Normal-artifact tests verify targeted keyboard footer state and drafts, readable calendar and add-on labels without overlap, keyboard/touch period selection, reduced motion, existing times and Clients filters.

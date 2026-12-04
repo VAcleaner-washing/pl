@@ -127,7 +127,10 @@ function dashboardPeriods(control){
  const row=el('div','ux01-period-row'),select=el('select','ux01-period-select');select.id='dashboardPeriod';select.setAttribute('aria-label','Період звіту');
  const labels={'7':'Останні 7 днів','30':'Останні 30 днів',month:'Місяць',year:'Рік',all:'Увесь час'};
  for(const button of chips.querySelectorAll('[data-analytics-period]')){const option=el('option','',labels[button.dataset.analyticsPeriod]||text(button));option.value=button.dataset.analyticsPeriod;option.selected=button.classList.contains('active');select.append(option)}
- select.addEventListener('change',()=>{const button=[...chips.querySelectorAll('[data-analytics-period]')].find(node=>node.dataset.analyticsPeriod===select.value);if(button&&!button.disabled){dashboardPeriodFocus=document.activeElement===select?document.documentElement.dataset.adminView:null;button.click()}});
+ let mobilePointer=false;
+ select.addEventListener('pointerdown',()=>{mobilePointer=innerWidth<=900});
+ select.addEventListener('keydown',()=>{mobilePointer=false});
+ select.addEventListener('change',()=>{const button=[...chips.querySelectorAll('[data-analytics-period]')].find(node=>node.dataset.analyticsPeriod===select.value);if(button&&!button.disabled){dashboardPeriodFocus=!mobilePointer&&document.activeElement===select?document.documentElement.dataset.adminView:null;button.click()}mobilePointer=false});
  const chevron=el('span','ux01-period-chevron','⌄');chevron.setAttribute('aria-hidden','true');row.append(dashboardIcon('completed'),select,chevron);chips.hidden=true;control.prepend(row);control.classList.add('ux01-period-controls');
 }
 function dashboardExpenseAction(view,root){
