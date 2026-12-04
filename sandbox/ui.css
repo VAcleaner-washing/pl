@@ -517,3 +517,22 @@ html[data-admin-lab][data-c8-campaign-ready] .campaign-actions .btn,html[data-ad
   border:1px solid #293236;border-radius:15px;background:#0f1518;
  }
 }
+
+/* C8 grouped, directly expandable mobile report lists. */
+@media(max-width:900px){
+#view .ux01-report-list{display:grid!important;grid-template-columns:1fr!important;gap:12px!important}
+#view .ux01-report-group{min-width:0}
+#view .ux01-report-label{font:650 12px/18px system-ui,sans-serif!important;color:#aab3b6!important;margin:0 0 5px 11px!important}
+#view .ux01-report-rows{border-radius:14px;border:1px solid #273236;background:#12191c;overflow:hidden}
+#view .ux01-report-rows>.ux01-detail{margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+#view .ux01-report-rows>.ux01-detail+.ux01-detail{border-top:1px solid #283135!important}
+#view .ux01-report-rows .ux01-detail-title{min-height:46px!important;padding:5px 12px!important;gap:10px!important;border-radius:0!important}
+#view .ux01-report-rows .ux01-detail-title:focus-visible{outline-offset:-3px!important}
+#view .ux01-report-rows .ux01-detail-caption h3{font-size:13.5px!important;line-height:1.25!important;color:#e8ecec!important;font-weight:650!important}
+#view .ux01-report-rows .ux01-icon{width:20px!important;height:20px!important;border:0!important;background:none!important;flex:0 0 20px!important}
+#view .ux01-report-rows .ux01-icon svg{width:19px;height:19px}
+#view .ux01-report-rows .ux01-chevron{width:18px;height:18px;display:grid;place-items:center;flex:0 0 18px}
+#view .ux01-report-rows .ux01-chevron svg{width:16px;height:16px;fill:none;stroke:#9ca8ab;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#view .ux01-report-rows>.ux01-detail[open]>.ux01-detail-title .ux01-chevron{transform:rotate(180deg)}
+}
+#view .revenue-structure-panel [data-revenue-period-comparison]>div{display:grid;gap:4px}

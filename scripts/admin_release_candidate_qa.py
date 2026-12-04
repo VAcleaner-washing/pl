@@ -539,6 +539,60 @@ def main():
                         check('fresh desktop Campaigns preserves original title, search results and explanation', True)
                 if name in ('finances', 'analytics'):
                     verify_dashboard(page, name, args.width, check)
+                    reports=page.locator('.ux01-finance-details,.ux01-analytics-details')
+                    original_count=5 if name=='finances' else 13
+                    expect(reports.locator('.ux01-detail')).to_have_count(original_count)
+                    if args.width==440:
+                        labels=['Витрати','Техніка й доставка'] if name=='finances' else ['Гроші','Техніка','Клієнти й попит']
+                        expect(reports.locator('.ux01-report-label')).to_have_text(labels)
+                        assert reports.locator('summary').evaluate_all('nodes=>nodes.every(node=>node.getBoundingClientRect().height>=44)')
+                        first=reports.locator('.ux01-detail').first
+                        if first.get_attribute('open') is not None:first.locator('summary').click()
+                        first.locator('summary').click()
+                        expect(first).to_have_attribute('open','')
+                        key=first.get_attribute('data-disclosure-key')
+                        if name=='analytics':
+                            comparison=first.locator('[data-revenue-period-comparison]')
+                            expect(comparison).to_contain_text('Виручка:')
+                            expect(comparison).to_contain_text('Завершені оренди:')
+                            reports.locator('.ux01-detail:has(.utilization-panel) summary').click()
+                            expect(reports.locator('[data-utilization-slots]')).to_contain_text(re.compile(r'Зайнято .+ із .+ доступних слотів'))
+                        first.locator('summary').focus()
+                        page.set_viewport_size({'width':1440,'height':956})
+                        expect(reports.locator('.ux01-report-group')).to_have_count(0)
+                        expect(reports.locator(':scope > .ux01-detail')).to_have_count(original_count)
+                        expect(reports.locator(f'[data-disclosure-key="{key}"]')).to_have_attribute('open','')
+                        page.set_viewport_size({'width':440,'height':956})
+                        expect(reports.locator('.ux01-report-label')).to_have_text(labels)
+                        expect(reports.locator(f'[data-disclosure-key="{key}"] summary')).to_be_focused()
+                        check(f'{name}: grouped reports remain present, directly expandable and retain state across resize',True)
+                    else:
+                        expect(reports.locator('.ux01-report-group')).to_have_count(0)
+                        expect(reports.locator(':scope > .ux01-detail')).to_have_count(original_count)
+                        check(f'{name}: desktop report layout is unchanged',True)
+            if args.width==440:
+                base_booking=next(booking for booking in fixture['bookings'] if booking['status']=='issued')
+                def completed_report_booking(index,days_ago,amount):
+                    day=(first_day-datetime.timedelta(days=days_ago)).isoformat()
+                    return dict(base_booking,id=f'00000000-0000-4000-8000-{900+index:012d}',booking_code=f'VAC-C8-REPORT-{index}',
+                                status='completed',completed_at=day+'T12:00:00Z',start_date=day,return_date=day,
+                                pickup_window='morning',return_window='evening',total_amount=amount)
+                dashboard_fixture[0]={'bookings':[completed_report_booking(1,2,700),completed_report_booking(2,5,500),completed_report_booking(3,33,500)],'expenses':[]}
+                page.reload(wait_until='networkidle')
+                navigate(page,'analytics')
+                page.locator('#dashboardPeriod').select_option('30')
+                revenue=page.locator('.ux01-detail:has(.revenue-structure-panel)')
+                revenue.locator('summary').click()
+                expect(revenue.locator('[data-revenue-period-comparison]')).to_contain_text('Виручка: 500 грн → 1 200 грн')
+                expect(revenue.locator('[data-revenue-period-comparison]')).to_contain_text('Завершені оренди: 1 → 2')
+                utilization=page.locator('.ux01-detail:has(.utilization-panel)')
+                utilization.locator('summary').click()
+                expect(utilization.locator('[data-utilization-slots]')).to_contain_text('Зайнято 2 із')
+                expect(utilization.locator('.utilization-row').first).to_contain_text('2 із 120 слотів')
+                for detail in (revenue,utilization):detail.locator('summary').click()
+                dashboard_fixture[0]=None
+                page.reload(wait_until='networkidle')
+                check('comparison matches separate 30-day intervals, utilization exposes canonical slot counts', True)
             def dashboard_state(expenses, no_revenue):
                 # The base Operations fixture is active work, not completed revenue.
                 # Supply one explicit recorded completion only inside these read fixtures.
