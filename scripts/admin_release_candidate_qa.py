@@ -69,7 +69,16 @@ def main():
              assignedCodes=1, usedCount=0, revenue=0, discountGiven=0, conversion=None,
              conversionReason='missing_timestamps', conversionBasis='sms', smsRecipientCount=1,
              conversionDefinition='distinct_customers', codes=[]),
+        dict(id='expired-issue', name='Закрита видача', campaign_type='return', status='active',
+             starts_at='2000-01-01T00:00:00Z', issuance_ends_at='2000-02-01T00:00:00Z',
+             ends_at='2199-01-01T00:00:00Z', codes=[{'code': 'FIXTURE-CODE'}]),
+        dict(id='expired-end', name='Минула кампанія', campaign_type='product', status='active',
+             ends_at='2000-01-01T00:00:00Z', codes=[]),
+        dict(id='ended', name='Архівна кампанія', campaign_type='return', status='ended', codes=[]),
+        dict(id='future', name='Майбутня кампанія', campaign_type='personal', status='active',
+             starts_at='2199-01-01T00:00:00Z', codes=[]),
     ]
+    sms_audience_mode = ['inactive']
     settings_without_baseline = {key: value for key, value in fixture['settings'].items() if key != 'equipmentBaselines'}
 
     def check(name, passed, **evidence):
@@ -129,6 +138,15 @@ def main():
             body = {'customers': []}
         elif action == 'campaigns':
             body = {'campaigns': campaign_fixture}
+        elif action in {'sms_status', 'sms_dispatches'}:
+            body = {'dispatches': [], 'senderStatus': {'status': 1}}
+        elif action == 'sms_audience':
+            if sms_audience_mode[0] == 'inactive':
+                body, status = {'error': 'campaign_inactive'}, 409
+            elif sms_audience_mode[0] == 'offline':
+                body, status = {'error': 'service_error'}, 503
+            else:
+                body = {'customers': []}
         elif action == 'calendar':
             from_date = datetime.date.fromisoformat(payload.get('from') or first_day.isoformat())
             body = {'days': [dict(calendar[i],date=(from_date+datetime.timedelta(days=i)).isoformat()) for i in range(14)]}
@@ -457,9 +475,41 @@ def main():
                         expect(page.locator('.c4-calendar')).to_have_count(0)
                         check('fresh desktop calendar preserves the original 14-card list',True)
                 if name == 'campaigns':
-                    items = page.locator('.campaign-item')
-                    expect(items).to_have_count(3)
+                    items = page.locator('.campaign-panel > .campaign-list > .campaign-item')
+                    expect(items).to_have_count(4)
                     product, weekday, custom = items.nth(0), items.nth(1), items.nth(2)
+                    archive = page.locator('.campaign-archive')
+                    expect(page.locator('.campaign-summary b').first).to_have_text('2')
+                    expect(items.nth(3).locator('.campaign-status')).to_have_text('Запланована')
+                    expect(custom.locator('.campaign-status')).to_have_text('На паузі')
+                    expect(archive.locator('.campaign-item').first).not_to_be_visible()
+                    archive.locator(':scope > summary').click()
+                    for campaign_id, label in [('expired-issue','Видачу завершено'),('expired-end','Завершилась'),('ended','Архівована')]:
+                        archived = archive.locator(f'[data-campaign-id="{campaign_id}"]')
+                        expect(archived.locator('.campaign-status')).to_have_text(label)
+                        expect(archived.locator('[data-campaign-sms], [data-campaign-archive], [data-campaign-delete], [data-campaign-status]')).to_have_count(0)
+                    archive.locator('[data-campaign-codes="expired-issue"]').click()
+                    expect(page.locator('.campaign-codes-modal code')).to_have_text('FIXTURE-CODE')
+                    page.locator('.campaign-codes-modal header [data-close],.campaign-codes-modal header .admin-screen-back').first.click()
+                    expect(page.locator('.campaign-codes-modal')).not_to_be_attached()
+                    capture(page, 'c8-campaign-archive')
+                    archive.locator(':scope > summary').click()
+                    for mode in ('inactive','offline','empty'):
+                        sms_audience_mode[0] = mode
+                        product.locator('[data-campaign-sms]').click()
+                        if mode == 'inactive':
+                            expect(page.locator('#smsAudienceList')).to_contain_text('Кампанія не активна')
+                            expect(page.locator('#smsAudienceRetry')).to_have_count(0)
+                            expect(page.locator('#smsPrimary')).to_be_disabled()
+                            capture(page, 'c8-campaign-inactive')
+                            page.locator('#smsBackToCampaigns').click()
+                        else:
+                            text = 'Не вдалося завантажити клієнтів' if mode == 'offline' else 'немає доступних одержувачів'
+                            expect(page.locator('#smsAudienceList')).to_contain_text(text)
+                            expect(page.locator('#smsAudienceRetry')).to_have_count(1 if mode == 'offline' else 0)
+                            page.locator('.sms-campaign-modal header [data-close],.sms-campaign-modal header .admin-screen-back').first.click()
+                        expect(page.locator('.sms-campaign-modal')).not_to_be_attached()
+                    check('campaign archive is read-only and inactive audience is distinct from outage and empty',True)
                     campaign_results = page.locator('[data-search-campaign]')
                     aliases = (
                         ('Кампанія для ABIR', 'PRODUCT · abir', 'c8-product'),
@@ -510,7 +560,7 @@ def main():
                         expect(campaign_results).to_have_attribute('data-search-campaign', aliases[1][2])
                         check('Mobile Campaigns finds both visible aliases and originals, including across resize', True)
                         page.locator('#clearSearch').click()
-                        expect(items).to_have_count(3)
+                        expect(items).to_have_count(4)
                         search.focus()
                         search.press('Escape')
                         expect(search).not_to_be_visible()
@@ -537,8 +587,14 @@ def main():
                             check_campaign_query(original, expected_id, original)
                         check_campaign_query('Тестова назва власника', 'c8-custom', 'Тестова назва власника')
                         page.locator('#clearSearch').click()
-                        expect(items).to_have_count(3)
+                        expect(items).to_have_count(4)
                         check('fresh desktop Campaigns preserves original title, search results and explanation', True)
+                    if args.width==440:
+                        page.locator('.c8-camp-search').click()
+                    check_campaign_query('Закрита видача', 'expired-issue')
+                    campaign_results.first.click()
+                    expect(page.locator('.campaign-archive')).to_have_attribute('open', '')
+                    expect(page.locator('.campaign-archive [data-campaign-id="expired-issue"]')).to_be_visible()
                 if name in ('finances', 'analytics'):
                     verify_dashboard(page, name, args.width, check)
                     reports=page.locator('.ux01-finance-details,.ux01-analytics-details')

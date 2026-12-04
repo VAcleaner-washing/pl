@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.91
-**Baseline build:** 4391
+**Baseline version:** 4.3.92
+**Baseline build:** 4392
 **Останнє оновлення:** 2026-12-04
 **Власник логіки:** VAcleaner  
 
@@ -6644,3 +6644,20 @@ Candidate 4388 — C8 Campaigns, normal mobile admin presentation only.
 
 ### TESTS
 - Normal-artifact tests verify targeted keyboard footer state and drafts, readable calendar and add-on labels without overlap, keyboard/touch period selection, reduced motion, existing times and Clients filters.
+
+## Change record — v4.3.92
+
+### ADDED
+- A read-only «Архів» group shows elapsed issuance windows, completed campaigns and campaigns already archived in storage.
+
+### CHANGED
+- Count only started campaigns with an open issuance window as active. Identify scheduled and paused campaigns separately. Global search shares the same badge and opens the archive for archived results.
+
+### FIXED
+- A deterministic `campaign_inactive` audience response shows the known reason and a return to Campaigns rather than a retry. Empty audiences and other errors keep their existing states.
+
+### PRESERVED
+- No stored campaign status or dates, previously issued codes, history, metrics, consent, SMS backend or production data changes.
+
+### TESTS
+- Check archive ordering and read-only actions, code details, inactive/real-error/empty states, existing alias searches and opening an archived result in normal-artifact Operations.

@@ -572,3 +572,9 @@ html[data-admin-ui="operations"] .admin-v4315-time-sheet::before{display:none}
 @media(max-width:900px) and (prefers-reduced-motion:reduce){
 html[data-admin-ui="operations"] .admin-v4315-time-overlay.is-open .admin-v4315-time-sheet{animation:none;transition:none}
 }
+
+/* Read-only campaign archive, separate from current campaigns. */
+.campaign-archive{margin-top:12px;border:1px solid var(--line, #34312a);border-radius:12px}
+.campaign-archive>summary{padding:12px;cursor:pointer;min-height:44px}
+.campaign-archive>summary span{margin-inline-start:6px}
+.campaign-archive>.campaign-list{padding:0 8px 8px}
