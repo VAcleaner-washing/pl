@@ -256,6 +256,8 @@ const c3Icon=(label,path)=>{
 const c3UI=()=>{
  const html=document.documentElement,view=html.dataset.adminView||'upcoming';
  const mobile=matchMedia('(max-width:900px)').matches;
+ const inlineUpcoming=html.dataset.adminUi==='operations'&&view==='upcoming'&&mobile;
+ if(html.hasAttribute('data-c8-upcoming-inline')!==inlineUpcoming)html.toggleAttribute('data-c8-upcoming-inline',inlineUpcoming);
  const row=document.querySelector('.native-search-row'),root=document.querySelector('#view'),input=row?.querySelector('input');
  if(!mobile){
   const inlineMode=c3Bar?.querySelector('#labListMode');
@@ -270,7 +272,7 @@ const c3UI=()=>{
   }
   return;
  }
- if(!['bookings','upcoming'].includes(view)||!root||!input){html.removeAttribute('data-c3-active');return}
+ if(!['bookings','upcoming'].includes(view)||!root||!input){if(c3View==='upcoming')c3FiltersOpen=false;html.removeAttribute('data-c3-active');return}
  if(c3View!==view){c3View=view;c3SearchOpen=false;c3FiltersOpen=false}
  const originals=[...root.querySelectorAll(view==='upcoming'?'.upcoming-scope [data-upcoming-scope]':'.booking-toolbar [data-filter]')];
  if(!originals.length&&!input.value.trim()){html.removeAttribute('data-c3-active');return}
@@ -285,11 +287,23 @@ const c3UI=()=>{
    c3SearchOpen=!c3SearchOpen;c3FiltersOpen=false;c3UI();
    if(c3SearchOpen)input.focus({preventScroll:true});
   };
-  filter.onclick=()=>{
-   if(c3View==='upcoming'){row.querySelector('.native-search-options')?.click();return}
-   c3FiltersOpen=!c3FiltersOpen;c3UI();
+  filter.onclick=event=>{
+   const inline=html.hasAttribute('data-c8-upcoming-inline');
+   if(c3View==='upcoming'&&!inline){row.querySelector('.native-search-options')?.click();return}
+   c3FiltersOpen=!c3FiltersOpen;
+   if(inline&&c3FiltersOpen){c3SearchOpen=false;input.blur()}
+   c3UI();
+   if(inline&&c3FiltersOpen&&event.detail===0)c3Bar.querySelector('.c3-scope[aria-pressed="true"]')?.focus();
   };
-  row.id='c3SearchRow';row.before(c3Bar);c3Bar.append(scopes,search,filter);
+  c3Bar.addEventListener('keydown',event=>{
+   if(event.key!=='Escape'||!html.hasAttribute('data-c8-upcoming-inline')||!c3FiltersOpen)return;
+   event.preventDefault();event.stopPropagation();c3FiltersOpen=false;c3UI();filter.focus();
+  });
+  const scopeSummary=el('div','c8-upcoming-summary');
+  const scopeCaption=el('small','','Події');
+  const scopeValue=el('b','');
+  scopeSummary.append(scopeCaption,scopeValue);
+  row.id='c3SearchRow';row.before(c3Bar);c3Bar.append(scopeSummary,scopes,search,filter);
   input.addEventListener('input',()=>{if(c3SearchOpen)c3UI()});
   input.addEventListener('keydown',event=>{
    if(event.key!=='Escape'||!c3SearchOpen||!html.hasAttribute('data-c3-active'))return;
@@ -304,6 +318,12 @@ const c3UI=()=>{
   if(localMode)c3Bar.insertBefore(localMode,search);
  }
  const selected=originals.find(button=>button.classList.contains('active'))||originals[0];
+ const summary=c3Bar.querySelector('.c8-upcoming-summary');
+ summary.hidden=!inlineUpcoming;
+ if(inlineUpcoming&&selected){
+  const label=text(selected.querySelector('span'))+' · '+text(selected.querySelector('b'));
+  if(summary.lastElementChild.textContent!==label)summary.lastElementChild.textContent=label;
+ }
  const wanted=view==='upcoming'?originals:originals.filter(button=>['all','new_website'].includes(button.dataset.filter));
  while(scope.children.length>wanted.length)scope.lastElementChild.remove();
  wanted.forEach((original,i)=>{
@@ -321,7 +341,11 @@ const c3UI=()=>{
   proxy.dataset.c3Count=accent?count:'';
   if(website)proxy.setAttribute('aria-label',Number(count)>0?'Нові '+count+', заявки з сайту':'Нові, заявок з сайту немає');else proxy.removeAttribute('aria-label');
   proxy.setAttribute('aria-pressed',String(original===selected));
-  proxy.onclick=()=>original.click();
+  proxy.onclick=()=>{
+   if(inlineUpcoming)c3FiltersOpen=false;
+   original.click();
+   if(inlineUpcoming){c3UI();filter.focus({preventScroll:true})}
+  };
  });
  html.dataset.c3Active=view;
  const mode=view==='bookings'?c3Bar.querySelector('#labListMode'):null;
@@ -344,7 +368,10 @@ const c3UI=()=>{
  row.classList.toggle('c3-search-open',c3SearchOpen);
  root.classList.toggle('c3-filters-open',c3FiltersOpen);
  search.setAttribute('aria-expanded',String(c3SearchOpen));
- if(view==='bookings')filter.setAttribute('aria-expanded',String(c3FiltersOpen));else filter.removeAttribute('aria-expanded');
+ if(view==='bookings'||inlineUpcoming)filter.setAttribute('aria-expanded',String(c3FiltersOpen));else filter.removeAttribute('aria-expanded');
+ c3Bar.toggleAttribute('data-c8-upcoming-open',inlineUpcoming&&c3FiltersOpen);
+ if(inlineUpcoming){scope.id='c8UpcomingOptions';filter.setAttribute('aria-controls',scope.id)}
+ else {scope.removeAttribute('id');filter.removeAttribute('aria-controls')}
  filter.classList.toggle('c3-filter-active',!!selected&&(view==='upcoming'?selected!==originals[0]:!wanted.includes(selected)));
 };
 let c8CampaignSearchOpen=false,c8CampaignSearchRow=null,c8CampaignSearchButton=null;

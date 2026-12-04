@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.88
-**Baseline build:** 4388
+**Baseline version:** 4.3.89
+**Baseline build:** 4389
 **Останнє оновлення:** 2026-12-04
 **Власник логіки:** VAcleaner  
 
@@ -6590,3 +6590,20 @@ Candidate 4388 — C8 Campaigns, normal mobile admin presentation only.
 
 ### TESTS
 - Normal artifact Operations verify breakpoints, 44px targets, finite/unknown values, custom names, global search focus and real results, explanation and codes, and desktop resize/fresh desktop. Synthetic LAB keeps its original Campaigns search, does not initialize the compact controls and must report no uncaught errors after opening Campaigns. Physical iPhone acceptance is separate.
+
+## Change record — v4.3.89
+
+### ADDED
+- Normal mobile Upcoming shows the current scope and its live count beside search and filter.
+
+### CHANGED
+- The filter reveals the existing All, Today, and Overdue choices directly under the toolbar. Selecting a scope applies the canonical handler, collapses the row, and returns focus to the trigger. The existing compact/full mobile Booking modes are rendered as two adjacent, separately outlined buttons; only the active mode receives the accent. Final rental closure keeps one explanation of the fixed chemistry gift, labels the secondary action «Назад», and shows the existing charged portion count and amount. Preliminary settlement copy, gift choices and all monetary formulas and writes are unchanged.
+
+### FIXED
+- The mobile filter no longer opens a lower sheet or obscures the list. Escape collapses the row, and opening search closes it without deleting input.
+
+### PRESERVED
+- Desktop and LAB retain their existing controls. Event counts, urgency, filtering rules, saved list mode, and booking data remain unchanged.
+
+### TESTS
+- Normal-artifact Operations cover 320/390/440px, 44px targets, canonical all/today/empty-overdue results, keyboard focus and Escape, independent search, and resize to and from the original desktop controls. Booking modes cover separate borders and hit targets plus one- and two-digit new-request badges at 320/376/390/402/440px. Final closure tests compare no-bonus, fully covered and partially covered chemistry with unchanged refunds, and verify unchanged preliminary settlement.

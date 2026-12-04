@@ -355,6 +355,15 @@ html[data-admin-lab] .c3-bar{display:none}
  }
 }
 
+/* Match the two availability chips without changing mode ownership. */
+@media(max-width:900px){
+ html[data-admin-ui="operations"][data-c3-active="bookings"] #labListMode{gap:4px}
+ html[data-admin-ui="operations"][data-c3-active="bookings"] #labListMode button{
+  border-radius:13px
+ }
+ html[data-admin-ui="operations"][data-c3-active="bookings"] #labListMode button+button{margin-left:0}
+}
+
 /* C4: mobile-only calendar, using canonical date cards and slot actions. */
 .c4-search{display:none}
 @media(max-width:900px){
@@ -489,4 +498,22 @@ html[data-admin-lab][data-c8-campaign-ready] .campaign-actions .btn,html[data-ad
  html[data-admin-lab][data-c8-campaign-ready] .campaign-summary>span{min-width:0}
  html[data-admin-lab][data-c8-campaign-ready] .campaign-summary b{overflow-wrap:anywhere}
  html[data-admin-lab][data-c8-campaign-ready] .native-search-row input{font-size:16px!important}
+}
+
+/* C8: compact mobile disclosure for existing Upcoming scopes. */
+@media(max-width:900px){
+ html[data-admin-lab][data-c8-upcoming-inline][data-c3-active="upcoming"] .c8-upcoming-summary:not([hidden]){
+  display:flex;align-items:center;gap:8px;min-height:44px;min-width:0;padding-inline:10px;grid-column:1;grid-row:1;
+ }
+ html[data-admin-lab][data-c8-upcoming-inline][data-c3-active="upcoming"] .c8-upcoming-summary small{color:#a5afb4;font-size:12px}
+ html[data-admin-lab][data-c8-upcoming-inline][data-c3-active="upcoming"] .c8-upcoming-summary b{
+  color:#efca83;font-size:13px;min-width:0;overflow-wrap:anywhere
+ }
+ html[data-admin-lab][data-c8-upcoming-inline][data-c3-active="upcoming"] .c3-search-toggle{grid-column:2;grid-row:1}
+ html[data-admin-lab][data-c8-upcoming-inline][data-c3-active="upcoming"] .c3-filter-toggle{grid-column:3;grid-row:1}
+ html[data-admin-lab][data-c8-upcoming-inline][data-c3-active="upcoming"] .c3-bar:not([data-c8-upcoming-open])>.c3-scopes{display:none}
+ html[data-admin-lab][data-c8-upcoming-inline][data-c3-active="upcoming"] .c3-bar[data-c8-upcoming-open]>.c3-scopes{
+  display:grid;grid-column:1/-1;grid-row:2;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px;
+  border:1px solid #293236;border-radius:15px;background:#0f1518;
+ }
 }

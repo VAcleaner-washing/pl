@@ -242,6 +242,104 @@ def main():
             for name in ['upcoming', 'bookings', 'calendar', 'equipment', 'clients', 'campaigns', 'finances', 'analytics', 'chemistry', 'settings']:
                 navigate(page, name)
                 surface(page, name)
+                if name == 'bookings' and args.width == 440:
+                    issued = next(b for b in fixture['bookings'] if b['status']=='issued' and b['product_code']=='puzzi')
+                    card = page.locator(f'.booking-card[data-id="{issued["id"]}"]')
+                    form = page.locator('#financeForm')
+                    submit = form.locator('footer [type=submit]')
+                    back = form.locator('footer [data-close]')
+                    fixed = form.locator('[data-return-story-fixed]')
+                    used = form.locator('[name=used]')
+                    summary = form.locator('.finance-flow-summary')
+                    card.locator('[data-action="finance"]').click()
+                    expect(form.get_by_role('heading', name='Попередній розрахунок')).to_be_visible()
+                    expect(back).to_have_text('Закрити')
+                    expect(fixed).to_be_visible()
+                    expect(summary).to_contain_text('0 − 0 бонус = 0 грн')
+                    back.click()
+                    expect(form).not_to_be_attached()
+                    card.locator('[data-action="complete"]').click()
+                    expect(form.get_by_role('heading', name='Закриття оренди')).to_be_visible()
+                    expect(back).to_have_text('Назад')
+                    expect(submit).to_have_text('Зберегти й закрити оренду')
+                    expect(fixed).to_have_count(0)
+                    expect(form.locator('.return-story-switch small')).to_contain_text('Перші 2')
+                    used.fill('1')
+                    expect(summary).to_contain_text('1 платна порція · 50 грн')
+                    expect(summary).to_contain_text('450 грн')
+                    form.locator('[name=storyMention]').check()
+                    expect(summary).to_contain_text('0 платних порцій · 0 грн')
+                    expect(summary).to_contain_text('500 грн')
+                    used.fill('3')
+                    expect(summary).to_contain_text('1 платна порція · 50 грн')
+                    expect(summary).to_contain_text('450 грн')
+                    used.fill('0')
+                    form.locator('[name=storyMention]').uncheck()
+                    back.click()
+                    leave = page.locator('#labLeaveDialog')
+                    expect(leave).to_be_visible()
+                    leave.get_by_role('button',name='Вийти без збереження').click()
+                    expect(form).not_to_be_attached()
+                    check('closing copy shows actual paid portions and unchanged totals, leaves preliminary copy untouched',True)
+                if name == 'upcoming':
+                    board = page.locator('#view')
+                    toggle = page.locator('.c3-filter-toggle')
+                    scopes = page.locator('#c8UpcomingOptions')
+                    if args.width == 440:
+                        for width in (320, 390, 440):
+                            page.set_viewport_size({'width':width,'height':956})
+                            expect(scopes).not_to_be_visible()
+                            toggle.click()
+                            expect(toggle).to_have_attribute('aria-expanded','true')
+                            expect(toggle).to_have_attribute('aria-controls','c8UpcomingOptions')
+                            expect(scopes.get_by_role('button')).to_have_count(3)
+                            expect(scopes.get_by_role('button',name=re.compile('Усі'))).to_have_attribute('aria-pressed','true')
+                            expect(page.get_by_text('Показати події',exact=True)).not_to_be_visible()
+                            expect(board.locator('.upcoming-row').first).to_be_visible()
+                            layout = scopes.evaluate('''el=>{
+                              const b=el.getBoundingClientRect(),bar=el.closest('.c3-bar'),filter=bar.querySelector('.c3-filter-toggle').getBoundingClientRect();
+                              return b.top>=filter.bottom && b.bottom<=document.querySelector('#view').getBoundingClientRect().top &&
+                                [...el.querySelectorAll('button')].every(btn=>{const r=btn.getBoundingClientRect();return r.height>=44&&r.width>=44&&r.left>=0&&r.right<=innerWidth}) &&
+                                document.documentElement.scrollWidth<=innerWidth+1;
+                            }''')
+                            check(f'C8 {width}: filter opens above the list with three 44px targets',layout)
+                            toggle.press('Escape')
+                            expect(scopes).not_to_be_visible()
+                        rows = board.locator('.upcoming-row')
+                        before = rows.count()
+                        toggle.press('Enter')
+                        expect(scopes.get_by_role('button',name=re.compile('Усі'))).to_be_focused()
+                        scopes.get_by_role('button',name=re.compile('Сьогодні')).click()
+                        expect(page.locator('.c8-upcoming-summary b')).to_have_text('Сьогодні · 2')
+                        expect(rows).to_have_count(2)
+                        expect(scopes).not_to_be_visible()
+                        expect(toggle).to_be_focused()
+                        toggle.click()
+                        scopes.get_by_role('button',name=re.compile('Прострочені')).click()
+                        expect(page.locator('.c8-upcoming-summary b')).to_have_text('Прострочені · 0')
+                        expect(rows).to_have_count(0)
+                        toggle.click()
+                        scopes.get_by_role('button',name=re.compile('Усі')).click()
+                        expect(rows).to_have_count(before)
+                        toggle.click()
+                        page.locator('.c3-search-toggle').click()
+                        expect(scopes).not_to_be_visible()
+                        expect(page.locator('#globalSearch')).to_be_focused()
+                        page.locator('#globalSearch').press('Escape')
+                        expect(page.locator('#globalSearch')).to_be_hidden()
+                        toggle.click()
+                        page.set_viewport_size({'width':1440,'height':956})
+                        expect(board.locator('.upcoming-scope [data-upcoming-scope]:visible')).to_have_count(3)
+                        page.set_viewport_size({'width':440,'height':956})
+                        expect(scopes).not_to_be_visible()
+                        check('C8 Upcoming filters preserve canonical rows, empty state, keyboard, search and desktop resize',True)
+                    else:
+                        expect(toggle).not_to_be_visible()
+                        expect(board.locator('.upcoming-scope [data-upcoming-scope]:visible')).to_have_count(3)
+                        board.locator('.upcoming-scope [data-upcoming-scope="today"]').click()
+                        expect(board.locator('.upcoming-row')).to_have_count(2)
+                        board.locator('.upcoming-scope [data-upcoming-scope="all"]').click()
+                        check('C8 desktop retains its existing Upcoming scope controls',True)
                 if name == 'calendar':
                     if args.width == 440:
                         selected = page.locator('[data-c4-select][aria-pressed=true]')
@@ -477,10 +575,6 @@ def main():
                     Math.abs((title.left+title.right)/2-innerWidth/2)<=1;
                 }''')
                 check('upcoming title is viewport-centered below the safe area without touching the logo or bell', centered)
-                today = bar.get_by_role('button', name='Сьогодні', exact=False)
-                today.click()
-                expect(today).to_have_attribute('aria-pressed','true')
-                bar.get_by_role('button', name='Усі', exact=False).click()
                 search = page.locator('#globalSearch')
                 expect(search).to_be_hidden()
                 bar.get_by_role('button', name='Пошук', exact=True).click()
@@ -561,12 +655,24 @@ def main():
                     target = bar.get_by_role('button', name=f'Нові {count}, заявки з сайту', exact=True)
                     badge = target.locator('.c3-count')
                     expect(badge).to_have_text(str(count))
-                    for width in (376, 390, 440):
+                    for width in (320, 376, 390, 402, 440):
                         page.set_viewport_size({'width': width, 'height': 852})
                         expect(bar.locator('#labListMode')).to_be_visible()
                         full = bar.get_by_role('button', name='Повністю', exact=True)
                         full.click()
                         expect(full).to_have_attribute('aria-pressed','true')
+                        compact_mode = bar.get_by_role('button', name='Стисло', exact=True)
+                        expect(compact_mode).to_have_attribute('aria-pressed','false')
+                        independent_buttons = bar.locator('#labListMode').evaluate('''node=>{
+                          const [a,b]=[...node.querySelectorAll('button')],ar=a.getBoundingClientRect(),br=b.getBoundingClientRect(),
+                            aStyle=getComputedStyle(a),bStyle=getComputedStyle(b);
+                          return br.left-ar.right>=3.9 && Math.abs(br.top-ar.top)<1 &&
+                            [ar,br].every(r=>r.width>=44&&r.height>=44) &&
+                            [aStyle,bStyle].every(s=>s.borderLeftWidth==='1px' && s.borderRightWidth==='1px' &&
+                              [s.borderTopLeftRadius,s.borderTopRightRadius,s.borderBottomLeftRadius,s.borderBottomRightRadius].every(r=>parseFloat(r)>=12)) &&
+                            aStyle.borderColor!==bStyle.borderColor;
+                        }''')
+                        check(f'{width}px: booking modes are separate outlined targets with one active accent, badge {count}',independent_buttons)
                         rect = badge.bounding_box()
                         geometry = target.evaluate('''button=>{
                           const bar=button.closest('.c3-bar'), m=bar.querySelector('#labListMode').getBoundingClientRect(),
