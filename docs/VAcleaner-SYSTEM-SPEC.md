@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.81
-**Baseline build:** 4381
+**Baseline version:** 4.3.82
+**Baseline build:** 4382
 **Останнє оновлення:** 2026-12-03
 **Власник логіки:** VAcleaner  
 
@@ -6471,3 +6471,21 @@ Candidate 4377 — owner-approved equipment/finance visual refinement. Not produ
 
 ### TESTS
 - Production Operations QA verifies heading geometry, scope delegation, search focus and query retention, and access to both list modes.
+
+# Change record — v4.3.82 (C3 mobile heading and list controls)
+
+### ADDED
+- Direct access to the existing compact/full booking display on the main mobile list.
+
+### CHANGED
+- Mobile admin page titles center against the viewport, keeping logo, actions and safe area intact.
+- Booking list mode sits between New and Search where space permits, and on a separate visible row at narrow widths.
+
+### FIXED
+- No need to open Filters to change the booking display. The current mode remains visible and persists after reload.
+
+### PRESERVED
+- Existing booking actions, business logic, status filter rules and desktop layout.
+
+### TESTS
+- Production Operations verifies title geometry and direct list mode across relevant widths; LAB verifies mode persistence.

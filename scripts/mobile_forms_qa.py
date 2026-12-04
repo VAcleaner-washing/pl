@@ -187,9 +187,9 @@ def check_c2_header(page, checks, label, width):
             Math.abs((tr.left+tr.right)/2-innerWidth/2)<=1,
             bell.width>=44 && bell.height>=44];
         }""")
-        gap_ok = (geometry[0] >= 8 and geometry[5]) if view == 'upcoming' else geometry[0] == (20 if width <= 340 else 26)
+        gap_ok = geometry[0] >= 8 and geometry[5]
         checks.check(gap_ok and geometry[1:5] == [35,1,True,True] and geometry[6],
-                     f'{label}/{view}: C3 header fits, bell remains a 44px target {geometry}')
+                     f'{label}/{view}: centered header fits, bell remains a 44px target {geometry}')
     idle.navigate(page, 'bookings')
 
 
@@ -233,13 +233,8 @@ def main():
                         bookings_tab = page.locator('.mobile-nav [data-mobile-view="bookings"]')
                         if bookings_tab.is_visible():
                             bookings_tab.click()
-                            filters = page.locator('.c3-bar').get_by_role('button',name='Фільтри',exact=True)
-                            filters.click()
                         page.locator('#labListMode [data-compact="false"]').click()
                         expect(page.locator('#labListMode [data-compact="false"]')).to_have_attribute('aria-pressed', 'true')
-                        if bookings_tab.is_visible():
-                            filters.click()
-                            expect(page.locator('#labListMode')).to_be_hidden()
                     finance_exercise(page, checks, label)
                     booking_form(page, checks, label)
                     client_card(page, checks, label, width)

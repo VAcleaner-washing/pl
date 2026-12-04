@@ -8,6 +8,7 @@ import argparse
 import datetime
 import json
 import os
+import re
 import traceback
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -248,7 +249,17 @@ def main():
                     page.evaluate("()=>{document.documentElement.style.setProperty('--pwa-safe-top','59px');document.documentElement.style.setProperty('--pwa-safe-bottom','34px')}")
             verify_financial_states(page, args.width, check, dashboard_state, lambda: dashboard_fixture.__setitem__(0, None), first_day.isoformat(), restore_dashboard_chrome_fixture, lambda name: capture(page, 'ux01-' + name))
             if args.width == 440:
-                navigate(page, 'upcoming')
+                for section in ['bookings','calendar','clients','equipment','campaigns','finances','analytics','chemistry','settings','upcoming']:
+                    navigate(page, section)
+                    centered_without_overlap = page.evaluate('''()=>{
+                      const title=document.querySelector('#pageTitle'), t=title.getBoundingClientRect(),
+                        logo=document.querySelector('.admin-c2-heading-line .admin-c2-wordmark').getBoundingClientRect();
+                      const bell=document.querySelector('.native-alert-button');
+                      return Math.abs((t.left+t.right)/2-innerWidth/2)<=1 && t.left-logo.right>=2 &&
+                        t.top>=59 && title.scrollWidth<=title.clientWidth+1 &&
+                        (!bell?.getClientRects().length || t.right+2<=bell.getBoundingClientRect().left);
+                    }''')
+                    check(f'{section}: mobile title centered with room for logo and actionable bell', centered_without_overlap)
                 bar = page.locator('.c3-bar')
                 expect(bar).to_be_visible()
                 centered = page.evaluate('''()=>{
@@ -285,8 +296,25 @@ def main():
                 assert_desktop_booking_filters()
                 check('desktop shows the eight original booking filters in a fresh session', True)
             if args.width == 440:
-                expect(page.locator('#labListMode')).to_be_hidden()
+                expect(page.locator('#labListMode')).to_be_visible()
                 bar = page.locator('.c3-bar')
+                for width in [390, 320, 440]:
+                    page.set_viewport_size({'width': width, 'height': 852})
+                    expect(bar.locator('#labListMode')).to_be_visible()
+                    # The toolbar settles in a scheduled layout pass after resizing.
+                    # Wait for the required state, then test the actual bounds below.
+                    if width <= 375:
+                        expect(bar).not_to_have_attribute('data-c3-mode-inline', '')
+                    else:
+                        expect(bar).to_have_attribute('data-c3-mode-inline', '')
+                    fits = bar.evaluate('''el=>{
+                        const rect=s=>el.querySelector(s).getBoundingClientRect(),m=rect('#labListMode'),
+                          n=rect('.c3-scopes button:last-child'),q=rect('.c3-search-toggle'),
+                          b=el.getBoundingClientRect();
+                        return m.right<=b.right+1 && m.left>=b.left &&
+                          (innerWidth<=375 ? m.top>=q.bottom : Math.abs(m.top-q.top)<1 && m.left>=n.right && m.right<=q.left);
+                    }''')
+                    check(f'booking list mode visible without collision at {width}px', fits)
                 expect(bar.locator('.c3-count')).to_have_count(0)
                 pending = next(b for b in fixture['bookings'] if b['status'] == 'pending')
                 confirmed = next(b for b in fixture['bookings'] if b['status'] == 'confirmed')
@@ -316,6 +344,43 @@ def main():
                 expect(new_site).to_be_visible()
                 expect(new_site).to_have_attribute('aria-pressed','false')
                 check('resizing to desktop restores the original eight filters and unfiltered rows', True)
+
+                for count in (1, 12):
+                    incoming = [dict(online, id=f'00000000-0000-4000-8000-{550+i:012d}',
+                        booking_code=f'VAC-C3-WEBSITE-{i:02d}') for i in range(count)]
+                    dashboard_fixture[0] = {'bookings': [*incoming, manual, dict(confirmed, source='vacleaner_website')], 'expenses': []}
+                    page.reload(wait_until='networkidle')
+                    navigate(page, 'bookings')
+                    target = bar.get_by_role('button', name=f'Нові {count}, заявки з сайту', exact=True)
+                    badge = target.locator('.c3-count')
+                    expect(badge).to_have_text(str(count))
+                    for width in (376, 390, 440):
+                        page.set_viewport_size({'width': width, 'height': 852})
+                        expect(bar.locator('#labListMode')).to_be_visible()
+                        full = bar.get_by_role('button', name='Повністю', exact=True)
+                        full.click()
+                        expect(full).to_have_attribute('aria-pressed','true')
+                        rect = badge.bounding_box()
+                        geometry = target.evaluate('''button=>{
+                          const bar=button.closest('.c3-bar'), m=bar.querySelector('#labListMode').getBoundingClientRect(),
+                            n=button.getBoundingClientRect(), b=button.querySelector('.c3-count').getBoundingClientRect(),
+                            q=bar.querySelector('.c3-search-toggle').getBoundingClientRect(),
+                            bounds=bar.getBoundingClientRect();
+                          const x=b.right-2,y=b.top+b.height/2;
+                          return m.left>=bounds.left-1 && m.right<=bounds.right+1 && b.right<=n.right &&
+                            (m.top>=n.bottom || (m.left>=n.right && m.right<=q.left)) &&
+                            document.elementFromPoint(x,y)?.closest('button')===button;
+                        }''')
+                        check(f'{width}px: badge {count} fits and its right edge hits New, not list mode', geometry)
+                        page.mouse.click(rect['x']+rect['width']-2, rect['y']+rect['height']/2)
+                        expect(target).to_have_attribute('aria-pressed','true')
+                        expect(full).to_have_attribute('aria-pressed','true')
+                        expect(cards).to_have_count(count)
+                        capture(page, f'c3-website-badge-{count}-{width}')
+                        bar.get_by_role('button',name='Усі',exact=False).click()
+                        expect(target).to_have_attribute('aria-pressed','false')
+                    bar.get_by_role('button',name='Стисло',exact=True).click()
+                page.set_viewport_size({'width':440,'height':956})
                 dashboard_fixture[0] = None
                 page.reload(wait_until='networkidle')
                 restore_dashboard_chrome_fixture()
@@ -332,9 +397,9 @@ def main():
                 returned = page.locator('#view .booking-toolbar [data-filter="completed"]')
                 returned.click()
                 expect(returned).to_have_class('chip active')
-                expect(filter_toggle).to_have_class('c3-icon c3-filter-active')
+                expect(filter_toggle).to_have_class(re.compile(r"\bc3-filter-active\b"))
                 bar.get_by_role('button',name='Усі',exact=False).click()
-                expect(filter_toggle).not_to_have_class('c3-icon c3-filter-active')
+                expect(filter_toggle).not_to_have_class(re.compile(r"\bc3-filter-active\b"))
                 check('opened C3 filters keep all canonical statuses selectable', True)
             expect(page.locator('#labListMode')).to_be_visible()
             expect(page.locator('.booking-list')).to_have_class('booking-list lab-compact')
@@ -354,12 +419,16 @@ def main():
                 check(f'compact {booking["status"]} separates service cost, received funds and deposit',
                       compact.locator('.lab-service-total strong').inner_text() == card.locator('.booking-finance-expenses b').inner_text())
             capture(page, 'normal-compact-finance')
+            if args.width == 440:
+                if filter_toggle.get_attribute('aria-expanded') == 'true':
+                    filter_toggle.click()
+                expect(filter_toggle).to_have_attribute('aria-expanded','false')
             page.locator('#labListMode [data-compact=false]').click()
             expect(page.locator('.booking-list')).not_to_have_class('booking-list lab-compact')
             page.locator('#labListMode [data-compact=true]').click()
             if args.width == 440:
-                filter_toggle.click()
-                expect(page.locator('#labListMode')).to_be_hidden()
+                expect(filter_toggle).to_have_attribute('aria-expanded','false')
+                expect(page.locator('#labListMode')).to_be_visible()
             first = page.locator('.booking-card').first
             first.locator('.lab-open-detail').click()
             expect(page.locator('.detail')).to_be_visible()

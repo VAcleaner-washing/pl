@@ -291,7 +291,6 @@ html[data-admin-lab] .c3-bar{display:none}
  html[data-admin-lab][data-c3-active] .main{padding-top:calc(12px + var(--pwa-safe-top,0px))!important}
  html[data-admin-lab][data-c3-active] .page-head{margin-bottom:12px!important}
  html[data-admin-lab][data-c3-active="upcoming"] .page-head{position:relative;padding-right:0!important}
- html[data-admin-lab][data-c3-active="upcoming"] .admin-c2-heading-line>#pageTitle{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:clamp(18px,5.4vw,22px)!important}
  html[data-admin-lab][data-c3-active] .c3-bar{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:6px;align-items:center;margin:0 0 10px}
  html[data-admin-lab][data-c3-active] .c3-scopes{display:flex;gap:3px;min-width:0;align-items:stretch}
  html[data-admin-lab][data-c3-active] :is(.c3-icon,.c3-scope){min-height:44px;padding:0 6px;border:1px solid #293236;border-radius:13px;background:#11171b;color:#e4e8eb;font:600 13px/1.2 system-ui,sans-serif}
@@ -304,7 +303,7 @@ html[data-admin-lab] .c3-bar{display:none}
  html[data-admin-lab][data-c3-active] .native-search-row:not(.c3-search-open),
  html[data-admin-lab][data-c3-active] .native-search-options,
  html[data-admin-lab][data-c3-active="upcoming"] #view .upcoming-scope,
- html[data-admin-lab][data-c3-active="bookings"] #view:not(.c3-filters-open) :is(.booking-toolbar,.operations-bar,#labListMode){display:none!important}
+ html[data-admin-lab][data-c3-active="bookings"] #view:not(.c3-filters-open) :is(.booking-toolbar,.operations-bar){display:none!important}
  html[data-admin-lab][data-c3-active] .native-search-row.c3-search-open{grid-template-columns:minmax(0,1fr)!important;margin-bottom:10px!important}
  html[data-admin-lab][data-c3-active] .native-search-row.c3-search-open input{font-size:16px!important}
 }
@@ -320,5 +319,38 @@ html[data-admin-lab] .c3-bar{display:none}
  }
  html[data-admin-lab][data-c3-active="bookings"] #view.c3-filters-open .booking-toolbar .chip span{
    white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere!important;
+ }
+}
+
+/* Shared mobile heading and directly accessible booking list mode. */
+@media(max-width:900px){
+ html[data-admin-lab] .page-head{position:relative}
+ html[data-admin-lab] .admin-c2-heading-line>#pageTitle{
+   position:absolute;left:50%;transform:translateX(-50%);text-align:center;
+   max-inline-size:calc(100% - 168px);overflow-wrap:normal;white-space:nowrap;
+   font-size:clamp(16px,5.3vw,22px)!important;
+ }
+ html[data-admin-lab][data-c3-active="bookings"] #labListMode{
+   gap:0;margin:0;justify-content:flex-end;min-width:0
+ }
+ html[data-admin-lab][data-c3-active="bookings"] #labListMode button{
+   flex:none;padding:0 8px;border-color:#293236;background:#11171b;color:#c5cbcf;white-space:nowrap;font-size:12px
+ }
+ html[data-admin-lab][data-c3-active="bookings"] #labListMode button+button{margin-left:-1px}
+ html[data-admin-lab][data-c3-active="bookings"] #labListMode button[aria-pressed=true]{
+   position:relative;border-color:#775e38;background:#252219;color:#efca83
+ }
+}
+
+@media(max-width:900px){
+ /* Stacked is the safe default; only use the inline grid when the live labels fit. */
+ html[data-admin-lab][data-c3-active="bookings"] .c3-bar[data-c3-mode-inline]{
+   grid-template-columns:minmax(0,1fr) max-content 44px 44px;
+ }
+ html[data-admin-lab][data-c3-active="bookings"] .c3-scope{
+   flex:none;padding-inline:8px;white-space:nowrap
+ }
+ html[data-admin-lab][data-c3-active="bookings"] .c3-bar:not([data-c3-mode-inline])>#labListMode{
+   grid-column:1/-1;grid-row:2;
  }
 }
