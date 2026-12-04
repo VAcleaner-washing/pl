@@ -1,29 +1,24 @@
 {
-  "version": "4.3.82",
-  "build": 4382,
-  "reviewMode": "c3-mobile-header-and-booking-view-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "13b2a1b953e1f033f44b72bb6fdd2bf5d1fdaa20",
+  "version": "4.3.83",
+  "build": 4383,
+  "reviewMode": "c4-mobile-calendar-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "07ae5bce2fa0b71fce02545aad9f32b54b8752c8",
   "applicationFixes": [
     {
-      "path": "assets/admin-operations-ui.js",
-      "sha256": "20862ed3d2c0f366c7a13fa924c9d69751c71cae48896f5a484c32d7a71e9350",
-      "reason": "Shared centered mobile section titles and responsive Bookings view control; New badge remains independently tappable and legacy desktop filters are unchanged."
+      "path": "assets/admin-v250.js",
+      "sha256": "cb76f00aff32cf117317e9564ad19d2dfa3d565992adf3dac5c7b832b9bbcb47",
+      "reason": "Mobile Operations calendar shows 14 dates from Kyiv today in two seven-day pages, rolls at Kyiv midnight and preserves native reservation prefill."
     },
     {
       "path": "assets/admin-operations.css",
-      "sha256": "b608f5e1eeefa324f8e672919b556c0b9fdb9e5c71ce62871e3763b14b7572d9",
-      "reason": "Responsive spacing for the booking controls, with a visible separate view row when the badge and toolbar do not fit."
-    },
-    {
-      "path": "assets/admin-v250.js",
-      "sha256": "9350e6ceb34d3b143d12537917d78326cee87a018e3c575270f4de2020ce8701",
-      "reason": "Canonical build stamp; PWA update behavior unchanged."
+      "sha256": "8829d1c35e1d1c3ea72c4a62bab5b062ac6b62b7a9accc7c305ad74feb1ee85a",
+      "reason": "Compact accessible date navigation, booking markers and inset status pills without reducing touch targets."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "e8384acd5d5802ea4bda8d7d85d1a9270b8c6b6bdc7f1d82571c419088fec8ef",
+  "artifactTreeSha256": "a0f01aa0d75e53a22b66310d4b90392490f1ee718bcace4c2d87fc60ac29c857",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "e3fb8f02eef37cfb4ed4526fd8ae16048d96cc0d0aebc190dd2c7a7b11698323",
+  "reviewArchiveSha256": "72a8d846a24647231d8655ae5e1e487fae3cacc9cbd3d1555f9f2af44c7af7ab",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -38,15 +33,16 @@
     115,
     116,
     117,
-    118
+    118,
+    119
   ],
   "backendFixes": [
-    "None in 4382: no production schema, data, or Edge Function deployment changes."
+    "None in 4383: no production schema, data, or Edge Function deployment changes."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 47277882290,
-  "candidateEvidenceCommit": "13b2a1b953e1f033f44b72bb6fdd2bf5d1fdaa20",
-  "candidateEvidenceArtifact": 15814992300,
-  "candidateEvidenceOuterSha256": "12171ca2e824b2029e84e8d48873d83a31289229e34521f72c14ef5d6582d5b6",
-  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner. Chromium with 1 and 12 pending public-form requests on 320, 376, 390, 402 and 440 px confirmed no overlap, tap isolation, live counter reflow and persistent view mode. Hosted Chromium, WebKit and all four Operations passed. 274 files matched production-pages artifact 15814248677 byte for byte. Physical iPhone verification remains separate."
+  "candidateEvidenceRun": 47297862346,
+  "candidateEvidenceCommit": "07ae5bce2fa0b71fce02545aad9f32b54b8752c8",
+  "candidateEvidenceArtifact": 15823023326,
+  "candidateEvidenceOuterSha256": "35ca677bcf4d437176ca603f727acbecbc9295f7c7a07bb7521f14761bbc0606",
+  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner. Chromium at 320, 390 and 440 px confirmed two seven-day pages, Kyiv midnight rollover, correct slot prefill and unchanged 14-card desktop range. Hosted Chromium, WebKit and four Operations passed. All 274 files match production-pages artifact 15822768798 byte for byte. Physical iPhone verification remains separate."
 }
