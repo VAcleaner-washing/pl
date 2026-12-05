@@ -1,39 +1,29 @@
 {
-  "version": "4.3.96",
-  "build": 4396,
-  "reviewMode": "c8-mobile-ui-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "6cf298964056ae4a2c7d35e265dea501111dc929",
+  "version": "4.3.97",
+  "build": 4397,
+  "reviewMode": "c8-booking-history-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "4cc913305d7614ca765e191c34569c28e5a49c0e",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "df9d2069ff92a1c5c36c3ef1731ca3dca0b9b4b6d31f707f8b797461d3240007",
-      "reason": "Preserve native date entry while displaying a consistent Ukrainian date."
+      "sha256": "02d9ace86f62229df646a8f4266a518704643e43ef230a2565ef94a41ba64af6",
+      "reason": "Keep service worker build markers aligned with release 4397."
     },
     {
-      "path": "assets/admin-v250.css",
-      "sha256": "515e7322f809b5018a0c46efb9bfc0d7f1dc8956b8f984e6f334f97a8155fdf8",
-      "reason": "Match layout and typography in the two date fields."
+      "path": "assets/admin-v4321.js",
+      "sha256": "306f0b856c2ab75b0a6ad825737fa23a71e639645aebda8ad5ec5e3f827ec3ca",
+      "reason": "Use only the native booking history disclosure in Operations."
     },
     {
-      "path": "assets/admin-v430.js",
-      "sha256": "b4152d2723b044d72283e10b49644d9db3a8f2fe6c1316512a12dd224fe60d1e",
-      "reason": "Position mobile record action menus next to their existing triggers."
-    },
-    {
-      "path": "assets/admin-v430.css",
-      "sha256": "c0d035d260c3e879cdc5fbd1c6b87db33bc54c531797c0a9468abc081522e3ed",
-      "reason": "Keep the mobile action overlay in bounds with existing desktop layout."
-    },
-    {
-      "path": "assets/admin-operations.css",
-      "sha256": "12df1ed413a2dffa5655002502a8555ce184f782da8ff6f1badac2d208129a21",
-      "reason": "Align ten mobile headers and preserve the short-screen Analytics chart budget."
+      "path": "assets/admin-v4321.css",
+      "sha256": "8c6a2d89afe1bb6621d632b2d609747dcb8ef8591577e06689a05f50cf319fd9",
+      "reason": "Keep the native history disclosure visible without the redundant panel."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "af978ff706c7cb5f674677ad2ea14f08eec7005afcd03c4d5808668ef1054d5c",
+  "artifactTreeSha256": "2acb8e083fecefd9913f4037492a8bd77bbd1bd85da9d31e17a74aa8a1e8e92b",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "692da57cd977f3d4713a93c1948066b1d76ba15a3a4b6789ea8a406fb067fe89",
+  "reviewArchiveSha256": "daaa2429625eb769918a4e9f6ac25c5484bfed2342f497e9b5668ba876acb3f1",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -61,15 +51,16 @@
     129,
     130,
     131,
-    132
+    132,
+    133
   ],
   "backendFixes": [
-    "None in 4396: no changes to calculations, data, schemas or Edge Functions."
+    "None in 4397: no changes to calculations, records, schemas or Edge Functions."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 47528194613,
-  "candidateEvidenceCommit": "6cf298964056ae4a2c7d35e265dea501111dc929",
-  "candidateEvidenceArtifact": 15935872350,
-  "candidateEvidenceOuterSha256": "944a9dd712e13b20def8cd5719106fea75abc7c3be696c1c3bb48539243c12a1",
-  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner: Independent Chromium 325/325 mobile and 153/153 desktop; Finance, Analytics and record action menus verified. Hosted Chromium, WebKit and four Operations passed. All 274 files are byte-identical to production-pages 15935807628. Physical iPhone acceptance remains separate."
+  "candidateEvidenceRun": 47537864598,
+  "candidateEvidenceCommit": "4cc913305d7614ca765e191c34569c28e5a49c0e",
+  "candidateEvidenceArtifact": 15940605674,
+  "candidateEvidenceOuterSha256": "35f4c5c51a0efcd4a5ef96dbbbbf312a718065f264f5f26629df0345c85c77f4",
+  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner: one tap opens history at 320, 390 and 440 px, Chromium Operations 327/327 mobile and 153/153 desktop. Hosted Chromium, WebKit and four Operations passed. All 274 files are byte-identical to production-pages 15939694240. Enter on the nested refresh control is a pre-existing non-blocking issue, unchanged in 4397. Physical iPhone acceptance remains separate."
 }
