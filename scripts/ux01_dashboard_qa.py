@@ -29,10 +29,10 @@ def verify_mobile_overview(page, view, check):
         def geometry():
             return page.evaluate("""() => {
                 const rect=s=>{const e=document.querySelector(s);return e?.getBoundingClientRect().toJSON()};
-                return {main:rect('.main'),heading:rect('.page-head h1'),trend:rect('.ux01-trend'),summary:rect('.ux01-finance-summary'),nav:rect('.mobile-nav')};
+                return {main:rect('.main'),heading:rect('.page-head h1'),line:rect('.admin-c2-heading-line'),trend:rect('.ux01-trend'),summary:rect('.ux01-finance-summary'),nav:rect('.mobile-nav')};
             }""")
         initial = geometry()
-        check(f'UX01/{view}: mobile title has one 59px safe inset plus compact content padding', 0 <= initial['heading']['y'] - initial['main']['y'] - 59 <= 12, geometry=initial)
+        check(f'UX01/{view}: mobile title keeps the same safe-area row as Bookings', abs(initial['line']['y'] - initial['main']['y'] - 75) <= 1 and initial['line']['height'] == 35, geometry=initial)
         selector = '.ux01-trend' if view == 'analytics' else '.ux01-finance-summary'
         def accepts(g):
             return (g['trend']['bottom'] <= g['nav']['y'] - 8 if view == 'analytics'

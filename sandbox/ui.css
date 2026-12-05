@@ -572,3 +572,20 @@ html[data-admin-ui="operations"] .admin-v4315-time-sheet::before{display:none}
 @media(max-width:900px) and (prefers-reduced-motion:reduce){
 html[data-admin-ui="operations"] .admin-v4315-time-overlay.is-open .admin-v4315-time-sheet{animation:none;transition:none}
 }
+
+/* One installed-mobile header baseline across the normal admin routes. Keep touch actions
+   in their existing locations and leave desktop, overlays and LAB chrome unchanged. */
+@media(max-width:900px){
+ html[data-admin-ui="operations"][data-admin-view] .main{
+   padding-top:calc(12px + var(--pwa-safe-top,0px))!important;
+ }
+ html[data-admin-ui="operations"][data-ux01-ready] .page-head{
+   padding-top:4px!important;
+ }
+ html[data-admin-ui="operations"][data-ux01-ready] .admin-c2-heading-line{
+   min-height:35px;
+ }
+ html[data-admin-ui="operations"][data-ux01-ready] .ux01-page-action{
+   margin-top:-4px;
+ }
+}

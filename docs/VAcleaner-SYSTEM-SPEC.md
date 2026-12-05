@@ -6644,3 +6644,6 @@ Candidate 4388 — C8 Campaigns, normal mobile admin presentation only.
 
 ### TESTS
 - Normal-artifact tests verify targeted keyboard footer state and drafts, readable calendar and add-on labels without overlap, keyboard/touch period selection, reduced motion, existing times and Clients filters.
+
+### C8 follow-up — mobile admin header baseline
+- The ten primary admin sections share the Bookings/Upcoming safe-area and heading row. Finance and Analytics keep their existing overview capacity; desktop and secondary screens retain their own controls and spacing. The archive/menu routes do not acquire new actions.

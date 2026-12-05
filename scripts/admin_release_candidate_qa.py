@@ -239,6 +239,29 @@ def main():
                 nav = page.locator('.mobile-nav').bounding_box()
                 targets = page.locator('.mobile-nav>button').evaluate_all('els=>els.map(el=>el.getBoundingClientRect().toJSON())')
                 check('five navigation targets remain reachable above the viewport edge', len(targets) == 5 and all(t['height'] >= 44 and t['width'] >= 44 and t['bottom'] <= 957 for t in targets) and abs(nav['y'] + nav['height'] - 956) <= 1, targets=targets)
+                # Measure real geometry after navigation, not the presence of a CSS rule.
+                original = page.viewport_size
+                page.set_viewport_size({'width':390,'height':original['height']})
+                headings = {}
+                for section in ('bookings','upcoming','calendar','equipment','clients','campaigns','finances','analytics','chemistry','settings'):
+                    navigate(page, section)
+                    page.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+                    page.locator('.main').evaluate('el=>el.scrollTop=0')
+                    headings[section]=page.evaluate('''()=>{
+                      const rect=s=>document.querySelector(s).getBoundingClientRect();
+                      const line=rect('.admin-c2-heading-line'), logo=rect('.page-head .admin-c2-wordmark'), title=rect('#pageTitle');
+                      return {top:line.top,logo:logo.top,title:title.top,logoRight:logo.right,titleLeft:title.left};
+                    }''')
+                reference=headings['bookings']
+                check('all ten main mobile headers share the Booking safe-area baseline',
+                      abs(reference['top']-75)<=1 and all(
+                        all(abs(m[k]-reference[k])<=1 for k in ('top','logo','title')) and m['logoRight']<=m['titleLeft']
+                        for m in headings.values()),headings=headings)
+                page.locator('.mobile-nav .more-nav').click()
+                expect(page.locator('#mobileMoreMenu [data-more-view]')).to_have_count(7)
+                page.keyboard.press('Escape')
+                expect(page.locator('#mobileMoreMenu')).not_to_be_attached()
+                page.set_viewport_size(original)
             for name in ['upcoming', 'bookings', 'calendar', 'equipment', 'clients', 'campaigns', 'finances', 'analytics', 'chemistry', 'settings']:
                 navigate(page, name)
                 surface(page, name)
