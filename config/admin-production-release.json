@@ -1,34 +1,24 @@
 {
-  "version": "4.3.91",
-  "build": 4391,
-  "reviewMode": "c8-mobile-refinements-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "94daf729ddfdbddc4da71b634308ce48595977e8",
+  "version": "4.3.92",
+  "build": 4392,
+  "reviewMode": "c8-campaign-archive-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "aa6af6ae84f0e1771bdf0e00d02fdfcf903b4873",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "bc196f184c2fa2e73dba5f00d7384b3e607ccf5aaa9bf8c452110e9a9fce4419",
-      "reason": "Month and year date controls retain canonical reporting and keep scrolling inside the calendar picker."
-    },
-    {
-      "path": "assets/admin-v430.js",
-      "sha256": "0bf31b2670ec54d28e7fba3bb01e8b5c2c693f4e15efe3da556196e974721e39",
-      "reason": "Avoid a duplicate mobile Clients filter; preserve existing inline segment and sort."
-    },
-    {
-      "path": "assets/admin-operations-ui.js",
-      "sha256": "c31045df10d24e3ebd7f6efcd0a8c723a3aa0c60e82ab1fa795b0b280e9b5089",
-      "reason": "Keep keyboard focus on period selection without refocusing the native select after touch."
+      "sha256": "111f26325e4565f096df671bcade3590c38449c8cceecf0a012e6b106669dbda",
+      "reason": "Correct dates and actionable status shown in Campaigns; keep inactive SMS reason and return control when sorting."
     },
     {
       "path": "assets/admin-operations.css",
-      "sha256": "6bd85268a8ad181e24570be876cc7974f657777f10c521b6081ee668107ad75c",
-      "reason": "Mobile booking footer, add-on prices, calendar labels, time sheet, Clients filters and inline date controls."
+      "sha256": "f2e471b3458c8369093da81414a148fd85eea8fdfbd90d00dbfa28efae5c21b7",
+      "reason": "Normal-path read-only campaign archive presentation."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "2ab0e9620f5da5e6e90e9545bdbe26f51e99fa1a54425d16e0e88dcd1de07328",
+  "artifactTreeSha256": "c721056de94effaa983a38b8429fea462bbe410e67dd9aa7bbca9c23287576b1",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "af1719217023ec3e9109a3a3e87fa392c348a96d5b87e98db85cd3e8750529a3",
+  "reviewArchiveSha256": "67e972d5fbe81fa26c67da46f751f38786f5555516ad3ab5ee5ad412de1dea67",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -51,15 +41,16 @@
     124,
     125,
     126,
-    127
+    127,
+    128
   ],
   "backendFixes": [
-    "None in 4391: no production schema, records, or Edge Function deployment changes."
+    "None in 4392: no production schema, campaign records, SMS or Edge Function deployment changes."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 47424735435,
-  "candidateEvidenceCommit": "94daf729ddfdbddc4da71b634308ce48595977e8",
-  "candidateEvidenceArtifact": 15891136304,
-  "candidateEvidenceOuterSha256": "7e2e1ddc219b95b321de0b9d625c876ec9ceee6b0e158eca34dbacaa53f78436",
-  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner. Chromium checked the focused form, step 2 footer and retained draft, step 4 Save, all 29 times, Clients filters and inline month/year controls. Hosted Chromium, WebKit and four Operations passed. All 274 files are byte-identical to production-pages 15890976425. Physical iPhone acceptance remains separate."
+  "candidateEvidenceRun": 47485417696,
+  "candidateEvidenceCommit": "aa6af6ae84f0e1771bdf0e00d02fdfcf903b4873",
+  "candidateEvidenceArtifact": 15917893208,
+  "candidateEvidenceOuterSha256": "f346a54326f9ee05d2fa89c97bd022c1c34dbf635178b6e93e8bc19380d57c03",
+  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner: P2 fixed; desktop Chromium 151/151 and mobile 314/314. Hosted Chromium, WebKit and four Operations passed. All 274 files are byte-identical to production-pages 15917898173. Physical iPhone acceptance remains separate."
 }
