@@ -866,7 +866,7 @@ def main():
                 cards = page.locator('.booking-list .booking-card')
                 expect(cards).to_have_count(1)
                 expect(cards.first).to_have_attribute('data-id', online['id'])
-                bar.get_by_role('button',name=re.compile(r'^Активні\b')).click()
+                bar.get_by_role('button',name=re.compile(r'^Активні(?: \d+)?$')).click()
                 expect(cards).to_have_count(3)
                 assert set(cards.evaluate_all('rows=>rows.map(row=>row.dataset.id)')) == {
                     online['id'], manual['id'], confirmed['id']}
@@ -927,7 +927,7 @@ def main():
                         expect(full).to_have_attribute('aria-pressed','true')
                         expect(cards).to_have_count(count)
                         capture(page, f'c3-website-badge-{count}-{width}')
-                        bar.get_by_role('button',name=re.compile(r'^Активні\b')).click()
+                        bar.get_by_role('button',name=re.compile(r'^Активні(?: \d+)?$')).click()
                         expect(target).to_have_attribute('aria-pressed','false')
                     bar.get_by_role('button',name='Стисло',exact=True).click()
                 page.set_viewport_size({'width':440,'height':956})
@@ -956,7 +956,7 @@ def main():
                 returned.click()
                 expect(returned).to_have_class('chip active')
                 expect(filter_toggle).to_have_class(re.compile(r"\bc3-filter-active\b"))
-                bar.get_by_role('button',name=re.compile(r'^Активні\b')).click()
+                bar.get_by_role('button',name=re.compile(r'^Активні(?: \d+)?$')).click()
                 expect(filter_toggle).not_to_have_class(re.compile(r"\bc3-filter-active\b"))
                 check('opened C3 filters keep all canonical statuses selectable', True)
             expect(page.locator('#labListMode')).to_be_visible()

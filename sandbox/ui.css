@@ -366,6 +366,8 @@ html[data-admin-lab] .c3-bar{display:none}
  html[data-admin-lab][data-c3-active="bookings"] .c3-scope{
    flex:none;padding-inline:8px;white-space:nowrap
  }
+ /* Keep the wider Active label in the compact row without shrinking tap targets. */
+ html[data-admin-lab][data-c3-active="bookings"] .c3-scopes>.c3-scope:first-child{padding-inline:5px;min-width:44px}
  html[data-admin-lab][data-c3-active="bookings"] .c3-bar:not([data-c3-mode-inline])>#labListMode{
    grid-column:1/-1;grid-row:2;
  }
