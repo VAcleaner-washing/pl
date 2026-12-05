@@ -159,7 +159,8 @@ function enhance(){
     styleStatus(detail,nativeCard);
     markInfoRows(nativeCard);
     buildFinance(detail,nativeCard);
-    buildHistory(detail);
+    // Operations already has a keyboard-accessible native audit disclosure.
+    if(document.documentElement.dataset.adminUi!=='operations')buildHistory(detail);
     enhanceActions(detail);
     detail.classList.add('v4321-detail-ready');
   });

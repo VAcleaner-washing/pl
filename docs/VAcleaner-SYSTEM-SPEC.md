@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.96
-**Baseline build:** 4396
+**Baseline version:** 4.3.97
+**Baseline build:** 4397
 **Останнє оновлення:** 2026-12-05
 **Власник логіки:** VAcleaner  
 
@@ -6726,3 +6726,7 @@ Candidate 4388 — C8 Campaigns, normal mobile admin presentation only.
 - FIXED: Inconsistent dates and header positions; action menus no longer open far from the trigger.
 - PRESERVED: Desktop controls, native date entry, amounts and existing record actions.
 - TESTS: Date display and ISO submission, ten heading baselines, Finance and Analytics overview budget, mobile and desktop action layouts, keyboard focus and dismiss-before-write coverage.
+
+## Change record — v4.3.97 / build 4397
+
+- C8: У мобільних деталях бронювання одне натискання «Історія бронювання» відкриває наявний журнал. Є один заголовок, керування з клавіатури та наявне «Оновити»; desktop, дані, запити й правила бронювання не змінюються. Перевірка на 320 і 440 px захищає один заголовок і відкриття записів за одну дію.

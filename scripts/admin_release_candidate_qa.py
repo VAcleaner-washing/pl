@@ -162,7 +162,7 @@ def main():
         elif action == 'lookup_customer':
             body = {'customer': None}
         elif action == 'audit_log':
-            body = {'entries': []}
+            body = {'entries': [{'event_type': 'insert', 'created_at': fixture['fixedTime']}]}
         elif action == 'health':
             body = {'reservation': {'healthy': True}, 'push': {'healthy': False, 'activeSubscriptions': 0}}
         elif url.path.endswith(('/vacleaner-push', '/vacleaner-sms-v2', '/vacleaner-address-v1', '/vacleaner-reminders-v1')):
@@ -986,6 +986,33 @@ def main():
                 expect(page.locator('.lab-ledger')).to_be_visible()
                 expect(page.locator('.lab-ledger>summary')).to_have_text('Склад розрахунку')
                 check('mobile detail retains its financial ledger disclosure', True)
+                history = page.locator('.detail .audit-panel')
+                head = history.locator('.audit-panel-head')
+                content = history.locator('#auditContent')
+                for width in (320, 440):
+                    page.set_viewport_size({'width': width, 'height': 956})
+                    expect(history).to_be_visible()
+                    expect(page.locator('.detail .v4321-history-row')).to_have_count(0)
+                    expect(page.locator('.detail').get_by_text('Історія бронювання', exact=True)).to_have_count(1)
+                    expect(head).to_have_attribute('aria-expanded', 'false')
+                    expect(content).to_be_hidden()
+                    if width == 320:
+                        head.tap()
+                    else:
+                        head.focus()
+                        head.press('Enter')
+                    expect(head).to_have_attribute('aria-expanded', 'true')
+                    expect(content.get_by_text('Бронювання створено', exact=True)).to_be_visible()
+                    reload_audit = history.locator('#auditReload')
+                    audit_count = sum(call['action'] == 'audit_log' for call in calls)
+                    reload_audit.tap()
+                    expect(content.get_by_text('Бронювання створено', exact=True)).to_be_visible()
+                    expect(head).to_have_attribute('aria-expanded', 'true')
+                    check(f'{width}: one heading, one action shows audit entries and refresh stays open',
+                          sum(call['action'] == 'audit_log' for call in calls) == audit_count + 1)
+                    head.press('Space')
+                    expect(content).to_be_hidden()
+
             else:
                 # The canonical desktop detail has an expanded finance panel;
                 # the v4321 card/disclosure is a mobile presentation component.

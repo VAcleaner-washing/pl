@@ -383,8 +383,8 @@
   html.v4321 .v4321-history-row>span:nth-child(2){font-size:13.5px;line-height:1.2;font-weight:560}
   html.v4321 .v4321-history-row>i{justify-self:end;color:#aab1b4;font-style:normal;font-size:28px;line-height:1;font-weight:250;transition:transform .18s ease}
   html.v4321 .v4321-history-row[aria-expanded="true"]>i{transform:rotate(90deg)}
-  html.v4321 .v4321-detail-ready .audit-panel{display:none!important}
-  html.v4321 .v4321-detail-ready.v4321-history-open .audit-panel{
+  html.v4321:not([data-admin-ui="operations"]) .v4321-detail-ready .audit-panel{display:none!important}
+  html.v4321:not([data-admin-ui="operations"]) .v4321-detail-ready.v4321-history-open .audit-panel{
     display:block!important;
     margin:0 0 13px!important;
     padding:14px!important;
@@ -392,10 +392,10 @@
     border-radius:14px!important;
     background:#0f1619!important;
   }
-  html.v4321 .v4321-detail-ready.v4321-history-open .audit-panel-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin-bottom:10px!important}
-  html.v4321 .v4321-detail-ready.v4321-history-open .audit-panel-head small{font-size:10px!important;color:#7f888c!important}
-  html.v4321 .v4321-detail-ready.v4321-history-open .audit-panel-head h3{margin:2px 0 0!important;font-size:15px!important;color:#f0efeb!important}
-  html.v4321 .v4321-detail-ready.v4321-history-open .audit-panel-head .btn{min-height:36px!important;padding:0 11px!important;font-size:11px!important}
+  html.v4321:not([data-admin-ui="operations"]) .v4321-detail-ready.v4321-history-open .audit-panel-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin-bottom:10px!important}
+  html.v4321:not([data-admin-ui="operations"]) .v4321-detail-ready.v4321-history-open .audit-panel-head small{font-size:10px!important;color:#7f888c!important}
+  html.v4321:not([data-admin-ui="operations"]) .v4321-detail-ready.v4321-history-open .audit-panel-head h3{margin:2px 0 0!important;font-size:15px!important;color:#f0efeb!important}
+  html.v4321:not([data-admin-ui="operations"]) .v4321-detail-ready.v4321-history-open .audit-panel-head .btn{min-height:36px!important;padding:0 11px!important;font-size:11px!important}
 
   /* Action hierarchy follows the reference while existing data-action handlers stay untouched. */
   html.v4321 .v4321-detail-ready .native-detail-actions.v4321-actions{
