@@ -262,9 +262,80 @@ def main():
                 nav = page.locator('.mobile-nav').bounding_box()
                 targets = page.locator('.mobile-nav>button').evaluate_all('els=>els.map(el=>el.getBoundingClientRect().toJSON())')
                 check('five navigation targets remain reachable above the viewport edge', len(targets) == 5 and all(t['height'] >= 44 and t['width'] >= 44 and t['bottom'] <= 957 for t in targets) and abs(nav['y'] + nav['height'] - 956) <= 1, targets=targets)
+                # Measure real geometry after navigation, not the presence of a CSS rule.
+                original = page.viewport_size
+                page.set_viewport_size({'width':390,'height':original['height']})
+                headings = {}
+                for section in ('bookings','upcoming','calendar','equipment','clients','campaigns','finances','analytics','chemistry','settings'):
+                    navigate(page, section)
+                    page.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+                    page.locator('.main').evaluate('el=>el.scrollTop=0')
+                    headings[section]=page.evaluate('''()=>{
+                      const rect=s=>document.querySelector(s).getBoundingClientRect();
+                      const line=rect('.admin-c2-heading-line'), logo=rect('.page-head .admin-c2-wordmark'), title=rect('#pageTitle');
+                      return {top:line.top,logo:logo.top,title:title.top,logoRight:logo.right,titleLeft:title.left};
+                    }''')
+                reference=headings['bookings']
+                check('all ten main mobile headers share the Booking safe-area baseline',
+                      abs(reference['top']-75)<=1 and all(
+                        all(abs(m[k]-reference[k])<=1 for k in ('top','logo','title')) and m['logoRight']<=m['titleLeft']
+                        for m in headings.values()),headings=headings)
+                page.locator('.mobile-nav .more-nav').click()
+                expect(page.locator('#mobileMoreMenu [data-more-view]')).to_have_count(7)
+                page.keyboard.press('Escape')
+                expect(page.locator('#mobileMoreMenu')).not_to_be_attached()
+                page.set_viewport_size(original)
             for name in ['upcoming', 'bookings', 'calendar', 'equipment', 'clients', 'campaigns', 'finances', 'analytics', 'chemistry', 'settings']:
                 navigate(page, name)
                 surface(page, name)
+                if name in ('equipment', 'finances'):
+                    if name == 'equipment':
+                        page.locator('[data-eq-tab=overview]').click()
+                        page.locator('#equipmentAcquire').click()
+                        form = page.locator('#equipmentAcquisitionForm')
+                        field = form.locator('[name=date]')
+                    else:
+                        page.locator('#dashboardAddExpense:visible, #addExpense:visible').first.click()
+                        form = page.locator('#expenseForm')
+                        field = form.locator('[name=spentOn]')
+                    display = form.locator('.admin-finance-date .expense-date-display')
+                    expect(field).to_have_attribute('type', 'date')
+                    expect(field).to_have_attribute('lang', 'uk-UA')
+                    expect(field).to_have_attribute('required', '')
+                    test_date='2025-12-05'
+                    field.fill(test_date)
+                    expect(field).to_have_value(test_date)
+                    expect(display).to_have_text('05.12.2025')
+                    if name == 'equipment':
+                        form.locator('[name=model]').select_option('Kärcher SC 2 Deluxe')
+                        form.locator('[name=cost]').fill('2300')
+                    else:
+                        # A real text change deterministically exercises discard
+                        # in both native date-input engines; never submit here.
+                        form.locator('[name=amount]').fill('23')
+                        expect(form.locator('[name=amount]')).to_have_value('23')
+                    widths=(320,390,440) if args.width==440 else (1440,)
+                    initial=page.viewport_size
+                    for width in widths:
+                        page.set_viewport_size({'width':width,'height':initial['height']})
+                        visual=display.evaluate("""el=>{
+                          const box=el.parentElement, input=box.querySelector('input'), s=getComputedStyle(el);
+                          const a=el.getBoundingClientRect(),b=box.getBoundingClientRect(),c=input.getBoundingClientRect();
+                          return {font:s.fontSize,weight:s.fontWeight,align:s.textAlign,
+                            inset:a.left-b.left,center:Math.abs((a.top+a.bottom-b.top-b.bottom)/2),
+                            overlay:c.width>=b.width-3,height:b.height,right:b.right};
+                        }""")
+                        assert visual['font']=='16px' and visual['weight']=='500' and visual['align']=='left',visual
+                        assert 13<=visual['inset']<=17 and visual['center']<=1 and visual['overlay'] and visual['height']>=44 and visual['right']<=width,visual
+                        if width in (390,1440):
+                            page.evaluate('document.activeElement?.blur()')
+                            display.scroll_into_view_if_needed()
+                            capture(page,f'finance-date-{name}-{width}')
+                    page.set_viewport_size(initial)
+                    form.locator('footer [data-close]').first.click()
+                    page.locator('#labLeaveDialog [data-lab-discard]').click()
+                    expect(form).to_have_count(0)
+                    check(f'{name}: matching finance date typography, geometry and native value',True)
                 if name == 'bookings' and args.width == 440:
                     issued = next(b for b in fixture['bookings'] if b['status']=='issued' and b['product_code']=='puzzi')
                     card = page.locator(f'.booking-card[data-id="{issued["id"]}"]')
@@ -559,6 +630,29 @@ def main():
                               const first=document.querySelector('.campaign-item').getBoundingClientRect();
                               return sels.every(fits)&&document.documentElement.scrollWidth<=innerWidth+1&&first.top<330;
                             }'''))
+                            trigger=product.locator('.campaign-more>summary')
+                            trigger.click()
+                            panel=page.locator('.booking-more-sheet[data-action-scope="campaign"]')
+                            expect(panel).to_be_visible()
+                            expect(panel.get_by_role('button',name='Архівувати',exact=True)).to_be_visible()
+                            check(f'{width}: campaign actions dock to their own trigger with 44px tap targets',trigger.evaluate("""el=>{
+                              const a=el.getBoundingClientRect(),m=document.querySelector('[data-action-scope=campaign]'),b=m.getBoundingClientRect();
+                              const nav=document.querySelector('.mobile-nav').getBoundingClientRect();
+                              return Math.abs((m.dataset.placement==='above'?a.top-b.bottom:b.top-a.bottom)-6)<2&&
+                                b.left>=7&&b.right<=innerWidth-7&&b.bottom<=nav.top&&
+                                [...m.querySelectorAll('button')].every(n=>n.getBoundingClientRect().height>=44);
+                            }"""))
+                            page.keyboard.press('Escape')
+                            expect(panel).not_to_be_attached()
+                            expect(trigger).to_be_focused()
+                            if width==390:
+                                trigger.click()
+                                panel.get_by_role('button',name='Архівувати',exact=True).click()
+                                confirm=page.locator('.campaign-confirm')
+                                expect(confirm).to_contain_text('Архівувати кампанію?')
+                                confirm.locator('header [data-close]').click()
+                                expect(confirm).not_to_be_attached()
+                                expect(product).to_be_visible()
                         product.locator('.c8-camp-note summary').click()
                         expect(product.locator('.c8-camp-copy').first).to_contain_text('не підтверджує доставку')
                         product.locator('.c8-camp-note summary').click()

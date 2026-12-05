@@ -328,7 +328,9 @@
     if(actions)actions.classList.add('native-detail-actions');
   }
 
+  let closeBookingMore=null,bookingMoreAnchor=null;
   function enhanceV2Cleanup(){
+    if(closeBookingMore&&(!mobile()||!bookingMoreAnchor?.isConnected))closeBookingMore(false);
     if(!mobile())return;
     document.documentElement.classList.add('native-v2');
 
@@ -346,34 +348,94 @@
       setText(labels[1],'Кінець');
     });
 
-    // “Ще” in booking cards opens a root-level action sheet; no stretched/empty details block.
-    document.querySelectorAll('.booking-action-more').forEach(details=>{
+    // Mobile record actions share an anchored portal; desktop details remain native.
+    document.querySelectorAll('.booking-card .booking-action-more,.campaign-more').forEach(details=>{
       if(details.dataset.v2Bound==='1')return;
       details.dataset.v2Bound='1';
       details.open=false;
       const summary=details.querySelector(':scope > summary');
-      const originalButtons=[...details.querySelectorAll('.booking-action-more-items .btn')];
+      const campaign=details.matches('.campaign-more');
+      const originalButtons=[...details.querySelectorAll(campaign?'.campaign-more-menu button':'.booking-action-more-items .btn')];
       summary?.addEventListener('click',e=>{
+        if(!mobile())return;
         e.preventDefault();e.stopPropagation();details.open=false;
+        closeBookingMore?.(false);
         document.querySelector('.native-v2-action-sheet-layer')?.remove();
         if(!originalButtons.length)return;
         const layer=document.createElement('div');
-        layer.className='native-v2-action-sheet-layer';
+        layer.className='native-v2-action-sheet-layer booking-more-popover-layer';
         const sheet=document.createElement('div');
-        sheet.className='native-v2-action-sheet';
-        const head=document.createElement('div');head.className='native-v2-action-sheet-head';head.innerHTML='<b>Інші дії</b><small>Для цього бронювання</small>';sheet.appendChild(head);
+        sheet.className='native-v2-action-sheet booking-more-sheet';
+        sheet.dataset.actionScope=campaign?'campaign':'booking';
+        sheet.setAttribute('role','dialog');
+        sheet.setAttribute('aria-labelledby','booking-more-sheet-title');
+        const controller=new AbortController();
+        const dismiss=(restore=true)=>{
+          controller.abort();layer.remove();summary.setAttribute('aria-expanded','false');closeBookingMore=null;bookingMoreAnchor=null;
+          if(restore&&summary.isConnected)summary.focus({preventScroll:true});
+        };
+        closeBookingMore=dismiss;bookingMoreAnchor=summary;
+        summary.setAttribute('aria-expanded','true');
+        const position=()=>{
+          if(!summary.isConnected||!mobile()){dismiss(false);return}
+          const v=window.visualViewport,anchor=summary.getBoundingClientRect();
+          const left=v?.offsetLeft||0,top=v?.offsetTop||0,right=left+(v?.width||innerWidth);
+          const nav=document.querySelector('.mobile-nav')?.getBoundingClientRect();
+          const end=top+(v?.height||innerHeight),bottom=nav?.height&&nav.top>top?Math.min(nav.top,end):end;
+          if(anchor.bottom<top||anchor.top>=bottom){dismiss(false);return}
+          const margin=8,gap=6,above=anchor.top-top-gap-margin,below=bottom-anchor.bottom-gap-margin;
+          sheet.style.maxHeight='';
+          const height=sheet.getBoundingClientRect().height;
+          const opensAbove=below<height&&above>below;
+          const space=Math.max(0,opensAbove?above:below);
+          if(space<48){dismiss();return}
+          sheet.style.maxHeight=Math.floor(space)+'px';
+          const box=sheet.getBoundingClientRect();
+          sheet.style.left=Math.max(left+margin,Math.min(right-margin-box.width,anchor.right-box.width))+'px';
+          sheet.style.top=(opensAbove?anchor.top-gap-box.height:anchor.bottom+gap)+'px';
+          sheet.dataset.placement=opensAbove?'above':'below';
+        };
+        const head=document.createElement('div');head.className='native-v2-action-sheet-head';
+        head.innerHTML='<b id="booking-more-sheet-title">Інші дії</b>';
+        const close=document.createElement('button');close.type='button';close.className='native-v2-sheet-close';
+        close.setAttribute('aria-label','Закрити');close.textContent='×';close.onclick=()=>dismiss();
+        head.appendChild(close);sheet.appendChild(head);
+        const paths={status:'M20 7h-9m-4 0H4m16 10h-3m-4 0H4M7 4v6m10 4v6',cancel:'M8 8l8 8M16 8l-8 8'};
         originalButtons.forEach(original=>{
           const proxy=document.createElement('button');
           proxy.type='button';
           proxy.className=`btn native-v2-sheet-action ${original.classList.contains('danger')?'danger':''}`;
-          proxy.textContent=cleanText(original);
-          proxy.addEventListener('click',()=>{layer.remove();original.click()});
+          const campaignIcon=original.hasAttribute('data-campaign-delete')?'M5 7h14m-12 0 1 13h8l1-13M9 7V4h6v3':
+            original.hasAttribute('data-campaign-archive')?'M4 7h16V4H4zm1 0v13h14V7M10 12h4':
+            original.dataset.nextStatus==='paused'?'M9 5v14m6-14v14':'M8 5l11 7-11 7z';
+          const iconPath=campaign?campaignIcon:paths[original.dataset.action];
+          if(iconPath){
+            const icon=document.createElement('span');icon.className='booking-more-sheet-icon';icon.setAttribute('aria-hidden','true');
+            icon.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="${iconPath}"/></svg>`;
+            proxy.appendChild(icon);
+          }
+          proxy.append(document.createTextNode(cleanText(original)));
+          proxy.addEventListener('click',()=>{dismiss(false);original.click()});
           sheet.appendChild(proxy);
         });
-        const close=document.createElement('button');close.type='button';close.className='native-v2-sheet-close';close.textContent='Закрити';close.onclick=()=>layer.remove();sheet.appendChild(close);
+        sheet.addEventListener('keydown',event=>{
+          if(event.key!=='Tab')return;
+          const buttons=[...sheet.querySelectorAll('button:not(:disabled)')];
+          event.preventDefault();event.stopPropagation();
+          const current=buttons.indexOf(document.activeElement);
+          const next=(current+(event.shiftKey?-1:1)+buttons.length)%buttons.length;
+          buttons[next]?.focus();
+        });
         layer.appendChild(sheet);
-        layer.addEventListener('click',ev=>{if(ev.target===layer)layer.remove()});
+        layer.addEventListener('click',ev=>{if(ev.target===layer)dismiss()});
         document.body.appendChild(layer);
+        position();
+        if(!layer.isConnected)return;
+        window.addEventListener('resize',position,{signal:controller.signal});
+        window.addEventListener('scroll',event=>{if(!(event.target instanceof Node)||!sheet.contains(event.target))position()},{capture:true,signal:controller.signal});
+        window.visualViewport?.addEventListener('resize',position,{signal:controller.signal});
+        window.visualViewport?.addEventListener('scroll',position,{signal:controller.signal});
+        close.focus({preventScroll:true});
       });
     });
   }
