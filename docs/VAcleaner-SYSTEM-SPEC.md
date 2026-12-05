@@ -6714,7 +6714,7 @@ Candidate 4388 — C8 Campaigns, normal mobile admin presentation only.
 - Expense payment and actual equipment acquisition display a left-aligned `DD.MM.YYYY` at the same size and inset. Keep a single accessible native date input, ISO payload, existing maximum and required/readonly constraints; no change to defaults or calculations. The date display follows input changes and acquisition expense-link mode.
 
 ### C8 follow-up — mobile admin header baseline
-- The ten primary admin sections share the Bookings/Upcoming safe-area and heading row. Finance and Analytics keep their existing overview capacity; desktop and secondary screens retain their own controls and spacing. The archive/menu routes do not acquire new actions.
+- The ten primary admin sections share the Bookings/Upcoming safe-area and heading row. Finance and Analytics keep their existing overview capacity. Narrow, short mobile Analytics reclaims inter-card spacing instead of shrinking the chart or tap targets; desktop and secondary screens retain their own controls and spacing. The archive/menu routes do not acquire new actions.
 
 
 ### C8 — мобільні меню дій у бронюванні й кампаніях

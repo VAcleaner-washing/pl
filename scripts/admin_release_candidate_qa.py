@@ -309,6 +309,11 @@ def main():
                     if name == 'equipment':
                         form.locator('[name=model]').select_option('Kärcher SC 2 Deluxe')
                         form.locator('[name=cost]').fill('2300')
+                    else:
+                        # A real text change deterministically exercises discard
+                        # in both native date-input engines; never submit here.
+                        form.locator('[name=amount]').fill('23')
+                        expect(form.locator('[name=amount]')).to_have_value('23')
                     widths=(320,390,440) if args.width==440 else (1440,)
                     initial=page.viewport_size
                     for width in widths:

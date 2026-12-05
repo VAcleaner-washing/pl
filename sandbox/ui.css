@@ -623,3 +623,10 @@ html[data-admin-lab][data-ux01-ready] #view :is(.c8-report-scope,.c8-report-meth
    margin-top:-4px;
  }
 }
+
+/* Keep the full Analytics chart above the installed bottom navigation on short
+   mobile screens. Reclaim inter-card space, not content or tap target sizes. */
+@media(max-width:440px) and (max-height:900px){
+ html[data-admin-ui="operations"][data-ux01-ready] #view>.ux01-dashboard:has(.ux01-trend){gap:4px!important}
+ html[data-admin-ui="operations"][data-ux01-ready] #view .ux01-dashboard:has(.ux01-trend) .ux01-canonical-metrics{row-gap:6px}
+}
