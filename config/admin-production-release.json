@@ -1,24 +1,24 @@
 {
-  "version": "4.3.93",
-  "build": 4393,
-  "reviewMode": "c8-settings-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "2d42a4835e1c5b8bf352a44830f44397ae94b104",
+  "version": "4.3.94",
+  "build": 4394,
+  "reviewMode": "c8-finance-reports-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "7c1c13d706b6d83b667fdf7c11fd7586c53f071a",
   "applicationFixes": [
     {
-      "path": "assets/admin-v250.js",
-      "sha256": "4cf3aaf19e94f226910a3576ecec63e511eaa627424ac280f9bc3031d079143a",
-      "reason": "Report local notification enablement and show only server-confirmed delivery settings, preserving the Rental draft."
+      "path": "assets/admin-operations-ui.js",
+      "sha256": "06d73e70626ab7e21af0c84b22712b9c58b53a8310625dff569d8e027c618801",
+      "reason": "Present the existing payback and delivery metrics with explicit scope and collapsible methodology."
     },
     {
-      "path": "assets/admin-v250.css",
-      "sha256": "4848f7c1dc96a2c0050893cfe91dfdc3b5afbe4c97fd03c3f22e82ec820cf278",
-      "reason": "Keep both device notification status labels fully visible at 320 px."
+      "path": "assets/admin-operations.css",
+      "sha256": "c1086a37fc32595e8ae2ce309116103ec2f94e74a24122b8f59f784bf51dcac1",
+      "reason": "Align mobile report values and labels without changing desktop presentation."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "7e4695cf5445d6e17bf62bfd0a74e3519b49d256c569e83c26a3c0c903341a41",
+  "artifactTreeSha256": "3360af6d85fcb22de71a943241ad79d444e2a68471fb8d5e119aaad6ee262b52",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "3d36b88bd114dc5bbcf7e161f79af353cc408f28763d94dee3fb2c08a3581f84",
+  "reviewArchiveSha256": "d62ba66784465d335533f86e390c70cff098a327ee39d411929d0fa7163d1692",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -43,15 +43,16 @@
     126,
     127,
     128,
-    129
+    129,
+    130
   ],
   "backendFixes": [
-    "None in 4393: no production data, real push, schema or Edge Function deployment changes."
+    "None in 4394: no changes to calculations, data, schemas or Edge Functions."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 47499641474,
-  "candidateEvidenceCommit": "2d42a4835e1c5b8bf352a44830f44397ae94b104",
-  "candidateEvidenceArtifact": 15924151817,
-  "candidateEvidenceOuterSha256": "52b289fd3a65880bfa08d17fb873a08c90dfcb01c5fac9057062887a21bd48b8",
-  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner: P2 fixed; both labels fully visible at 320px, independent Settings QA 6/6. Hosted Chromium, WebKit and four Operations passed. All 274 files are byte-identical to production-pages 15924111880. Physical iPhone acceptance remains separate."
+  "candidateEvidenceRun": 47506086399,
+  "candidateEvidenceCommit": "7c1c13d706b6d83b667fdf7c11fd7586c53f071a",
+  "candidateEvidenceArtifact": 15927180608,
+  "candidateEvidenceOuterSha256": "d71fff25c3763dfbdbed95f3b065f8c2a1bfb1b736dc4133ef5765379ba2e842",
+  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner: 269 independent Chromium checks at 320/390/430/768/1440 px, values match 4393 in three scenarios. Hosted Chromium, WebKit and four Operations passed. All 274 files are byte-identical to production-pages 15927330067. Physical iPhone acceptance remains separate."
 }
