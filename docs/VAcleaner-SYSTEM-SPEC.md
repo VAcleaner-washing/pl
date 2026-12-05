@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.95
-**Baseline build:** 4395
+**Baseline version:** 4.3.96
+**Baseline build:** 4396
 **Останнє оновлення:** 2026-12-05
 **Власник логіки:** VAcleaner  
 
@@ -6706,3 +6706,23 @@ Candidate 4388 — C8 Campaigns, normal mobile admin presentation only.
 - FIXED: Admin icon is clearly distinguished from the public site icon.
 - PRESERVED: Public icon assets, admin favicon, manifest identity and routes; no business or backend changes.
 - TESTS: PWA install asset references and dimensions, exact approved PNG hashes, static and production artifact checks. Installed iPhone shortcut refresh remains a physical-device check.
+
+## Change record — v4.3.96 / build 4396
+
+
+### C8 follow-up — finance and acquisition date fields
+- Expense payment and actual equipment acquisition display a left-aligned `DD.MM.YYYY` at the same size and inset. Keep a single accessible native date input, ISO payload, existing maximum and required/readonly constraints; no change to defaults or calculations. The date display follows input changes and acquisition expense-link mode.
+
+### C8 follow-up — mobile admin header baseline
+- The ten primary admin sections share the Bookings/Upcoming safe-area and heading row. Finance and Analytics keep their existing overview capacity. Narrow, short mobile Analytics reclaims inter-card spacing instead of shrinking the chart or tap targets; desktop and secondary screens retain their own controls and spacing. The archive/menu routes do not acquire new actions.
+
+
+### C8 — мобільні меню дій у бронюванні й кампаніях
+
+«Ще» в картці бронювання та «•••» в картці кампанії відкривають меню «Інші дії» поруч із відповідною кнопкою: нижче, а коли бракує місця — вище. У шапці меню одна кнопка закриття. Іконки декоративні, зона натискання не менша за 44 px. Наявні дії, підтвердження скасування та список дій на desktop не змінюються. Закриття повертає фокус на кнопку, яка відкрила меню. Нижня вкладка «Ще», фільтри та розкривні секції форм не змінюються.
+
+- ADDED: Regression checks for date presentation, header geometry and anchored action menus.
+- CHANGED: Mobile presentation only.
+- FIXED: Inconsistent dates and header positions; action menus no longer open far from the trigger.
+- PRESERVED: Desktop controls, native date entry, amounts and existing record actions.
+- TESTS: Date display and ISO submission, ten heading baselines, Finance and Analytics overview budget, mobile and desktop action layouts, keyboard focus and dismiss-before-write coverage.

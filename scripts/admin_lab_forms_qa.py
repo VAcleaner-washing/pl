@@ -9,6 +9,59 @@ from admin_idle_qa import navigate
 from admin_lab_qa import lab_server
 
 
+def check_booking_more_sheet(page, summary, checks, width):
+    summary.click()
+    sheet=page.get_by_role('dialog',name='Інші дії',exact=True)
+    expect(sheet).to_be_visible()
+    close=sheet.get_by_role('button',name='Закрити',exact=True)
+    expect(close).to_have_count(1)
+    expect(close).to_be_focused()
+    expect(sheet.locator('.native-v2-sheet-action')).to_have_count(2)
+    expect(sheet.locator('.native-v2-sheet-action.danger')).to_have_text('Скасувати')
+    expect(sheet.locator('.booking-more-sheet-icon[aria-hidden=true]')).to_have_count(2)
+    assert sheet.evaluate("""el=>{
+      const box=el.getBoundingClientRect(), buttons=[...el.querySelectorAll('button')];
+      return box.width<=innerWidth&&box.bottom<=innerHeight&&box.height<184&&
+        buttons.every(n=>{const r=n.getBoundingClientRect();return r.width>=44&&r.height>=44&&r.left>=box.left&&r.right<=box.right})
+    }"""), width
+    assert summary.evaluate("""anchor=>{
+      const trigger=anchor.getBoundingClientRect(), menu=document.querySelector('.booking-more-sheet'),
+        r=menu.getBoundingClientRect(), nav=document.querySelector('.mobile-nav').getBoundingClientRect();
+      return Math.abs((menu.dataset.placement==='above'?trigger.top-r.bottom:r.top-trigger.bottom)-6)<2&&
+        r.left>=8&&r.right<=innerWidth-7&&r.bottom<=nav.top;
+    }"""), width
+    checks.screenshot(page,f'{width}-anchored-booking-more.png')
+    close.click()
+    expect(sheet).not_to_be_attached()
+    expect(summary).to_be_focused()
+    checks.check(True,f'{width}: compact More preserves both actions, 44px targets and one close')
+
+def check_list_menu_keyboard_and_detail_scope(page,width,checks):
+    for suffix,label in [('001','Скасувати'),('007','Виправити статус')]:
+        card=page.locator(f'.booking-card[data-id="00000000-0000-4000-8000-000000000{suffix}"]')
+        trigger=card.locator('.booking-action-more>summary')
+        trigger.click()
+        panel=page.get_by_role('dialog',name='Інші дії',exact=True)
+        expect(panel).to_be_visible()
+        close=panel.get_by_role('button',name='Закрити',exact=True)
+        expect(close).to_be_focused()
+        page.keyboard.press('Tab')
+        expect(panel.get_by_role('button',name=label,exact=True)).to_be_focused()
+        page.keyboard.press('Shift+Tab')
+        expect(close).to_be_focused()
+        page.keyboard.press('Escape')
+        expect(panel).not_to_be_attached()
+        expect(trigger).to_be_focused()
+        card.locator('.lab-open-detail').click()
+        detail=page.locator('#layer .detail')
+        expect(detail).to_be_visible()
+        expect(detail.locator('.booking-action-more>summary')).not_to_be_visible()
+        expect(panel).not_to_be_attached()
+        detail.locator('.back').click()
+        expect(detail).not_to_be_attached()
+    checks.check(True,f'{width}: pending and issued menus keep keyboard focus; detail adds no duplicate More')
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--browser',choices=['chromium','webkit'],default='chromium')
@@ -83,6 +136,7 @@ def main():
             expect(form.locator('#confirmPreview')).to_have_value('R3 незбережений текст підтвердження');close(form);discard()
             checks.check(True,f'{width}: unnamed confirmation message is protected')
             correction=page.locator('.booking-card[data-id="00000000-0000-4000-8000-000000000005"]')
+            if width<=900:check_booking_more_sheet(page,correction.locator('.booking-action-more>summary'),checks,width)
             correction.locator('.booking-action-more>summary').click()
             if width<=900:expect(page.locator('.native-v2-action-sheet-layer')).to_be_visible()
             page.keyboard.press('Escape')
@@ -98,6 +152,7 @@ def main():
             expect(form.locator('[name=reason]')).to_have_value('R3 тестова причина');close(form);discard()
             expect(correction.locator('.booking-action-more>summary')).to_be_focused()
             checks.check(True,f'{width}: status correction draft never changes the booking without save')
+            if width==390:check_list_menu_keyboard_and_detail_scope(page,width,checks)
             navigate(page,'campaigns')
             # A late initial-focus frame must not steal the first field input.
             # Hold only that real callback until focus reaches the name field.
