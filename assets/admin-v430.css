@@ -4375,3 +4375,29 @@ html.native-v28 .finance-form .finance-manual-charge-row strong{color:#efc16b}
     padding-block:6px!important;
   }
 }
+
+/* Booking-only anchored menu; filter sheets retain their layout. */
+@media(max-width:900px){
+  html.native-v2 .booking-more-popover-layer{display:block;padding:0;background:rgba(0,0,0,.16);backdrop-filter:none;-webkit-backdrop-filter:none}
+  html.native-v24 .booking-more-sheet{
+    position:fixed;width:min(252px,calc(100vw - 16px));padding:4px 10px 8px!important;border-radius:16px!important;
+    overflow:auto!important;overscroll-behavior:contain
+  }
+  html.native-v24 .booking-more-sheet .native-v2-action-sheet-head{
+    display:flex;align-items:center;justify-content:space-between;
+    min-height:48px;padding:0 0 0 4px!important;border:0!important
+  }
+  html.native-v24 .booking-more-sheet .native-v2-sheet-close{
+    display:grid;place-items:center;width:44px;min-width:44px;height:44px!important;min-height:44px!important;
+    padding:0!important;background:transparent!important;border:0!important;border-radius:12px!important;
+    color:#adb4b7;font-size:23px!important;line-height:1
+  }
+  html.native-v24 .booking-more-sheet .native-v2-sheet-action{
+    display:flex;align-items:center;gap:10px;min-height:46px!important;height:auto!important;
+    padding:6px 8px!important;border:0!important;border-radius:10px!important;line-height:1.3
+  }
+  html.native-v24 .booking-more-sheet .native-v2-sheet-action + .native-v2-sheet-action{margin-top:3px}
+  .booking-more-sheet-icon{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:9px;background:rgba(213,170,97,.12);color:#dbb776}
+  .booking-more-sheet-icon svg{width:18px;height:18px}
+  .booking-more-sheet .danger .booking-more-sheet-icon{color:#ff9e98;background:rgba(255,158,152,.10)}
+}

@@ -606,3 +606,20 @@ html[data-admin-lab][data-ux01-ready] #view :is(.c8-report-scope,.c8-report-meth
  html[data-admin-lab][data-ux01-ready] #view .delivery-car-cost[data-visible-net="positive"] .delivery-car-metric:last-child>strong{color:#8fe0b0}
  html[data-admin-lab][data-ux01-ready] #view .delivery-car-cost.risk .delivery-car-metric:last-child>strong{color:#ff9e97}
 }
+
+/* One installed-mobile header baseline across the normal admin routes. Keep touch actions
+   in their existing locations and leave desktop, overlays and LAB chrome unchanged. */
+@media(max-width:900px){
+ html[data-admin-ui="operations"][data-admin-view] .main{
+   padding-top:calc(12px + var(--pwa-safe-top,0px))!important;
+ }
+ html[data-admin-ui="operations"][data-ux01-ready] .page-head{
+   padding-top:4px!important;
+ }
+ html[data-admin-ui="operations"][data-ux01-ready] .admin-c2-heading-line{
+   min-height:35px;
+ }
+ html[data-admin-ui="operations"][data-ux01-ready] .ux01-page-action{
+   margin-top:-4px;
+ }
+}
