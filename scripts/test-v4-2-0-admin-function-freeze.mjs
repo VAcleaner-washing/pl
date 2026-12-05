@@ -45,9 +45,9 @@ const immutableAdmin={
   'assets/admin-glass-test.js':'d9a02ec1a58296d5f173569fef4c287ff4f0dc026b5badc4b7516e023d765311',
   'assets/admin-glass-test.css':'ba20eb945ef4228ec795aeaf2222b31a2b71708c124ba19cbc88d61b4288a355',
   'admin/manifest.webmanifest':'a1ee1460fd67706a4ce381f7671732bf17a3e371d7f29b3794dc1bdbf1050de4',
-  'admin/icon-192.png':'44740c4d4f8690774448cbe89e8d7b7e717eac6057fab37a6eabb2e596c272ab',
-  'admin/icon-512.png':'7abb5975add23bd9fc88d56d085a39767c008a8abb1c67673fca1d5540eb475f',
-  'admin/apple-touch-icon.png':'9ea74896634aa7e5f077d9f6314cd3cd9c58d321ed4cb08818fcff3ca8a7dfb4',
+  'admin/icon-192.png':'1c78e211052d73c90381f51c1b43defe6d44f865ddc28fc5bf6207c401032c3a',
+  'admin/icon-512.png':'6a85dea98e9a9aa3069aa19b4a799f57ed541c04d796141d357053a4cfd767cd',
+  'admin/apple-touch-icon.png':'599add2b19d633e0761f8900b1123f06da23a9adb9fc9af14002aebe50982ae6',
   'admin/favicon.ico':'31df59c329529c4c1f7073abc511a65d252bf6f255a5547878d772c7cba33060'
 };
 for(const [rel,expected] of Object.entries(immutableAdmin)){

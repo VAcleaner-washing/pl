@@ -20,6 +20,14 @@ assert.equal(manifest.scope,'/admin/'); passed++;
 assert.equal(manifest.id,'/admin/'); passed++;
 assert.equal(manifest.display,'standalone'); passed++;
 ok(manifest.display_override?.includes('standalone'),'manifest keeps standalone override');
+const adminInstallIcons=[['/admin/apple-touch-icon.png',180],['/admin/icon-192.png',192],['/admin/icon-512.png',512]];
+ok(html.includes('rel="apple-touch-icon" href="/admin/apple-touch-icon.png"'),'iOS home-screen icon points to the admin asset');
+for(const [url,size] of adminInstallIcons){
+  const png=fs.readFileSync(new URL('..'+url,import.meta.url));
+  ok(png.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))&&png.toString('ascii',12,16)==='IHDR'&&png.readUInt32BE(16)===size&&png.readUInt32BE(20)===size&&png[25]===2,`Admin install icon is an opaque RGB PNG at ${size}×${size}`);
+  if(size!==180) ok(manifest.icons?.some(icon=>icon.src===url&&icon.sizes===`${size}x${size}`&&icon.type==='image/png'),`Manifest points to the admin install icon at ${size}×${size}`);
+}
+
 ok(html.includes('viewport-fit=cover'),'admin viewport includes safe areas');
 ok(html.includes('user-scalable=no')&&html.includes('maximum-scale=1'),'admin viewport intentionally keeps the mobile UI at a fixed scale');
 ok(html.includes('apple-mobile-web-app-status-bar-style\" content=\"black\"')&&!html.includes('black-translucent'),'Apple PWA uses opaque black status-bar mode; black-translucent is rejected');

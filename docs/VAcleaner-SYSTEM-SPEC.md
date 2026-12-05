@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.94
-**Baseline build:** 4394
+**Baseline version:** 4.3.95
+**Baseline build:** 4395
 **Останнє оновлення:** 2026-12-05
 **Власник логіки:** VAcleaner  
 
@@ -2310,6 +2310,7 @@ Input та button одного ряду мають однакову оптичн
 # 18. PWA
 
 Mobile C8 polish: ordinary new-booking steps 1–3 hide the navigation footer only while the keyboard is open, preserving final Save, draft and editor rules. The add-on amounts are legible without wrapping; the calendar uses slightly larger text, and the normal Clients list exposes only its existing inline segment and sort. The mobile time sheet keeps all canonical choices and respects reduced motion. Desktop flows are unchanged.
+The admin home-screen icon uses the owner-approved stacked cream `VA`, gold `CLEANER` and `ADMIN` on a near-black tile with a thin gold frame. Keep the iOS 180 px and manifest 192/512 px variants visually consistent; the public site icons, admin route and manifest identity are unchanged. Existing iOS Home Screen shortcuts can retain the previously installed icon.
 
 ## PWA-001 — edge-to-edge shell + bottom navigation
 
@@ -6697,3 +6698,11 @@ Candidate 4388 — C8 Campaigns, normal mobile admin presentation only.
 
 ### TESTS
 - Normal-path synthetic fixtures check labels, unchanged values, empty and partial data, methodology disclosure, narrow viewport containment and desktop restoration.
+
+## Change record — v4.3.95 / build 4395
+
+- ADDED: Admin install icon checks at 180, 192 and 512 px.
+- CHANGED: Admin Home Screen icon only; owner-approved cream VA and gold CLEANER / ADMIN on a dark tile.
+- FIXED: Admin icon is clearly distinguished from the public site icon.
+- PRESERVED: Public icon assets, admin favicon, manifest identity and routes; no business or backend changes.
+- TESTS: PWA install asset references and dimensions, exact approved PNG hashes, static and production artifact checks. Installed iPhone shortcut refresh remains a physical-device check.
