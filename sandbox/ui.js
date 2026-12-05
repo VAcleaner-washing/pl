@@ -113,7 +113,19 @@ const dashboardIcons={
  delivery:'<path d="M3 7h12v12H3zM15 11h4l3 4v4h-7M6 19a2 2 0 1 0 4 0m7 0a2 2 0 1 0 4 0"/>'
 };
 function dashboardIcon(kind){const node=el('span','ux01-icon');node.setAttribute('aria-hidden','true');node.innerHTML=`<svg viewBox="0 0 24 24" focusable="false">${dashboardIcons[kind]||dashboardIcons.ledger}</svg>`;return node}
+function dashboardReportScope(surface){
+ const payback=surface.classList.contains('equipment-payback-card'),delivery=surface.classList.contains('delivery-map-card');
+ if(!payback&&!delivery)return;
+ const copy=surface.querySelector('.ops-card-head p');if(!copy)return;
+ const scope=el('p','c8-report-scope',payback?'За весь час · завершені оренди':'До 30 останніх завершених доставок');
+ const method=el('details','c8-report-method'),label=el('summary','','Як рахуємо'), explanation=el('p','',text(copy));
+ method.append(label,explanation);copy.classList.add('c8-report-desktop-method');copy.after(scope,method);
+ if(delivery)for(const row of surface.querySelectorAll('.delivery-car-cost')){
+  if(/^[+][1-9]/.test(text(row.querySelector('.delivery-car-metric:last-child strong'))))row.dataset.visibleNet='positive';
+ }
+}
 function dashboardDisclosure(surface,view,index,kind){
+ if(view==='finances')dashboardReportScope(surface);
  const details=el('details','ux01-detail'),summary=el('summary','ux01-detail-title'),heading=surface.querySelector('h3'),key=view+':'+text(heading);
  details.dataset.disclosureKey=key;
  const caption=el('span','ux01-detail-caption');if(heading)caption.append(heading);

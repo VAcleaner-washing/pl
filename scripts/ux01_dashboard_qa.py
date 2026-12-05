@@ -81,6 +81,48 @@ def profit_color_matches(presentation):
     return presentation['tone'] in expected and presentation['color']==expected[presentation['tone']]
 
 
+def verify_finance_report_details(page, width, check):
+    for css, label in [('equipment-payback-card','За весь час · завершені оренди'),
+                       ('delivery-map-card','До 30 останніх завершених доставок')]:
+        detail = page.locator(f'.ux01-detail:has(.{css})')
+        top = detail.locator(':scope>summary')
+        opened = detail.get_attribute('open') is not None
+        if not opened:
+            top.click()
+        report = detail.locator('.'+css)
+        scope = report.locator('.c8-report-scope')
+        method = report.locator('.c8-report-method')
+        if width <= 900:
+            expect(scope).to_be_visible()
+            expect(scope).to_have_text(label)
+            expect(report.locator('.c8-report-desktop-method')).to_be_hidden()
+            button = method.locator('summary')
+            expect(method.locator('p')).to_be_hidden()
+            button.click()
+            expect(method.locator('p')).to_be_visible()
+            button.click()
+            expect(method.locator('p')).to_be_hidden()
+            check(f'{css}/{width}: method is optional; visible warnings stay outside it',
+                  button.bounding_box()['height']>=44 and report.evaluate("""e=>[...e.querySelectorAll('[data-allocation-estimated],[data-allocation-discrepancy],.delivery-route-partial,.route-refresh-note,.delivery-route-missing')].every(n=>!n.closest('details.c8-report-method')&&n.getBoundingClientRect().height>0)"""))
+            if css=='equipment-payback-card':
+                check(f'{css}/{width}: names and percentages share one row',report.evaluate("""e=>[...e.querySelectorAll('.ops-mini-row')].every(r=>{
+                    const a=r.querySelector('b').getBoundingClientRect(),b=r.querySelector('strong').getBoundingClientRect();
+                    return Math.abs(a.top-b.top)<8&&a.right<=b.left+1&&getComputedStyle(r,'::before').display==='none'
+                })"""))
+            elif report.locator('.delivery-car-cost').count():
+                check(f'{css}/{width}: vehicle amounts sit side by side',report.evaluate("""e=>[...e.querySelectorAll('.delivery-car-cost')].every(r=>{
+                    const m=[...r.querySelectorAll('.delivery-car-metric')].map(n=>n.getBoundingClientRect());
+                    return m.length===2&&Math.abs(m[0].top-m[1].top)<2&&m[0].right<=m[1].left+1
+                })"""))
+            check(f'{css}/{width}: no horizontal overflow', report.evaluate('e=>e.scrollWidth<=e.clientWidth+1'))
+        else:
+            expect(scope).to_be_hidden()
+            expect(method).to_be_hidden()
+            expect(report.locator('.c8-report-desktop-method')).to_be_visible()
+        if not opened:
+            top.click()
+
+
 def verify_dashboard(page, view, width, check, exercise=True):
     root = page.locator('#view > .ux01-dashboard')
     expect(root).to_be_visible()
@@ -122,6 +164,8 @@ def verify_dashboard(page, view, width, check, exercise=True):
         expect(page.locator('#expenseForm')).to_be_visible()
         page.locator('#expenseForm [data-close]').first.click()
         expect(page.locator('#expenseForm')).not_to_be_attached()
+        if exercise:
+            verify_finance_report_details(page,width,check)
     if not exercise:
         return box
     # Each choice must survive the canonical rerender, not just change a label.
@@ -409,6 +453,12 @@ def main():
             context = browser.new_context(viewport={'width': width, 'height': 956 if width <= 440 else 1000}, service_workers='block', timezone_id='Europe/Kyiv', has_touch=width<=900)
             context.add_init_script(smoke.session_script() + ("Object.defineProperty(navigator,'standalone',{value:true})" if width <= 440 else ''))
             api = idle.fixtures(config, 414, 322, forbidden)
+            # Read-only synthetic sample includes both current road routes and missing routes.
+            for i, booking in enumerate([b for b in api.bookings if b['status']=='completed'][:3]):
+                booking.update(fulfillment='delivery', delivery_amount=250)
+                booking['extras']={**(booking.get('extras') or {}), 'delivery':{
+                    'type':'city', 'route_km':4.5+i if i<2 else 0,
+                    'distance_source':'osrm' if i<2 else '', 'amount':250}}
             def route_request(route):
                 req = route.request
                 if req.url.startswith(base + '/'):

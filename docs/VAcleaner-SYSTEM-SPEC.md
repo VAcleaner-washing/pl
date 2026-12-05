@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.93
-**Baseline build:** 4393
+**Baseline version:** 4.3.94
+**Baseline build:** 4394
 **Останнє оновлення:** 2026-12-05
 **Власник логіки:** VAcleaner  
 
@@ -2472,6 +2472,8 @@ Analytics відповідає за:
 - referral funnel.
 
 Finance відповідає за фінансову правду.
+
+Мобільні деталі «Окупність техніки» та «Доставка по факту» явно показують фактичне охоплення: усі завершені оренди й до 30 останніх завершених доставок відповідно, незалежно від перемикача звітного періоду. Методологія розкривається окремо; попередження про розподіл, маршрути й неповні дані залишаються видимими. Формули та desktop-подача не змінюються.
 
 Не дублювати складну фінансову модель у двох незалежних реалізаціях.
 
@@ -6678,3 +6680,20 @@ Candidate 4388 — C8 Campaigns, normal mobile admin presentation only.
 
 ### TESTS
 - Operations exercises all four Settings tabs with intercepted APIs, the enabled/disabled toggle, a rejected and acknowledged delivery save, and preservation of an unrelated draft.
+
+## Change record — v4.3.94
+
+### ADDED
+- The two mobile report details identify their data scope and place the existing methodology under «Як рахуємо».
+
+### CHANGED
+- «Окупність техніки» places the existing percentage beside each model. «Доставка по факту» places fuel cost and net result side by side for each vehicle.
+
+### FIXED
+- Keep risk and missing-data notices visible independently of the explanation; preserve readable rows without horizontal overflow on mobile.
+
+### PRESERVED
+- Existing lifetime completed-rental and latest-30-completed-delivery datasets, monetary values, formulas, period selectors, headings, desktop layout and actions. No persistence, API, schema or production-data changes.
+
+### TESTS
+- Normal-path synthetic fixtures check labels, unchanged values, empty and partial data, methodology disclosure, narrow viewport containment and desktop restoration.
