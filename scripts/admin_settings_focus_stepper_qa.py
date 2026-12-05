@@ -11,6 +11,30 @@ import admin_idle_qa as idle
 from admin_entrypoint_finance_qa import pages_server
 
 
+def assert_push_badge_visible(page, badge, label, output, state):
+    original = page.viewport_size
+    try:
+        for width in (320, 390, 440):
+            page.set_viewport_size({**original, 'width': width})
+            expect(badge).to_have_text(label)
+            geometry = badge.evaluate("""el=>{
+              const box=el.getBoundingClientRect(), css=getComputedStyle(el),
+                header=el.parentElement.getBoundingClientRect(), range=document.createRange();
+              range.selectNodeContents(el);
+              const text=[...range.getClientRects()];
+              return {lines:text.length, noClip:text.length>0&&text.every(r=>r.width>0&&
+                r.left>=box.left+parseFloat(css.paddingLeft)-1&&r.right<=box.right-parseFloat(css.paddingRight)+1&&
+                r.top>=box.top-1&&r.bottom<=box.bottom+1),
+                insideHeader:box.left>=header.left-1&&box.right<=header.right+1,
+                pageFits:document.documentElement.scrollWidth<=innerWidth+1};
+            }""")
+            assert geometry['noClip'] and geometry['insideHeader'] and geometry['pageFits'], (state, width, geometry)
+            if width == 320:
+                badge.locator('..').screenshot(path=str(output / f'notifications-{state}-320.png'))
+    finally:
+        page.set_viewport_size(original)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--root', required=True)
@@ -32,7 +56,18 @@ def main():
         device.update(viewport={'width': 440, 'height': 956}, timezone_id='Europe/Kyiv', service_workers='block')
         context = browser.new_context(**device)
         context.add_init_script(smoke.session_script() + "Object.defineProperty(navigator,'standalone',{value:true});")
+        context.add_init_script("""(()=>{
+          localStorage.setItem('vac_notifications','1');
+          Object.defineProperty(window,'Notification',{configurable:true,value:{permission:'granted'}});
+          Object.defineProperty(window,'PushManager',{configurable:true,value:function(){}});
+          const endpoint='https://example.invalid/fixture-push';
+          const subscription={endpoint,toJSON:()=>({endpoint,keys:{p256dh:'fixture',auth:'fixture'}})};
+          Object.defineProperty(navigator.serviceWorker,'ready',{configurable:true,value:Promise.resolve({
+            pushManager:{getSubscription:async()=>subscription}
+          })});
+        })()""")
         api = idle.fixtures(config, 21, 7, forbidden)
+        push_actions, delivery_writes = [], []
 
         def route_request(route):
             request, url = route.request, urlsplit(route.request.url)
@@ -45,6 +80,25 @@ def main():
                 return route.fulfill(status=204, headers={'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS'})
             if url.path.startswith('/auth/v1/'):
                 return route.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body='{"id":"00000000-0000-4000-8000-000000000099"}')
+            payload = request.post_data_json if request.method == 'POST' and request.post_data else {}
+            headers = {'Access-Control-Allow-Origin': '*'}
+            def respond(body, status=200):
+                return route.fulfill(status=status, content_type='application/json', headers=headers, body=json.dumps(body))
+            if url.path.endswith('/vacleaner-push'):
+                action = payload.get('action')
+                push_actions.append(action)
+                if action == 'devices':
+                    return respond({'devices': []})
+                if action in ('config','subscribe','unsubscribe'):
+                    return respond({'ok': True})
+                forbidden.append({'action': action})
+                return route.abort()
+            if '/vacleaner-settings' in url.path and 'deliveryPricing' in payload:
+                value = payload['deliveryPricing']
+                delivery_writes.append(value)
+                if len(delivery_writes)==1:
+                    return respond({'error':'qa_fixture_rejected'}, 409)
+                return respond({'deliveryPricing':{**value, 'local': 325, 'maxRouteKm':45, 'originLabel':'Підтверджена тестова база'}})
             return api(route)
 
         context.route('**/*', route_request)
@@ -57,6 +111,42 @@ def main():
             page.wait_for_selector('#view .booking-card,#view .upcoming-row')
             page.evaluate("()=>{document.documentElement.style.setProperty('--pwa-safe-top','59px');document.documentElement.style.setProperty('--pwa-safe-bottom','34px')}")
             idle.navigate(page, 'settings')
+            page.locator('[data-settings-tab=notifications]').click()
+            push = page.locator('[data-settings-panel=notifications]')
+            expect(push.locator('#notificationToggle')).to_have_text('Вимкнути сповіщення')
+            assert_push_badge_visible(page, push.locator('header .status'), 'Увімкнено на цьому пристрої', output, 'enabled')
+            push.locator('#notificationToggle').click()
+            expect(push.locator('#notificationToggle')).to_have_text('Увімкнути сповіщення')
+            assert_push_badge_visible(page, push.locator('header .status'), 'Вимкнено на цьому пристрої', output, 'disabled')
+            checks.append('both push status labels fit at 320, 390 and 440 without clipping or horizontal overflow')
+            expect(push.locator('#notificationTest')).to_be_disabled()
+            assert push_actions.count('unsubscribe') == 1 and 'test' not in push_actions, push_actions
+            checks.append('push status describes local enablement and the disable action matches its label')
+            page.locator('[data-settings-tab=system]').click()
+            expect(page.locator('#operationalHealth')).to_contain_text('Hard-block')
+            page.locator('[data-settings-tab=rental]').click()
+            draft = page.locator('[name=oneUnitDay]')
+            before_draft = draft.input_value()
+            draft.fill('2345')
+            page.locator('[data-settings-tab=delivery]').click()
+            fee = page.locator('#deliveryFeeForm')
+            summary = fee.locator('.settings-summary-strip')
+            before_summary = summary.inner_text()
+            fee.locator('[name=deliveryLocal]').fill('310')
+            fee.locator('[name=deliveryOrigin]').fill('Тестова адреса із форми')
+            save = fee.locator('[type=submit]')
+            save.click()
+            expect(save).to_be_enabled()
+            assert len(delivery_writes) == 1 and summary.inner_text() == before_summary
+            save.click()
+            expect(summary).to_contain_text('325 грн')
+            expect(summary).to_contain_text('45 км')
+            expect(summary).to_contain_text('Підтверджена тестова база')
+            assert len(delivery_writes) == 2 and delivery_writes[1]['local'] == 310
+            page.locator('[data-settings-tab=rental]').click()
+            expect(draft).to_have_value('2345')
+            draft.fill(before_draft)
+            checks.append('delivery summary reflects acknowledged values, rejects false success and preserves the rental draft')
             # Equipment settings moved to the dedicated Equipment workspace.
             # Cover only Settings tabs that still own composite inputs.
             expected_fields = 0
