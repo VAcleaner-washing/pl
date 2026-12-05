@@ -1,24 +1,29 @@
 {
-  "version": "4.3.94",
-  "build": 4394,
-  "reviewMode": "c8-finance-reports-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "7c1c13d706b6d83b667fdf7c11fd7586c53f071a",
+  "version": "4.3.95",
+  "build": 4395,
+  "reviewMode": "c8-admin-icon-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "eb8cc02175f561be6d623a166da0a83b2759280d",
   "applicationFixes": [
     {
-      "path": "assets/admin-operations-ui.js",
-      "sha256": "06d73e70626ab7e21af0c84b22712b9c58b53a8310625dff569d8e027c618801",
-      "reason": "Present the existing payback and delivery metrics with explicit scope and collapsible methodology."
+      "path": "admin/apple-touch-icon.png",
+      "sha256": "599add2b19d633e0761f8900b1123f06da23a9adb9fc9af14002aebe50982ae6",
+      "reason": "Use owner-approved variant A at 180 px, with no public icon changes."
     },
     {
-      "path": "assets/admin-operations.css",
-      "sha256": "c1086a37fc32595e8ae2ce309116103ec2f94e74a24122b8f59f784bf51dcac1",
-      "reason": "Align mobile report values and labels without changing desktop presentation."
+      "path": "admin/icon-192.png",
+      "sha256": "1c78e211052d73c90381f51c1b43defe6d44f865ddc28fc5bf6207c401032c3a",
+      "reason": "Use owner-approved variant A at 192 px, with no public icon changes."
+    },
+    {
+      "path": "admin/icon-512.png",
+      "sha256": "6a85dea98e9a9aa3069aa19b4a799f57ed541c04d796141d357053a4cfd767cd",
+      "reason": "Use owner-approved variant A at 512 px, with no public icon changes."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "3360af6d85fcb22de71a943241ad79d444e2a68471fb8d5e119aaad6ee262b52",
+  "artifactTreeSha256": "c2ed22fe8d608b2dfa7f874351922d69a605108f4ff43c6b5dd7e4d5c0c7b98e",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "d62ba66784465d335533f86e390c70cff098a327ee39d411929d0fa7163d1692",
+  "reviewArchiveSha256": "a0ca6110853f8117cbd7e30fe3ab373fd4f3dd5a7e6141536f7fe3aecb1b2922",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -44,15 +49,16 @@
     127,
     128,
     129,
-    130
+    130,
+    131
   ],
   "backendFixes": [
-    "None in 4394: no changes to calculations, data, schemas or Edge Functions."
+    "None in 4395: no changes to calculations, data, schemas or Edge Functions."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 47506086399,
-  "candidateEvidenceCommit": "7c1c13d706b6d83b667fdf7c11fd7586c53f071a",
-  "candidateEvidenceArtifact": 15927180608,
-  "candidateEvidenceOuterSha256": "d71fff25c3763dfbdbed95f3b065f8c2a1bfb1b736dc4133ef5765379ba2e842",
-  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner: 269 independent Chromium checks at 320/390/430/768/1440 px, values match 4393 in three scenarios. Hosted Chromium, WebKit and four Operations passed. All 274 files are byte-identical to production-pages 15927330067. Physical iPhone acceptance remains separate."
+  "candidateEvidenceRun": 47514382308,
+  "candidateEvidenceCommit": "eb8cc02175f561be6d623a166da0a83b2759280d",
+  "candidateEvidenceArtifact": 15929873740,
+  "candidateEvidenceOuterSha256": "ecc686928393e0daef210210048afc6c65dba8a38f1e9ff4c9abfd64340bf5a5",
+  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner: Reviewed Admin icons at 180/192/512 px, correct references and unchanged public icons. PWA contract 107/107 and function-freeze 22/22. Hosted Chromium, WebKit and four Operations passed. All 274 files are byte-identical to production-pages 15930183394. Physical iPhone acceptance remains separate."
 }
