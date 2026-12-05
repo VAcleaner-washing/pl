@@ -1,9 +1,9 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.92
-**Baseline build:** 4392
-**Останнє оновлення:** 2026-12-04
+**Baseline version:** 4.3.93
+**Baseline build:** 4393
+**Останнє оновлення:** 2026-12-05
 **Власник логіки:** VAcleaner  
 
 > Якщо поведінка коду суперечить цьому документу, це вважається regression, доки зміна не була окремо погоджена, внесена сюди та захищена тестом.
@@ -6661,3 +6661,20 @@ Candidate 4388 — C8 Campaigns, normal mobile admin presentation only.
 
 ### TESTS
 - Check archive ordering and read-only actions, code details, inactive/real-error/empty states, inactive reason and return after all sorts, existing alias searches and opening an archived result in normal-artifact Operations.
+
+## Change record — v4.3.93
+
+### ADDED
+- No additional setting or permission.
+
+### CHANGED
+- Push status distinguishes browser permission from whether this device has notifications enabled. The existing toggle names the action it performs.
+
+### FIXED
+- The delivery summary adopts confirmed values after save, without replacing Settings panels, clearing another draft, or changing the summary on a rejected save.
+
+### PRESERVED
+- Existing routes, settings persistence, delivery and booking calculations, push subscription behavior, production data and backend contracts.
+
+### TESTS
+- Operations exercises all four Settings tabs with intercepted APIs, the enabled/disabled toggle, a rejected and acknowledged delivery save, and preservation of an unrelated draft.
