@@ -185,6 +185,36 @@ def exercise_time_picker(page,form,checks,width):
     page.evaluate('document.documentElement.style.removeProperty("--pwa-safe-bottom")')
 
 
+def check_lab_notification_gate(page,checks,width):
+    # Model a supported device without invoking real OS permissions or push.
+    # Headless WebKit does not expose the same capability as an installed iPhone.
+    page.evaluate("""()=>{
+      window.__labPermissionCalls=0;
+      window.__labNotificationPermission='default';
+      Object.defineProperty(window,'Notification',{configurable:true,value:{
+        get permission(){return window.__labNotificationPermission},
+        requestPermission(){window.__labPermissionCalls++;return Promise.resolve('denied')}
+      }});
+      Object.defineProperty(window,'PushManager',{configurable:true,value:function(){}});
+    }""")
+    navigate(page,'settings')
+    page.locator('[data-settings-tab="notifications"]').click()
+    toggle=page.locator('#notificationToggle')
+    expect(toggle).to_be_enabled()
+    page.once('dialog',lambda dialog:dialog.dismiss())
+    with page.expect_event('dialog',timeout=5000) as blocked:
+        toggle.click()
+    checks.check('LAB:' in blocked.value.message and page.evaluate('window.__labPermissionCalls')==0,
+                 f'{width}: push action blocked before requesting OS permission')
+    page.evaluate("window.__labNotificationPermission='denied'")
+    navigate(page,'bookings')
+    navigate(page,'settings')
+    page.locator('[data-settings-tab="notifications"]').click()
+    expect(toggle).to_be_disabled()
+    checks.check(page.evaluate('window.__labPermissionCalls')==0,
+                 f'{width}: denied permission disables push without requesting OS permission')
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--browser',choices=['chromium','webkit'],default='chromium')
@@ -368,14 +398,7 @@ def main():
             form.locator('[name="settlementCompleted"]').check();form.locator('[type="submit"]').click();expect(form).not_to_be_attached()
             page.reload();page.wait_for_selector('.upcoming-row,.booking-card')
             checks.check(page.evaluate("VA_LAB.getState().bookings.find(b=>b.id==='00000000-0000-4000-8000-000000000005').status")== 'completed',f'{width}: issue and settlement persist after reload')
-            navigate(page,'settings');page.locator('[data-settings-tab="notifications"]').click()
-            page.evaluate("()=>{window.__labPermissionCalls=0;if(window.Notification){const original=Notification.requestPermission;Notification.requestPermission=function(...args){window.__labPermissionCalls++;return original.apply(this,args)}}}")
-            dialogs=[]
-            page.once('dialog',lambda dialog:(dialogs.append(dialog.message),dialog.dismiss()))
-            with page.expect_event('dialog') as blocked:
-                page.locator('#notificationToggle').click()
-            permission_calls=page.evaluate('window.__labPermissionCalls')
-            checks.check('LAB:' in blocked.value.message and permission_calls==0,f'{width}: push action blocked before requesting OS permission')
+            check_lab_notification_gate(page,checks,width)
             context.close()
         # Worker cache and browser-local data survive a short connection loss.
         context=browser.new_context(viewport={'width':430,'height':932})
