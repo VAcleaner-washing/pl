@@ -378,7 +378,7 @@ html[data-admin-lab] .c3-bar{display:none}
 @media(max-width:900px){
  html[data-admin-ui="operations"][data-c3-active="bookings"] #labListMode{gap:4px}
  html[data-admin-ui="operations"][data-c3-active="bookings"] #labListMode button{
-  border-radius:13px
+  border-radius:13px;padding-inline:5px;min-width:44px
  }
  html[data-admin-ui="operations"][data-c3-active="bookings"] #labListMode button+button{margin-left:0}
 }
