@@ -1,29 +1,39 @@
 {
-  "version": "4.3.95",
-  "build": 4395,
-  "reviewMode": "c8-admin-icon-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "eb8cc02175f561be6d623a166da0a83b2759280d",
+  "version": "4.3.96",
+  "build": 4396,
+  "reviewMode": "c8-mobile-ui-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "6cf298964056ae4a2c7d35e265dea501111dc929",
   "applicationFixes": [
     {
-      "path": "admin/apple-touch-icon.png",
-      "sha256": "599add2b19d633e0761f8900b1123f06da23a9adb9fc9af14002aebe50982ae6",
-      "reason": "Use owner-approved variant A at 180 px, with no public icon changes."
+      "path": "assets/admin-v250.js",
+      "sha256": "df9d2069ff92a1c5c36c3ef1731ca3dca0b9b4b6d31f707f8b797461d3240007",
+      "reason": "Preserve native date entry while displaying a consistent Ukrainian date."
     },
     {
-      "path": "admin/icon-192.png",
-      "sha256": "1c78e211052d73c90381f51c1b43defe6d44f865ddc28fc5bf6207c401032c3a",
-      "reason": "Use owner-approved variant A at 192 px, with no public icon changes."
+      "path": "assets/admin-v250.css",
+      "sha256": "515e7322f809b5018a0c46efb9bfc0d7f1dc8956b8f984e6f334f97a8155fdf8",
+      "reason": "Match layout and typography in the two date fields."
     },
     {
-      "path": "admin/icon-512.png",
-      "sha256": "6a85dea98e9a9aa3069aa19b4a799f57ed541c04d796141d357053a4cfd767cd",
-      "reason": "Use owner-approved variant A at 512 px, with no public icon changes."
+      "path": "assets/admin-v430.js",
+      "sha256": "b4152d2723b044d72283e10b49644d9db3a8f2fe6c1316512a12dd224fe60d1e",
+      "reason": "Position mobile record action menus next to their existing triggers."
+    },
+    {
+      "path": "assets/admin-v430.css",
+      "sha256": "c0d035d260c3e879cdc5fbd1c6b87db33bc54c531797c0a9468abc081522e3ed",
+      "reason": "Keep the mobile action overlay in bounds with existing desktop layout."
+    },
+    {
+      "path": "assets/admin-operations.css",
+      "sha256": "12df1ed413a2dffa5655002502a8555ce184f782da8ff6f1badac2d208129a21",
+      "reason": "Align ten mobile headers and preserve the short-screen Analytics chart budget."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "c2ed22fe8d608b2dfa7f874351922d69a605108f4ff43c6b5dd7e4d5c0c7b98e",
+  "artifactTreeSha256": "af978ff706c7cb5f674677ad2ea14f08eec7005afcd03c4d5808668ef1054d5c",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "a0ca6110853f8117cbd7e30fe3ab373fd4f3dd5a7e6141536f7fe3aecb1b2922",
+  "reviewArchiveSha256": "692da57cd977f3d4713a93c1948066b1d76ba15a3a4b6789ea8a406fb067fe89",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -50,15 +60,16 @@
     128,
     129,
     130,
-    131
+    131,
+    132
   ],
   "backendFixes": [
-    "None in 4395: no changes to calculations, data, schemas or Edge Functions."
+    "None in 4396: no changes to calculations, data, schemas or Edge Functions."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 47514382308,
-  "candidateEvidenceCommit": "eb8cc02175f561be6d623a166da0a83b2759280d",
-  "candidateEvidenceArtifact": 15929873740,
-  "candidateEvidenceOuterSha256": "ecc686928393e0daef210210048afc6c65dba8a38f1e9ff4c9abfd64340bf5a5",
-  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner: Reviewed Admin icons at 180/192/512 px, correct references and unchanged public icons. PWA contract 107/107 and function-freeze 22/22. Hosted Chromium, WebKit and four Operations passed. All 274 files are byte-identical to production-pages 15930183394. Physical iPhone acceptance remains separate."
+  "candidateEvidenceRun": 47528194613,
+  "candidateEvidenceCommit": "6cf298964056ae4a2c7d35e265dea501111dc929",
+  "candidateEvidenceArtifact": 15935872350,
+  "candidateEvidenceOuterSha256": "944a9dd712e13b20def8cd5719106fea75abc7c3be696c1c3bb48539243c12a1",
+  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner: Independent Chromium 325/325 mobile and 153/153 desktop; Finance, Analytics and record action menus verified. Hosted Chromium, WebKit and four Operations passed. All 274 files are byte-identical to production-pages 15935807628. Physical iPhone acceptance remains separate."
 }
