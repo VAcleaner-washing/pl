@@ -1,24 +1,24 @@
 {
-  "version": "4.3.92",
-  "build": 4392,
-  "reviewMode": "c8-campaign-archive-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "aa6af6ae84f0e1771bdf0e00d02fdfcf903b4873",
+  "version": "4.3.93",
+  "build": 4393,
+  "reviewMode": "c8-settings-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "2d42a4835e1c5b8bf352a44830f44397ae94b104",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "111f26325e4565f096df671bcade3590c38449c8cceecf0a012e6b106669dbda",
-      "reason": "Correct dates and actionable status shown in Campaigns; keep inactive SMS reason and return control when sorting."
+      "sha256": "4cf3aaf19e94f226910a3576ecec63e511eaa627424ac280f9bc3031d079143a",
+      "reason": "Report local notification enablement and show only server-confirmed delivery settings, preserving the Rental draft."
     },
     {
-      "path": "assets/admin-operations.css",
-      "sha256": "f2e471b3458c8369093da81414a148fd85eea8fdfbd90d00dbfa28efae5c21b7",
-      "reason": "Normal-path read-only campaign archive presentation."
+      "path": "assets/admin-v250.css",
+      "sha256": "4848f7c1dc96a2c0050893cfe91dfdc3b5afbe4c97fd03c3f22e82ec820cf278",
+      "reason": "Keep both device notification status labels fully visible at 320 px."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "c721056de94effaa983a38b8429fea462bbe410e67dd9aa7bbca9c23287576b1",
+  "artifactTreeSha256": "7e4695cf5445d6e17bf62bfd0a74e3519b49d256c569e83c26a3c0c903341a41",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "67e972d5fbe81fa26c67da46f751f38786f5555516ad3ab5ee5ad412de1dea67",
+  "reviewArchiveSha256": "3d36b88bd114dc5bbcf7e161f79af353cc408f28763d94dee3fb2c08a3581f84",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -42,15 +42,16 @@
     125,
     126,
     127,
-    128
+    128,
+    129
   ],
   "backendFixes": [
-    "None in 4392: no production schema, campaign records, SMS or Edge Function deployment changes."
+    "None in 4393: no production data, real push, schema or Edge Function deployment changes."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 47485417696,
-  "candidateEvidenceCommit": "aa6af6ae84f0e1771bdf0e00d02fdfcf903b4873",
-  "candidateEvidenceArtifact": 15917893208,
-  "candidateEvidenceOuterSha256": "f346a54326f9ee05d2fa89c97bd022c1c34dbf635178b6e93e8bc19380d57c03",
-  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner: P2 fixed; desktop Chromium 151/151 and mobile 314/314. Hosted Chromium, WebKit and four Operations passed. All 274 files are byte-identical to production-pages 15917898173. Physical iPhone acceptance remains separate."
+  "candidateEvidenceRun": 47499641474,
+  "candidateEvidenceCommit": "2d42a4835e1c5b8bf352a44830f44397ae94b104",
+  "candidateEvidenceArtifact": 15924151817,
+  "candidateEvidenceOuterSha256": "52b289fd3a65880bfa08d17fb873a08c90dfcb01c5fac9057062887a21bd48b8",
+  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner: P2 fixed; both labels fully visible at 320px, independent Settings QA 6/6. Hosted Chromium, WebKit and four Operations passed. All 274 files are byte-identical to production-pages 15924111880. Physical iPhone acceptance remains separate."
 }
