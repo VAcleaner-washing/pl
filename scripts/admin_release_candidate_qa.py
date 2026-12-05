@@ -242,6 +242,49 @@ def main():
             for name in ['upcoming', 'bookings', 'calendar', 'equipment', 'clients', 'campaigns', 'finances', 'analytics', 'chemistry', 'settings']:
                 navigate(page, name)
                 surface(page, name)
+                if name in ('equipment', 'finances'):
+                    if name == 'equipment':
+                        page.locator('[data-eq-tab=overview]').click()
+                        page.locator('#equipmentAcquire').click()
+                        form = page.locator('#equipmentAcquisitionForm')
+                        field = form.locator('[name=date]')
+                    else:
+                        page.locator('#dashboardAddExpense:visible, #addExpense:visible').first.click()
+                        form = page.locator('#expenseForm')
+                        field = form.locator('[name=spentOn]')
+                    display = form.locator('.admin-finance-date .expense-date-display')
+                    expect(field).to_have_attribute('type', 'date')
+                    expect(field).to_have_attribute('lang', 'uk-UA')
+                    expect(field).to_have_attribute('required', '')
+                    test_date='2025-12-05'
+                    field.fill(test_date)
+                    expect(field).to_have_value(test_date)
+                    expect(display).to_have_text('05.12.2025')
+                    if name == 'equipment':
+                        form.locator('[name=model]').select_option('Kärcher SC 2 Deluxe')
+                        form.locator('[name=cost]').fill('2300')
+                    widths=(320,390,440) if args.width==440 else (1440,)
+                    initial=page.viewport_size
+                    for width in widths:
+                        page.set_viewport_size({'width':width,'height':initial['height']})
+                        visual=display.evaluate("""el=>{
+                          const box=el.parentElement, input=box.querySelector('input'), s=getComputedStyle(el);
+                          const a=el.getBoundingClientRect(),b=box.getBoundingClientRect(),c=input.getBoundingClientRect();
+                          return {font:s.fontSize,weight:s.fontWeight,align:s.textAlign,
+                            inset:a.left-b.left,center:Math.abs((a.top+a.bottom-b.top-b.bottom)/2),
+                            overlay:c.width>=b.width-3,height:b.height,right:b.right};
+                        }""")
+                        assert visual['font']=='16px' and visual['weight']=='500' and visual['align']=='left',visual
+                        assert 13<=visual['inset']<=17 and visual['center']<=1 and visual['overlay'] and visual['height']>=44 and visual['right']<=width,visual
+                        if width in (390,1440):
+                            page.evaluate('document.activeElement?.blur()')
+                            display.scroll_into_view_if_needed()
+                            capture(page,f'finance-date-{name}-{width}')
+                    page.set_viewport_size(initial)
+                    form.locator('footer [data-close]').first.click()
+                    page.locator('#labLeaveDialog [data-lab-discard]').click()
+                    expect(form).to_have_count(0)
+                    check(f'{name}: matching finance date typography, geometry and native value',True)
                 if name == 'bookings' and args.width == 440:
                     issued = next(b for b in fixture['bookings'] if b['status']=='issued' and b['product_code']=='puzzi')
                     card = page.locator(f'.booking-card[data-id="{issued["id"]}"]')

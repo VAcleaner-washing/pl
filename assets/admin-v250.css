@@ -1895,6 +1895,13 @@ html.pwa-update-transition .mobile-nav{visibility:hidden;opacity:0;pointer-event
 .expense-date-display{display:block;width:100%;color:#fff;font-size:16px;line-height:1;text-align:left;pointer-events:none}
 .expense-form .field .expense-date-control input[type=date]{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;opacity:.001;cursor:pointer;-webkit-appearance:auto;appearance:auto}
 .expense-date-control:focus-within{border-color:rgba(214,164,95,.62);box-shadow:0 0 0 4px rgba(214,164,95,.09)}
+/* Shared date presentation; the existing native input still owns picking and validation. */
+.expense-form .field .admin-finance-date{box-sizing:border-box;min-height:48px;padding-inline:14px;gap:12px}
+.expense-form .field .admin-finance-date .expense-date-display{color:var(--text,#eef0f1);font-size:16px;font-weight:500;line-height:1.25;font-variant-numeric:tabular-nums;letter-spacing:.01em;text-align:left}
+.expense-form .field .admin-finance-date .expense-date-display[data-empty]{color:var(--muted,#a1adb3)}
+.admin-finance-date-icon{width:18px;height:18px;flex:0 0 18px;color:var(--muted,#a1adb3);pointer-events:none}
+.admin-finance-date:has(input[readonly]) .admin-finance-date-icon{visibility:hidden}
+.expense-form .admin-finance-date input[readonly]{cursor:default}
 .expense-form .expense-money{grid-template-columns:minmax(0,1fr) 58px}
 .expense-form .expense-money>em{display:grid;place-items:center;height:100%;border-left:1px solid var(--line);font-size:12px;letter-spacing:.04em}
 

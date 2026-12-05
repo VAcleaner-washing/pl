@@ -6644,3 +6644,6 @@ Candidate 4388 — C8 Campaigns, normal mobile admin presentation only.
 
 ### TESTS
 - Normal-artifact tests verify targeted keyboard footer state and drafts, readable calendar and add-on labels without overlap, keyboard/touch period selection, reduced motion, existing times and Clients filters.
+
+### C8 follow-up — finance and acquisition date fields
+- Expense payment and actual equipment acquisition display a left-aligned `DD.MM.YYYY` at the same size and inset. Keep a single accessible native date input, ISO payload, existing maximum and required/readonly constraints; no change to defaults or calculations. The date display follows input changes and acquisition expense-link mode.
