@@ -11,6 +11,30 @@ import admin_idle_qa as idle
 from admin_entrypoint_finance_qa import pages_server
 
 
+def assert_push_badge_visible(page, badge, label, output, state):
+    original = page.viewport_size
+    try:
+        for width in (320, 390, 440):
+            page.set_viewport_size({**original, 'width': width})
+            expect(badge).to_have_text(label)
+            geometry = badge.evaluate("""el=>{
+              const box=el.getBoundingClientRect(), css=getComputedStyle(el),
+                header=el.parentElement.getBoundingClientRect(), range=document.createRange();
+              range.selectNodeContents(el);
+              const text=[...range.getClientRects()];
+              return {lines:text.length, noClip:text.length>0&&text.every(r=>r.width>0&&
+                r.left>=box.left+parseFloat(css.paddingLeft)-1&&r.right<=box.right-parseFloat(css.paddingRight)+1&&
+                r.top>=box.top-1&&r.bottom<=box.bottom+1),
+                insideHeader:box.left>=header.left-1&&box.right<=header.right+1,
+                pageFits:document.documentElement.scrollWidth<=innerWidth+1};
+            }""")
+            assert geometry['noClip'] and geometry['insideHeader'] and geometry['pageFits'], (state, width, geometry)
+            if width == 320:
+                badge.locator('..').screenshot(path=str(output / f'notifications-{state}-320.png'))
+    finally:
+        page.set_viewport_size(original)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--root', required=True)
@@ -90,10 +114,11 @@ def main():
             page.locator('[data-settings-tab=notifications]').click()
             push = page.locator('[data-settings-panel=notifications]')
             expect(push.locator('#notificationToggle')).to_have_text('Вимкнути сповіщення')
-            expect(push.locator('header .status')).to_have_text('Увімкнено на цьому пристрої')
+            assert_push_badge_visible(page, push.locator('header .status'), 'Увімкнено на цьому пристрої', output, 'enabled')
             push.locator('#notificationToggle').click()
             expect(push.locator('#notificationToggle')).to_have_text('Увімкнути сповіщення')
-            expect(push.locator('header .status')).to_have_text('Вимкнено на цьому пристрої')
+            assert_push_badge_visible(page, push.locator('header .status'), 'Вимкнено на цьому пристрої', output, 'disabled')
+            checks.append('both push status labels fit at 320, 390 and 440 without clipping or horizontal overflow')
             expect(push.locator('#notificationTest')).to_be_disabled()
             assert push_actions.count('unsubscribe') == 1 and 'test' not in push_actions, push_actions
             checks.append('push status describes local enablement and the disable action matches its label')
