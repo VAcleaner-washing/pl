@@ -94,7 +94,8 @@
         head.appendChild(bell);
       }
       const badge=document.querySelector('#mobileNavBadge');
-      const count=(badge?.textContent||'').trim();
+      const pending=Number(badge?.textContent);
+      const count=Number.isSafeInteger(pending)&&pending>0?String(pending):'';
       if(bell.dataset.nativeAlertCount!==count||!bell.querySelector('svg')){
         bell.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>'+(count?`<b>${count}</b>`:'');
         bell.dataset.nativeAlertCount=count;
@@ -543,7 +544,7 @@
     head.setAttribute('role','button');head.setAttribute('tabindex','0');head.setAttribute('aria-expanded','false');
     const toggle=()=>{const open=panel.classList.toggle('native-v23-audit-open');head.setAttribute('aria-expanded',String(open))};
     head.addEventListener('click',e=>{if(e.target.closest('#auditReload'))return;toggle()});
-    head.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}});
+    head.addEventListener('keydown',e=>{if(e.target===head&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle()}});
   }
 
   function restoreUpcomingOperationalLayout(){

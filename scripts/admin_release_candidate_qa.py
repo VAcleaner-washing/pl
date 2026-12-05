@@ -819,6 +819,7 @@ def main():
                 visible = page.locator('#view .booking-toolbar [data-filter]:visible')
                 expect(visible).to_have_count(8)
                 assert visible.evaluate_all('buttons=>buttons.map(b=>b.dataset.filter)') == desktop_keys
+                expect(visible.first.locator('span')).to_have_text('Активні')
                 expect(page.locator('.c3-bar')).to_be_hidden()
             if args.width == 1440:
                 assert_desktop_booking_filters()
@@ -849,18 +850,27 @@ def main():
                 online = dict(pending, source='vacleaner_website')
                 manual = dict(pending, id='00000000-0000-4000-8000-000000000091',
                     booking_code='VAC-C3-MANUAL-WEBSITE-LABEL', source='website')
-                dashboard_fixture[0] = {'bookings': [online, manual, dict(confirmed, source='vacleaner_website')], 'expenses': []}
+                completed, cancelled = (
+                    dict(confirmed, id=f'00000000-0000-4000-8000-{i:012d}', booking_code=f'VAC-ARCHIVED-{i}', status=status)
+                    for i, status in [(780, 'completed'), (781, 'cancelled')]
+                )
+                dashboard_fixture[0] = {'bookings': [online, manual, confirmed, completed, cancelled], 'expenses': []}
                 page.reload(wait_until='networkidle')
                 navigate(page, 'bookings')
                 new_site = bar.get_by_role('button', name='Нові 1, заявки з сайту', exact=True)
                 expect(new_site.locator('.c3-count')).to_have_text('1')
+                bell = page.locator('.native-alert-button:visible')
+                expect(bell.locator('b')).to_have_text('2')
                 new_site.click()
                 expect(new_site).to_have_attribute('aria-pressed','true')
                 cards = page.locator('.booking-list .booking-card')
                 expect(cards).to_have_count(1)
                 expect(cards.first).to_have_attribute('data-id', online['id'])
-                bar.get_by_role('button',name='Усі',exact=False).click()
+                bar.get_by_role('button',name=re.compile(r'^Активні\b')).click()
                 expect(cards).to_have_count(3)
+                assert set(cards.evaluate_all('rows=>rows.map(row=>row.dataset.id)')) == {
+                    online['id'], manual['id'], confirmed['id']}
+                check('Active contains only ongoing rows, website and manual alike', True)
                 capture(page, 'c3-bookings-new-site')
                 new_site.click()
                 expect(cards).to_have_count(1)
@@ -917,10 +927,18 @@ def main():
                         expect(full).to_have_attribute('aria-pressed','true')
                         expect(cards).to_have_count(count)
                         capture(page, f'c3-website-badge-{count}-{width}')
-                        bar.get_by_role('button',name='Усі',exact=False).click()
+                        bar.get_by_role('button',name=re.compile(r'^Активні\b')).click()
                         expect(target).to_have_attribute('aria-pressed','false')
                     bar.get_by_role('button',name='Стисло',exact=True).click()
                 page.set_viewport_size({'width':440,'height':956})
+                dashboard_fixture[0] = {'bookings': [confirmed], 'expenses': []}
+                page.reload(wait_until='networkidle')
+                navigate(page, 'bookings')
+                expect(page.locator('#mobileNavBadge')).to_have_text('0')
+                expect(bell).to_be_visible()
+                expect(bell.locator('b')).to_have_count(0)
+                capture(page, 'c3-bell-without-zero')
+                check('no badge when there are zero pending requests', True)
                 dashboard_fixture[0] = None
                 page.reload(wait_until='networkidle')
                 restore_dashboard_chrome_fixture()
@@ -938,7 +956,7 @@ def main():
                 returned.click()
                 expect(returned).to_have_class('chip active')
                 expect(filter_toggle).to_have_class(re.compile(r"\bc3-filter-active\b"))
-                bar.get_by_role('button',name='Усі',exact=False).click()
+                bar.get_by_role('button',name=re.compile(r'^Активні\b')).click()
                 expect(filter_toggle).not_to_have_class(re.compile(r"\bc3-filter-active\b"))
                 check('opened C3 filters keep all canonical statuses selectable', True)
             expect(page.locator('#labListMode')).to_be_visible()
@@ -1004,12 +1022,18 @@ def main():
                     expect(head).to_have_attribute('aria-expanded', 'true')
                     expect(content.get_by_text('Бронювання створено', exact=True)).to_be_visible()
                     reload_audit = history.locator('#auditReload')
-                    audit_count = sum(call['action'] == 'audit_log' for call in calls)
-                    reload_audit.tap()
-                    expect(content.get_by_text('Бронювання створено', exact=True)).to_be_visible()
-                    expect(head).to_have_attribute('aria-expanded', 'true')
-                    check(f'{width}: one heading, one action shows audit entries and refresh stays open',
-                          sum(call['action'] == 'audit_log' for call in calls) == audit_count + 1)
+                    for action in ('tap', 'Enter', 'Space'):
+                        audit_count = sum(call['action'] == 'audit_log' for call in calls)
+                        if action == 'tap':
+                            reload_audit.tap()
+                        else:
+                            reload_audit.focus()
+                            reload_audit.press(action)
+                            expect(reload_audit).to_be_focused()
+                        expect(content.get_by_text('Бронювання створено', exact=True)).to_be_visible()
+                        expect(head).to_have_attribute('aria-expanded', 'true')
+                        check(f'{width}: {action} on Refresh makes one audit request without collapsing history',
+                              sum(call['action'] == 'audit_log' for call in calls) == audit_count + 1)
                     head.press('Space')
                     expect(content).to_be_hidden()
 
