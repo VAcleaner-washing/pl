@@ -145,6 +145,11 @@ def main():
                 body, status = {'error': 'campaign_inactive'}, 409
             elif sms_audience_mode[0] == 'offline':
                 body, status = {'error': 'service_error'}, 503
+            elif sms_audience_mode[0] == 'available':
+                body = {'customers': [
+                    {'phone': '+380000000001', 'name': 'Тест A', 'selectable': True, 'consent': 'explicit', 'completedOrders': 2, 'daysDormant': 200},
+                    {'phone': '+380000000002', 'name': 'Тест B', 'selectable': True, 'consent': 'explicit', 'completedOrders': 5, 'daysDormant': 100},
+                ]}
             else:
                 body = {'customers': []}
         elif action == 'calendar':
@@ -494,15 +499,27 @@ def main():
                     expect(page.locator('.campaign-codes-modal')).not_to_be_attached()
                     capture(page, 'c8-campaign-archive')
                     archive.locator(':scope > summary').click()
-                    for mode in ('inactive','offline','empty'):
+                    for mode in ('inactive','offline','empty','available'):
                         sms_audience_mode[0] = mode
                         product.locator('[data-campaign-sms]').click()
                         if mode == 'inactive':
                             expect(page.locator('#smsAudienceList')).to_contain_text('Кампанія не активна')
                             expect(page.locator('#smsAudienceRetry')).to_have_count(0)
                             expect(page.locator('#smsPrimary')).to_be_disabled()
+                            for order in ('rentals-desc', 'rentals-asc', 'dormant-desc'):
+                                page.locator('#smsAudienceSort').select_option(order)
+                                expect(page.locator('#smsAudienceList')).to_contain_text('Кампанія не активна')
+                                expect(page.locator('#smsBackToCampaigns')).to_be_visible()
+                                expect(page.locator('#smsAudienceRetry')).to_have_count(0)
+                                expect(page.locator('#smsPrimary')).to_be_disabled()
                             capture(page, 'c8-campaign-inactive')
                             page.locator('#smsBackToCampaigns').click()
+                        elif mode == 'available':
+                            names = page.locator('#smsAudienceList .sms-client-name')
+                            expect(names).to_have_text(['Тест A', 'Тест B'])
+                            page.locator('#smsAudienceSort').select_option('rentals-desc')
+                            expect(names).to_have_text(['Тест B', 'Тест A'])
+                            page.locator('.sms-campaign-modal header [data-close],.sms-campaign-modal header .admin-screen-back').first.click()
                         else:
                             text = 'Не вдалося завантажити клієнтів' if mode == 'offline' else 'немає доступних одержувачів'
                             expect(page.locator('#smsAudienceList')).to_contain_text(text)

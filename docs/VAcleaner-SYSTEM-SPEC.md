@@ -6654,10 +6654,10 @@ Candidate 4388 — C8 Campaigns, normal mobile admin presentation only.
 - Count only started campaigns with an open issuance window as active. Identify scheduled and paused campaigns separately. Global search shares the same badge and opens the archive for archived results.
 
 ### FIXED
-- A deterministic `campaign_inactive` audience response shows the known reason and a return to Campaigns rather than a retry. Empty audiences and other errors keep their existing states.
+- A deterministic `campaign_inactive` audience response shows the known reason and a return to Campaigns rather than a retry. Sorting applies only to an acknowledged audience and cannot replace loading or errors. Empty audiences and other errors keep their distinct states.
 
 ### PRESERVED
 - No stored campaign status or dates, previously issued codes, history, metrics, consent, SMS backend or production data changes.
 
 ### TESTS
-- Check archive ordering and read-only actions, code details, inactive/real-error/empty states, existing alias searches and opening an archived result in normal-artifact Operations.
+- Check archive ordering and read-only actions, code details, inactive/real-error/empty states, inactive reason and return after all sorts, existing alias searches and opening an archived result in normal-artifact Operations.
