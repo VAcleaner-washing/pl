@@ -1,29 +1,29 @@
 {
-  "version": "4.3.97",
-  "build": 4397,
-  "reviewMode": "c8-booking-history-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "4cc913305d7614ca765e191c34569c28e5a49c0e",
+  "version": "4.3.98",
+  "build": 4398,
+  "reviewMode": "admin-4398-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "594cb6377b667fee01889dcf2aa66b05ff6e6b99",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "02d9ace86f62229df646a8f4266a518704643e43ef230a2565ef94a41ba64af6",
-      "reason": "Keep service worker build markers aligned with release 4397."
+      "sha256": "1fe9aad068acd8a5c4eacf76cde7fcd4b12bbc57e59a0ddbf331f4b72884af51",
+      "reason": "Clarify the ongoing booking filter and keep PWA build markers aligned with 4398."
     },
     {
-      "path": "assets/admin-v4321.js",
-      "sha256": "306f0b856c2ab75b0a6ad825737fa23a71e639645aebda8ad5ec5e3f827ec3ca",
-      "reason": "Use only the native booking history disclosure in Operations."
+      "path": "assets/admin-v430.js",
+      "sha256": "e7e22e53a144d76f7261489209fb799bb8b0225aa6ee4deaedcbcd991624e478",
+      "reason": "Suppress a zero bell badge and let the native history Refresh button handle Enter and Space."
     },
     {
-      "path": "assets/admin-v4321.css",
-      "sha256": "8c6a2d89afe1bb6621d632b2d609747dcb8ef8591577e06689a05f50cf319fd9",
-      "reason": "Keep the native history disclosure visible without the redundant panel."
+      "path": "assets/admin-operations.css",
+      "sha256": "4f5cea6604b6fa886f5bdaec9ccc4d0cf2d42e90abfb0fdf76f1d50f854e08b2",
+      "reason": "Preserve compact mobile booking controls and 44 px touch targets."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "2acb8e083fecefd9913f4037492a8bd77bbd1bd85da9d31e17a74aa8a1e8e92b",
+  "artifactTreeSha256": "46bd069aa8b67a40d8a9ce08bf95468483386081a4d0111139080b770d39af7c",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "daaa2429625eb769918a4e9f6ac25c5484bfed2342f497e9b5668ba876acb3f1",
+  "reviewArchiveSha256": "2558a6db77b9c92dce42e39aa718cacbaaa5cf140e55624ec1c4fbba75b16baa",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -52,15 +52,16 @@
     130,
     131,
     132,
-    133
+    133,
+    134
   ],
   "backendFixes": [
-    "None in 4397: no changes to calculations, records, schemas or Edge Functions."
+    "None in 4398: no changes to calculations, records, schemas or Edge Functions."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 47537864598,
-  "candidateEvidenceCommit": "4cc913305d7614ca765e191c34569c28e5a49c0e",
-  "candidateEvidenceArtifact": 15940605674,
-  "candidateEvidenceOuterSha256": "35f4c5c51a0efcd4a5ef96dbbbbf312a718065f264f5f26629df0345c85c77f4",
-  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner: one tap opens history at 320, 390 and 440 px, Chromium Operations 327/327 mobile and 153/153 desktop. Hosted Chromium, WebKit and four Operations passed. All 274 files are byte-identical to production-pages 15939694240. Enter on the nested refresh control is a pre-existing non-blocking issue, unchanged in 4397. Physical iPhone acceptance remains separate."
+  "candidateEvidenceRun": 47574814164,
+  "candidateEvidenceCommit": "594cb6377b667fee01889dcf2aa66b05ff6e6b99",
+  "candidateEvidenceArtifact": 15956280374,
+  "candidateEvidenceOuterSha256": "3cdcbf108264ac2aaa0e07f28b720002bd5a8acbe0396078549e209a4db53563",
+  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner: Chromium Operations 333/333 mobile and 153/153 desktop, and 24/24 additional independent checks. Compact row at 390 px and keyboard Refresh confirmed. All 274 files are byte-identical to production-pages 15955283630. Physical iPhone acceptance remains separate."
 }
