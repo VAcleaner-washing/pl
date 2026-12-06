@@ -366,6 +366,9 @@ html[data-admin-lab] .c3-bar{display:none}
  html[data-admin-lab][data-c3-active="bookings"] .c3-scope{
    flex:none;padding-inline:8px;white-space:nowrap
  }
+ /* Recover space for the wider Active label without shrinking tap targets. */
+ html[data-admin-lab][data-c3-active="bookings"] .c3-bar{column-gap:4px}
+ html[data-admin-lab][data-c3-active="bookings"] .c3-scopes>.c3-scope:first-child{padding-inline:4px;min-width:44px}
  html[data-admin-lab][data-c3-active="bookings"] .c3-bar:not([data-c3-mode-inline])>#labListMode{
    grid-column:1/-1;grid-row:2;
  }
@@ -375,7 +378,7 @@ html[data-admin-lab] .c3-bar{display:none}
 @media(max-width:900px){
  html[data-admin-ui="operations"][data-c3-active="bookings"] #labListMode{gap:4px}
  html[data-admin-ui="operations"][data-c3-active="bookings"] #labListMode button{
-  border-radius:13px
+  border-radius:13px;padding-inline:5px;min-width:44px
  }
  html[data-admin-ui="operations"][data-c3-active="bookings"] #labListMode button+button{margin-left:0}
 }
