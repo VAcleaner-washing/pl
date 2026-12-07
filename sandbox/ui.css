@@ -611,9 +611,10 @@ html[data-admin-lab][data-ux01-ready] #view :is(.c8-report-scope,.c8-report-meth
 }
 
 /* One installed-mobile header baseline across the normal admin routes. Keep touch actions
-   in their existing locations and leave desktop, overlays and LAB chrome unchanged. */
+   in their existing locations and leave desktop, overlays and LAB chrome unchanged.
+   The baseline belongs to the shell from first paint, before data sets data-admin-view. */
 @media(max-width:900px){
- html[data-admin-ui="operations"][data-admin-view] .main{
+ html[data-admin-ui="operations"] .app .main{
    padding-top:calc(12px + var(--pwa-safe-top,0px))!important;
  }
  html[data-admin-ui="operations"][data-ux01-ready] .page-head{
