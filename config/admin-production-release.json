@@ -1,29 +1,24 @@
 {
-  "version": "4.3.98",
-  "build": 4398,
-  "reviewMode": "admin-4398-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "594cb6377b667fee01889dcf2aa66b05ff6e6b99",
+  "version": "4.3.99",
+  "build": 4399,
+  "reviewMode": "admin-4399-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "c82b4c47d2d1520a48bbf3cca1af4f6b503eafe2",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "1fe9aad068acd8a5c4eacf76cde7fcd4b12bbc57e59a0ddbf331f4b72884af51",
-      "reason": "Clarify the ongoing booking filter and keep PWA build markers aligned with 4398."
-    },
-    {
-      "path": "assets/admin-v430.js",
-      "sha256": "e7e22e53a144d76f7261489209fb799bb8b0225aa6ee4deaedcbcd991624e478",
-      "reason": "Suppress a zero bell badge and let the native history Refresh button handle Enter and Space."
+      "sha256": "84acf661b0162d06f8520aa6d1da8411a9917dbc857388bf3de17934e0e2825b",
+      "reason": "Synchronize 4399 PWA build markers only."
     },
     {
       "path": "assets/admin-operations.css",
-      "sha256": "4f5cea6604b6fa886f5bdaec9ccc4d0cf2d42e90abfb0fdf76f1d50f854e08b2",
-      "reason": "Preserve compact mobile booking controls and 44 px touch targets."
+      "sha256": "945ef46048c1809e05a09474d28b8f3df159f633852b7d5f0e0fa85121f9efbf",
+      "reason": "Apply the existing mobile header inset before the first data request settles."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "46bd069aa8b67a40d8a9ce08bf95468483386081a4d0111139080b770d39af7c",
+  "artifactTreeSha256": "0008418724fd3807441fe06bec248cb754f2acf0cb5f877b4b0f41d7c8e15ae6",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "2558a6db77b9c92dce42e39aa718cacbaaa5cf140e55624ec1c4fbba75b16baa",
+  "reviewArchiveSha256": "8a3952658a528b113b24a291b180f3a791714431f8484d79e4329c76d9dc09fa",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -53,15 +48,16 @@
     131,
     132,
     133,
-    134
+    134,
+    135
   ],
   "backendFixes": [
-    "None in 4398: no changes to calculations, records, schemas or Edge Functions."
+    "None in 4399: no backend, public booking or business data change."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 47574814164,
-  "candidateEvidenceCommit": "594cb6377b667fee01889dcf2aa66b05ff6e6b99",
-  "candidateEvidenceArtifact": 15956280374,
-  "candidateEvidenceOuterSha256": "3cdcbf108264ac2aaa0e07f28b720002bd5a8acbe0396078549e209a4db53563",
-  "reviewEvidence": "Independent exact-candidate APPROVE relayed by the owner: Chromium Operations 333/333 mobile and 153/153 desktop, and 24/24 additional independent checks. Compact row at 390 px and keyboard Refresh confirmed. All 274 files are byte-identical to production-pages 15955283630. Physical iPhone acceptance remains separate."
+  "candidateEvidenceRun": 47808187060,
+  "candidateEvidenceCommit": "c82b4c47d2d1520a48bbf3cca1af4f6b503eafe2",
+  "candidateEvidenceArtifact": 16054216819,
+  "candidateEvidenceOuterSha256": "6556698b39711c21560995c5228d33d746f80b13855a556aea3d00f866bd46c1",
+  "reviewEvidence": "Owner-relayed independent APPROVE: Chromium installed-PWA emulation confirmed stable logo, title and bell on 320/390/440 px, 14 px negative control and unchanged desktop. Hosted Chromium and WebKit passed. Exact 274 files match production-pages 16055155118. Pre-existing double safe-area in regular browser-tab emulation is out of scope; physical iPhone was not checked."
 }
