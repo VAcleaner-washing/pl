@@ -34,6 +34,8 @@ def main():
                 context.add_init_script(smoke.session_script() + r'''
                   const originalFetch=window.fetch.bind(window);
                   window.__startup={calls:[],ready:null,settingsResolved:false};
+                  // Keep the first mobile Operations paint observable even on a busy CI runner.
+                  const firstPaint=new Promise(resolve=>{window.__releaseStartup=resolve});
                   window.fetch=async function(input,options){
                     const url=String(input),settings=url.includes('/vacleaner-settings'),
                       business=/vacleaner-admin-(data|bookings)/.test(url);
@@ -46,6 +48,7 @@ def main():
                       window.dispatchEvent(new Event('focus'));window.dispatchEvent(new Event('pageshow'));
                     },100);
                     const [response]=await Promise.all([originalFetch(input,options),new Promise(resolve=>setTimeout(resolve,settings?500:800))]);
+                    if(!settings&&matchMedia('(max-width:900px)').matches&&document.documentElement.dataset.adminUi==='operations')await firstPaint;
                     if(settings)window.__startup.settingsResolved=true;
                     return response;
                   };
@@ -60,10 +63,28 @@ def main():
                 page.on('pageerror', lambda error: errors.append(str(error)))
                 page.goto(base + '/admin/bronuvannia/#bookings', wait_until='domcontentloaded')
                 page.wait_for_selector('#pageTitle')
+                mobile_operations = width == 390 and page.locator('html[data-admin-ui="operations"]').count() > 0
+                if mobile_operations:
+                    header_y = """() => Object.fromEntries(
+                      ['#pageTitle', '.admin-c2-heading-line .admin-c2-wordmark', '.native-alert-button']
+                        .map(selector => [selector, document.querySelector(selector).getBoundingClientRect().top]))"""
+                    page.wait_for_selector('#view[aria-busy="true"] .loading-shell')
+                    # Linux WebKit cannot supply a real iPhone safe area; inject geometry only.
+                    inset = [0, 59, 62][iteration]
+                    page.evaluate("(inset) => document.documentElement.style.setProperty('--pwa-safe-top', inset + 'px')", inset)
+                    page.wait_for_selector('.admin-c2-heading-line .admin-c2-wordmark')
+                    page.wait_for_selector('.native-alert-button')
+                    before = page.evaluate(header_y)
+                    page.evaluate('window.__releaseStartup()')
                 page.wait_for_selector('#view .booking-card,#view .upcoming-row')
                 page.wait_for_function('() => window.__startup.ready !== null')
                 page.wait_for_timeout(300)
                 metrics = page.evaluate('window.__startup')
+                if mobile_operations:
+                    after = page.evaluate(header_y)
+                    metrics['header'] = {'loading': before, 'ready': after, 'safe_top': inset}
+                    checks.check(before['#pageTitle'] >= inset and all(abs(before[key] - after[key]) <= 1 for key in before),
+                                 f'{width}/{iteration}: loading and ready mobile header align below safe area: {before} → {after}')
                 metrics.update(width=width, iteration=iteration, data_ms=round(metrics['ready']-metrics['started']))
                 samples.append(metrics)
                 label = f'{width}/{iteration}'
