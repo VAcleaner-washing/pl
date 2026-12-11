@@ -1,7 +1,7 @@
 {
   "version": "4.3.99",
   "build": 4399,
-  "reviewMode": "admin-4399-independent-exact-artifact-review",
+  "reviewMode": "public-sitemap-4399-independent-exact-artifact-review",
   "baselineApplicationSourceCommit": "c82b4c47d2d1520a48bbf3cca1af4f6b503eafe2",
   "applicationFixes": [
     {
@@ -16,9 +16,9 @@
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "0008418724fd3807441fe06bec248cb754f2acf0cb5f877b4b0f41d7c8e15ae6",
+  "artifactTreeSha256": "0ba4e8f2a74e63b01a4dece0e31a3d2d68ade90e63c39172ab7f4fd5f62f6ccc",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "8a3952658a528b113b24a291b180f3a791714431f8484d79e4329c76d9dc09fa",
+  "reviewArchiveSha256": "40baadb446def029c9d0bfa253f36744b335d7f0204d7019085f54f04262166b",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -55,9 +55,14 @@
     "None in 4399: no backend, public booking or business data change."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 47808187060,
-  "candidateEvidenceCommit": "c82b4c47d2d1520a48bbf3cca1af4f6b503eafe2",
-  "candidateEvidenceArtifact": 16054216819,
-  "candidateEvidenceOuterSha256": "6556698b39711c21560995c5228d33d746f80b13855a556aea3d00f866bd46c1",
-  "reviewEvidence": "Owner-relayed independent APPROVE: Chromium installed-PWA emulation confirmed stable logo, title and bell on 320/390/440 px, 14 px negative control and unchanged desktop. Hosted Chromium and WebKit passed. Exact 274 files match production-pages 16055155118. Pre-existing double safe-area in regular browser-tab emulation is out of scope; physical iPhone was not checked."
+  "candidateEvidenceRun": 48833065298,
+  "candidateEvidenceCommit": "b1c819e150c217e20d532b397c58f86cc4911382",
+  "candidateEvidenceArtifact": 16548437002,
+  "candidateEvidenceOuterSha256": "985cde3d3bef1a8f8299ad62e17f6d93c9bfe737ad04b4a20aa7a73748a327b1",
+  "reviewEvidence": "Owner-relayed independent APPROVE for PR #137, commit b1c819e150c217e20d532b397c58f86cc4911382. All 274 files match production-pages 16548066466; only sitemap.xml differs from the previously approved 4399 artifact. All 29 canonical HTTPS URLs are preserved, with no unsupported dates or priorities. Static, Chromium, WebKit and all four Operations passed. No application or backend change.",
+  "publicSitemapUpdate": {
+    "path": "sitemap.xml",
+    "sha256": "160658b0888524580ec3e6f7f243f142b61342e5b55599057818d9373981ea6a",
+    "urls": 29
+  }
 }
