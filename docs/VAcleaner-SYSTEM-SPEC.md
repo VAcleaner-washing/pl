@@ -1356,7 +1356,7 @@ Canonical topics включають:
 - sitemap inclusion, якщо сторінка повинна індексуватися;
 - robots policy без випадкового `noindex`.
 
-404 / internal utility route не повинні потрапляти в sitemap як normal content.
+404, службові та неканонічні маршрути не входять до sitemap. Публічний `/sitemap.xml` містить рівно по одному абсолютному HTTPS `loc` на погоджену публічну адресу з SEO map. У sitemap не публікуються непідтверджені дати оновлення чи `priority`; збірка та SEO-обробка не підставляють дату деплою і не переписують файл.
 
 ## SEO-002 — local intent
 

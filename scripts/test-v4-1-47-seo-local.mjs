@@ -83,10 +83,7 @@ for(const file of ['404.html','404/index.html','_not-found/index.html']){
   const html=read(file);
   ok(`${file} stays noindex without canonicalizing to home`,/name="robots" content="noindex/i.test(html)&&!/<link[^>]+rel="canonical"/i.test(html)&&!/<meta[^>]+property="og:url"/i.test(html));
 }
-const lastmods=[...sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map(m=>m[1]);
-ok('sitemap lastmod values are valid route content dates',lastmods.length===routes.length&&lastmods.every(value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&value<=release.releasedAt));
-const hardener=read('scripts/harden-public-metadata.mjs');
-ok('future deploys no longer rewrite every sitemap lastmod',hardener.includes('Preserve route-specific lastmod values')&&!hardener.includes('sitemap=sitemap.replace(/<lastmod>[^<]+'));
+ok('sitemap contains no unsupported modification dates or priorities',!/<(?:lastmod|priority)>/.test(sitemap));
 ok('admin and short internal bridges remain out of sitemap',!sitemap.includes('/admin/')&&!sitemap.includes('/b/')&&!sitemap.includes('/s/'));
 
 if(failed)process.exit(1);

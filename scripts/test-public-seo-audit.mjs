@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root=process.cwd();
-const release=JSON.parse(fs.readFileSync(path.join(root,'release.json'),'utf8'));
 const sitemap=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');
 const urls=[...sitemap.matchAll(/<loc>(https:\/\/vacleaner\.pp\.ua\/[^<]*)<\/loc>/g)].map(match=>match[1]);
 const failures=[];
@@ -29,6 +28,7 @@ for(const url of urls){
   check(title.length>=20&&title.length<=65,`${pathname} has a concise page title`);
   check(description.length>=100&&description.length<=180,`${pathname} has a useful meta description`);
   check(canonicalUrl===url,`${pathname} canonical matches sitemap URL`);
+  check(![attr(html,'robots'),attr(html,'googlebot')].some(value=>/\b(?:noindex|none)\b/i.test(value)),`${pathname} remains indexable`);
   check(attr(html,'og:url')===url,`${pathname} Open Graph URL matches canonical`);
   check(attr(html,'og:title')===title,`${pathname} Open Graph title matches the page`);
   check(attr(html,'og:description')===description,`${pathname} Open Graph description matches the page`);
@@ -39,8 +39,13 @@ for(const url of urls){
   check(!/<img(?![^>]*\balt=)[^>]*>/i.test(html),`${pathname} images have alt text`);
 }
 
-const lastmods=[...sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map(match=>match[1]);
-check(lastmods.length===urls.length&&lastmods.every(value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&value<=release.releasedAt),'sitemap lastmod contains valid content dates, not future deploy dates');
+const urlset=sitemap.match(/^<\?xml version="1\.0" encoding="UTF-8"\?>\s*<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">([\s\S]*?)<\/urlset>\s*$/);
+const locEntry=/<url>\s*<loc>https:\/\/vacleaner\.pp\.ua\/(?:[a-z\d-]+\/)*<\/loc>\s*<\/url>/g;
+check(Boolean(urlset)&&!urlset[1].replace(locEntry,'').trim(), 'sitemap is a UTF-8 urlset containing only canonical HTTPS locations');
+const expected=Object.keys(JSON.parse(fs.readFileSync(path.join(root,'config/seo-map.json'),'utf8'))).map(route=>`https://vacleaner.pp.ua${route}`);
+check(urls.length===expected.length&&new Set(urls).size===urls.length&&expected.every(url=>urls.includes(url)), 'sitemap contains each approved public route exactly once');
+const robots=fs.readFileSync(path.join(root,'robots.txt'),'utf8');
+check(/^Sitemap:\s+https:\/\/vacleaner\.pp\.ua\/sitemap\.xml\s*$/m.test(robots), 'robots advertises the canonical sitemap endpoint');
 
 const localAssetRefs=new Set();
 for(const url of urls){
