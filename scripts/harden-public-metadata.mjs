@@ -4,7 +4,7 @@ import path from 'node:path';
 const root=process.cwd();
 const sitemapPath=path.join(root,'sitemap.xml');
 const release=JSON.parse(fs.readFileSync(path.join(root,'release.json'),'utf8'));
-let sitemap=fs.readFileSync(sitemapPath,'utf8');
+const sitemap=fs.readFileSync(sitemapPath,'utf8');
 const urls=[...sitemap.matchAll(/<loc>(https:\/\/vacleaner\.pp\.ua\/[^<]*)<\/loc>/g)].map(match=>match[1]);
 
 const attr=(html,name)=>{
@@ -138,8 +138,5 @@ for(const url of urls){
   }
 }
 
-// Preserve route-specific lastmod values. Deployment time is not a content-change signal.
-// Only repair malformed dates; route updates should explicitly update their sitemap entry.
-sitemap=sitemap.replace(/<lastmod>([^<]+)<\/lastmod>/g,(full,value)=>/^\d{4}-\d{2}-\d{2}$/.test(value)?full:`<lastmod>${release.releasedAt}</lastmod>`);
-fs.writeFileSync(sitemapPath,sitemap);
+// Sitemap is an input only; metadata and deploy stamping must not rewrite it.
 console.log(`Hardened public metadata for ${urls.length} sitemap routes.`);
