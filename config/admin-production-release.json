@@ -1,7 +1,7 @@
 {
   "version": "4.3.99",
   "build": 4399,
-  "reviewMode": "public-sitemap-4399-independent-exact-artifact-review",
+  "reviewMode": "public-text-sitemap-4399-independent-exact-artifact-review",
   "baselineApplicationSourceCommit": "c82b4c47d2d1520a48bbf3cca1af4f6b503eafe2",
   "applicationFixes": [
     {
@@ -15,10 +15,10 @@
       "reason": "Apply the existing mobile header inset before the first data request settles."
     }
   ],
-  "artifactFiles": 274,
-  "artifactTreeSha256": "0ba4e8f2a74e63b01a4dece0e31a3d2d68ade90e63c39172ab7f4fd5f62f6ccc",
+  "artifactFiles": 275,
+  "artifactTreeSha256": "967360e98cd45034596a30090b8c3ed09d3de06b705376033a844906746abf03",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "40baadb446def029c9d0bfa253f36744b335d7f0204d7019085f54f04262166b",
+  "reviewArchiveSha256": "88294f7f085e313e801a48c0d44ed38d9b3701a9ba775eaa2af6eb20c1b42a13",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -55,14 +55,19 @@
     "None in 4399: no backend, public booking or business data change."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 48833065298,
-  "candidateEvidenceCommit": "b1c819e150c217e20d532b397c58f86cc4911382",
-  "candidateEvidenceArtifact": 16548437002,
-  "candidateEvidenceOuterSha256": "985cde3d3bef1a8f8299ad62e17f6d93c9bfe737ad04b4a20aa7a73748a327b1",
-  "reviewEvidence": "Owner-relayed independent APPROVE for PR #137, commit b1c819e150c217e20d532b397c58f86cc4911382. All 274 files match production-pages 16548066466; only sitemap.xml differs from the previously approved 4399 artifact. All 29 canonical HTTPS URLs are preserved, with no unsupported dates or priorities. Static, Chromium, WebKit and all four Operations passed. No application or backend change.",
+  "candidateEvidenceRun": 48941397300,
+  "candidateEvidenceCommit": "2d442dcd7bf5b3f647c70ffd5696eb668bd76b7d",
+  "candidateEvidenceArtifact": 16602801761,
+  "candidateEvidenceOuterSha256": "0f4e2ba2db3d2d70e3a86842d82f219c8edf2187be592c112ff2f8cf8fbc6f28",
+  "reviewEvidence": "Independent review APPROVE for PR #138. All 275 files match production-pages 16602786834 and the manifest. Removing sitemap.txt reproduces the previously approved 274-file tree from PR #137. XML, robots, application and backend remain unchanged.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "160658b0888524580ec3e6f7f243f142b61342e5b55599057818d9373981ea6a",
+    "urls": 29
+  },
+  "publicTextSitemap": {
+    "path": "sitemap.txt",
+    "sha256": "5a3545737a7bb3f117763390c4b975ed9229af4ef9618a17ef65207029b9c4c1",
     "urls": 29
   }
 }
