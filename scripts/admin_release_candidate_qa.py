@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 from admin_entrypoint_finance_qa import pages_server
 from admin_idle_qa import navigate
+from desktop_shell_qa import verify_desktop_shell
 from admin_equipment_fleet_qa import verify_equipment_tabs
 from ux01_dashboard_qa import verify_dashboard, verify_financial_states
 
@@ -215,6 +216,9 @@ def main():
             expect(page.locator('.booking-card,.upcoming-row').first).to_be_visible()
             expect(page.locator('html')).to_have_attribute('data-admin-ui', 'operations')
             check('normal login uses canonical aliases and no test banner or transport', True)
+            if args.width == 1440:
+                verify_desktop_shell(page)
+                check('D1 desktop chrome, keyboard, scroll, hit targets and responsive boundary', True)
             if args.width == 440:
                 navigate(page, 'upcoming')
                 # The shared presentation attaches on the next scheduled frame.
@@ -1197,6 +1201,7 @@ def main():
             expect(client.locator('.client-editor-summary')).to_contain_text(re.compile(r'1\s200 грн'))
             check('C5 clients preserve rental spend excluding deposits, localised counts, contact and return paths', True)
         except Exception as error:
+            traceback.print_exc()
             check('candidate acceptance completed', False, error=str(error), trace=traceback.format_exc())
             try:
                 capture(page, 'failure')

@@ -1,9 +1,9 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.100
-**Baseline build:** 4400
-**Останнє оновлення:** 2026-12-05
+**Baseline version:** 4.3.101
+**Baseline build:** 4401
+**Останнє оновлення:** 2026-12-12
 **Власник логіки:** VAcleaner  
 
 > Якщо поведінка коду суперечить цьому документу, це вважається regression, доки зміна не була окремо погоджена, внесена сюди та захищена тестом.
@@ -6772,3 +6772,25 @@ Candidate 4388 — C8 Campaigns, normal mobile admin presentation only.
 
 - `scripts/admin_calendar_controls_qa.py` tests tall and compact geometry, resizing, booked labels, single-day fallback, all 14 dates, containment and slot hit heights. Full release gates remain mandatory.
 - Historical cache/asset regression fixtures accept the 4400 build namespace; current release and worker markers remain checked against the exact release build by the canonical build gate. No functional assertions removed.
+
+# Change record — v4.3.101 / 4401 (Desktop 01)
+
+### ADDED
+
+Спільна геометрія звичайної desktop-адмінки починається з 901 CSS px. Погоджений план і критерії приймання наведено у [Desktop Refinement](DESKTOP-REFINEMENT.md).
+
+### CHANGED
+
+Бокова панель і верхній рядок мають ширину/висоту 216/64 px. При висоті до 700 px включно ці розміри становлять 208/60 px. Заголовок 28 px, підзаголовок 13 px, навігація 42/40 px, пошук 40 px. Для сенсорного вказівника елементи керування оболонки мають висоту щонайменше 44 px.
+
+### FIXED
+
+На низькому ноутбуці навігація починається від логотипа. Останній пункт доступний прокручуванням навігації, а вміст — прокручуванням основної області. Пошук поступається шириною кнопкам верхнього рядка.
+
+### PRESERVED
+
+Звичайні маршрути, склад і порядок «Найближчих», дії, фінансові правила, дані та мобільна PWA до 900 CSS px включно.
+
+### TESTS
+
+Operations перевіряє геометрію оболонки, видимість та доступність керування, перехід через поріг 900/901, фокус, прокручування й повернення до desktop.

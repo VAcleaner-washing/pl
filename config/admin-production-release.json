@@ -1,24 +1,29 @@
 {
-  "version": "4.3.100",
-  "build": 4400,
-  "reviewMode": "admin-4400-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "c3bb0bdc762eead2e1cb27b299d6940d82caa8d6",
+  "version": "4.3.101",
+  "build": 4401,
+  "reviewMode": "admin-4401-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "6843ad9ea87c7f028c265f078c135e7970a601c3",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "41cb93545fe594ba358c57f5031d7492b07a619a824da1d218bb9f4dea75c959",
-      "reason": "Synchronize 4400 PWA build markers only."
+      "sha256": "e81c8d89cc9d8480a9a8637ef3da7175e61c091c7d364eddab2637265f4f1dd4",
+      "reason": "Release build markers only."
     },
     {
       "path": "assets/admin-operations.css",
-      "sha256": "3ba1651c71731b9fe4ddcf58cc2e547b5cdb6f80791e7ad492a7e80ba7f48030",
-      "reason": "Increase two-day calendar date header, status/legend spacing and inter-card gap on tall mobile portrait, preserving slot geometry."
+      "sha256": "8505f5df5047f02b84dcea7f449d7aba943f18a86b2e44a1c227f97e62461cd3",
+      "reason": "Desktop 01 shared shell, geometry, spacing, focus and low-height rules at >=901 CSS px."
+    },
+    {
+      "path": "assets/admin-operations-ui.js",
+      "sha256": "289196a3c75a2177b10a4d89125c60ef3c5f5b38be11f7f0496aca0015a525ca",
+      "reason": "Restore same existing search control and focus on mobile-to-desktop transition; no business logic change."
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "cca107bffa1140d14b32c393fb406783d3dea204bf86c091fa41c38cd514b148",
+  "artifactTreeSha256": "be94f20275f353c2d65cd9cf884a80dd15ca4dd363ea2f45d6bf35a6c82ae3fb",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "8e391bbed37228a4d31f8c3417996d61a9ba3ef8586fcdbd7b038ac2531226a1",
+  "reviewArchiveSha256": "ea15026c3e49f3cf72204a6592a68a6afa37c7218b787e02ef9639087e7ba500",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -53,18 +58,19 @@
     136,
     137,
     138,
+    139,
     140,
     141
   ],
   "backendFixes": [
-    "None in 4400: no backend, online booking logic or business data change."
+    "None in 4401: no backend, public online booking logic, formulas or business data change."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 48972621456,
-  "candidateEvidenceCommit": "c3bb0bdc762eead2e1cb27b299d6940d82caa8d6",
-  "candidateEvidenceArtifact": 16616008231,
-  "candidateEvidenceOuterSha256": "42dcb00c23519c959aecf6d1dc875c651d455a9cd9eb6c59a11c0798e2ad7a87",
-  "reviewEvidence": "Genuinely independent Codex APPROVE for PR #139 exact synchronized candidate c3bb0bdc762eead2e1cb27b299d6940d82caa8d6, review archive 16616008231 and production-pages 16616555260 (outer SHA-256 3cbdc540f9bc3dd586a50db519ea5c46547b7062573f6ad90d4088a4364f0133). All 277 files match manifest and production archive byte for byte. Calendar/admin/service worker same as prior approved 4400; both 31-URL sitemaps match live SEO-002. Release manager independently reverified artifact bytes and exact tree. Physical iPhone not checked. Hosted static, Chromium, WebKit, all four Operations and scope passed on reviewed head; initial readiness correctly withheld publication because receipt covered 4399.",
+  "candidateEvidenceRun": 48997694738,
+  "candidateEvidenceCommit": "6843ad9ea87c7f028c265f078c135e7970a601c3",
+  "candidateEvidenceArtifact": 16627335554,
+  "candidateEvidenceOuterSha256": "0fec41b097f78c773dc57341797d79cd12ccad40917c0386fdee10c7e5cc1877",
+  "reviewEvidence": "Independent ChatGPT/Alice APPROVE of Codex implementation for PR #142 exact commit 6843ad9ea87c7f028c265f078c135e7970a601c3. Review ZIP 16627335554 and production-pages 16627670144 (outer SHA-256 a2b766a7537ed7c1d4c69c0436cbaad2978f6501a74c9bc905b7c62881d6131e): 277/277 files match manifest and byte-for-byte identical published candidate and local stamped build. Independent desktop Chromium 154/154; 7 paired renders, same text, 1280x640 and 1366x600 content 206.69 to 151.38 CSS px, 208/60 shell; standard 216/64; 901x600 fits. Mobile Upcoming 390x844 and Calendar 440x956 pixel-identical. Supplementary local mobile 317/333 on both 4400 and 4401, all 16 geometry failure records identical; pinned hosted Chromium, WebKit, all four Operations, static and scope passed. Readiness initially blocked solely because receipt still covered 4400. Physical iPhone on 4400 confirmed compact calendar despite tall-device appearance; pre-existing issue, separate follow-up, not a D1 regression. Physical iPhone 4401 not yet verified. No public sitemap change.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
