@@ -35,6 +35,8 @@
 | [/blog/shcho-mozhna-i-ne-mozhna-chystyty-paroochysnykom/](https://vacleaner.pp.ua/blog/shcho-mozhna-i-ne-mozhna-chystyty-paroochysnykom/) | що можна чистити пароочисником; що не можна чистити парою | Що можна і не можна чистити пароочисником | Що можна і не можна чистити пароочисником &#124; VAcleaner |
 | [/blog/yak-pomyty-vikna-robotom/](https://vacleaner.pp.ua/blog/yak-pomyty-vikna-robotom/) | як мити вікна роботом; чи варто робот для вікон | Як помити вікна роботом і чи є від нього сенс | Як помити вікна роботом і чи є від нього сенс &#124; VAcleaner |
 | [/polityka-konfidenciynosti/](https://vacleaner.pp.ua/polityka-konfidenciynosti/) | політика конфіденційності VAcleaner | Політика конфіденційності | Політика конфіденційності VAcleaner |
+| [/blog/yak-pochystyty-sydinnia-avto/](https://vacleaner.pp.ua/blog/yak-pochystyty-sydinnia-avto/) | хімчистка тканинних сидінь авто своїми руками | Як почистити тканинні сидіння авто | Як почистити сидіння авто миючим пилососом &#124; VAcleaner |
+| [/blog/yak-pochystyty-kylym-vdoma/](https://vacleaner.pp.ua/blog/yak-pochystyty-kylym-vdoma/) | як почистити килим миючим пилососом удома | Як почистити килим удома | Як почистити килим миючим пилососом удома &#124; VAcleaner |
 
 ## Зміни метаданих
 
