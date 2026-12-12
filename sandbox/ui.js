@@ -340,6 +340,15 @@ const c3UI=()=>{
  if(html.hasAttribute('data-c8-upcoming-inline')!==inlineUpcoming)html.toggleAttribute('data-c8-upcoming-inline',inlineUpcoming);
  const row=document.querySelector('.native-search-row'),root=document.querySelector('#view'),input=row?.querySelector('input');
  if(!mobile){
+  // The native mobile shell moves the live search label into the page.
+  // Return that same control, including its value and canonical listeners.
+  const search=row?.querySelector('.search');
+  const topbar=document.querySelector('.topbar');
+  if(html.dataset.adminUi==='operations'&&search&&topbar){
+   const focused=search.contains(document.activeElement)?document.activeElement:null;
+   topbar.prepend(search);
+   focused?.focus({preventScroll:true});
+  }
   const inlineMode=c3Bar?.querySelector('#labListMode');
   if(inlineMode)root?.querySelector('.booking-list')?.before(inlineMode);
   html.removeAttribute('data-c3-active');

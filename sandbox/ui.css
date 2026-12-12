@@ -652,3 +652,130 @@ html[data-admin-lab][data-ux01-ready] #view :is(.c8-report-scope,.c8-report-meth
  html[data-admin-ui="operations"][data-ux01-ready] #view>.ux01-dashboard:has(.ux01-trend){gap:4px!important}
  html[data-admin-ui="operations"][data-ux01-ready] #view .ux01-dashboard:has(.ux01-trend) .ux01-canonical-metrics{row-gap:6px}
 }
+
+/* Desktop 01 · shared chrome of the normal admin entry point */
+@media (min-width: 901px) {
+  html[data-admin-ui="operations"] {
+    --sidebar: 216px;
+    --topbar: 64px;
+    --shell-nav-height: 42px;
+    --shell-search-height: 40px;
+    --shell-inset-top: 16px;
+    --shell-bg: #111517;
+    --shell-surface: #171d20;
+    --shell-header: #1d2529;
+    --shell-line: #303a3d;
+    --shell-gold: #d7ad72;
+  }
+  html[data-admin-ui="operations"] .sidebar {
+    background: var(--shell-surface);
+    border-color: var(--shell-line);
+  }
+  html[data-admin-ui="operations"] .brand {
+    flex: 0 0 var(--topbar);
+    padding-inline: 20px;
+    border-color: var(--shell-line);
+  }
+  html[data-admin-ui="operations"] .nav {
+    min-height: 0;
+    align-content: start;
+    gap: 4px;
+    padding: 12px 8px;
+    overscroll-behavior-y: contain;
+  }
+  html[data-admin-ui="operations"] .nav button {
+    min-height: var(--shell-nav-height);
+    height: auto;
+    padding: 4px 12px;
+    line-height: 1.25;
+  }
+  html[data-admin-ui="operations"] .nav button.active {
+    color: var(--shell-gold);
+    background: #292623;
+    border-color: #564836;
+  }
+  html[data-admin-ui="operations"] .topbar {
+    padding-inline: 20px;
+    gap: clamp(6px, 1vw, 12px);
+    background: var(--shell-header);
+    border-bottom: 1px solid var(--shell-line);
+    box-shadow: none;
+  }
+  html[data-admin-ui="operations"] .topbar .search {
+    flex: 0 1 480px;
+    max-width: 480px;
+    min-width: 0;
+    height: var(--shell-search-height);
+    min-height: var(--shell-search-height);
+    border-color: var(--shell-line);
+    background: var(--shell-surface);
+  }
+  html[data-admin-ui="operations"] .search input {
+    min-width: 0;
+    min-height: 0;
+  }
+  html[data-admin-ui="operations"] .top-profile {
+    max-width: min(24%, 240px);
+    background: var(--shell-surface);
+    border-color: var(--shell-line);
+  }
+  html[data-admin-ui="operations"] .top-profile-copy {
+    display: block;
+  }
+  html[data-admin-ui="operations"] .top-profile-copy strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  html[data-admin-ui="operations"] .topbar .new-btn {
+    min-height: 44px;
+    background: var(--shell-gold);
+    color: var(--shell-bg);
+  }
+  html[data-admin-ui="operations"] .main {
+    padding: var(--shell-inset-top) 20px 32px;
+    background: var(--shell-bg);
+  }
+  html[data-admin-ui="operations"] .page-head {
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-color: var(--shell-line);
+  }
+  html[data-admin-ui="operations"] .page-head h1 {
+    font-size: 28px;
+    line-height: 1.15;
+  }
+  html[data-admin-ui="operations"] .page-head p {
+    margin-top: 4px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  html[data-admin-ui="operations"] .native-search-row,
+  html[data-admin-ui="operations"] .native-alert-button {
+    display: none;
+  }
+  html[data-admin-ui="operations"] .nav button:focus-visible,
+  html[data-admin-ui="operations"] .topbar button:focus-visible,
+  html[data-admin-ui="operations"] .topbar .search:focus-within {
+    outline: 2px solid var(--shell-gold);
+    outline-offset: 2px;
+  }
+}
+@media (min-width: 901px) and (max-height: 700px) {
+  html[data-admin-ui="operations"] {
+    --sidebar: 208px;
+    --topbar: 60px;
+    --shell-nav-height: 40px;
+    --shell-inset-top: 12px;
+  }
+}
+@media (min-width: 901px) and (pointer: coarse) {
+  html[data-admin-ui="operations"] {
+    --shell-nav-height: 44px;
+    --shell-search-height: 44px;
+  }
+  html[data-admin-ui="operations"] .topbar .search-clear {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
