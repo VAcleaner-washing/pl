@@ -13,6 +13,12 @@ const attr=(html,name)=>{
   return html.match(new RegExp(`<meta[^>]+content="([^"]*)"[^>]+(?:name|property)="${name}"[^>]*>`,`i`))?.[1]||'';
 };
 
+const intentMap=JSON.parse(fs.readFileSync(path.join(root,'config/seo-map.json'),'utf8'));
+const categories={
+  '/tekhnika/karcher-puzzi-8-1/':'миючого пилососа',
+  '/tekhnika/karcher-sc-2-deluxe/':'пароочисника',
+  '/tekhnika/robot-dlia-vikon-abir/':'робота для миття вікон',
+};
 for(const url of urls){
   const pathname=new URL(url).pathname;
   const rel=pathname==='/'?'index.html':`${pathname.replace(/^\//,'')}index.html`;
@@ -22,6 +28,14 @@ for(const url of urls){
   const html=fs.readFileSync(full,'utf8');
   const title=html.match(/<title>([^<]+)<\/title>/i)?.[1]||'';
   const description=attr(html,'description');
+  const planned=intentMap[pathname];
+  check(planned?.title===title && planned?.description===description,pathname+' matches approved search copy');
+  if(categories[pathname]){
+    check(title.includes(categories[pathname]) && /^Оренда /.test(title) && title.includes('Полтаві'),pathname+' names rental category and city');
+  }
+  if(/^\/rishennia\/[^/]+\/$/.test(pathname)){
+    check(title.includes('Полтаві') && !/^Оренда /.test(title),pathname+' addresses a local cleaning task');
+  }
   const canonical=html.match(/<link[^>]+rel="canonical"[^>]+href="([^"]+)"|<link[^>]+href="([^"]+)"[^>]+rel="canonical"/i);
   const canonicalUrl=canonical?.[1]||canonical?.[2]||'';
   check(Boolean(title),`${pathname} has a title`);
@@ -42,7 +56,7 @@ for(const url of urls){
 const urlset=sitemap.match(/^<\?xml version="1\.0" encoding="UTF-8"\?>\s*<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">([\s\S]*?)<\/urlset>\s*$/);
 const locEntry=/<url>\s*<loc>https:\/\/vacleaner\.pp\.ua\/(?:[a-z\d-]+\/)*<\/loc>\s*<\/url>/g;
 check(Boolean(urlset)&&!urlset[1].replace(locEntry,'').trim(), 'sitemap is a UTF-8 urlset containing only canonical HTTPS locations');
-const expected=Object.keys(JSON.parse(fs.readFileSync(path.join(root,'config/seo-map.json'),'utf8'))).map(route=>`https://vacleaner.pp.ua${route}`);
+const expected=Object.keys(intentMap).map(route=>`https://vacleaner.pp.ua${route}`);
 check(urls.length===expected.length&&new Set(urls).size===urls.length&&expected.every(url=>urls.includes(url)), 'sitemap contains each approved public route exactly once');
 const textSitemap=fs.readFileSync(path.join(root,'sitemap.txt'),'utf8');
 check(textSitemap===urls.join('\n')+'\n', 'sitemap.txt mirrors XML locations one per line');
