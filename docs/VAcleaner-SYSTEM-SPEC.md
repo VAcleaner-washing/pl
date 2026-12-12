@@ -1348,6 +1348,8 @@ Canonical topics включають:
 
 ## SEO-001 — canonical / sitemap / robots
 
+Для діагностики в Search Console додатковий `/sitemap.txt` повторює адреси з XML у тому самому порядку, по одній на рядок у UTF-8. У `robots.txt` залишається лише посилання на `/sitemap.xml`.
+
 Кожен indexable route має:
 
 - self-consistent canonical;
