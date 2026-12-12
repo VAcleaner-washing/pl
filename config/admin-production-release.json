@@ -1,24 +1,24 @@
 {
-  "version": "4.3.99",
-  "build": 4399,
-  "reviewMode": "public-sitemap-4399-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "c82b4c47d2d1520a48bbf3cca1af4f6b503eafe2",
+  "version": "4.3.100",
+  "build": 4400,
+  "reviewMode": "admin-4400-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "dc0607f6379d0321ce71fe98b09dd34e352e0471",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "84acf661b0162d06f8520aa6d1da8411a9917dbc857388bf3de17934e0e2825b",
-      "reason": "Synchronize 4399 PWA build markers only."
+      "sha256": "41cb93545fe594ba358c57f5031d7492b07a619a824da1d218bb9f4dea75c959",
+      "reason": "Synchronize 4400 PWA build markers only."
     },
     {
       "path": "assets/admin-operations.css",
-      "sha256": "945ef46048c1809e05a09474d28b8f3df159f633852b7d5f0e0fa85121f9efbf",
-      "reason": "Apply the existing mobile header inset before the first data request settles."
+      "sha256": "3ba1651c71731b9fe4ddcf58cc2e547b5cdb6f80791e7ad492a7e80ba7f48030",
+      "reason": "Increase two-day calendar date header, status/legend spacing and inter-card gap on tall mobile portrait, preserving slot geometry."
     }
   ],
   "artifactFiles": 274,
-  "artifactTreeSha256": "0ba4e8f2a74e63b01a4dece0e31a3d2d68ade90e63c39172ab7f4fd5f62f6ccc",
+  "artifactTreeSha256": "0e6ed0f294e7f5328a29453169cef8c153fae7979dcd7e287a6aaad636754c72",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "40baadb446def029c9d0bfa253f36744b335d7f0204d7019085f54f04262166b",
+  "reviewArchiveSha256": "9c17c489ba6f15cca9a150967e593ee9ef9c25d52453fa9f640f0ebfae534280",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -49,17 +49,19 @@
     132,
     133,
     134,
-    135
+    135,
+    136,
+    137
   ],
   "backendFixes": [
-    "None in 4399: no backend, public booking or business data change."
+    "None in 4400: no backend, online booking logic or business data change."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 48833065298,
-  "candidateEvidenceCommit": "b1c819e150c217e20d532b397c58f86cc4911382",
-  "candidateEvidenceArtifact": 16548437002,
-  "candidateEvidenceOuterSha256": "985cde3d3bef1a8f8299ad62e17f6d93c9bfe737ad04b4a20aa7a73748a327b1",
-  "reviewEvidence": "Owner-relayed independent APPROVE for PR #137, commit b1c819e150c217e20d532b397c58f86cc4911382. All 274 files match production-pages 16548066466; only sitemap.xml differs from the previously approved 4399 artifact. All 29 canonical HTTPS URLs are preserved, with no unsupported dates or priorities. Static, Chromium, WebKit and all four Operations passed. No application or backend change.",
+  "candidateEvidenceRun": 48942540246,
+  "candidateEvidenceCommit": "dc0607f6379d0321ce71fe98b09dd34e352e0471",
+  "candidateEvidenceArtifact": 16603187843,
+  "candidateEvidenceOuterSha256": "599ba94a8ab9e8257b0b04828c9fd77d828f59bf56109e00430af29da3ea93f4",
+  "reviewEvidence": "Owner-relayed independent APPROVE for PR #139 exact candidate dc0607f6379d0321ce71fe98b09dd34e352e0471. All 274 files match production-pages 16602978945. Chromium 440×956 date headers 48px, gap 20px, rows 45px and slots 44px; compact on short/single-day; all 14 dates intact. WebKit and all four hosted Operations passed. Physical iPhone not checked.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "160658b0888524580ec3e6f7f243f142b61342e5b55599057818d9373981ea6a",
