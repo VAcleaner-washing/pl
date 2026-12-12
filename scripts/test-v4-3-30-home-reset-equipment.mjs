@@ -12,8 +12,8 @@ function ok(value,label){if(value)console.log('PASS:',label);else{failed++;conso
 ok(/^4\.3\.\d+$/.test(pkg.version)&&Number(pkg.version.split('.')[2])>=30,'release remains on v4.3.30+');
 ok(/^4\.3\.\d+$/.test(release.version)&&Number(release.version.split('.')[2])>=30&&Number(release.build)>=4330,'release remains v4.3.30+ / build 4330+');
 ok(/class="[^"]*\bv4330\b/.test(html),'admin shell enables v4.3.30 layer');
-ok(/\/assets\/admin-v4330\.css\?v=(4330|43\d+)/.test(html),'admin loads v4.3.30 CSS');
-ok(/\/assets\/admin-v4330\.js\?v=(4330|43\d+)/.test(html),'admin loads v4.3.30 JS');
+ok(/\/assets\/admin-v4330\.css\?v=(4330|4[34]\d{2})/.test(html),'admin loads v4.3.30 CSS');
+ok(/\/assets\/admin-v4330\.js\?v=(4330|4[34]\d{2})/.test(html),'admin loads v4.3.30 JS');
 ok(sw.includes('/assets/admin-v4330.css')&&sw.includes('/assets/admin-v4330.js'),'service worker caches v4.3.30 assets');
 ok(js.includes('Kärcher Puzzi 8/1')&&js.includes('Kärcher SC 2 Deluxe')&&js.includes('Jimmy JV35')&&js.includes('ABIR WD8'),'HOME RESET exposes all four equipment units');
 ok(js.includes("aria-expanded")&&js.includes("keydown")&&js.includes("event.key!=='Enter'")&&js.includes("event.key!==' '"),'disclosure supports accessible keyboard interaction');

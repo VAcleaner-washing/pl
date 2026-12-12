@@ -1,24 +1,24 @@
 {
-  "version": "4.3.99",
-  "build": 4399,
-  "reviewMode": "public-seo-guides-4399-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "c82b4c47d2d1520a48bbf3cca1af4f6b503eafe2",
+  "version": "4.3.100",
+  "build": 4400,
+  "reviewMode": "admin-4400-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "c3bb0bdc762eead2e1cb27b299d6940d82caa8d6",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "84acf661b0162d06f8520aa6d1da8411a9917dbc857388bf3de17934e0e2825b",
-      "reason": "Synchronize 4399 PWA build markers only."
+      "sha256": "41cb93545fe594ba358c57f5031d7492b07a619a824da1d218bb9f4dea75c959",
+      "reason": "Synchronize 4400 PWA build markers only."
     },
     {
       "path": "assets/admin-operations.css",
-      "sha256": "945ef46048c1809e05a09474d28b8f3df159f633852b7d5f0e0fa85121f9efbf",
-      "reason": "Apply the existing mobile header inset before the first data request settles."
+      "sha256": "3ba1651c71731b9fe4ddcf58cc2e547b5cdb6f80791e7ad492a7e80ba7f48030",
+      "reason": "Increase two-day calendar date header, status/legend spacing and inter-card gap on tall mobile portrait, preserving slot geometry."
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "8a81921166204cdd89fd653e12cd6499075ed465169c02224ad11532bfe87d6f",
+  "artifactTreeSha256": "cca107bffa1140d14b32c393fb406783d3dea204bf86c091fa41c38cd514b148",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "3d2528bec71a63b4df585a2b0234e6264e66c914138fc91cda79778dc61b1df8",
+  "reviewArchiveSha256": "8e391bbed37228a4d31f8c3417996d61a9ba3ef8586fcdbd7b038ac2531226a1",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -49,17 +49,22 @@
     132,
     133,
     134,
-    135
+    135,
+    136,
+    137,
+    138,
+    140,
+    141
   ],
   "backendFixes": [
-    "None in 4399: no backend, public booking or business data change."
+    "None in 4400: no backend, online booking logic or business data change."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 48961651890,
-  "candidateEvidenceCommit": "67d6f1cb766ab7016416449a4764d49542c18e81",
-  "candidateEvidenceArtifact": 16611831039,
-  "candidateEvidenceOuterSha256": "28a3fbac2696632afac68008027d99930426045dac4e2c51e7a56b525e533f4a",
-  "reviewEvidence": "Independent APPROVE for PR #141 exact head 67d6f1cb766ab7016416449a4764d49542c18e81, reviewed archive 16611831039 and production-pages 16611900750 (outer SHA-256 e494917cb3991128eb3356b6cf3fc034e6d3d569463c93c76d1381677d35ebe9). All 277 files match the manifest and publication archive byte for byte; review SHA-256, tree and published archive reverified by release manager. Four blog pages and both sitemaps changed versus live. Both sitemaps contain the same 31 canonical URLs including prior 29. Chromium 390/1280 preselection Puzzi for carpet/car guides and Puzzi + Jimmy for mattress. Static, Chromium, WebKit and four Operations lanes passed; no admin, backend or online booking change.",
+  "candidateEvidenceRun": 48972621456,
+  "candidateEvidenceCommit": "c3bb0bdc762eead2e1cb27b299d6940d82caa8d6",
+  "candidateEvidenceArtifact": 16616008231,
+  "candidateEvidenceOuterSha256": "42dcb00c23519c959aecf6d1dc875c651d455a9cd9eb6c59a11c0798e2ad7a87",
+  "reviewEvidence": "Genuinely independent Codex APPROVE for PR #139 exact synchronized candidate c3bb0bdc762eead2e1cb27b299d6940d82caa8d6, review archive 16616008231 and production-pages 16616555260 (outer SHA-256 3cbdc540f9bc3dd586a50db519ea5c46547b7062573f6ad90d4088a4364f0133). All 277 files match manifest and production archive byte for byte. Calendar/admin/service worker same as prior approved 4400; both 31-URL sitemaps match live SEO-002. Release manager independently reverified artifact bytes and exact tree. Physical iPhone not checked. Hosted static, Chromium, WebKit, all four Operations and scope passed on reviewed head; initial readiness correctly withheld publication because receipt covered 4399.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",

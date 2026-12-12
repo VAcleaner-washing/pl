@@ -33,6 +33,10 @@ def main():
             context=browser.new_context(viewport={'width':width,'height':956 if width<=440 else 440 if width==956 else 700},service_workers='block',timezone_id='Europe/Kyiv')
             context.add_init_script(smoke.session_script())
             api=idle.fixtures(config,28,8,forbidden)
+            if not args.baseline:
+                reserved=smoke.booking('00000000-0000-4000-8000-000000000098','VAC-CAL-QA','confirmed',0,2)
+                reserved['vacleaner_booking_resources']=[{'resource_code':'puzzi','quantity':1}]
+                api.bookings.append(reserved)
             def handle(route):
                 request=route.request;url=urlsplit(request.url)
                 if request.url.startswith(base+'/'):return route.continue_()
@@ -64,6 +68,28 @@ def main():
                 mobile_c4=not args.baseline and width<=900 and page.locator('html').get_attribute('data-admin-ui')=='operations'
                 if mobile_c4:
                     expect(page.locator('.c4-calendar')).to_be_visible()
+                    if width==440:
+                        # Extra space belongs to date headers and legend, not slots.
+                        measure=lambda: page.locator('.calendar-grid').evaluate("""el=>{
+                          const row=el.querySelector('.day-row').getBoundingClientRect(),cards=el.querySelectorAll('.day-card'),first=cards[0].getBoundingClientRect(),last=cards[cards.length-1].getBoundingClientRect(),nav=document.querySelector('.mobile-nav').getBoundingClientRect();
+                          return {row:row.height,header:cards[0].querySelector('header').getBoundingClientRect().height,between:cards.length===2?last.top-first.bottom:0,gap:nav.top-el.getBoundingClientRect().bottom};
+                        }""")
+                        expect(page.locator('.c4-booked-note')).to_have_count(2)
+                        legend=page.locator('.c4-legend')
+                        assert legend.evaluate("el=>parseFloat(getComputedStyle(el).paddingTop)")>=3
+                        assert page.locator('.c4-booked-note').first.evaluate("el=>parseFloat(getComputedStyle(el).paddingTop)")>=4
+                        tall=measure()
+                        assert 45<=tall['row']<=46 and 47<=tall['header']<=49 and 19<=tall['between']<=21 and 10<=tall['gap']<=35,tall
+                        page.set_viewport_size({'width':440,'height':770})
+                        short=measure()
+                        assert 45<=short['row']<=46 and 30<=short['header']<=31 and 11<=short['between']<=13,short
+                        page.set_viewport_size({'width':440,'height':956})
+                        assert 47<=measure()['header']<=49,'Tall viewport restores the extra spacing'
+                        page.locator('[data-c4-select]').nth(6).click()
+                        expect(cards).to_have_count(1)
+                        assert 30<=measure()['header']<=31,'Single-day view must not stretch'
+                        page.locator('[data-c4-action=today]').click()
+                        expect(cards).to_have_count(2)
                     start=date.fromisoformat(page.locator('.c4-calendar').get_attribute('data-c4-start'))
                     geometry=[]
                     dates_seen=[]

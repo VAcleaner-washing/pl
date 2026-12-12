@@ -5,7 +5,7 @@ const nav=fs.readFileSync('scripts/admin_context_navigation_qa.py','utf8');
 const spec=fs.readFileSync('docs/VAcleaner-SYSTEM-SPEC.md','utf8');
 const mig=fs.readFileSync('supabase/migrations/20260830_vacleaner_historical_delivery_250_backfill.sql','utf8');
 const semverAtLeast=(actual,floor)=>{const a=String(actual).split('.').map(Number),b=String(floor).split('.').map(Number);for(let i=0;i<3;i++){if((a[i]||0)>(b[i]||0))return true;if((a[i]||0)<(b[i]||0))return false}return true};
-const releaseCoherent=release.version===pkg.version&&Number(release.build)===Number(String(pkg.version).replace(/\D/g,''));
+const releaseCoherent=release.version===pkg.version&&Number(release.build)===String(pkg.version).split('.').map(Number).reduce((sum,part,index)=>sum+part*[1000,100,1][index],0);
 const checks=[];
 const ck=(name,cond)=>{checks.push([name,Boolean(cond)]);console.log(`${cond?'PASS':'FAIL'}: ${name}`)};
 ck('v4.2.38+ release coherent',semverAtLeast(pkg.version,'4.2.38')&&releaseCoherent);
