@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.99
-**Baseline build:** 4399
+**Baseline version:** 4.3.100
+**Baseline build:** 4400
 **Останнє оновлення:** 2026-12-05
 **Власник логіки:** VAcleaner  
 
@@ -6742,3 +6742,27 @@ Candidate 4388 — C8 Campaigns, normal mobile admin presentation only.
 
 - Мобільна шапка звичайної адмінки має той самий верхній відступ із safe area вже у стані завантаження після холодного відкриття, зокрема після оновлення PWA. Логотип, заголовок і дзвіночок не зміщуються після відповіді API. Desktop, меню, механізм оновлення та онлайн-бронювання не змінюються.
 - Startup QA затримує відповіді fixture API і порівнює вертикальні координати трьох елементів попередньо й після завантаження на 390 px із симульованими 0/59/62 px safe area. Linux WebKit не замінює перевірку встановленої PWA на iPhone.
+
+
+# Change record — v4.3.100 / 4400 (mobile calendar spacing)
+
+### ADDED
+
+- Responsive extra space for the date titles, booked label and legend in the two-day mobile calendar.
+
+### CHANGED
+
+- On tall portrait mobile widths when two dates appear, increase only date header height and visual spacing, including the gap between cards. Equipment rows and slot buttons keep existing sizes.
+
+### FIXED
+
+- Unused space below two day cards on tall screens is allocated to the header and spacing, not oversized slots.
+
+### PRESERVED
+
+- Compact geometry on short or narrow screens, single-day view, and desktop. No change to booking availability, 14-day horizon, date/slot actions, backend, or release gates.
+
+### TESTS
+
+- `scripts/admin_calendar_controls_qa.py` tests tall and compact geometry, resizing, booked labels, single-day fallback, all 14 dates, containment and slot hit heights. Full release gates remain mandatory.
+- Historical cache/asset regression fixtures accept the 4400 build namespace; current release and worker markers remain checked against the exact release build by the canonical build gate. No functional assertions removed.

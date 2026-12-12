@@ -421,6 +421,24 @@ html[data-admin-ui="operations"][data-admin-view="calendar"]:not([data-c4-search
 #view .c4-calendar .day-card .c4-booked-note{display:inline-flex;border:1px solid #305849;background:#1a332a;color:#ade0c7;border-radius:7px;font-size:9px;font-weight:650;line-height:1.2;padding:3px 5px;margin-left:6px;flex:none}
 #view .c4-calendar .c4-legend{display:flex;align-items:center;gap:3px 8px;flex-wrap:wrap;padding:0 2px;color:#c0c8c8;font-size:9px;line-height:1.5}
 #view .c4-calendar .c4-legend span{display:inline-flex;align-items:center;gap:4px}
+/* Give the date headers and legend air on tall phones; do not stretch the slots. */
+@media(min-width:390px) and (orientation:portrait) and (min-height:891px){
+ #view .c4-calendar:has(.calendar-grid>.day-card+.day-card){
+   --c4-air:clamp(0px,calc((100dvh - 890px)/3.5),18px);
+ }
+ #view .c4-calendar .calendar-grid:has(>.day-card+.day-card){
+   row-gap:calc(12px + var(--c4-air) * .44)!important
+ }
+ #view .c4-calendar .calendar-grid:has(>.day-card+.day-card) .day-card header{
+   min-height:calc(30px + var(--c4-air))!important
+ }
+ #view .c4-calendar:has(.calendar-grid>.day-card+.day-card) .c4-legend{
+   padding-block:calc(var(--c4-air) * .22);
+ }
+ #view .c4-calendar .calendar-grid:has(>.day-card+.day-card) .c4-booked-note{
+   padding-block:calc(3px + var(--c4-air) * .11)
+ }
+}
 #view .c4-calendar .c4-legend i{width:6px;height:6px;border-radius:50%}
 .c4-dot-booked{background:#8dd0b1}.c4-dot-free{background:#70a994}.c4-dot-few{background:#e0af56}.c4-dot-busy{background:#dc7775}.c4-dot-past{background:#858f92}
 }
