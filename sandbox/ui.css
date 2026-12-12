@@ -421,10 +421,10 @@ html[data-admin-ui="operations"][data-admin-view="calendar"]:not([data-c4-search
 #view .c4-calendar .day-card .c4-booked-note{display:inline-flex;border:1px solid #305849;background:#1a332a;color:#ade0c7;border-radius:7px;font-size:9px;font-weight:650;line-height:1.2;padding:3px 5px;margin-left:6px;flex:none}
 #view .c4-calendar .c4-legend{display:flex;align-items:center;gap:3px 8px;flex-wrap:wrap;padding:0 2px;color:#c0c8c8;font-size:9px;line-height:1.5}
 #view .c4-calendar .c4-legend span{display:inline-flex;align-items:center;gap:4px}
-/* Give the date headers and legend air on tall phones; do not stretch the slots. */
-@media(min-width:390px) and (orientation:portrait) and (min-height:891px){
+/* The normal calendar measures room above the navigation; slots keep their hit area. */
+@media(min-width:390px) and (orientation:portrait) {
  #view .c4-calendar:has(.calendar-grid>.day-card+.day-card){
-   --c4-air:clamp(0px,calc((100dvh - 890px)/3.5),18px);
+   --c4-air:0px;
  }
  #view .c4-calendar .calendar-grid:has(>.day-card+.day-card){
    row-gap:calc(12px + var(--c4-air) * .44)!important

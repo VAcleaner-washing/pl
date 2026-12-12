@@ -32,6 +32,8 @@ def main():
             forbidden=[];outside=[];errors=[]
             context=browser.new_context(viewport={'width':width,'height':956 if width<=440 else 440 if width==956 else 700},service_workers='block',timezone_id='Europe/Kyiv')
             context.add_init_script(smoke.session_script())
+            if width==440 and not args.baseline:
+                context.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})")
             api=idle.fixtures(config,28,8,forbidden)
             if not args.baseline:
                 reserved=smoke.booking('00000000-0000-4000-8000-000000000098','VAC-CAL-QA','confirmed',0,2)
@@ -78,13 +80,55 @@ def main():
                         legend=page.locator('.c4-legend')
                         assert legend.evaluate("el=>parseFloat(getComputedStyle(el).paddingTop)")>=3
                         assert page.locator('.c4-booked-note').first.evaluate("el=>parseFloat(getComputedStyle(el).paddingTop)")>=4
-                        tall=measure()
-                        assert 45<=tall['row']<=46 and 47<=tall['header']<=49 and 19<=tall['between']<=21 and 10<=tall['gap']<=35,tall
-                        page.set_viewport_size({'width':440,'height':770})
-                        short=measure()
-                        assert 45<=short['row']<=46 and 30<=short['header']<=31 and 11<=short['between']<=13,short
+                        def settle():
+                            page.evaluate('() => new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))')
+                        for height,safe in [(956,0),(890,0),(880,0),(860,0),(880,20),(770,20)]:
+                            page.set_viewport_size({'width':440,'height':height})
+                            page.locator('html').evaluate("""(el,s)=>{
+                                el.style.setProperty('--pwa-safe-top',s?'15px':'0px');
+                                el.style.setProperty('--pwa-safe-bottom',s+'px');
+                            }""",safe)
+                            settle()
+                            measured=measure()
+                            room=page.locator('.c4-calendar').evaluate("""el=>{
+                              const main=el.closest('.main'),nav=document.querySelector('.mobile-nav');
+                              const limit=Math.min(main.getBoundingClientRect().bottom,nav.getBoundingClientRect().top,
+                                visualViewport.offsetTop+visualViewport.height);
+                              const clearance=()=>limit-el.getBoundingClientRect().bottom-main.scrollTop;
+                              const actual=clearance(),scroll=main.scrollHeight,old=el.style.cssText;
+                              el.style.setProperty('--c4-air','0px','important');
+                              const compact=clearance(),compactScroll=main.scrollHeight;el.style.cssText=old;
+                              return {actual,compact,scroll,compactScroll};
+                            }""")
+                            expected=min(18,max(0,(room['compact']-18)/2.88))
+                            assert abs(measured['header']-30-expected)<=1.1,(height,safe,measured,room)
+                            assert 45<=measured['row']<=46 and abs(measured['between']-12-.44*expected)<=1.1,measured
+                            assert expected==0 or room['actual']>=17.9,room
+                            assert room['scroll']<=room['compactScroll']+1,room
+                            if height==770:
+                                main=page.locator('.main')
+                                saved=main.evaluate('m=>{m.scrollTop=32;return m.scrollTop}')
+                                assert saved>0
+                                page.evaluate("dispatchEvent(new Event('resize'))")
+                                settle()
+                                assert main.evaluate('m=>m.scrollTop')==saved and measure()['header']<=31
+                                main.evaluate('m=>m.scrollTop=0')
+                            if height==880 and not safe:
+                                assert expected>0,'sub-891 viewport with measurable free space must expand'
+                                page.screenshot(path=str(out/'440x880-fit.png'))
+                        page.locator('html').evaluate("el=>{el.style.removeProperty('--pwa-safe-top');el.style.removeProperty('--pwa-safe-bottom')}")
+
                         page.set_viewport_size({'width':440,'height':956})
+                        settle()
                         assert 47<=measure()['header']<=49,'Tall viewport restores the extra spacing'
+                        # Wrapping the legend consumes the surplus. Rerender through
+                        # the existing observer, then restore the fixture before navigation.
+                        legend.evaluate("el=>{const note=document.createElement('span');note.dataset.fitWitness='';note.textContent='Довгий підпис '.repeat(100);el.append(note)}")
+                        settle()
+                        assert 30<=measure()['header']<=31
+                        legend.locator('[data-fit-witness]').evaluate('el=>el.remove()')
+                        settle()
+                        assert 47<=measure()['header']<=49
                         page.locator('[data-c4-select]').nth(6).click()
                         expect(cards).to_have_count(1)
                         assert 30<=measure()['header']<=31,'Single-day view must not stretch'
@@ -105,6 +149,7 @@ def main():
                         for i,key in enumerate(keys):
                             controls.nth(i).click()
                             expect(cards).to_have_count(1 if i==6 else 2)
+                            expect(page.locator('[data-c4-action=today]')).to_have_attribute('aria-pressed','true' if key==start.isoformat() else 'false')
                             expect(cards.first).to_have_attribute('data-c4-card',key)
                             if i<6:expect(cards.last).to_have_attribute('data-c4-card',keys[i+1])
                             geometry.extend(card_geometry(cards.first))

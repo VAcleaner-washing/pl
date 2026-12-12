@@ -516,12 +516,47 @@ function c8CampaignUI(){
   main.append(details);
  });
 }
-const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;brandUI();listUI();detailUI();dashboardUI();c3UI();c8CampaignUI()})};
+let calendarPane=null;
+const calendarSize=new ResizeObserver(()=>schedule());
+function fitCalendar(){
+ if(document.documentElement.dataset.adminUi!=='operations')return;
+ const calendar=document.querySelector('#view .c4-calendar');
+ const main=calendar?.closest('.main')||null;
+ if(main!==calendarPane){
+  calendarSize.disconnect();
+  calendarPane=main;
+  if(main)calendarSize.observe(main);
+ }
+ if(!calendar)return;
+ const setAir=value=>calendar.style.setProperty('--c4-air',value+'px');
+ if(!matchMedia('(min-width:390px) and (max-width:900px) and (orientation:portrait)').matches||
+    document.querySelector('.keyboard-open')||calendar.querySelectorAll('.calendar-grid>.day-card').length!==2){
+  calendar.style.removeProperty('--c4-air');
+  return;
+ }
+ const viewport=window.visualViewport;
+ const limit=Math.min(main.getBoundingClientRect().bottom,document.querySelector('.mobile-nav').getBoundingClientRect().top,
+   viewport?viewport.offsetTop+viewport.height:innerHeight)-18;
+ const bottom=()=>calendar.getBoundingClientRect().bottom+main.scrollTop;
+ setAir(0);
+ const spare=limit-bottom();
+ if(spare<=0)return;
+ let air=Math.min(18,spare/2.88);
+ setAir(air);
+ // Recheck actual wrapped labels; round down until the clearance is satisfied.
+ while(air>0&&bottom()>limit){
+  air=Math.max(0,Math.floor(air-1));
+  setAir(air);
+ }
+}
+const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;brandUI();listUI();detailUI();dashboardUI();c3UI();c8CampaignUI();fitCalendar()})};
 if(hosted){
  // Retain the MediaQueryList and also observe viewport resize. WebKit can
  // deliver the breakpoint update later than its first responsive style pass.
  layoutMedia.addEventListener('change',schedule);
 }
+window.visualViewport?.addEventListener('resize',schedule,{passive:true});
+document.fonts?.addEventListener('loadingdone',schedule);
 window.addEventListener('resize',schedule,{passive:true});
 const observer=new MutationObserver(records=>{for(const record of records)for(const removed of record.removedNodes)dashboardRemember(removed);timeUI();schedule()});
 observer.observe(document.querySelector('#adminMount'),{childList:true,subtree:true});
