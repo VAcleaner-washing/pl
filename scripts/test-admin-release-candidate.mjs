@@ -77,8 +77,15 @@ check('compiled form policy retains pending, dirty, acknowledgement and unload g
 check('normal CSS contains no banner or reserved banner gap',()=>{
   assert(css.includes('html[data-admin-ui="operations"]'));
   assert(!/data-admin-lab|\.lab-banner|\.lab-tools|--lab-bar|--admin-ui-bar|48px\s*\+\s*env\(safe-area-inset-top/.test(css));
-  assert(!/html\[data-admin-ui="operations"\]\s+\.(?:topbar|sidebar)\s*\{/.test(css));
-  assert(!/html\[data-admin-ui="operations"\]\s+\.main\s*\{\s*top:/.test(css));
+  // D1 may style the desktop shell. The fixed offsets remain owned by the base
+  // layout, and the same selectors must never introduce banner space on mobile.
+  const shellRule=/html\[data-admin-ui="operations"\]\s+\.(?:topbar|sidebar)\s*\{/;
+  const desktopBlock=/@media\s*\(min-width:\s*901px\)\s*\{(?:[^{}]*\{[^{}]*\})*\s*\}/g;
+  assert(!shellRule.test(css.replace(desktopBlock,'')));
+  const hasShellOffset=sheet=>[...sheet.matchAll(/html\[data-admin-ui="operations"\]\s+\.(?:topbar|sidebar|main)\s*\{([^{}]*)\}/g)]
+    .some(([,body])=>/(?:^|;)\s*(?:top|inset(?:-block(?:-start)?)?)\s*:/i.test(body));
+  assert(!hasShellOffset(css));
+  assert(hasShellOffset('html[data-admin-ui="operations"] .topbar { color: white; top:48px }'));
 });
 check('normal component rows own the safe area without hiding controls',()=>{
   assert(css.includes('.operations-detail-layout>.detail-top{padding-top:calc(10px + var(--pwa-safe-top,0px))'));
