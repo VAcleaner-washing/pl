@@ -5,7 +5,8 @@ Viewport/device flags are emulation, not physical iPhone certification.
 """
 import argparse
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -29,6 +30,10 @@ def main():
     with pages_server(root) as base,sync_playwright() as pw:
         browser=getattr(pw,args.browser).launch(**({'headless':True,'args':['--no-sandbox']} if args.browser=='chromium' else {'headless':True}))
         for width in map(int,args.widths.split(',')):
+            # Exercise the UTC/Kyiv date boundary on every run, including summer time.
+            instant=datetime.now(timezone.utc).replace(hour=22,minute=21,second=0,microsecond=0)
+            business_day=instant.astimezone(ZoneInfo('Europe/Kyiv')).date()
+            assert business_day==instant.date()+timedelta(days=1)
             forbidden=[];outside=[];errors=[]
             context=browser.new_context(viewport={'width':width,'height':956 if width<=440 else 440 if width==956 else 700},service_workers='block',timezone_id='Europe/Kyiv')
             context.add_init_script(smoke.session_script())
@@ -37,6 +42,9 @@ def main():
             api=idle.fixtures(config,28,8,forbidden)
             if not args.baseline:
                 reserved=smoke.booking('00000000-0000-4000-8000-000000000098','VAC-CAL-QA','confirmed',0,2)
+                start=business_day.isoformat()
+                finish=(business_day+timedelta(days=2)).isoformat()
+                reserved.update(start_date=start,return_date=finish,start_at=f'{start}T07:00:00.000Z',end_at=f'{finish}T09:30:00.000Z')
                 reserved['vacleaner_booking_resources']=[{'resource_code':'puzzi','quantity':1}]
                 api.bookings.append(reserved)
             def handle(route):
@@ -55,6 +63,7 @@ def main():
                 return api(route)
             context.route('**/*',handle)
             page=context.new_page();page.on('pageerror',lambda error:errors.append(str(error)))
+            page.clock.set_fixed_time(instant)
             page.set_default_timeout(10000)
             record={'width':width,'passed':False}
             try:
@@ -76,12 +85,13 @@ def main():
                           const row=el.querySelector('.day-row').getBoundingClientRect(),cards=el.querySelectorAll('.day-card'),first=cards[0].getBoundingClientRect(),last=cards[cards.length-1].getBoundingClientRect(),nav=document.querySelector('.mobile-nav').getBoundingClientRect();
                           return {row:row.height,header:cards[0].querySelector('header').getBoundingClientRect().height,between:cards.length===2?last.top-first.bottom:0,gap:nav.top-el.getBoundingClientRect().bottom};
                         }""")
+                        def settle():
+                            page.evaluate('() => new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))')
+                        settle()
                         expect(page.locator('.c4-booked-note')).to_have_count(2)
                         legend=page.locator('.c4-legend')
                         assert legend.evaluate("el=>parseFloat(getComputedStyle(el).paddingTop)")>=3
                         assert page.locator('.c4-booked-note').first.evaluate("el=>parseFloat(getComputedStyle(el).paddingTop)")>=4
-                        def settle():
-                            page.evaluate('() => new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))')
                         for height,safe in [(956,0),(890,0),(880,0),(860,0),(880,20),(770,20)]:
                             page.set_viewport_size({'width':440,'height':height})
                             page.locator('html').evaluate("""(el,s)=>{
@@ -135,6 +145,7 @@ def main():
                         page.locator('[data-c4-action=today]').click()
                         expect(cards).to_have_count(2)
                     start=date.fromisoformat(page.locator('.c4-calendar').get_attribute('data-c4-start'))
+                    assert start==business_day,(start,business_day)
                     geometry=[]
                     dates_seen=[]
                     for index in range(2):
