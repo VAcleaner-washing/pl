@@ -1201,6 +1201,7 @@ def main():
             expect(client.locator('.client-editor-summary')).to_contain_text(re.compile(r'1\s200 грн'))
             check('C5 clients preserve rental spend excluding deposits, localised counts, contact and return paths', True)
         except Exception as error:
+            traceback.print_exc()
             check('candidate acceptance completed', False, error=str(error), trace=traceback.format_exc())
             try:
                 capture(page, 'failure')

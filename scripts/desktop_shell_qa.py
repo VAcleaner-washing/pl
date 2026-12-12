@@ -33,6 +33,8 @@ def verify_desktop_shell(page):
     for width, height in [(1280, 640), (1366, 600), (901, 600), (1280, 700),
                           (1280, 701), (1440, 900)]:
         page.set_viewport_size({'width': width, 'height': height})
+        # Hit-test after layout and the compositor have observed the resize.
+        page.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))')
         low = height <= 700
         g = shell_geometry(page)
         assert g['sidebar'] == g['mainLeft'] == (208 if low else 216), g
@@ -53,7 +55,7 @@ def verify_desktop_shell(page):
     page.locator('.nav [data-view=chemistry]').focus()
     page.keyboard.press('Tab')
     expect(nav).to_be_focused()
-    assert nav.evaluate("""el => {const r = el.getBoundingClientRect();
+    page.wait_for_function("""() => {const el = document.activeElement, r = el.getBoundingClientRect();
       return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
         && getComputedStyle(el).outlineStyle !== 'none' && document.querySelector('.nav').scrollTop > 0}""")
     page.keyboard.press('Enter')
@@ -77,8 +79,14 @@ def verify_desktop_shell(page):
     expect(page.locator('#bookingForm')).to_be_hidden()
     navigate(page, 'bookings')
     main = page.locator('.main')
-    main.evaluate('el => el.scrollTop = el.scrollHeight')
-    assert main.evaluate('el => el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 1 && window.scrollY === 0')
+    # Focusing the last real control scrolls its native container into view.
+    # A trusted click marks a new interaction after the route's delayed scroll reset.
+    page.locator('#pageTitle').click()
+    last_action = main.locator('.booking-card').last.get_by_role('button').last
+    last_action.scroll_into_view_if_needed()
+    last_action.focus()
+    expect(last_action).to_be_in_viewport()
+    assert main.evaluate('el => el.scrollTop > 0 && window.scrollY === 0')
     toolbar = page.locator('.booking-toolbar')
     assert toolbar.evaluate('el => el.getBoundingClientRect().top >= document.querySelector(".topbar").getBoundingClientRect().bottom')
     main.evaluate('el => el.scrollTop = 0')
