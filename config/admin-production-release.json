@@ -1,29 +1,29 @@
 {
-  "version": "4.3.101",
-  "build": 4401,
-  "reviewMode": "admin-4401-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "6843ad9ea87c7f028c265f078c135e7970a601c3",
+  "version": "4.3.102",
+  "build": 4402,
+  "reviewMode": "admin-4402-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "7b97c8a18e2adfd7d0171cdc7d398ad9542fdd91",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "e81c8d89cc9d8480a9a8637ef3da7175e61c091c7d364eddab2637265f4f1dd4",
+      "sha256": "26ef0f7c2920b992c73ead8cf4502428fb0528e1a303c4726cabb6a121fd1340",
       "reason": "Release build markers only."
     },
     {
       "path": "assets/admin-operations.css",
-      "sha256": "8505f5df5047f02b84dcea7f449d7aba943f18a86b2e44a1c227f97e62461cd3",
-      "reason": "Desktop 01 shared shell, geometry, spacing, focus and low-height rules at >=901 CSS px."
+      "sha256": "b49dbb2042ab369be3e9411b48d02fb18ec9beaa72f7fe6b16fa23782a32bb82",
+      "reason": "Remove rigid viewport-height threshold; use measured air for two mobile portrait calendar cards."
     },
     {
       "path": "assets/admin-operations-ui.js",
-      "sha256": "289196a3c75a2177b10a4d89125c60ef3c5f5b38be11f7f0496aca0015a525ca",
-      "reason": "Restore same existing search control and focus on mobile-to-desktop transition; no business logic change."
+      "sha256": "9fcd97cf668c9b73f7b3e10230dcca41260631f294c834b955cfaf4a548ef525",
+      "reason": "Measure compact calendar and visible main/nav/visual viewport; reserve 18px and clamp expansion; respect resize, font/layout and existing scroll/short/single/landscape."
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "be94f20275f353c2d65cd9cf884a80dd15ca4dd363ea2f45d6bf35a6c82ae3fb",
+  "artifactTreeSha256": "d8235072ab7eea9d4ce790927c06eee0b41788d0e9443caf8447321b65a14d26",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "ea15026c3e49f3cf72204a6592a68a6afa37c7218b787e02ef9639087e7ba500",
+  "reviewArchiveSha256": "bd8bcf18c60b7072a049fb8e74cb7e350b3df5fdc4a31b3efc89674af60ed9d1",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -60,17 +60,18 @@
     138,
     139,
     140,
-    141
+    141,
+    142
   ],
   "backendFixes": [
-    "None in 4401: no backend, public online booking logic, formulas or business data change."
+    "None in 4402: no backend, online booking, business logic, formulas or data change."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 48997694738,
-  "candidateEvidenceCommit": "6843ad9ea87c7f028c265f078c135e7970a601c3",
-  "candidateEvidenceArtifact": 16627335554,
-  "candidateEvidenceOuterSha256": "0fec41b097f78c773dc57341797d79cd12ccad40917c0386fdee10c7e5cc1877",
-  "reviewEvidence": "Independent ChatGPT/Alice APPROVE of Codex implementation for PR #142 exact commit 6843ad9ea87c7f028c265f078c135e7970a601c3. Review ZIP 16627335554 and production-pages 16627670144 (outer SHA-256 a2b766a7537ed7c1d4c69c0436cbaad2978f6501a74c9bc905b7c62881d6131e): 277/277 files match manifest and byte-for-byte identical published candidate and local stamped build. Independent desktop Chromium 154/154; 7 paired renders, same text, 1280x640 and 1366x600 content 206.69 to 151.38 CSS px, 208/60 shell; standard 216/64; 901x600 fits. Mobile Upcoming 390x844 and Calendar 440x956 pixel-identical. Supplementary local mobile 317/333 on both 4400 and 4401, all 16 geometry failure records identical; pinned hosted Chromium, WebKit, all four Operations, static and scope passed. Readiness initially blocked solely because receipt still covered 4400. Physical iPhone on 4400 confirmed compact calendar despite tall-device appearance; pre-existing issue, separate follow-up, not a D1 regression. Physical iPhone 4401 not yet verified. No public sitemap change.",
+  "candidateEvidenceRun": 49028571571,
+  "candidateEvidenceCommit": "7b97c8a18e2adfd7d0171cdc7d398ad9542fdd91",
+  "candidateEvidenceArtifact": 16639168852,
+  "candidateEvidenceOuterSha256": "698956eb591968b4451c284b24b1e26b82886a4725e7aa5fcdd42b13b6bd88c8",
+  "reviewEvidence": "Independent ChatGPT/Alice APPROVE of Codex implementation PR #143 exact commit 7b97c8a18e2adfd7d0171cdc7d398ad9542fdd91, review archive 16639168852 and production-pages 16640160728 (outer SHA-256 aff1409f509ff6bcc06b641edb3063af618eb88918b9ce8bbfdd2a4e4857cc77). Both archive CRCs and independently computed tree match; 277/277 files match manifest and are byte-identical to production-pages from same run. Independent Chromium calendar controls 5/5 (320,440,956,1024,1440) on exact archive and 8 paired same-data 4401/4402 renders: 440x880 safe15/10 headers 30→40.45, gap12→16.59, clearance48.11→18.02, scroll0; 440x890 headers43.92, 440x956 headers48, 440x900 safe59/34 no new scroll; short/landscape/narrow/single and desktop preserved, text/actions same, slots>=44. No production writes. Static, Chromium, WebKit, all four Operations and scope 49028571712 passed. Readiness initially blocked only because receipt covered 4401. Both 31 URL sitemaps byte unchanged. Physical owner iPhone showed old 4400 compact geometry; actual viewport unmeasured, 4402 device acceptance separate.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
