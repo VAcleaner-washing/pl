@@ -44,6 +44,8 @@ const locEntry=/<url>\s*<loc>https:\/\/vacleaner\.pp\.ua\/(?:[a-z\d-]+\/)*<\/loc
 check(Boolean(urlset)&&!urlset[1].replace(locEntry,'').trim(), 'sitemap is a UTF-8 urlset containing only canonical HTTPS locations');
 const expected=Object.keys(JSON.parse(fs.readFileSync(path.join(root,'config/seo-map.json'),'utf8'))).map(route=>`https://vacleaner.pp.ua${route}`);
 check(urls.length===expected.length&&new Set(urls).size===urls.length&&expected.every(url=>urls.includes(url)), 'sitemap contains each approved public route exactly once');
+const textSitemap=fs.readFileSync(path.join(root,'sitemap.txt'),'utf8');
+check(textSitemap===urls.join('\n')+'\n', 'sitemap.txt mirrors XML locations one per line');
 const robots=fs.readFileSync(path.join(root,'robots.txt'),'utf8');
 check(/^Sitemap:\s+https:\/\/vacleaner\.pp\.ua\/sitemap\.xml\s*$/m.test(robots), 'robots advertises the canonical sitemap endpoint');
 
