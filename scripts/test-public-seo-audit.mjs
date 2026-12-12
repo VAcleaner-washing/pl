@@ -73,6 +73,21 @@ for(const url of urls){
 }
 for(const ref of [...localAssetRefs].sort())check(fs.existsSync(path.join(root,ref.replace(/^\//,''))),`referenced local media exists: ${ref}`);
 
+const blogIndex=fs.readFileSync(path.join(root,'blog/index.html'),'utf8');
+for(const slug of ['yak-pochystyty-kylym-vdoma','yak-pochystyty-sydinnia-avto']){
+  const route='/blog/'+slug+'/';
+  const url='https://vacleaner.pp.ua'+route;
+  const guide=fs.readFileSync(path.join(root,route,'index.html'),'utf8');
+  const schema=JSON.parse(guide.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const article=schema['@graph'].find(n=>n['@type']==='BlogPosting');
+  check(blogIndex.includes('href="'+route+'"') && urls.includes(url),slug+' linked from blog and sitemap');
+  check(article?.mainEntityOfPage===url && guide.includes('<h1>'+article.headline+'</h1>'),slug+' has its own article identity');
+  check(guide.includes('href="/tekhnika/karcher-puzzi-8-1/"') && guide.includes('href="/bronuvannia/?product=puzzi"'),slug+' offers Puzzi details and booking');
+  check(guide.includes('виробник') && guide.includes('висихання'),slug+' covers material limits and drying');
+}
+const mattressGuide=fs.readFileSync(path.join(root,'blog/yak-pochystyty-matrats-vdoma/index.html'),'utf8');
+check(mattressGuide.includes('Jimmy, Puzzi чи комплект?') && mattressGuide.includes('href="/bronuvannia/?product=puzzi_jimmy"'),'mattress choices preserve bundle booking');
+
 const puzzi=fs.readFileSync(path.join(root,'tekhnika/karcher-puzzi-8-1/index.html'),'utf8');
 const puzziCss=fs.readFileSync(path.join(root,'assets/puzzi-seo.css'),'utf8');
 check(!puzzi.includes('"streetAddress"'),'Puzzi JSON-LD does not expose a fixed pickup address');
