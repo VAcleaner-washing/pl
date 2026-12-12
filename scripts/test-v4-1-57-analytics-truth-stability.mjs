@@ -72,12 +72,12 @@ check('stamp retires historical per-km delivery patch',!stamp.includes("'scripts
 
 // Static-copy normalization must no longer roll final SEO descriptions backwards before later patches repair them.
 const finalDescriptions={
-  'index.html':'Оренда професійної техніки для прибирання у Полтаві: Kärcher Puzzi, SC 2, Jimmy та робот для вікон, підбір, інструктаж і підтримка.',
+  'index.html':'Почистіть диван, матрац, кухню чи вікна самостійно. Підберіть техніку, перевірте вільні дати й забронюйте онлайн з доставкою по Полтаві або самовивозом.',
   'vidhuky/index.html':'Як проходить оренда VAcleaner у Полтаві: реальні кадри процесу, завершені оренди та оригінальні відгуки клієнтів у Instagram Highlights.',
   'umovy/index.html':'Умови оренди VAcleaner: підтвердження заявки, передоплата 200 грн, скасування за 3 доби, залог, видача, користування, повернення та фінальний розрахунок.',
-  'rishennia/textile/index.html':'Як глибоко почистити диван і м’які меблі вдома: підготовка, локальні плями, контроль вологи та промивання текстилю Kärcher Puzzi.',
-  'rishennia/steam/index.html':'Що можна чистити пароочисником удома: кухня, ванна, плитка та шви, де пара доречна, де потрібна обережність і як працювати з Kärcher SC 2.',
-  'rishennia/windows/index.html':'Як спростити миття звичайних і панорамних вікон: підготовка скла, безпечний запуск, страхування та робота з роботом ABIR WD8.',
+  'rishennia/textile/index.html':'Для дивана, крісел і текстильної оббивки підберіть миючий пилосос і засоби для самостійного чищення. Перевірте дати оренди у Полтаві.',
+  'rishennia/steam/index.html':'Плануєте відмити плитку, шви чи кухонні поверхні самостійно? Перевірте, де доречна пара, та оберіть дату оренди пароочисника у Полтаві.',
+  'rishennia/windows/index.html':'Звичайні чи панорамні вікна? Перевірте, чи підійде робот для вашого скла, як підготувати його до роботи й коли можна взяти в оренду у Полтаві.',
 };
 for(const [file,description] of Object.entries(finalDescriptions)){
   check(`final description present in ${file}`,read(file).includes(description));
