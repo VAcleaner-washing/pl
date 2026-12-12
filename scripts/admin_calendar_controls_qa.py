@@ -16,7 +16,18 @@ import admin_idle_qa as idle
 from admin_entrypoint_finance_qa import pages_server
 
 
+def latest_boundary(now):
+    boundary = now.replace(hour=22, minute=21, second=0, microsecond=0)
+    if boundary > now:
+        boundary -= timedelta(days=1)
+    return boundary
+
+
 def main():
+    early = datetime(2026, 1, 1, 1, tzinfo=timezone.utc)
+    previous = datetime(2025, 12, 31, 22, 21, tzinfo=timezone.utc)
+    assert latest_boundary(early) == previous
+    assert latest_boundary(previous) == previous
     parser=argparse.ArgumentParser()
     parser.add_argument('--root',default='dist')
     parser.add_argument('--artifacts',default='pwa-test-results/calendar-controls')
@@ -31,7 +42,9 @@ def main():
         browser=getattr(pw,args.browser).launch(**({'headless':True,'args':['--no-sandbox']} if args.browser=='chromium' else {'headless':True}))
         for width in map(int,args.widths.split(',')):
             # Exercise the UTC/Kyiv date boundary on every run, including summer time.
-            instant=datetime.now(timezone.utc).replace(hour=22,minute=21,second=0,microsecond=0)
+            now=datetime.now(timezone.utc)
+            instant=latest_boundary(now)
+            assert instant<=now
             business_day=instant.astimezone(ZoneInfo('Europe/Kyiv')).date()
             assert business_day==instant.date()+timedelta(days=1)
             forbidden=[];outside=[];errors=[]
