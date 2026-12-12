@@ -13,6 +13,12 @@ const attr=(html,name)=>{
   return html.match(new RegExp(`<meta[^>]+content="([^"]*)"[^>]+(?:name|property)="${name}"[^>]*>`,`i`))?.[1]||'';
 };
 
+const intentMap=JSON.parse(fs.readFileSync(path.join(root,'config/seo-map.json'),'utf8'));
+const categories={
+  '/tekhnika/karcher-puzzi-8-1/':'миючого пилососа',
+  '/tekhnika/karcher-sc-2-deluxe/':'пароочисника',
+  '/tekhnika/robot-dlia-vikon-abir/':'робота для миття вікон',
+};
 for(const url of urls){
   const pathname=new URL(url).pathname;
   const rel=pathname==='/'?'index.html':`${pathname.replace(/^\//,'')}index.html`;
@@ -22,6 +28,14 @@ for(const url of urls){
   const html=fs.readFileSync(full,'utf8');
   const title=html.match(/<title>([^<]+)<\/title>/i)?.[1]||'';
   const description=attr(html,'description');
+  const planned=intentMap[pathname];
+  check(planned?.title===title && planned?.description===description,pathname+' matches approved search copy');
+  if(categories[pathname]){
+    check(title.includes(categories[pathname]) && /^Оренда /.test(title) && title.includes('Полтаві'),pathname+' names rental category and city');
+  }
+  if(/^\/rishennia\/[^/]+\/$/.test(pathname)){
+    check(title.includes('Полтаві') && !/^Оренда /.test(title),pathname+' addresses a local cleaning task');
+  }
   const canonical=html.match(/<link[^>]+rel="canonical"[^>]+href="([^"]+)"|<link[^>]+href="([^"]+)"[^>]+rel="canonical"/i);
   const canonicalUrl=canonical?.[1]||canonical?.[2]||'';
   check(Boolean(title),`${pathname} has a title`);
@@ -42,7 +56,7 @@ for(const url of urls){
 const urlset=sitemap.match(/^<\?xml version="1\.0" encoding="UTF-8"\?>\s*<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">([\s\S]*?)<\/urlset>\s*$/);
 const locEntry=/<url>\s*<loc>https:\/\/vacleaner\.pp\.ua\/(?:[a-z\d-]+\/)*<\/loc>\s*<\/url>/g;
 check(Boolean(urlset)&&!urlset[1].replace(locEntry,'').trim(), 'sitemap is a UTF-8 urlset containing only canonical HTTPS locations');
-const expected=Object.keys(JSON.parse(fs.readFileSync(path.join(root,'config/seo-map.json'),'utf8'))).map(route=>`https://vacleaner.pp.ua${route}`);
+const expected=Object.keys(intentMap).map(route=>`https://vacleaner.pp.ua${route}`);
 check(urls.length===expected.length&&new Set(urls).size===urls.length&&expected.every(url=>urls.includes(url)), 'sitemap contains each approved public route exactly once');
 const textSitemap=fs.readFileSync(path.join(root,'sitemap.txt'),'utf8');
 check(textSitemap===urls.join('\n')+'\n', 'sitemap.txt mirrors XML locations one per line');
@@ -58,6 +72,21 @@ for(const url of urls){
   for(const match of html.matchAll(/(?:href|src|content)="(?:https:\/\/vacleaner\.pp\.ua)?(\/[^"?#]+\.(?:png|jpe?g|webp|ico))[^"']*"/gi))localAssetRefs.add(match[1]);
 }
 for(const ref of [...localAssetRefs].sort())check(fs.existsSync(path.join(root,ref.replace(/^\//,''))),`referenced local media exists: ${ref}`);
+
+const blogIndex=fs.readFileSync(path.join(root,'blog/index.html'),'utf8');
+for(const slug of ['yak-pochystyty-kylym-vdoma','yak-pochystyty-sydinnia-avto']){
+  const route='/blog/'+slug+'/';
+  const url='https://vacleaner.pp.ua'+route;
+  const guide=fs.readFileSync(path.join(root,route,'index.html'),'utf8');
+  const schema=JSON.parse(guide.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const article=schema['@graph'].find(n=>n['@type']==='BlogPosting');
+  check(blogIndex.includes('href="'+route+'"') && urls.includes(url),slug+' linked from blog and sitemap');
+  check(article?.mainEntityOfPage===url && guide.includes('<h1>'+article.headline+'</h1>'),slug+' has its own article identity');
+  check(guide.includes('href="/tekhnika/karcher-puzzi-8-1/"') && guide.includes('href="/bronuvannia/?product=puzzi"'),slug+' offers Puzzi details and booking');
+  check(guide.includes('виробник') && guide.includes('висихання'),slug+' covers material limits and drying');
+}
+const mattressGuide=fs.readFileSync(path.join(root,'blog/yak-pochystyty-matrats-vdoma/index.html'),'utf8');
+check(mattressGuide.includes('Jimmy, Puzzi чи комплект?') && mattressGuide.includes('href="/bronuvannia/?product=puzzi_jimmy"'),'mattress choices preserve bundle booking');
 
 const puzzi=fs.readFileSync(path.join(root,'tekhnika/karcher-puzzi-8-1/index.html'),'utf8');
 const puzziCss=fs.readFileSync(path.join(root,'assets/puzzi-seo.css'),'utf8');

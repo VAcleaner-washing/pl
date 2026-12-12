@@ -10,6 +10,25 @@ ARTICLES=[
  'blog/shcho-mozhna-i-ne-mozhna-chystyty-paroochysnykom/index.html',
  'blog/yak-pomyty-vikna-robotom/index.html',
 ]
+PRIORITY_GUIDES=[
+ '/blog/yak-pochystyty-dyvan-vdoma/',
+ '/blog/skilky-sokhne-dyvan-pislia-chyshchennia/',
+ '/blog/yak-prybraty-zapakh-z-dyvana/',
+ '/blog/yak-pochystyty-matrats-vdoma/',
+ '/blog/shcho-mozhna-i-ne-mozhna-chystyty-paroochysnykom/',
+ '/blog/yak-pomyty-vikna-robotom/',
+]
+SUPPORT_GUIDES=[
+ '/blog/yak-vyvesty-plyamu-z-dyvana/',
+ '/blog/yak-pochystyty-matrats-pislia-dytyny/',
+ '/blog/yak-pochystyty-sydinnia-avto/',
+ '/blog/yak-pochystyty-kylym-vdoma/',
+]
+def exact_guide_links(page,selector,expected):
+ links=page.locator(selector)
+ hrefs=links.evaluate_all("els=>els.map(el=>el.getAttribute('href'))")
+ return sorted(hrefs,key=lambda x:x or '')==sorted(expected) and all(link.is_visible() for link in links.all())
+
 EDITORIAL_ARTICLES=[
  'blog/skilky-sokhne-dyvan-pislia-chyshchennia/index.html',
  'blog/yak-pochystyty-dyvan-vdoma/index.html',
@@ -53,8 +72,16 @@ with sync_playwright() as pw:
      check(page.locator('.content-quick-answer').count()==1 and page.locator('.content-quick-answer').is_visible(),f'{label}: quick answer visible')
      check(page.locator('.content-article-links').count()==1,f'{label}: contextual route links exist')
     else:
-     check(page.locator('.content-priority-grid>a').count()==6,f'{label}: six priority guides visible')
-     check(page.locator('.content-support-grid>a').count()==2,f'{label}: supporting guides preserved')
+     priority='.content-priority-grid>a';support='.content-support-grid>a'
+     check(exact_guide_links(page,priority,PRIORITY_GUIDES),f'{label}: six exact priority guides visible')
+     check(exact_guide_links(page,support,SUPPORT_GUIDES),f'{label}: four exact supporting guides visible')
+     # Negative controls are isolated to this test document; no real page or backend mutation.
+     original_href=page.locator(support).last.get_attribute('href')
+     page.locator(support).last.evaluate("el=>el.setAttribute('href','/blog/incorrect-guide/')")
+     check(not exact_guide_links(page,support,SUPPORT_GUIDES),f'{label}: rejects wrong supporting guide href')
+     page.locator(support).last.evaluate("(el,href)=>el.setAttribute('href',href)",original_href)
+     page.locator(support).last.evaluate("el=>el.remove()")
+     check(not exact_guide_links(page,support,SUPPORT_GUIDES),f'{label}: rejects missing supporting guide')
     page.close()
   for rel in EDITORIAL_ARTICLES:
    for w,h in [(390,844),(1280,800)]:

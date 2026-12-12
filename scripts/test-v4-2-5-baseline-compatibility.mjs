@@ -7,7 +7,7 @@ let passed=0;const failed=[];
 function ok(name,cond){if(cond){passed++;console.log('PASS:',name)}else{failed.push(name);console.log('FAIL:',name)}}
 const sitemap=read('sitemap.xml');
 const urls=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
-ok('v4.1.63 route baseline keeps 29 sitemap URLs',urls.length===29);
+ok('v4.1.63 route baseline preserves all 29 original URLs',crypto.createHash('sha256').update(urls.slice(0,29).join('\n')+'\n').digest('hex')==='5a3545737a7bb3f117763390c4b975ed9229af4ef9618a17ef65207029b9c4c1');
 for(const route of ['https://vacleaner.pp.ua/','https://vacleaner.pp.ua/bronuvannia/','https://vacleaner.pp.ua/pidbir/','https://vacleaner.pp.ua/komplekty/','https://vacleaner.pp.ua/tekhnika/karcher-puzzi-8-1/']) ok(`baseline route retained: ${route}`,urls.includes(route));
 const config=JSON.parse(fs.readFileSync(path.join(root,'config/vacleaner.json'),'utf8'));
 const baselineConfig=structuredClone(config);
