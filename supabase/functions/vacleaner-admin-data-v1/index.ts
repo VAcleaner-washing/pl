@@ -12,7 +12,15 @@ const validUuid=(value:unknown)=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89a
 const EXPENSE_CATEGORIES=new Set(["chemistry","consumables","repair","delivery","advertising","fees","utilities","other","equipment","improvement"]);
 const INVESTMENT_CATEGORIES=new Set(["equipment","improvement"]);
 const validIsoDate=(value:unknown)=>/^\d{4}-\d{2}-\d{2}$/.test(String(value??""))&&!Number.isNaN(Date.parse(`${value}T12:00:00Z`));
-const safeExpense=(row:Record<string,unknown>)=>({id:row.id,spent_on:row.spent_on,amount:row.amount,category:row.category,cost_type:row.cost_type,equipment_unit_id:row.equipment_unit_id??null,equipment_resource_code:(row.equipment_unit as {resource_code?:string}|null)?.resource_code??null,vendor:row.vendor,note:row.note,created_at:row.created_at,updated_at:row.updated_at});
+const safeExpense=(row:Record<string,unknown>)=>{
+  const latest=(row.comments as {revision:number,comment:string}[]|undefined)?.[0];
+  const unit=row.equipment_unit as {resource_code?:string,physical_model?:string,unit_number?:number}|null;
+  return {id:row.id,spent_on:row.spent_on,amount:row.amount,category:row.category,cost_type:row.cost_type,
+    equipment_unit_id:row.equipment_unit_id??null,equipment_resource_code:unit?.resource_code??null,
+    equipment_model:unit?.physical_model??null,equipment_unit_number:unit?.unit_number??null,
+    vendor:row.vendor,note:row.note,created_at:row.created_at,updated_at:row.updated_at,
+    manager_comment:latest?.comment??"",comment_revision:latest?.revision??0};
+};
 async function personalPromoCode(campaignId:string,phone:string){const bytes=new TextEncoder().encode(`${campaignId}:${phone}`),hash=await crypto.subtle.digest("SHA-256",bytes),hex=[...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();return `VA-${hex.slice(0,7)}`}
 async function returnEligibleCustomers(db:any,dormantDays:number,minCompletedOrders:number){
   const cutoff=new Date(Date.now()-Math.max(1,dormantDays)*86400000).toISOString().slice(0,10);
@@ -39,7 +47,7 @@ Deno.serve(async request=>{
     if(action==="list"){
       const [{data:bookings,error:bookingError},{data:expenses,error:expenseError}]=await Promise.all([
         db.from("vacleaner_bookings").select("*,vacleaner_booking_resources(resource_code,quantity)").order("start_at",{ascending:false}).limit(1000),
-        db.from("vacleaner_expenses").select("id,spent_on,amount,category,cost_type,vendor,note,created_at,updated_at,equipment_unit_id,equipment_unit:vacleaner_equipment_units(resource_code)").is("archived_at",null).order("spent_on",{ascending:false}).order("created_at",{ascending:false}).limit(5000),
+        db.from("vacleaner_expenses").select("id,spent_on,amount,category,cost_type,vendor,note,created_at,updated_at,equipment_unit_id,equipment_unit:vacleaner_equipment_units(resource_code,physical_model,unit_number),comments:vacleaner_acquisition_comments(revision,comment)").order("revision",{referencedTable:"comments",ascending:false}).limit(1,{referencedTable:"comments"}).is("archived_at",null).order("spent_on",{ascending:false}).order("created_at",{ascending:false}).limit(5000),
       ]);
       if(bookingError||expenseError)throw bookingError||expenseError;
       return json({bookings:(bookings??[]).map((row:any)=>safeBooking(row)),expenses:(expenses??[]).map((row:any)=>safeExpense(row))});
@@ -51,6 +59,24 @@ Deno.serve(async request=>{
       const extras=current.extras&&typeof current.extras==="object"?current.extras:{},delivery=extras.delivery&&typeof extras.delivery==="object"?extras.delivery:{};
       const nextDelivery={...delivery,route_km:Math.round(routeKm*10)/10,pricing_distance_km:pricingDistanceKm===null?(delivery.pricing_distance_km??null):Math.round(pricingDistanceKm*10)/10,distance_source:distanceSource,route_backfilled_at:new Date().toISOString()};
       const {data,error}=await db.from("vacleaner_bookings").update({extras:{...extras,delivery:nextDelivery},updated_at:new Date().toISOString()}).eq("id",bookingId).select("id,extras").maybeSingle();if(error)throw error;if(!data)return json({error:"invalid_delivery_booking"},404);return json({ok:true,bookingId,delivery:nextDelivery});
+    }
+    if(action==="save_acquisition_comment"){
+      const {expenseId,unitId,revision,requestId,comment}=body;
+      if(Object.keys(body).some(key=>!["action","expenseId","unitId","revision","requestId","comment"].includes(key))
+        ||!validUuid(expenseId)||!validUuid(unitId)||!validUuid(requestId)
+        ||typeof revision!=="number"||!Number.isSafeInteger(revision)||revision<0||revision>=2147483647
+        ||typeof comment!=="string"||[...comment.trim()].length>500)return json({error:"invalid_comment"},400);
+      const {data,error}=await db.rpc("vacleaner_save_acquisition_comment",{
+        p_expense_id:expenseId,p_unit_id:unitId,p_revision:revision,p_request_id:requestId,
+        p_comment:comment.trim(),p_actor_id:userData.user.id
+      });
+      if(error){
+        if(error.message==="stale_comment")return json({error:"stale_comment"},409);
+        if(error.message==="linked_purchase_unavailable")return json({error:"linked_purchase_unavailable"},404);
+        if(error.message==="forbidden")return json({error:"forbidden"},403);
+        throw error;
+      }
+      return json({expenseId,...data});
     }
     if(action==="save_expense"){
       const expenseId=String(body.expenseId??""),spentOn=String(body.spentOn??""),category=String(body.category??""),amount=Math.round(Number(body.amount)||0);
