@@ -612,13 +612,15 @@ html[data-admin-lab][data-ux01-ready] #view :is(.c8-report-scope,.c8-report-meth
  html[data-admin-lab][data-ux01-ready] #view .c8-report-method>summary::after{content:"⌄"}
  html[data-admin-lab][data-ux01-ready] #view .c8-report-method[open]>summary::after{transform:rotate(180deg)}
  html[data-admin-lab][data-ux01-ready] #view .c8-report-method>summary:focus-visible{outline:2px solid #e1ba6b;outline-offset:-2px}
- html[data-admin-lab][data-ux01-ready] #view .equipment-payback-card .ops-mini-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;padding-block:10px}
- html[data-admin-lab][data-ux01-ready] #view .equipment-payback-card .ops-mini-row::before{display:none}
- html[data-admin-lab][data-ux01-ready] #view .equipment-payback-card .ops-mini-row>div{display:contents}
- html[data-admin-lab][data-ux01-ready] #view .equipment-payback-card .ops-mini-row b{grid-row:1;grid-column:1}
- html[data-admin-lab][data-ux01-ready] #view .equipment-payback-card .ops-mini-row strong{grid-row:1;grid-column:2;color:#edc879;font-size:18px}
- html[data-admin-lab][data-ux01-ready] #view .equipment-payback-card .ops-mini-row.done strong{color:#8fe0b0}
- html[data-admin-lab][data-ux01-ready] #view .equipment-payback-card .ops-mini-row small{grid-column:1/-1}
+ html[data-admin-lab][data-ux01-ready] #view .analytics-equipment-payback .ops-mini-row{border-radius:0;background:none;padding-inline:0;overflow-wrap:anywhere}
+ html[data-admin-lab][data-ux01-ready] #view .analytics-equipment-payback .ops-mini-row+.ops-mini-row{border-top:1px solid #303a3d}
+ html[data-admin-lab][data-ux01-ready] #view :is(.equipment-payback-card,.analytics-equipment-payback) .ops-mini-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;padding-block:10px}
+ html[data-admin-lab][data-ux01-ready] #view :is(.equipment-payback-card,.analytics-equipment-payback) .ops-mini-row::before{display:none}
+ html[data-admin-lab][data-ux01-ready] #view :is(.equipment-payback-card,.analytics-equipment-payback) .ops-mini-row>div{display:contents}
+ html[data-admin-lab][data-ux01-ready] #view :is(.equipment-payback-card,.analytics-equipment-payback) .ops-mini-row b{grid-row:1;grid-column:1}
+ html[data-admin-lab][data-ux01-ready] #view :is(.equipment-payback-card,.analytics-equipment-payback) .ops-mini-row strong{grid-row:1;grid-column:2;color:#edc879;font-size:18px}
+ html[data-admin-lab][data-ux01-ready] #view :is(.equipment-payback-card,.analytics-equipment-payback) .ops-mini-row.done strong{color:#8fe0b0}
+ html[data-admin-lab][data-ux01-ready] #view :is(.equipment-payback-card,.analytics-equipment-payback) .ops-mini-row small{grid-column:1/-1}
  html[data-admin-lab][data-ux01-ready] #view .delivery-car-costs{gap:8px;border:0;background:none;overflow:visible}
  html[data-admin-lab][data-ux01-ready] #view .delivery-map-card .delivery-car-cost{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px 12px;padding:10px!important;border:1px solid #2c3739!important;border-radius:13px;align-items:start}
  html[data-admin-lab][data-ux01-ready] #view .delivery-car-cost .delivery-car-identity{grid-column:1/-1;padding:0 0 3px!important}

@@ -1,29 +1,24 @@
 {
-  "version": "4.3.102",
-  "build": 4402,
-  "reviewMode": "admin-4402-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "7b97c8a18e2adfd7d0171cdc7d398ad9542fdd91",
+  "version": "4.3.103",
+  "build": 4403,
+  "reviewMode": "admin-4403-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "81c8e2d88bf28483c3289324e3f5561c18d29631",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "26ef0f7c2920b992c73ead8cf4502428fb0528e1a303c4726cabb6a121fd1340",
-      "reason": "Release build markers only."
+      "sha256": "a25fca60ac383681d1a47f120ecf293971d5f70e92900d8434a548a89037dfaf",
+      "reason": "Recheck a latched keyboard state on trusted non-edit interaction, pageshow, visible resume, visual viewport scroll and bounded focusout; preserve genuine reduced viewport hiding. Payback-only analytics class."
     },
     {
       "path": "assets/admin-operations.css",
-      "sha256": "b49dbb2042ab369be3e9411b48d02fb18ec9beaa72f7fe6b16fa23782a32bb82",
-      "reason": "Remove rigid viewport-height threshold; use measured air for two mobile portrait calendar cards."
-    },
-    {
-      "path": "assets/admin-operations-ui.js",
-      "sha256": "9fcd97cf668c9b73f7b3e10230dcca41260631f294c834b955cfaf4a548ef525",
-      "reason": "Measure compact calendar and visible main/nav/visual viewport; reserve 18px and clamp expansion; respect resize, font/layout and existing scroll/short/single/landscape."
+      "sha256": "3d4d91e996395a73af696012aca45ec87cfe02b2b357a22bab6884f9fa2583f2",
+      "reason": "Align Analytics payback model and percentage in compact mobile rows; preserve Finance and desktop."
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "d8235072ab7eea9d4ce790927c06eee0b41788d0e9443caf8447321b65a14d26",
+  "artifactTreeSha256": "629ddc5fb3eff8697c7ff5bf21c3108d59052a913ba0ac536e4a70e88c435b79",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "bd8bcf18c60b7072a049fb8e74cb7e350b3df5fdc4a31b3efc89674af60ed9d1",
+  "reviewArchiveSha256": "8e6d96c7adb67521308ad536a61b4c4c843adf845190ff8936e7af667b3c2a4d",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -61,17 +56,19 @@
     139,
     140,
     141,
-    142
+    142,
+    143,
+    144
   ],
   "backendFixes": [
-    "None in 4402: no backend, online booking, business logic, formulas or data change."
+    "None in 4403: no backend, online booking, business logic, formulas or data change."
   ],
   "generatedBackendVersionStamp": "Frontend-only release; no production backend deployment performed.",
-  "candidateEvidenceRun": 49028571571,
-  "candidateEvidenceCommit": "7b97c8a18e2adfd7d0171cdc7d398ad9542fdd91",
-  "candidateEvidenceArtifact": 16639168852,
-  "candidateEvidenceOuterSha256": "698956eb591968b4451c284b24b1e26b82886a4725e7aa5fcdd42b13b6bd88c8",
-  "reviewEvidence": "Independent ChatGPT/Alice APPROVE of Codex implementation PR #143 exact commit 7b97c8a18e2adfd7d0171cdc7d398ad9542fdd91, review archive 16639168852 and production-pages 16640160728 (outer SHA-256 aff1409f509ff6bcc06b641edb3063af618eb88918b9ce8bbfdd2a4e4857cc77). Both archive CRCs and independently computed tree match; 277/277 files match manifest and are byte-identical to production-pages from same run. Independent Chromium calendar controls 5/5 (320,440,956,1024,1440) on exact archive and 8 paired same-data 4401/4402 renders: 440x880 safe15/10 headers 30→40.45, gap12→16.59, clearance48.11→18.02, scroll0; 440x890 headers43.92, 440x956 headers48, 440x900 safe59/34 no new scroll; short/landscape/narrow/single and desktop preserved, text/actions same, slots>=44. No production writes. Static, Chromium, WebKit, all four Operations and scope 49028571712 passed. Readiness initially blocked only because receipt covered 4401. Both 31 URL sitemaps byte unchanged. Physical owner iPhone showed old 4400 compact geometry; actual viewport unmeasured, 4402 device acceptance separate.",
+  "candidateEvidenceRun": 49080380218,
+  "candidateEvidenceCommit": "81c8e2d88bf28483c3289324e3f5561c18d29631",
+  "candidateEvidenceArtifact": 16662515137,
+  "candidateEvidenceOuterSha256": "6702b78d7bef812281330bdbef0dfef5de50790e6144a448517de1362b17f503",
+  "reviewEvidence": "Independent Alice APPROVE of exact Codex PR #145 commit 81c8e2d88bf28483c3289324e3f5561c18d29631 and review archive 16662515137. CRCs, 277 manifest hashes, archive and production-pages 16661784341 (outer SHA-256 ccd55bc7e723c9e2bec38c56c29d29f403464eb31e5201323e7baacc97e4042f) all byte-identical, exact tree independently computed. On Chromium exact artifacts 4402/4403, 10 paired cases at 320/390/440/844 landscape/1440. Twenty candidate recovery paths (tap, pageshow, visibility, scroll, finite recheck) restored actual nav hit area, baseline remained hidden; both retained hiding while viewport actually reduced. Payback name/percent y delta 55.9 to -3 px, first row 123.8 to 90.3 px on mobile; text and values unchanged, Finance geometry unchanged at each width, desktop Analytics unchanged. No runtime errors, external requests or writes. Static, Browser, WebKit and all four Operations passed; scope 49080380240 and 49080442577 green. Readiness rejected solely old receipt. Sitemap XML and TXT both unchanged 31 URLs. Physical iPhone not tested; exact owner iOS trigger unconfirmed.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
