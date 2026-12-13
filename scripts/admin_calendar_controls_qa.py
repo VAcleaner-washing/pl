@@ -209,6 +209,9 @@ def main():
                     else:card.locator('.booking-row-head h2').click()
                     pill=page.locator('.detail .hero-status')
                     expect(pill).to_have_attribute('data-status','pending')
+                    if width<=900:
+                        expect(page.locator('.detail.v4321-detail-ready')).to_be_visible(timeout=5000)
+                    expect(pill).to_have_css('color','rgb(121, 181, 255)',timeout=5000)
                     color=pill.evaluate('el=>getComputedStyle(el).color')
                     assert color=='rgb(121, 181, 255)',f'{width}: pending detail must use the same informational blue, got {color}'
                     page.screenshot(path=str(out/f'{width}-pending-status.png'))
