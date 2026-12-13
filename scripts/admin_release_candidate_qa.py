@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 from admin_entrypoint_finance_qa import pages_server
+from admin_purchase_comment_qa import verify_purchase_comment
 from admin_idle_qa import navigate
 from desktop_shell_qa import verify_desktop_shell
 from admin_equipment_fleet_qa import verify_equipment_tabs
@@ -766,6 +767,8 @@ def main():
                 dashboard_fixture[0]=None
                 page.reload(wait_until='networkidle')
                 check('comparison matches separate 30-day intervals, utilization exposes canonical slot counts', True)
+            verify_purchase_comment(page, fixture['bookings'], first_day.isoformat(), capture)
+            check('Linked purchase comment survives reload, lost reply, stale draft and clearing', True)
             def dashboard_state(expenses, no_revenue):
                 # The base Operations fixture is active work, not completed revenue.
                 # Supply one explicit recorded completion only inside these read fixtures.
