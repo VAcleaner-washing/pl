@@ -123,6 +123,72 @@ def verify_finance_report_details(page, width, check):
             top.click()
 
 
+def verify_keyboard_return(page):
+    nav = page.locator('.mobile-nav')
+    search = page.locator('#globalSearch')
+    main = page.locator('.main')
+    baseline = nav.bounding_box()
+    main_height = main.bounding_box()['height']
+    search.focus()
+    try:
+        page.evaluate("""() => {
+            Object.defineProperty(visualViewport, 'height', {configurable:true, value:innerHeight-250});
+            visualViewport.dispatchEvent(new Event('resize'));
+        }""")
+        root = page.locator('html')
+        expect(root).to_have_class(re.compile(r'\bkeyboard-open\b'))
+        search.blur()
+        # Hold the reduced height past the bounded focusout rechecks.
+        page.wait_for_timeout(750)
+        expect(nav).to_have_css('pointer-events','none')
+        expect(nav).to_have_css('opacity','0')
+        detail = page.locator('.ux01-detail').first
+        opened = detail.get_attribute('open') is not None
+        detail.locator(':scope>summary').click()
+        expect(nav).to_have_css('opacity','0')
+        page.evaluate("delete visualViewport.height")
+        detail.locator(':scope>summary').click()
+        expect(root).not_to_have_class(re.compile(r'\bkeyboard-open\b'))
+        expect(nav).to_have_css('opacity','1')
+        assert nav.evaluate("""n=>{
+            const b=n.getBoundingClientRect();
+            return n.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2));
+        }""")
+        assert abs(nav.bounding_box()['y']-baseline['y'])<=1
+        assert abs(main.bounding_box()['height']-main_height)<=1
+        if (detail.get_attribute('open') is not None) != opened:
+            detail.locator(':scope>summary').click()
+    finally:
+        page.evaluate("delete visualViewport.height; visualViewport.dispatchEvent(new Event('resize'))")
+
+
+def verify_analytics_payback(page):
+    detail = page.locator('.ux01-detail:has(.analytics-equipment-payback)')
+    opened = detail.get_attribute('open') is not None
+    summary = detail.locator(':scope>summary')
+    if not opened:
+        summary.click()
+    rows = detail.locator('.ops-mini-row')
+    expect(rows.first).to_be_visible()
+    aligned = """rows=>rows.every(r=>{
+        const name=r.querySelector('b').getBoundingClientRect(),pct=r.querySelector('strong').getBoundingClientRect();
+        return Math.abs(name.top-pct.top)<8 && name.right<=pct.left+1 && r.scrollWidth<=r.clientWidth+1;
+    })"""
+    assert rows.evaluate_all(aligned)
+    first = rows.first
+    name, amount = first.locator('b'), first.locator('strong')
+    original_name, original_amount = name.text_content(), amount.text_content()
+    try:
+        name.evaluate("(e)=>e.textContent='Довга назва '+ 'Обладнання'.repeat(9)")
+        amount.evaluate("(e)=>e.textContent='1234567%'")
+        assert rows.evaluate_all(aligned)
+    finally:
+        name.evaluate("(e,value)=>e.textContent=value", original_name)
+        amount.evaluate("(e,value)=>e.textContent=value", original_amount)
+    if not opened:
+        summary.click()
+
+
 def verify_dashboard(page, view, width, check, exercise=True):
     root = page.locator('#view > .ux01-dashboard')
     expect(root).to_be_visible()
@@ -139,6 +205,12 @@ def verify_dashboard(page, view, width, check, exercise=True):
     check(f'UX01/{view}: native KPI text styles cannot mute the gold SVG stroke', all(c and c[0]>c[1]>c[2] and c[0]>=190 and c[1]>=140 for c in colors))
     if width <= 440:
         verify_mobile_overview(page, view, check)
+        if exercise and view == 'analytics':
+            verify_analytics_payback(page)
+            check('Analytics payback names and amounts share a row without overflow', True)
+        if exercise and view == 'finances':
+            verify_keyboard_return(page)
+            check('Finance navigation recovers after a missed viewport resize', True)
     if view == 'analytics':
         check('UX01/analytics: four canonical KPI owners retained', root.locator('.analytics-kpis .kpi').count() == 4)
         # Canonical source remains in a closed disclosure; innerText is empty there.
@@ -287,6 +359,8 @@ def verify_financial_states(page, width, check, set_fixture, reset_fixture, spen
         expect(page.locator('#dashboardPeriod')).to_have_value('30')
         if width <= 440:
             verify_mobile_overview(page, 'analytics', check)
+        payback_values = "rows=>rows.map(r=>[r.querySelector('b').textContent,r.querySelector('strong').textContent,r.className])"
+        analytics_payback = page.locator('.analytics-equipment-payback .ops-mini-row').evaluate_all(payback_values)
         analytics_style = profit_presentation(page, '.ux01-profit-hero')
         check(f'UX01/{name}/{width}: Analytics amount has the semantic color', profit_color_matches(analytics_style))
         analytics = {
@@ -297,6 +371,8 @@ def verify_financial_states(page, width, check, set_fixture, reset_fixture, spen
         idle.navigate(page, 'finances')
         expect(page.locator('.ux01-finance-summary')).to_be_visible()
         summary = page.locator('.ux01-finance-summary')
+        check(f'UX01/{name}/{width}: model, payback and status match Finance',
+              bool(analytics_payback) and analytics_payback == page.locator('.equipment-payback-card .ops-mini-row').evaluate_all(payback_values))
         if width <= 440:
             verify_mobile_overview(page, 'finances', check)
         # Compare to the unmodified native method detail; no duplicate formula.
