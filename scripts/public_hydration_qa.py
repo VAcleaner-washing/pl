@@ -170,11 +170,15 @@ def booking_fulfillment_case(page, width, evidence):
         expected_request = {'action': 'availability', 'productCode': 'puzzi_jimmy',
                             'startDate': start, 'returnDate': finish, 'fulfillment': mode,
                             'customerPhone': '+380951111111',
-                            # Manual street + building remains unchanged in the visible draft;
-                            # the API receives the city prefix for the existing local tariff.
-                            'deliveryAddress': 'Полтава, Європейська 146Е' if mode == 'delivery' else ''}
+                            # Missing settlement is intentionally unresolved: preserve the raw
+                            # manual address without guessing Poltava or marking it verified.
+                            'deliveryAddress': 'Європейська 146Е' if mode == 'delivery' else '',
+                            'deliveryAddressVerified': False}
         evidence.append({'stage': mode + ' before reload readiness', 'reads': page._vac_reads.state(expected_request)})
         page._vac_reads.settle(expected_request)
+        if mode == 'delivery':
+            payload = page._vac_reads.state(expected_request)['matchingRead']['payload']
+            assert all(payload.get(key) is None for key in ('deliveryDistanceKm', 'deliveryRouteKm', 'deliveryLat', 'deliveryLon')), payload
         evidence.append({'stage': mode + ' actual reload point', 'reads': page._vac_reads.state(expected_request)})
         page.reload(wait_until='networkidle')
         page.wait_for_selector('html[data-vacleaner-hydrated="1"]', state='attached')
