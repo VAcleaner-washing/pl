@@ -7464,3 +7464,15 @@ html.keyboard-open #layer .modal .admin-screen-back{top:10px}
     height:var(--keyboard-viewport-height,100dvh);
   }
 }
+
+/* Waiting-payment confirmation is a compact, explicit financial action. */
+.modal .modal-card:has(.payment-confirm-form){width:min(440px,calc(100vw - 32px));height:auto;min-height:0;max-height:calc(100dvh - 32px);border-radius:18px;overflow:auto}
+.payment-confirm-form{height:auto;grid-template-rows:auto auto auto;overflow:visible}
+.payment-confirm-form>header{padding:16px 16px 16px 68px}
+.payment-confirm-form>header h2{font-size:20px;line-height:1.2}
+.payment-confirm-body{display:grid;gap:10px;padding:18px 20px;text-align:center;overflow-wrap:anywhere}
+.payment-confirm-body>p,.payment-confirm-body>span{margin:0;font-size:13px;line-height:1.45;color:var(--muted)}
+.payment-confirm-body>strong{font-size:32px;line-height:1.1;color:var(--gold-2);font-variant-numeric:tabular-nums}
+.payment-confirm-body #paymentConfirmStatus:not([hidden]){color:#f2ce8f;text-align:left}
+.payment-confirm-form>footer{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:8px;padding:12px 16px 16px;min-height:0;box-shadow:none}
+.payment-confirm-form>footer .btn{font-size:13px;min-height:44px;width:100%;padding-inline:8px}

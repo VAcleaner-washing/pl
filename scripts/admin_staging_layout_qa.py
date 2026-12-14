@@ -235,7 +235,7 @@ def main():
         if width<=900:
             page.locator('.c3-bar').get_by_role('button',name='Фільтри',exact=True).click()
         expect(page.locator('#labListMode')).to_be_visible()
-        action_sets={'pending':['process','edit','cancel'],'waiting_payment':['process','edit','status','cancel'],
+        action_sets={'pending':['process','edit','cancel'],'waiting_payment':['confirm','process','edit','status','cancel'],
                      'confirmed':['issue','edit','status','cancel'],'issued':['complete','finance','extend','status','cancel'],
                      'completed':['finance','referral','status'],'cancelled':['status']}
         def choose_filter(key):

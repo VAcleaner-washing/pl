@@ -102,7 +102,8 @@ function route(url,body,method,next){
   if(!row)return failure('invalid_booking',404);
   const allowed={pending:['waiting_payment','confirmed','cancelled'],waiting_payment:['confirmed','cancelled'],confirmed:['issued','cancelled'],issued:['cancelled'],completed:[],cancelled:[]};
   if(!allowed[row.status]?.includes(body.status))return failure('invalid_transition');
-  if(body.status==='confirmed'&&!row.prepayment_paid&&!row.extras?.prepayment_waiver?.confirmed)return failure('prepayment_not_confirmed');
+  if(body.status==='confirmed'&&!row.prepayment_paid&&!row.extras?.prepayment_waiver?.confirmed&&!(row.status==='waiting_payment'&&body.prepaymentPaid===true))return failure('prepayment_not_confirmed');
+  if(body.status==='confirmed'&&row.status==='waiting_payment'&&body.prepaymentPaid===true){row.prepayment_paid=true;row.prepayment_amount=200;row.prepayment_paid_at=row.prepayment_paid_at||now();row.confirmed_at=row.confirmed_at||now();row.hold_expires_at=null;}
   if(body.status==='issued'&&!row.deposit_paid)return failure('deposit_not_confirmed');
   row.status=body.status;row.admin_note=body.adminNote||row.admin_note;row.updated_at=now();return ok({booking:row});
  }
