@@ -191,6 +191,36 @@ function equipmentRevenueAllocationSnapshot(booking, catalog, now = new Date().t
 function normalizeSettlement(value) {
     return String(value || "").toLocaleLowerCase("uk-UA").replace(/^[смт.\s]+/u, "").replace(/[’`]/g, "'").trim();
 }
+function deliveryRouteSnapshot(existing, address, body, pricingDistance) {
+    const source = cleanText(body.deliveryDistanceSource, 24) || null;
+    const value = body.deliveryRouteKm == null || body.deliveryRouteKm === "" ? null : Number(body.deliveryRouteKm);
+    const route = value !== null && Number.isFinite(value) && value > 0 && value <= 500 ? value : null;
+    const old = existing?.extras?.delivery;
+    const addressKey = (v)=>String(v || "").split(" · ")[0].trim().replace(/\s+/g, " ").replace(/\s*,\s*/g, ",").toLocaleLowerCase("uk-UA");
+    const sameAddress = existing?.fulfillment === "delivery" && addressKey(existing.fulfillment_address) === addressKey(address);
+    const oldRoad = sameAddress && [
+        "road",
+        "road_city",
+        "manual_map"
+    ].includes(String(old?.distance_source)) && Number(old?.route_km) > 0 && Number(old?.route_km) <= 500;
+    const incomingRoad = route !== null && [
+        "road",
+        "road_city"
+    ].includes(String(source));
+    if (oldRoad && !incomingRoad) return {
+        route_km: old.route_km,
+        distance_source: old.distance_source,
+        pricing_distance_km: old.pricing_distance_km ?? pricingDistance,
+        ...old.route_backfilled_at ? {
+            route_backfilled_at: old.route_backfilled_at
+        } : {}
+    };
+    return {
+        route_km: route,
+        distance_source: source,
+        pricing_distance_km: pricingDistance
+    };
+}
 function deliveryQuote(fulfillment, address, verified, routeDistanceValue, pricing) {
     if (fulfillment !== "delivery") return {
         amount: 0,
@@ -1386,10 +1416,8 @@ Deno.serve(async (request)=>{
                     legs: deliveryLegs,
                     factor: deliveryFactor,
                     trip_multiplier: deliveryLegs * 2,
-                    pricing_distance_km: autoDelivery.distanceKm,
                     extra_km: autoDelivery.extraKm,
-                    route_km: Number.isFinite(Number(body.deliveryRouteKm)) ? Number(body.deliveryRouteKm) : null,
-                    distance_source: cleanText(body.deliveryDistanceSource, 24) || null
+                    ...deliveryRouteSnapshot(existing, address, body, autoDelivery.distanceKm)
                 } : {
                     zone: "pickup",
                     quote_required: false,

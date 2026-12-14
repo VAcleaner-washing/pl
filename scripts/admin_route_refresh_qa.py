@@ -21,7 +21,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     config = json.loads((smoke.PROJECT_ROOT / 'config/vacleaner.json').read_text())
     checks, errors, forbidden, external, writes, held = [], [], [], [], [], []
-    mode = {'address': 'hang'}
+    mode = {'address': 'hang', 'save': 'hang'}
 
     def check(name, passed):
         checks.append({'name': name, 'passed': bool(passed)})
@@ -42,6 +42,9 @@ def main():
         for row in completed:
             row.update(fulfillment='delivery', fulfillment_address='Полтава, Тестова, 1', delivery_amount=250)
             row.setdefault('extras', {})['delivery'] = {}
+        active = next(row for row in api.bookings if row['status'] == 'confirmed')
+        active.update(fulfillment='delivery', fulfillment_address='Полтава, Тестова, 1', delivery_amount=250)
+        active.setdefault('extras', {})['delivery'] = {}
         headers = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS'}
 
         def handle(route):
@@ -59,10 +62,18 @@ def main():
                     held.append(route)
                     return
                 body = {'routeKm': 6.5, 'pricingDistanceKm': 0, 'distanceSource': 'road_city'} if (payload or {}).get('action') == 'quote' else {
-                    'suggestions': [{'address': 'Полтава, Тестова, 1', 'houseNumber': '1', 'lat': 49.5, 'lon': 34.5, 'approximateCoordinates': False}]}
+                    'suggestions': [{'address': 'Полтава, Тестова, 1', 'houseNumber': '1', 'street': 'Тестова', 'settlement': 'Полтава', 'lat': 49.5, 'lon': 34.5, 'approximateCoordinates': False}]}
+                if mode['address'] == 'none':
+                    body = {'suggestions': []}
                 return route.fulfill(status=200, headers=headers, content_type='application/json', body=json.dumps(body))
             if (payload or {}).get('action') == 'save_delivery_route':
                 writes.append(payload)
+                if mode['save'] == 'ack':
+                    row = next(item for item in api.bookings if item['id'] == payload['bookingId'])
+                    assert row['fulfillment_address'] == payload['expectedAddress']
+                    delivery = {'route_km': payload['routeKm'], 'pricing_distance_km': payload['pricingDistanceKm'], 'distance_source': payload['distanceSource']}
+                    row['extras']['delivery'].update(delivery)
+                    return route.fulfill(status=200, headers=headers, content_type='application/json', body=json.dumps({'ok': True, 'bookingId': row['id'], 'delivery': delivery}))
                 held.append(route)
                 return
             if url.path.startswith('/auth/v1/'):
@@ -117,6 +128,23 @@ def main():
             expect(page.locator('.ux01-detail:has(.delivery-map-card)')).to_have_attribute('open', '')
             check('delivery disclosure remains open after authoritative route reconciliation', True)
             page.screenshot(path=str(out / 'save-confirmed-by-read.png'))
+            mode['address'] = 'none'
+            mode['save'] = 'ack'
+            idle.navigate(page, 'bookings')
+            page.locator(f'.booking-card[data-id="{active["id"]}"] .booking-row-head').click()
+            page.wait_for_selector('.detail.v4321-detail-ready')
+            distance = page.locator('[data-native-detail-distance]')
+            expect(distance.locator('b')).to_have_text('Не знайдено')
+            retry = distance.locator('[data-detail-route-retry]')
+            expect(retry).to_be_visible()
+            check('unmatched detail shows an honest route state without mutation', len(writes) == 1)
+            page.screenshot(path=str(out / 'detail-route-unavailable.png'))
+            mode['address'] = 'ready'
+            retry.click()
+            expect(distance.locator('b')).to_have_text('6,5 км')
+            expect(retry).to_be_hidden()
+            check('detail retry saves a road route for the expected address and shows its receipt', len(writes) == 2 and writes[-1]['expectedAddress'] == active['fulfillment_address'])
+            page.screenshot(path=str(out / 'detail-route-confirmed.png'))
             check('all traffic stayed synthetic with no runtime errors or unrecognized actions', not errors and not forbidden and not external)
         except Exception as error:
             failure = {'message': str(error), 'traceback': traceback.format_exc()[-3500:]}

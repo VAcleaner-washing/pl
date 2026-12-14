@@ -7,7 +7,7 @@ import vm from 'node:vm';
 const admin=fs.readFileSync(new URL('../assets/admin-v250.js',import.meta.url),'utf8');
 const address=fs.readFileSync(new URL('../assets/address-autocomplete.js',import.meta.url),'utf8');
 const coordinator=admin.slice(admin.indexOf('const DELIVERY_ROUTE_REFRESH_STEP_MS='),admin.indexOf('function weeklyOpsMetrics(){'));
-const provider=address.slice(address.indexOf('async function historicalRouteRequest('),address.indexOf('function installGlobals(){'));
+const provider=address.slice(address.indexOf('function normalizeHistoricalRouteAddress('),address.indexOf('function installGlobals(){'));
 assert(coordinator.includes('async function backfillRecentDeliveryRoutes(){'));
 assert(provider.includes('async function resolveRouteForAddress('));
 const finances=admin.slice(admin.indexOf('function renderFinances(){'),admin.indexOf('function openExpenseForm('));
@@ -41,7 +41,7 @@ function harness({count=2,form=false}={}){
  function rebuild(){buttons=['Оновити маршрути','Дорахувати маршрути','Дорахувати маршрути'].map(text=>{const button=new Node(text);new Node().appendChild(button);return button})}
  let api=payload=>payload.action==='list'?{bookings:clone(state.bookings),expenses:[]}:{ok:true,bookingId:payload.bookingId,delivery:{route_km:payload.routeKm,pricing_distance_km:payload.pricingDistanceKm,distance_source:payload.distanceSource}};
  context.window.__VAC_ROUTE_FOR_ADDRESS__=async()=>({routeKm:6.5,pricingDistanceKm:0,distanceSource:'road_city'});
- rebuild();vm.createContext(context);vm.runInContext(coordinator,context);
+ rebuild();vm.createContext(context);vm.runInContext('let detailRouteBusy=false;'+coordinator,context);
  return{context,state,time,calls,toasts,renders,run:()=>context.backfillRecentDeliveryRoutes(),get buttons(){return buttons},setApi:fn=>{api=fn},setResolver:fn=>{context.window.__VAC_ROUTE_FOR_ADDRESS__=fn},snapshot:()=>vm.runInContext('({busy:deliveryRouteRefreshBusy,review:deliveryRouteRefreshReview,message:deliveryRouteRefreshMessage})',context),rerender:()=>context.renderFinances(),writes:()=>calls.filter(call=>call.action==='save_delivery_route'),reads:()=>calls.filter(call=>call.action==='list')};
 }
 function assertIdle(h){assert.equal(h.snapshot().busy,false);assert(h.buttons.every(button=>!button.disabled));assert.equal(h.time.pending,0,'bounded wait timers are cleared')}
@@ -62,7 +62,7 @@ await check('late route result after timeout never starts a mutation; explicit r
 await check('successful sequential saves preserve canonical payload and all financial/status fields',async()=>{
  const h=harness(),before=h.state.bookings.map(row=>({status:row.status,total:row.total_amount,delivery:row.delivery_amount,deposit:row.deposit_amount,snapshot:row.extras.financial_snapshot}));
  await h.run();assertIdle(h);assert.equal(h.writes().length,2);assert.equal(h.reads().length,1);
- assert.deepEqual(h.writes()[0],{action:'save_delivery_route',bookingId:'synthetic-1',routeKm:6.5,pricingDistanceKm:0,distanceSource:'road_city'});
+ assert.deepEqual(h.writes()[0],{action:'save_delivery_route',bookingId:'synthetic-1',expectedAddress:'Тестова, 1',routeKm:6.5,pricingDistanceKm:0,distanceSource:'road_city'});
  assert.deepEqual(h.state.bookings.map(row=>({status:row.status,total:row.total_amount,delivery:row.delivery_amount,deposit:row.deposit_amount,snapshot:row.extras.financial_snapshot})),before);
  assert(h.state.bookings.every(row=>row.extras.delivery.route_km===6.5));
 });
@@ -92,6 +92,22 @@ await check('valid late acknowledgement survives a stale final review read',asyn
  const running=h.run();await flush();await h.time.advance(15000);await running;const reviewing=h.run();await flush();
  save.resolve(apiAck(payload));await flush();read.resolve({bookings:clone(h.state.bookings)});await reviewing;
  assertIdle(h);assert.equal(h.snapshot().review,null);assert.equal(h.state.bookings[0].extras.delivery.route_km,6.5);assert.equal(h.writes().length,1);
+});
+await check('late acknowledgement for a changed address never restores old route',async()=>{
+ const h=harness({count:1}),save=deferred();let payload;
+ h.setApi(body=>{if(body.action==='list')return{bookings:clone(h.state.bookings)};payload=body;return save.promise});
+ const running=h.run();await flush();await h.time.advance(15000);await running;
+ h.state.bookings[0].fulfillment_address='Інша тестова 2';
+ save.resolve(apiAck(payload));await flush();await h.run();
+ assertIdle(h);assert.equal(h.snapshot().review,null);assert.equal(h.writes().length,1);
+ assert.equal(h.state.bookings[0].extras.delivery.route_km,undefined);assert.match(h.snapshot().message,/Адреса змінилася/);
+});
+await check('late acknowledgement for another booking cannot confirm a route',async()=>{
+ const h=harness({count:1}),save=deferred();let payload;
+ h.setApi(body=>{if(body.action==='list')return{bookings:clone(h.state.bookings)};payload=body;return save.promise});
+ const running=h.run();await flush();await h.time.advance(15000);await running;
+ save.resolve({...apiAck(payload),bookingId:'wrong'});await flush();await h.run();
+ assertReview(h);assert.equal(h.writes().length,1);assert.equal(h.state.bookings[0].extras.delivery.route_km,undefined);
 });
 await check('hanging review read preserves guard and always releases buttons',async()=>{
  const h=harness({count:1});h.setApi(()=>new Promise(()=>{}));const running=h.run();await flush();await h.time.advance(15000);await running;
@@ -183,7 +199,7 @@ await check('incomplete save acknowledgement enters guarded review',async()=>{
 });
 
 function providerHarness(fetch){
- const time=clock(),calls=[],context={console,AbortController,setTimeout:time.setTimeout,clearTimeout:time.clearTimeout,ENDPOINT:'https://synthetic.invalid/address',APIKEY:'synthetic-key',normalizeHistoricalRouteAddress:value=>value,hasHouseNumber:()=>true,historicalRouteVariants:value=>[value,'synthetic second candidate'],fetch:(url,options)=>{calls.push({url,options});return fetch(url,options,calls.length)}};
+ const time=clock(),calls=[],context={console,AbortController,setTimeout:time.setTimeout,clearTimeout:time.clearTimeout,ENDPOINT:'https://synthetic.invalid/address',APIKEY:'synthetic-key',splitStored:value=>({base:String(value).split(' · ')[0]}),fetch:(url,options)=>{calls.push({url,options});return fetch(url,options,calls.length)}};
  vm.createContext(context);vm.runInContext(provider,context);return{context,time,calls};
 }
 await check('provider network hang is bounded at twelve seconds and aborts request',async()=>{
@@ -201,13 +217,40 @@ await check('already aborted provider request never reaches fetch',async()=>{
  const h=providerHarness(()=>{throw new Error('fetch must not run')}),controller=new AbortController();controller.abort();await assert.rejects(h.context.resolveRouteForAddress('Тестова 1',{signal:controller.signal,reportErrors:true}),error=>error.name==='AbortError');assert.equal(h.calls.length,0);assert.equal(h.time.pending,0);
 });
 await check('provider quote body is bounded after a successful address lookup',async()=>{
- const h=providerHarness(async(url,options,index)=>index===1?{ok:true,json:async()=>({suggestions:[{houseNumber:'1',lat:49,lon:34,address:'Тестова 1'}]})}:{ok:true,json:()=>new Promise(()=>{})});
+ const h=providerHarness(async(url,options,index)=>index===1?{ok:true,json:async()=>({suggestions:[{houseNumber:'1',street:'Тестова',settlement:'Полтава',lat:49,lon:34,address:'Тестова 1'}]})}:{ok:true,json:()=>new Promise(()=>{})});
  const running=h.context.resolveRouteForAddress('Тестова 1',{reportErrors:true}),failure=assert.rejects(running,error=>error.code==='delivery_route_timeout');await flush();assert.equal(h.calls.length,2);assert.deepEqual(JSON.parse(h.calls[1].options.body),{action:'quote',lat:49,lon:34});await h.time.advance(12000);await failure;assert.equal(h.calls[1].options.signal.aborted,true);assert.equal(h.time.pending,0);
 });
 await check('ordinary address consumers retain null-on-error compatibility',async()=>{
  const h=providerHarness(async()=>{throw new Error('synthetic unavailable')});assert.equal(await h.context.resolveRouteForAddress('Тестова 1'),null);assert.equal(h.time.pending,0);
 });
 
+await check('exact road candidate preserves settlement and ignores neighbour, approximate and conflicting street types',async()=>{
+ const expected={houseNumber:'12А',street:'вул. Тестова',settlement:'Щербані',lat:49.5,lon:34.5};
+ const h=providerHarness(async(url,options,index)=>index===1?{ok:true,json:async()=>({suggestions:[{...expected,houseNumber:'13'},{...expected,settlement:'Полтава'},{...expected,street:'провулок Тестова'},{...expected,approximateCoordinates:true},{...expected,manualAddress:true},{...expected,houseNumber:'12A'}]})}:{ok:true,json:async()=>({routeKm:6.5,pricingDistanceKm:0,distanceSource:'road_city'})});
+ const result=await h.context.resolveRouteForAddress('с. Щербані, вул. Тестова, 12А · під’їзд 2',{reportErrors:true});assert.equal(result.routeKm,6.5);assert.equal(h.calls.length,2);
+ assert.equal(JSON.parse(h.calls[0].options.body).settlement,'Щербані');
+ assert.deepEqual(JSON.parse(h.calls[1].options.body),{action:'quote',lat:49.5,lon:34.5});
+});
+await check('OSRM estimate is never returned as historical road distance',async()=>{
+ const h=providerHarness(async(url,options,index)=>index===1?{ok:true,json:async()=>({suggestions:[{houseNumber:'1',street:'Тестова',settlement:'Полтава',lat:49.5,lon:34.5}]})}:{ok:true,json:async()=>({routeKm:6.5,distanceSource:'estimate_city'})});
+ await assert.rejects(h.context.resolveRouteForAddress('Тестова 1',{reportErrors:true}),error=>error.code==='delivery_route_unavailable');
+});
+await check('ambiguous exact houses are not persisted and do not trigger road lookup',async()=>{
+ const item={houseNumber:'1',street:'Тестова',settlement:'Полтава',lat:49.5,lon:34.5};
+ const h=providerHarness(async()=>({ok:true,json:async()=>({suggestions:[item,{...item,lat:49.51}]})}));
+ assert.equal(await h.context.resolveRouteForAddress('Тестова 1',{reportErrors:true}),null);assert.equal(h.calls.length,1);
+});
+await check('incorrect settlement or house cannot cause a route lookup',async()=>{
+ const h=providerHarness(async()=>({ok:true,json:async()=>({suggestions:[{houseNumber:'1',street:'Тестова',settlement:'Полтава',lat:49.5,lon:34.5}]})}));
+ assert.equal(await h.context.resolveRouteForAddress('Щербані, Тестова, 1',{reportErrors:true}),null);assert.equal(h.calls.length,1);
+});
+await check('batch cannot save an estimate even if resolver regresses',async()=>{
+ const h=harness({count:1});h.setResolver(async()=>({routeKm:6.5,pricingDistanceKm:0,distanceSource:'estimate_city'}));await h.run();assertIdle(h);assert.equal(h.writes().length,0);
+});
+await check('late read never copies a distance to a changed address',async()=>{
+ const h=harness({count:1}),fresh=clone(h.state.bookings);fresh[0].fulfillment_address='Інша вулиця, 2';
+ h.setApi(payload=>payload.action==='list'?{bookings:fresh}:apiAck(payload));await h.run();assertIdle(h);assert.equal(h.state.bookings[0].extras.delivery.route_km,undefined);
+});
 const report={scope:'Actual shipped route refresh and provider functions, controlled clock and synthetic transports; no live requests',passed:checks.filter(row=>row.passed).length,failed:checks.filter(row=>!row.passed).length,checks};
 const output=process.argv.find(arg=>arg.startsWith('--output='))?.slice('--output='.length);if(output)fs.writeFileSync(output,JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify({passed:report.passed,failed:report.failed}));if(report.failed)process.exitCode=1;

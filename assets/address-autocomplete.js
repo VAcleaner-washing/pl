@@ -302,13 +302,42 @@ function normalizeHistoricalRouteAddress(value){
     .replace(/[,;.]?\s*(?:під[’'`ʼ]?їзд|подъезд)\s*№?\s*\d+[\p{L}\p{N}\s-]*/giu,' ')
     .replace(/[,;.]?\s*\d+\s*(?:-?й\s*)?(?:під[’'`ʼ]?їзд|подъезд)[\p{L}\p{N}\s-]*/giu,' ')
     .replace(/\s+/g,' ').replace(/\s*[,;.]\s*$/,'').trim();
-  raw=raw.replace(/^с\.?\s*/iu,'').replace(/^м\.?\s*полтава\s*[,;-]?\s*/iu,'Полтава, ');
   return raw;
 }
-function historicalRouteVariants(value){
-  const normalized=normalizeHistoricalRouteAddress(value),variants=[normalized];
-  if(normalized&&!/^полтава\b/iu.test(normalized)&&!/^розсошенці\b/iu.test(normalized)&&!/^щербані\b/iu.test(normalized)&&!/^горбанівка\b/iu.test(normalized))variants.push(`Полтава, ${normalized}`);
-  return [...new Set(variants.flatMap(addressVariants).map(v=>String(v||'').trim()).filter(Boolean))];
+function historicalRouteStreet(value){
+  const types={вулиця:'street',вул:'street',улица:'street',ул:'street',провулок:'lane',пров:'lane',переулок:'lane',пер:'lane',проспект:'avenue',просп:'avenue',бульвар:'boulevard',бул:'boulevard',площа:'square',майдан:'square',шосе:'highway',набережна:'embankment',узвіз:'descent',алея:'alley'};
+  const tokens=String(value||'').toLocaleLowerCase('uk-UA').replace(/[’'ʼ`]/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(/\s+/);
+  const index=tokens.findIndex(token=>Object.hasOwn(types,token)),type=index<0?'':types[tokens.splice(index,1)[0]];
+  return {name:tokens.join(' '),type};
+}
+function historicalRouteHouse(value){
+  const aliases={a:'а',c:'с',e:'е',i:'і',o:'о',p:'р',x:'х',B:'В',H:'Н',K:'К',M:'М',T:'Т'};
+  return String(value||'').replace(/[BHKMT]/g,ch=>aliases[ch]||ch).toLocaleLowerCase('uk-UA').replace(/\s+/gu,'').replace(/[aceiopx]/g,ch=>aliases[ch]||ch);
+}
+function historicalRouteSettlement(value){
+  const v=String(value||'').toLocaleLowerCase('uk-UA').replace(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/u,'').replace(/[’'ʼ`]/gu,'').trim();
+  return ({poltava:'полтава',rozsoshentsi:'розсошенці',shcherbani:'щербані',horbanivka:'горбанівка'})[v]||v;
+}
+function historicalRouteTarget(raw){
+  const match=String(raw||'').match(/^(.*?)[,\s]+(\d+[\p{L}\p{N}/-]*)$/u);
+  if(!match)return null;
+  const parts=match[1].split(',').map(v=>v.trim()).filter(Boolean);
+  // An unqualified street uses Poltava, as in the existing local delivery contract.
+  // An explicit settlement is never replaced with Poltava.
+  if(parts.length>2||!parts.length)return null;
+  let settlement=parts.length===2?parts[0]:'Полтава',street=parts.at(-1);
+  if(parts.length===1){
+    const explicit=street.match(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+(.+?)\s+((?:вулиця|вул\.?|провулок|пров\.?|проспект|просп\.?|бульвар|бул\.?)\s+.+)$/iu);
+    const known=street.match(/^(Полтава|Розсошенці|Щербані|Горбанівка)\s+(.+)$/iu);
+    if(explicit){settlement=explicit[1];street=explicit[2]}else if(known){settlement=known[1];street=known[2]}else if(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu.test(street))return null;
+  }
+  settlement=settlement.replace(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu,'');
+  return historicalRouteStreet(street).name&&settlement?{settlement,street,houseNumber:match[2]}:null;
+}
+function historicalRouteExact(item,target){
+  if(!item||item.manualAddress||item.approximateCoordinates||!item.houseNumber||!item.street||!item.settlement||item.lat==null||item.lon==null)return false;
+  const a=historicalRouteStreet(item.street),b=historicalRouteStreet(target.street),lat=Number(item.lat),lon=Number(item.lon);
+  return a.name===b.name&&Boolean(a.name)&&(!a.type||!b.type||a.type===b.type)&&historicalRouteHouse(item.houseNumber)===historicalRouteHouse(target.houseNumber)&&historicalRouteSettlement(item.settlement)===historicalRouteSettlement(target.settlement)&&Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=48.8&&lat<=50.4&&lon>=33.2&&lon<=36.0;
 }
 async function historicalRouteRequest(body,{signal}={}){
   const abortError=()=>{const error=new Error('Розрахунок маршруту зупинено.');error.name='AbortError';error.code='delivery_route_aborted';return error};
@@ -321,25 +350,24 @@ async function historicalRouteRequest(body,{signal}={}){
   finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
 }
 async function resolveRouteForAddress(value,{signal,reportErrors=false}={}){
-  const raw=normalizeHistoricalRouteAddress(value);
-  if(!raw||!hasHouseNumber(raw))return null;
+  const raw=normalizeHistoricalRouteAddress(value),target=historicalRouteTarget(raw);
+  if(!target)return null;
+  const unavailable=()=>Object.assign(new Error('Сервіс дорожнього маршруту тимчасово недоступний.'),{code:'delivery_route_unavailable'});
   try{
-    let suggestions=[];
-    for(const candidate of historicalRouteVariants(raw)){
-      const res=await historicalRouteRequest({q:candidate},{signal});
-      if(!res.ok)continue;
-      const data=res.data;
-      suggestions=Array.isArray(data.suggestions)?data.suggestions:[];
-      const exact=suggestions.find(item=>item?.houseNumber&&!item?.approximateCoordinates);
-      if(exact){suggestions=[exact,...suggestions.filter(item=>item!==exact)];break}
-    }
-    const item=suggestions.find(item=>item?.houseNumber&&!item?.approximateCoordinates);
-    if(!item)return null;
+    const res=await historicalRouteRequest({action:'route_search',q:`${target.settlement}, ${target.street}, ${target.houseNumber}`,...target},{signal});
+    if(!res.ok||res.data?.providerUnavailable)throw unavailable();
+    const suggestions=Array.isArray(res.data?.suggestions)?res.data.suggestions:[];
+    const exact=suggestions.filter(item=>historicalRouteExact(item,target));
+    // Do not pick a neighbouring or ambiguous building. Identical coordinates
+    // from multiple result variants are one candidate.
+    const distinct=new Map(exact.map(item=>[Number(item.lat).toFixed(5)+','+Number(item.lon).toFixed(5),item]));
+    if(distinct.size!==1)return null;
+    const item=distinct.values().next().value;
     const quoteRes=await historicalRouteRequest({action:'quote',lat:item.lat,lon:item.lon},{signal});
-    if(!quoteRes.ok)return null;
-    const quote=quoteRes.data,routeKm=Number(quote.routeKm),pricingDistanceKm=Number(quote.pricingDistanceKm);
-    if(!Number.isFinite(routeKm)||routeKm<=0)return null;
-    return{routeKm,pricingDistanceKm:Number.isFinite(pricingDistanceKm)?pricingDistanceKm:null,distanceSource:String(quote.distanceSource||''),address:String(item.address||raw)};
+    if(!quoteRes.ok)throw unavailable();
+    const quote=quoteRes.data,routeKm=Number(quote.routeKm),pricingDistanceKm=quote.pricingDistanceKm==null?null:Number(quote.pricingDistanceKm),distanceSource=String(quote.distanceSource||'');
+    if(!['road','road_city'].includes(distanceSource)||!Number.isFinite(routeKm)||routeKm<=0||routeKm>500)throw unavailable();
+    return{routeKm,pricingDistanceKm:pricingDistanceKm!==null&&Number.isFinite(pricingDistanceKm)?pricingDistanceKm:null,distanceSource,address:String(item.address||raw)};
   }catch(error){if(reportErrors)throw error;return null}
 }
 function installGlobals(){
