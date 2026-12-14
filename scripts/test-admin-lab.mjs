@@ -48,6 +48,11 @@ let result=await call('create',request);assert.equal(result.status,200);const bo
 assert.equal((await call('create',request)).booking.id,bookingId,'Create idempotency');
 assert.equal((await call('list')).bookings.filter(b=>b.id===bookingId).length,1);
 assert.equal((await call('update',{bookingId,status:'confirmed'})).status,409,'Prepayment guard');
+const explicit=await call('create',{...request,clientRequestId:webcrypto.randomUUID(),customerPhone:'+380000000098'});
+assert.equal((await call('update',{bookingId:explicit.booking.id,status:'waiting_payment'})).status,200);
+assert.equal((await call('update',{bookingId:explicit.booking.id,status:'confirmed',prepaymentPaid:false})).status,409);
+const explicitPaid=await call('update',{bookingId:explicit.booking.id,status:'confirmed',prepaymentPaid:true});
+assert.equal(explicitPaid.booking.prepayment_paid,true);assert.equal(explicitPaid.booking.status,'confirmed');assert(explicitPaid.booking.prepayment_paid_at);
 await call('edit',{...request,bookingId,prepaymentPaid:true});
 assert.equal((await call('update',{bookingId,status:'confirmed'})).booking.status,'confirmed');
 assert.equal((await call('update',{bookingId,status:'issued'})).status,409,'Deposit guard');

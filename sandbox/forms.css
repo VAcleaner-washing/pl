@@ -87,3 +87,18 @@ html[data-admin-lab] #bookingForm.c8-wizard-active .rental-moment .admin-v4315-t
 @media(max-width:900px){
 html[data-admin-lab].keyboard-open #bookingForm.c8-wizard-active:is([data-mobile-step="1"],[data-mobile-step="2"],[data-mobile-step="3"])>footer{display:none!important}
 }
+
+/* Payment consent is a short dialog, not a full workflow; legacy mobile rules fix the surrounding form and footer to the viewport. */
+html[data-admin-lab] .modal .modal-card:has(.payment-confirm-form){width:min(440px,calc(100vw - 32px))!important;height:auto!important;min-height:0!important;max-height:calc(100dvh - 32px)!important;border-radius:18px!important;overflow:auto!important}
+html[data-admin-lab] .payment-confirm-form{height:auto!important;grid-template-rows:auto auto auto!important;overflow:visible!important}
+html[data-admin-lab] .payment-confirm-form>header{padding:16px 16px 16px 68px!important}
+html[data-admin-lab] .payment-confirm-form>header h2{font-size:20px!important;line-height:1.2!important}
+html[data-admin-lab] .payment-confirm-form>footer{display:grid!important;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr)!important;gap:8px!important;padding:12px 16px 16px!important;min-height:0!important;box-shadow:none!important}
+html[data-admin-lab] .payment-confirm-form>footer .btn{font-size:13px!important;min-height:44px!important;width:100%;padding-inline:8px!important}
+@media(max-width:900px){
+  html[data-admin-lab] .modal:has(.payment-confirm-form){display:grid!important;place-items:center!important;padding:12px!important}
+  html[data-admin-lab] .modal .modal-card:has(.payment-confirm-form){position:relative!important;inset:auto!important;width:min(440px,calc(100vw - 24px))!important;height:auto!important;max-height:calc(100dvh - 24px)!important}
+  html[data-admin-lab] .modal .payment-confirm-form{position:relative!important;inset:auto!important;width:100%!important;height:auto!important;max-height:none!important;min-height:0!important}
+  html[data-admin-lab] .modal .payment-confirm-form>header{padding:14px 16px 14px 68px!important;min-height:64px!important}
+  html[data-admin-lab] .modal .payment-confirm-form>footer{position:relative!important;inset:auto!important;padding:12px 16px 16px!important;min-height:0!important}
+}

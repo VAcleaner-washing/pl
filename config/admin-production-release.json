@@ -1,19 +1,24 @@
 {
-  "version": "4.3.104",
-  "build": 4404,
-  "reviewMode": "admin-4404-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "ab54a67c19b78095a3e409664889cafd92fc18cb",
+  "version": "4.3.105",
+  "build": 4405,
+  "reviewMode": "admin-4405-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "31684c571fff5d9d7b39207c41cde822316b03f6",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "17d6e3828f3e9cd5c9412336a311975ea4649a096ea88897a584a8ec0ec543c8",
-      "reason": "Dedicated linked-purchase supplemental manager comment editor with immutable purchase fields, checked readback, idempotent retry, stale draft handling and search/journal visibility. Ordinary expense flow preserved."
+      "sha256": "64127dc39b932241cfa07ae7d1f92b510318cce0277b43be4f6b4ff89c980116",
+      "reason": "Waiting-payment confirmation-only flow, explicit save and confirm, expired-hold and unconfirmed-payment guidance; canonical status/availability contract and confirmed readback preserved."
+    },
+    {
+      "path": "assets/admin-v250.css",
+      "sha256": "25fb45d385ed680f36df4bb5d53442ccf82664eae8cb69f1036a5ec10a55ed77",
+      "reason": "Compact payment confirmation form, tested responsive geometry."
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "b3fd273001f89e0812b8eefe8498344e321203fb4cde2ff658818c9c8c72ae70",
+  "artifactTreeSha256": "673e07f569cd37b44bdb0347b7a250b5ddff8f45ea7cba2ed3ebe9cfb5fb5450",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "967ce2c3057632613464518257058651db800b3b713fea101e05fc4fb87e082a",
+  "reviewArchiveSha256": "c8550e27cdcdf55a3d1825579f577d80e4e1dea31a5b41651e7e7697024639d9",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -54,18 +59,18 @@
     142,
     143,
     144,
-    145
+    145,
+    146
   ],
   "backendFixes": [
-    "Applied reviewed migration supabase/migrations/20261213083207_vacleaner_acquisition_comments.sql to explicit authorized staging then production. Adds RLS-protected append-only supplemental comment table and service-only RPC. Original guard and all existing purchase, unit and ledger values unchanged.",
-    "Deployed only vacleaner-admin-data-v1 to staging v4 and production v21; exact index.ts and campaign-metrics.mjs source readback, verify_jwt=false unchanged with handler's own auth, bundle SHA-256 15ace5982600ecf8639e7dc5adb67545d897232d0396c0bf6f91c3014775cad9."
+    "No database migration or Edge Function deployment for 4405. Existing 4404 linked-purchase backend remains unchanged. Payment confirmation uses the existing canonical status transition and server reservation check."
   ],
-  "generatedBackendVersionStamp": "Source config stamps generated for 4.3.104 without business data changes. Only admin-data-v1 server deployment, production v21, source/bundle identical to staging v4. No production test writes.",
-  "candidateEvidenceRun": 49088192167,
-  "candidateEvidenceCommit": "ab54a67c19b78095a3e409664889cafd92fc18cb",
-  "candidateEvidenceArtifact": 16665560686,
-  "candidateEvidenceOuterSha256": "52a38c700df22836c6b98ecdd33cdc7651a5eda1c4dc0f7dfbd7a39d1bb585d6",
-  "reviewEvidence": "Independent Alice APPROVE exact Codex PR #146 commit ab54a67c19b78095a3e409664889cafd92fc18cb. Review archive 16665560686 and production-pages 16665510831 (outer SHA f42e5a91aa8faf698e1e5c0baa8eec422356c5c20aed55dfc5f419bf8265fe7a), both CRCs, all 277 manifest hashes, byte equality/tree independently verified. Exact normal candidate Chromium 320/390/440/1440 4/4: save, lost response/retry, readback, reload/search, stale draft, clear; no external requests, runtime errors or forbidden writes. Node exact API contract passed. All eight technical CI/classification jobs including both engines/all four Operations and scope49088192174 green. Initial readiness blocked only old receipt. Actual isolated staging migration, exact SQL QA rollback passed, remaining rows0; exact v4 Edge source matched. Genuine authenticated temporary QA manager in staging on existing synthetic purchase: initial list→save/reload→identical retry→stale409→protected extra-field400→edit→clear, direct authenticated table denied42501, anonymous list/save401. Verified three audit revisions and intact full expense/unit fingerprints, cleaned all three comments and admin role, deleted temporary Auth identity; no other staging records changed. Owner-approved production migration and only Edge admin-data-v1 v21, source and bundle exact staging; RLS and restrictive grants confirmed, original protection present, 21 expense and 12 equipment records unchanged, comment count0; anonymous live list/save both401. No production business data mutations or online booking changes; both sitemap files unchanged 31 URLs. Physical iPhone not tested.",
+  "generatedBackendVersionStamp": "No backend code or deployed function changed in 4405. No production test writes.",
+  "candidateEvidenceRun": 49258068560,
+  "candidateEvidenceCommit": "31684c571fff5d9d7b39207c41cde822316b03f6",
+  "candidateEvidenceArtifact": 16737670256,
+  "candidateEvidenceOuterSha256": "c599f3edf2549b1cbca3b03ea77694b81e2cae4838bf7ac540276fa581546148",
+  "reviewEvidence": "Owner supplied independent APPROVE (2026-12-14 12:24 Kyiv) for exact PR #147 head 31684c571fff5d9d7b39207c41cde822316b03f6, CI 49258068560, review artifact 16737670256 and production-pages 16737260970 (outer SHA 1fae300ae0af95be9b1886745fc4a67ccffd2a93e2f2188b12442d924dfa1c38). Separate reviewer inspected source, archive, manifest, backend contract and CI screenshots; 277/277 identical, no blocking findings. Nonblocking suggestion: expired-hold note could also appear in compact payment dialog; no further candidate changes. Independent local browser rerun and physical iPhone not performed. Implementer Alice verified both ZIP CRCs, manifest and all 277 byte-identical files including local candidate; local Chromium 48/48 on 320/390/440/1440 (explicit success, ordinary active/expired/crossed hold, known conflict, lost reply and failed control read, direct/list/detail and retry), static 71/71. All eight technical CI jobs including both engines/all four Operations and latest scope 49258149893 green. Readiness failed only prior receipt version. No production writes or changes to payment amounts, pricing, public booking, sitemap or backend.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",

@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 from admin_entrypoint_finance_qa import pages_server
 from admin_purchase_comment_qa import verify_purchase_comment
+from admin_payment_confirmation_qa import verify_payment_confirmation
 from admin_idle_qa import navigate
 from desktop_shell_qa import verify_desktop_shell
 from admin_equipment_fleet_qa import verify_equipment_tabs
@@ -1203,6 +1204,8 @@ def main():
             found.click()
             expect(client.locator('.client-editor-summary')).to_contain_text(re.compile(r'1\s200 грн'))
             check('C5 clients preserve rental spend excluding deposits, localised counts, contact and return paths', True)
+            verify_payment_confirmation(browser, base, args.width, capture)
+            check('Payment-only confirmation, reconciliation and explicit edit intent', True)
         except Exception as error:
             traceback.print_exc()
             check('candidate acceptance completed', False, error=str(error), trace=traceback.format_exc())
