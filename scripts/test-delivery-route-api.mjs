@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 import vm from 'node:vm';
 
-const compile=file=>stripTypeScriptTypes(fs.readFileSync(file,'utf8'),{mode:'transform'}).replace(/^import[^\n]+\n/gm,'');
+const compile=file=>stripTypeScriptTypes(fs.readFileSync(file,'utf8').replace(/^import[^\n]+\n/gm,''),{mode:'transform'});
 const actor='00000000-0000-4000-8000-000000004401',bookingId='00000000-0000-4000-8000-000000004402';
 const initial={id:bookingId,fulfillment:'delivery',fulfillment_address:'Полтава, Тестова, 1',updated_at:'2026-12-14T08:00:00Z',delivery_amount:250,total_amount:950,status:'completed',extras:{delivery:{amount:250,legs:2},financial_snapshot:{rental:700}}};
 let row=structuredClone(initial),writes=0,race=null,handler;
@@ -42,7 +42,7 @@ const stubFetch=async(url,opts)=>{
  if(u.pathname==='/api/'){if(fixture.startsWith('municipal'))return Response.json({}, {status:503});return Response.json({features:[feature(),feature('1',{city:'',locality:'',town:'',village:'',district:'Полтавський'})]});}
  throw new Error('unexpected provider');
 };
-vm.runInNewContext(compile('supabase/functions/vacleaner-address-v1/index.ts'),{Deno:{env:{get:()=> 'fixture'},serve:fn=>{addressHandler=fn}},createClient:()=>db,Request,Response,URL,AbortController,setTimeout,clearTimeout,fetch:stubFetch,console});
+vm.runInNewContext(compile('supabase/functions/vacleaner-address-v1/index.ts'),{localAddressIndex:{rows:[],radiusKm:20},Deno:{env:{get:()=> 'fixture'},serve:fn=>{addressHandler=fn}},createClient:()=>db,Request,Response,URL,AbortController,setTimeout,clearTimeout,fetch:stubFetch,console});
 const search=async(body)=>addressHandler(new Request('https://fixture.invalid',{method:'POST',body:JSON.stringify(body)}));
 const target={action:'route_search',street:'Тестова',settlement:'Полтава',houseNumber:'1'};
 const found=await (await search(target)).json();assert.equal(found.suggestions.length,1);assert.equal(found.suggestions[0].houseNumber,'1');assert.equal(requests.length,1);

@@ -4,10 +4,10 @@ import vm from 'node:vm';
 import {stripTypeScriptTypes} from 'node:module';
 
 const root=process.argv[2]||process.cwd();
-const source=stripTypeScriptTypes(fs.readFileSync(root+'/supabase/functions/vacleaner-address-v1/index.ts','utf8'),{mode:'transform'}).replace(/^import[^\n]+\n/gm,'');
+const source=stripTypeScriptTypes(fs.readFileSync(root+'/supabase/functions/vacleaner-address-v1/index.ts','utf8').replace(/^import[^\n]+\n/gm,''),{mode:'transform'});
 let handler,fixture=[],calls=[];
 const feature=(settlement,street='Перспективна',house='2',coords=[34.515,49.546])=>({geometry:{coordinates:coords},properties:{osm_key:"building",osm_value:"yes",street,housenumber:house,...(settlement?{village:settlement}:{district:'Полтавський район'})}});
-vm.runInNewContext(source,{Deno:{env:{get:()=> 'fixture'},serve:fn=>{handler=fn}},createClient:()=>null,Request,Response,URL,AbortController,setTimeout,clearTimeout,console,fetch:async(url)=>{
+vm.runInNewContext(source,{localAddressIndex:{rows:[],radiusKm:20},Deno:{env:{get:()=> 'fixture'},serve:fn=>{handler=fn}},createClient:()=>null,Request,Response,URL,AbortController,setTimeout,clearTimeout,console,fetch:async(url)=>{
  const u=new URL(url);calls.push(u);
  if(u.hostname==='mbk.rada-poltava.gov.ua')return Response.json({data:[]});
  if(u.hostname==='photon.komoot.io')return Response.json({features:fixture});
