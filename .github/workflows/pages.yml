@@ -346,6 +346,9 @@ jobs:
       - name: Test shipped public hydration on the production artifact
         if: matrix.width == 440
         run: python scripts/public_hydration_qa.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --artifacts operations-test-results/${{ matrix.browser }}-public
+      - name: Verify public address recovery and one synthetic submission
+        if: matrix.width == 440
+        run: python scripts/public_address_qa.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --artifacts operations-test-results/${{ matrix.browser }}-public-address
       - name: Test shipped admin startup on the production artifact
         if: matrix.width == 440
         run: python scripts/admin_startup_qa.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --artifacts operations-test-results/${{ matrix.browser }}-startup

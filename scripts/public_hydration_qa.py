@@ -170,7 +170,9 @@ def booking_fulfillment_case(page, width, evidence):
         expected_request = {'action': 'availability', 'productCode': 'puzzi_jimmy',
                             'startDate': start, 'returnDate': finish, 'fulfillment': mode,
                             'customerPhone': '+380951111111',
-                            'deliveryAddress': 'Європейська 146Е' if mode == 'delivery' else ''}
+                            # Manual street + building remains unchanged in the visible draft;
+                            # the API receives the city prefix for the existing local tariff.
+                            'deliveryAddress': 'Полтава, Європейська 146Е' if mode == 'delivery' else ''}
         evidence.append({'stage': mode + ' before reload readiness', 'reads': page._vac_reads.state(expected_request)})
         page._vac_reads.settle(expected_request)
         evidence.append({'stage': mode + ' actual reload point', 'reads': page._vac_reads.state(expected_request)})

@@ -71,7 +71,7 @@ function isDeliveryContext(ctx){
 function setStatus(ctx,type,text,showAttribution=true){
   if(!ctx.status)return;
   ctx.status.className=`vac-address-status ${type||''}`.trim();
-  ctx.status.innerHTML=`<span>${esc(text)}</span>${showAttribution?'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>':''}`;
+  ctx.status.innerHTML=`<span>${esc(text)}</span>${showAttribution?(ctx.registryAttribution?'<a href="https://mbk.rada-poltava.gov.ua/" target="_blank" rel="noopener noreferrer">Адресний реєстр Полтави</a> ':'')+'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>':''}`;
 }
 function closeList(ctx){
   ctx.items=[];ctx.active=-1;ctx.list.hidden=true;ctx.input.setAttribute('aria-expanded','false');ctx.list.innerHTML='';
@@ -81,7 +81,7 @@ function renderList(ctx,items){
   if(!ctx.items.length){closeList(ctx);return}
   ctx.list.innerHTML=ctx.items.map((item,i)=>`<button type="button" role="option" data-vac-address-index="${i}" aria-selected="false"><strong>${esc(item.label)}</strong>${item.meta?`<small>${esc(item.meta)}</small>`:''}</button>`).join('');
   ctx.list.hidden=false;ctx.input.setAttribute('aria-expanded','true');
-  ctx.list.querySelectorAll('[data-vac-address-index]').forEach(btn=>btn.addEventListener('mousedown',e=>{e.preventDefault();selectItem(ctx,Number(btn.dataset.vacAddressIndex))}));
+  ctx.list.querySelectorAll('[data-vac-address-index]').forEach(btn=>{btn.addEventListener('mousedown',e=>{e.preventDefault();selectItem(ctx,Number(btn.dataset.vacAddressIndex))});btn.addEventListener('click',()=>selectItem(ctx,Number(btn.dataset.vacAddressIndex)))});
 }
 
 function normalizeSettlement(value){return String(value||'').toLocaleLowerCase('uk-UA').replace(/^[смт.\s]+/u,'').replace(/[’`]/g,"'").trim()}
@@ -93,7 +93,20 @@ function localDeliverySettlement(value){
 }
 async function hydrateDistanceQuote(ctx,item){
   if(!ctx?.input||!item?.houseNumber)return;
+  ctx.quoteAbort?.abort();
+  const controller=new AbortController();ctx.quoteAbort=controller;
+  const selectedAddress=ctx.input.value;
+  const owns=()=>ctx.quoteAbort===controller&&!controller.signal.aborted&&ctx.input.isConnected&&ctx.input.value===selectedAddress&&ctx.input.dataset.vacAddressSelected==='1';
   const local=localDeliverySettlement(item.settlement);
+  const timer=setTimeout(()=>{
+    if(!owns())return;
+    controller.abort();ctx.quoteAbort=null;
+    delete ctx.input.dataset.vacAddressRouteKm;
+    if(!local)delete ctx.input.dataset.vacAddressPricingDistanceKm;
+    ctx.input.dataset.vacAddressDistanceSource=local?'local_route_unavailable':'unavailable';
+    if(ctx.mode!=='public'||!local)setStatus(ctx,'manual',local?'Адресу знайдено. Локальний тариф · маршрут для аналітики поки не отримано.':'Адресу знайшли, але тариф за відстанню не розрахувався. Менеджер підтвердить його до передоплати.',local);
+    document.dispatchEvent(new CustomEvent('vacleaner:address-selected',{detail:{mode:ctx.mode,...addressMeta(ctx)}}));
+  },6000);
   if(local){
     ctx.input.dataset.vacAddressPricingDistanceKm='0';
     ctx.input.dataset.vacAddressDistanceSource='local';
@@ -101,40 +114,51 @@ async function hydrateDistanceQuote(ctx,item){
     const publicLocalCopy=`Адресу знайдено. Доставка — до під’їзду · ${localFee} грн. За потреби додайте під’їзд або орієнтир.`;
     setStatus(ctx,ctx.mode==='public'?'ok':'loading',ctx.mode==='public'?publicLocalCopy:'Адресу знайдено. Рахуємо маршрут від бази для аналітики доставки…');
     try{
-      const res=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','apikey':APIKEY},body:JSON.stringify({action:'quote',lat:item.lat,lon:item.lon})});
+      const res=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','apikey':APIKEY},body:JSON.stringify({action:'quote',lat:item.lat,lon:item.lon}),signal:controller.signal});
       if(!res.ok)throw new Error('distance_quote_failed');
       const data=await res.json(),routeKm=Number(data.routeKm);
-      if(Number.isFinite(routeKm)&&routeKm>0)ctx.input.dataset.vacAddressRouteKm=String(routeKm);else delete ctx.input.dataset.vacAddressRouteKm;
+      if(!owns())return;
+      const road=String(data.distanceSource||'').startsWith('road');
+      if(road&&Number.isFinite(routeKm)&&routeKm>0)ctx.input.dataset.vacAddressRouteKm=String(routeKm);else delete ctx.input.dataset.vacAddressRouteKm;
       ctx.input.dataset.vacAddressDistanceSource=String(data.distanceSource||'city');
-      setStatus(ctx,'ok',ctx.mode==='public'?publicLocalCopy:(Number.isFinite(routeKm)&&routeKm>0?`Адресу знайдено. Локальний тариф · маршрут від бази ${routeKm.toFixed(1).replace('.',',')} км для внутрішньої аналітики.`:'Адресу знайдено. Локальний тариф · маршрут для аналітики не отримано.'));
+      setStatus(ctx,'ok',ctx.mode==='public'?publicLocalCopy:(road&&Number.isFinite(routeKm)&&routeKm>0?`Адресу знайдено. Локальний тариф · маршрут від бази ${routeKm.toFixed(1).replace('.',',')} км для внутрішньої аналітики.`:'Адресу знайдено. Локальний тариф · маршрут для аналітики не отримано.'));
     }catch{
+      if(ctx.quoteAbort!==controller||!ctx.input.isConnected||ctx.input.value!==selectedAddress)return;
       delete ctx.input.dataset.vacAddressRouteKm;
       ctx.input.dataset.vacAddressDistanceSource='local_route_unavailable';
       setStatus(ctx,'ok',ctx.mode==='public'?publicLocalCopy:'Адресу знайдено. Локальний тариф · маршрут для внутрішньої аналітики поки не отримано.');
-    }
+    }finally{clearTimeout(timer)}
+    if(ctx.quoteAbort!==controller||!ctx.input.isConnected||ctx.input.value!==selectedAddress)return;
+    ctx.quoteAbort=null;
     document.dispatchEvent(new CustomEvent('vacleaner:address-selected',{detail:{mode:ctx.mode,...addressMeta(ctx)}}));
     return;
   }
   setStatus(ctx,'loading','Адресу знайдено. Рахуємо відстань для доставки…');
   try{
-    const res=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','apikey':APIKEY},body:JSON.stringify({action:'quote',lat:item.lat,lon:item.lon})});
+    const res=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','apikey':APIKEY},body:JSON.stringify({action:'quote',lat:item.lat,lon:item.lon}),signal:controller.signal});
     if(!res.ok)throw new Error('distance_quote_failed');
     const data=await res.json();
+    if(!owns())return;
     const pricingDistance=Number(data.pricingDistanceKm),routeKm=Number(data.routeKm);
-    if(Number.isFinite(pricingDistance))ctx.input.dataset.vacAddressPricingDistanceKm=String(pricingDistance);
-    if(Number.isFinite(routeKm))ctx.input.dataset.vacAddressRouteKm=String(routeKm);
+    if(data.pricingDistanceKm!=null&&Number.isFinite(pricingDistance))ctx.input.dataset.vacAddressPricingDistanceKm=String(pricingDistance);
+    if(data.routeKm!=null&&Number.isFinite(routeKm)&&routeKm>0)ctx.input.dataset.vacAddressRouteKm=String(routeKm);
     ctx.input.dataset.vacAddressDistanceSource=String(data.distanceSource||'');
-    setStatus(ctx,'ok','Адресу знайдено. Відстань для доставки розраховано.');
+    setStatus(ctx,'ok',String(data.distanceSource||'').startsWith('road')?'Адресу знайдено. Відстань для доставки розраховано.':'Адресу знайдено. Вартість доставки попередня, менеджер уточнить її до передоплати.');
   }catch{
+    if(ctx.quoteAbort!==controller||!ctx.input.isConnected||ctx.input.value!==selectedAddress)return;
     delete ctx.input.dataset.vacAddressPricingDistanceKm;
     delete ctx.input.dataset.vacAddressRouteKm;
     ctx.input.dataset.vacAddressDistanceSource='unavailable';
     setStatus(ctx,'manual','Адресу знайшли, але тариф за відстанню не розрахувався. Менеджер підтвердить його до передоплати.',false);
-  }
+  }finally{clearTimeout(timer)}
+  if(ctx.quoteAbort!==controller||!ctx.input.isConnected||ctx.input.value!==selectedAddress)return;
+  ctx.quoteAbort=null;
   document.dispatchEvent(new CustomEvent('vacleaner:address-selected',{detail:{mode:ctx.mode,...addressMeta(ctx)}}));
 }
 function selectItem(ctx,index){
   const item=ctx.items[index];if(!item)return;
+  ctx.abort?.abort();ctx.quoteAbort?.abort();ctx.quoteAbort=null;clearTimeout(ctx.timer);
+  ctx.registryAttribution=item.provider==='poltava_municipal_registry';
   ctx.setting=true;
   setInputValue(ctx.input,item.address);
   ctx.setting=false;
@@ -187,8 +211,8 @@ function addressStreetScore(queryStreet,itemStreet){
 function relevantSuggestions(raw,items){
   const parsed=parseTypedAddress(raw),rows=(Array.isArray(items)?items:[]).map(item=>({...item,_score:addressStreetScore(parsed.street,item.street||item.label)})).filter(item=>!parsed.street||item._score>0);
   if(!parsed.house)return rows.sort((a,b)=>b._score-a._score).map(({_score,...item})=>item);
-  const house=String(parsed.house).toLocaleLowerCase('uk-UA').replace(/\s+/g,'');
-  const exact=rows.filter(item=>String(item.houseNumber||'').toLocaleLowerCase('uk-UA').replace(/\s+/g,'')===house);
+  const house=historicalRouteHouse(parsed.house);
+  const exact=rows.filter(item=>historicalRouteHouse(item.houseNumber)===house);
   if(exact.length)return exact.sort((a,b)=>b._score-a._score).map(({_score,...item})=>item);
   // Never tempt the client to click a different nearby house number. If OSM knows
   // only the street, keep that helper; otherwise the typed street + house remains
@@ -207,26 +231,39 @@ function addressVariants(raw){
 async function search(ctx){
   const q=String(ctx.input.value||'').trim();
   if(q.length<3){closeList(ctx);setStatus(ctx,'hint','Введіть вулицю й номер будинку — знайдемо адресу та порахуємо доставку.');return}
-  ctx.abort?.abort();ctx.abort=new AbortController();
-  setStatus(ctx,'loading','Шукаємо адресу…');
+  ctx.abort?.abort();const controller=new AbortController();ctx.abort=controller;
+  const owns=()=>ctx.abort===controller&&ctx.input.isConnected&&String(ctx.input.value||'').trim()===q;
+  const timer=setTimeout(()=>{
+    if(!owns())return;
+    controller.abort();ctx.abort=null;closeList(ctx);
+    setStatus(ctx,'manual','Пошук адрес тимчасово недоступний. Введіть адресу вручну — менеджер перевірить її до передоплати.',false);
+  },ctx.mode==='public'?16000:12000);
+  ctx.registryAttribution=false;
+  setStatus(ctx,'loading',ctx.mode==='public'&&hasHouseNumber(q)?'Уточнюємо адресу. Можна продовжити з введеною адресою.':'Шукаємо адресу…',false);
   try{
     let data=null,items=[];
-    for(const candidate of addressVariants(q)){
-      const res=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','apikey':APIKEY},body:JSON.stringify({q:candidate}),signal:ctx.abort.signal});
+    // The proxy already performs bounded variants. Never multiply the public
+    // search by four slow client-side HTTP calls.
+    for(const candidate of ctx.mode==='public'?[q]:addressVariants(q)){
+      const res=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','apikey':APIKEY},body:JSON.stringify({q:candidate,...(ctx.mode==='public'?{publicLookup:true}:{})}),signal:controller.signal});
       if(!res.ok)continue;
       data=await res.json();
+      if(!owns()||controller.signal.aborted)return;
       items=relevantSuggestions(q,data.suggestions);
       if(items.length)break;
       if(data.providerUnavailable)break;
     }
-    if(data?.providerUnavailable){closeList(ctx);setStatus(ctx,'manual','Пошук адрес тимчасово недоступний. Введіть адресу вручну — менеджер перевірить її до передоплати.',false);return}
+    if(!owns()||controller.signal.aborted)return;
+    if(data?.providerUnavailable&&!items.length){closeList(ctx);setStatus(ctx,'manual','Пошук адрес тимчасово недоступний. Введіть адресу вручну — менеджер перевірить її до передоплати.',false);return}
     if(!items.length){closeList(ctx);setStatus(ctx,'manual','Точного збігу немає. Введіть адресу вручну — менеджер перевірить її до передоплати. Бронювання можна завершити без вибору зі списку.',false);return}
+    if(document.activeElement!==ctx.input){closeList(ctx);validate(ctx,true);return}
+    ctx.registryAttribution=items.some(item=>item.provider==='poltava_municipal_registry');
     renderList(ctx,items);
-    setStatus(ctx,'hint','Оберіть адресу зі списку — так маршрут відкриється точно.');
+    setStatus(ctx,'hint',items.some(item=>item.houseNumber&&!item.manualAddress&&!item.approximateCoordinates)?'Оберіть адресу зі списку — так маршрут відкриється точно.':'Можна продовжити з введеною адресою. Менеджер уточнить її до передоплати.');
   }catch(err){
-    if(err?.name==='AbortError')return;
+    if(!owns()||err?.name==='AbortError')return;
     closeList(ctx);setStatus(ctx,'manual','Введіть адресу вручну — менеджер перевірить її до передоплати.',false);
-  }
+  }finally{clearTimeout(timer);if(ctx.abort===controller)ctx.abort=null}
 }
 function validate(ctx,show=true){
   if(!ctx||!isDeliveryContext(ctx))return true;
@@ -270,17 +307,17 @@ function attach(input,mode){
     status.insertAdjacentElement('afterend',detailBox);
     details=detailBox.querySelector('input');details.value=original.details;
   }
-  const ctx={input,mode,wrap,list,status,detailBox,details,items:[],active:-1,selected:'',timer:0,abort:null,setting:false};
+  const ctx={input,mode,wrap,list,status,detailBox,details,items:[],active:-1,selected:'',timer:0,abort:null,quoteAbort:null,registryAttribution:false,setting:false};
   attached.set(input,ctx);if(mode==='admin')activeAdmin=ctx;else activePublic=ctx;
   setStatus(ctx,'hint','Введіть вулицю й номер будинку — знайдемо адресу та порахуємо доставку.');
   if(original.base&&hasHouseNumber(original.base))setStatus(ctx,'hint','Збережена адреса. За потреби оберіть її зі списку ще раз.');
   input.addEventListener('input',()=>{
     if(ctx.setting)return;
-    ctx.selected='';clearMeta(input);input.setCustomValidity('');
-    clearTimeout(ctx.timer);ctx.timer=setTimeout(()=>search(ctx),420);
+    ctx.selected='';ctx.abort?.abort();ctx.abort=null;ctx.quoteAbort?.abort();ctx.quoteAbort=null;ctx.registryAttribution=false;closeList(ctx);clearMeta(input);input.setCustomValidity('');
+    clearTimeout(ctx.timer);ctx.timer=setTimeout(()=>search(ctx),ctx.mode==='public'?600:420);
   });
   input.addEventListener('focus',()=>{if(ctx.items.length)renderList(ctx,ctx.items)});
-  input.addEventListener('blur',()=>setTimeout(()=>{closeList(ctx);if(input.value.trim())validate(ctx,false)},140));
+  input.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===input)return;clearTimeout(ctx.timer);ctx.abort?.abort();ctx.abort=null;closeList(ctx);if(input.value.trim())validate(ctx,ctx.mode==='public'&&!ctx.selected)},140));
   input.addEventListener('keydown',e=>{
     if(ctx.list.hidden)return;
     if(e.key==='ArrowDown'){e.preventDefault();setActive(ctx,ctx.active+1)}
@@ -311,8 +348,8 @@ function historicalRouteStreet(value){
   return {name:tokens.join(' '),type};
 }
 function historicalRouteHouse(value){
-  const aliases={a:'а',c:'с',e:'е',i:'і',o:'о',p:'р',x:'х',B:'В',H:'Н',K:'К',M:'М',T:'Т'};
-  return String(value||'').replace(/[BHKMT]/g,ch=>aliases[ch]||ch).toLocaleLowerCase('uk-UA').replace(/\s+/gu,'').replace(/[aceiopx]/g,ch=>aliases[ch]||ch);
+  const aliases={a:'а',c:'с',e:'е',i:'і',o:'о',p:'р',x:'х',b:'в',h:'н',k:'к',m:'м',t:'т'};
+  return String(value||'').normalize('NFKC').toLocaleLowerCase('uk-UA').replace(/\s+/gu,'').replace(/([0-9])-(?=\p{L}$)/u,'$1').replace(/[aceiopxbhkmt]/g,ch=>aliases[ch]||ch);
 }
 function historicalRouteSettlement(value){
   const v=String(value||'').toLocaleLowerCase('uk-UA').replace(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/u,'').replace(/[’'ʼ`]/gu,'').trim();
@@ -339,22 +376,23 @@ function historicalRouteExact(item,target){
   const a=historicalRouteStreet(item.street),b=historicalRouteStreet(target.street),lat=Number(item.lat),lon=Number(item.lon);
   return a.name===b.name&&Boolean(a.name)&&(!a.type||!b.type||a.type===b.type)&&historicalRouteHouse(item.houseNumber)===historicalRouteHouse(target.houseNumber)&&historicalRouteSettlement(item.settlement)===historicalRouteSettlement(target.settlement)&&Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=48.8&&lat<=50.4&&lon>=33.2&&lon<=36.0;
 }
-async function historicalRouteRequest(body,{signal}={}){
+async function historicalRouteRequest(body,{signal,request=fetch}={}){
   const abortError=()=>{const error=new Error('Розрахунок маршруту зупинено.');error.name='AbortError';error.code='delivery_route_aborted';return error};
   if(signal?.aborted)throw abortError();
   const controller=new AbortController();let timer=0,rejectAbort;
   const aborted=new Promise((_,reject)=>{rejectAbort=reject}),abort=()=>{rejectAbort(abortError());controller.abort()};
   signal?.addEventListener('abort',abort,{once:true});
-  const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{const error=new Error('Сервіс маршруту відповідає надто довго. Спробуйте пізніше.');error.code='delivery_route_timeout';reject(error);controller.abort()},12000)});
-  try{return await Promise.race([Promise.resolve().then(()=>{if(controller.signal.aborted)throw abortError();return fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','apikey':APIKEY},body:JSON.stringify(body),signal:controller.signal})}).then(async response=>({ok:response.ok,data:response.ok?await response.json():null})),timeout,aborted])}
+  const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{const error=new Error('Сервіс маршруту відповідає надто довго. Спробуйте пізніше.');error.code='delivery_route_timeout';reject(error);controller.abort()},body.municipalFallback?22000:12000)});
+  try{return await Promise.race([Promise.resolve().then(()=>{if(controller.signal.aborted)throw abortError();return request(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','apikey':APIKEY},body:JSON.stringify(body),signal:controller.signal})}).then(async response=>({ok:response.ok,data:response.ok?await response.json():null})),timeout,aborted])}
   finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
 }
-async function resolveRouteForAddress(value,{signal,reportErrors=false}={}){
+async function resolveRouteForAddress(value,{signal,reportErrors=false,adminRequest}={}){
   const raw=normalizeHistoricalRouteAddress(value),target=historicalRouteTarget(raw);
   if(!target)return null;
   const unavailable=()=>Object.assign(new Error('Сервіс дорожнього маршруту тимчасово недоступний.'),{code:'delivery_route_unavailable'});
   try{
-    const res=await historicalRouteRequest({action:'route_search',q:`${target.settlement}, ${target.street}, ${target.houseNumber}`,...target},{signal});
+    const useMunicipal=typeof adminRequest==='function'&&historicalRouteSettlement(target.settlement)==='полтава';
+    const res=await historicalRouteRequest({action:'route_search',q:`${target.settlement}, ${target.street}, ${target.houseNumber}`,...target,...(useMunicipal?{municipalFallback:true}:{})},{signal,request:useMunicipal?adminRequest:undefined});
     if(!res.ok||res.data?.providerUnavailable)throw unavailable();
     const suggestions=Array.isArray(res.data?.suggestions)?res.data.suggestions:[];
     const exact=suggestions.filter(item=>historicalRouteExact(item,target));

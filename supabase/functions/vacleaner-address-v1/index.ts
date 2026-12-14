@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.112.0";
 
 const ALLOWED_ORIGINS = new Set([
   "https://vacleaner.pp.ua",
@@ -193,39 +194,148 @@ async function photonSearch(query: string, signal: AbortSignal) {
   return Array.isArray(payload?.features) ? payload.features : [];
 }
 
-// Historical admin route search: a bounded, house-specific provider request.
-// Public autocomplete and its quote model remain untouched. The caller independently
-// matches the exact street, house and settlement before forwarding coordinates to OSRM.
-async function historicalRouteSearch(body: any) {
+// Both lookups share the exact municipal building resolver. Historical recovery
+// remains authenticated; the public form may use a bounded address-only fallback.
+const MUNICIPAL_ADDRESS_URL = "https://mbk.rada-poltava.gov.ua/api/suggest/address_id_map";
+const MUNICIPAL_ATTRIBUTION = "ГІС Містобудівного кадастру Полтавської міської ради";
+const ROUTE_STREET_TYPES: Record<string,string> = {вулиця:"street",вул:"street",улица:"street",ул:"street",провулок:"lane",пров:"lane",переулок:"lane",пер:"lane",проспект:"avenue",просп:"avenue",бульвар:"boulevard",бул:"boulevard",площа:"square",майдан:"square",шосе:"highway",набережна:"embankment",узвіз:"descent",алея:"alley"};
+function routePart(value: unknown) { return text(value).normalize("NFKC").toLocaleLowerCase("uk-UA").replace(/[’'ʼ`]/gu, "").replace(/[^\p{L}\p{N}]+/gu," ").trim(); }
+function routeStreet(value: unknown) {
+  const tokens = routePart(value).split(" "), i = tokens.findIndex(token => Object.hasOwn(ROUTE_STREET_TYPES, token));
+  return { type: i < 0 ? "" : ROUTE_STREET_TYPES[tokens.splice(i,1)[0]], name: tokens.join(" ") };
+}
+function routeHouse(value: unknown) {
+  const aliases: Record<string,string> = {a:"а",c:"с",e:"е",i:"і",o:"о",p:"р",x:"х",b:"в",h:"н",k:"к",m:"м",t:"т"};
+  return text(value).normalize("NFKC").toLocaleLowerCase("uk-UA").replace(/\s+/gu, "").replace(/([0-9])-(?=\p{L}$)/u,"$1").replace(/[aceiopxbhkmt]/g,ch=>aliases[ch]);
+}
+function routeSettlement(value: unknown) {
+  const v=routePart(value).replace(/^(?:місто|село|селище|смт|м|с) /u, "");
+  const aliases: Record<string,string> = {poltava:"полтава",rozsoshentsi:"розсошенці",shcherbani:"щербані",horbanivka:"горбанівка"};
+  return aliases[v] || v;
+}
+function uniqueExactRoutes(items: any[], street: string, settlement: string, house: string) {
+  const target=routeStreet(street);
+  const exact=items.filter(item=>{
+    if(!item||item.manualAddress||item.approximateCoordinates)return false;
+    const s=routeStreet(item.street);
+    return Boolean(target.name&&s.name===target.name&&(!s.type||!target.type||s.type===target.type)&&routeHouse(item.houseNumber)===routeHouse(house)&&routeSettlement(item.settlement)===routeSettlement(settlement)&&Number.isFinite(item.lat)&&Number.isFinite(item.lon)&&distanceKm(CENTER.lat,CENTER.lon,item.lat,item.lon)<=ADDRESS_SEARCH_RADIUS_KM);
+  });
+  return [...new Map(exact.map(item=>[item.lat.toFixed(5)+","+item.lon.toFixed(5),item])).values()];
+}
+async function municipalAdminAuthorized(req: Request) {
+  const token=(req.headers.get("Authorization")||"").match(/^Bearer (.+)$/i)?.[1];
+  const url=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if(!token)return 401;
+  if(!url||!key)return 503;
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4000);
+  try {
+    const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(input,init)=>fetch(input,{...init,signal:controller.signal})}});
+    const {data:userData,error:userError}=await db.auth.getUser(token);
+    if(userError||!userData.user)return 401;
+    const {data:admin,error}=await db.from("admin_users").select("user_id").eq("user_id",userData.user.id).maybeSingle();
+    return error?503:admin?200:403;
+  }catch{return 503}finally{clearTimeout(timer)}
+}
+function municipalInputAllowed(street: string, house: string) {
+  // No raw address, access instructions, identity or phone fields are forwarded.
+  return street.length<=100 && !/\d{6,}/u.test(street) && /^[\p{L}\p{N} .’'ʼ`«»"()-]+$/u.test(street) && /^\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?$/u.test(house);
+}
+async function municipalHistoricalSearch(street: string, house: string, publicLookup=false) {
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),publicLookup?11000:8500);
+  try {
+    // Search the official register using the street name (without street type)
+    // and exact house. The response must independently match all fields.
+    const url=new URL(MUNICIPAL_ADDRESS_URL);
+    url.searchParams.set("limit","20");
+    // The registry labels are "Полтава, street, house". Use a type-free query,
+    // but retain the original typed street for strict response matching.
+    url.searchParams.set("key",`Полтава, ${street.replace(/^(?:вулиця|вул\.?|улица|ул\.?|провулок|пров\.?|проспект|просп\.?|бульвар|бул\.?|площа|майдан|шосе|набережна|узвіз|алея)\s+/iu, "")}${house?`, ${routeHouse(house)}`:""}`);
+    const response=await fetch(url,{signal:controller.signal,redirect:"error",headers:{Accept:"application/json",Referer:"https://mbk.rada-poltava.gov.ua/"}});
+    if(!response.ok)throw new Error("registry_unavailable");
+    const payload=await response.json();
+    if(!Array.isArray(payload?.data))throw new Error("registry_invalid_response");
+    if(!house&&publicLookup){
+      // Street-only hints contain no building or guessed coordinate.
+      const target=routeStreet(street),seen=new Map<string,any>();
+      for(const record of payload.data){
+        const parts=String(record?.text||"").split(",").map(text),s=routeStreet(parts[1]);
+        if(parts.length<3||routeSettlement(parts[0])!=="полтава"||!s.name.startsWith(target.name)||target.type&&s.type&&target.type!==s.type)continue;
+        if(!seen.has(s.name))seen.set(s.name,{label:parts[1],address:`Полтава, ${parts[1]} `,meta:"Вулиця · додайте номер будинку",street:parts[1],houseNumber:"",settlement:"Полтава",areaType:"city",lat:null,lon:null,distanceKm:null,provider:"poltava_municipal_registry"});
+      }
+      return {suggestions:[...seen.values()].slice(0,8),providerUnavailable:false};
+    }
+    const candidates=payload.data.flatMap((record:any)=>{
+      const parts=String(record?.text||"").split(",").map(text);
+      const lat=record?.y,lon=record?.x;
+      if(parts.length!==3||!Number.isFinite(lat)||!Number.isFinite(lon)||distanceKm(CENTER.lat,CENTER.lon,lat,lon)>ADDRESS_SEARCH_RADIUS_KM)return [];
+      return [{label:`${parts[1]}, ${parts[2]}`,address:parts.join(", "),meta:MUNICIPAL_ATTRIBUTION,street:parts[1],houseNumber:parts[2],settlement:parts[0],areaType:"city",distanceKm:Math.round(distanceKm(CENTER.lat,CENTER.lon,lat,lon)*10)/10,lat,lon,provider:"poltava_municipal_registry"}];
+    });
+    return {suggestions:uniqueExactRoutes(candidates,street,"Полтава",house),providerUnavailable:false};
+  }catch{return {suggestions:[],providerUnavailable:true}}finally{clearTimeout(timer)}
+}
+// Public fallback for a Poltava street fragment or street + building. No
+// customer fields, apartment/entrance text, or explicit other settlements.
+function publicMunicipalTarget(raw: string) {
+  const q=cleanQuery(raw);
+  const match=q.match(/^(.*?)[,\s]+(\d+[\p{L}\p{N}/-]*)$/u);
+  const house=match?.[2]||"";
+  let street=(match?.[1]||q).trim().replace(/^(?:місто\s+|м\.\s*)?полтава(?:\s*,\s*|\s+)/iu,"");
+  if(/[,;]|^(?:місто|село|селище|смт\.?|[мс]\.)\s+|^(?:Розсошенці|Щербані|Горбанівка)\s+/iu.test(street))return null;
+  if(/під[’'ʼ`]?їзд|подъезд|квартир|код\s+домофон|орієнтир|телефон|поверх|(?:^|\s)кв\.(?:\s|$)/iu.test(street))return null;
+  const minimum=house?3:4;
+  return routeStreet(street).name.length>=minimum&&municipalInputAllowed(street,house||"1")?{street,house}:null;
+}
+// This is a per-instance concurrency limit, not a global rate limiter. Coalesce
+// simultaneous identical requests. Only street-only hints are cached briefly;
+// exact customer building lookups are never retained after delivery of the result.
+const publicMunicipalPending=new Map<string,ReturnType<typeof municipalHistoricalSearch>>();
+const publicStreetHintCache=new Map<string,{until:number,value:Awaited<ReturnType<typeof municipalHistoricalSearch>>}>();
+async function publicMunicipalSearch(street:string,house:string){
+  const name=routeStreet(street),key=JSON.stringify([name.type,name.name,routeHouse(house)]);
+  const cached=!house?publicStreetHintCache.get(key):undefined;if(cached&&cached.until>Date.now())return cached.value;
+  const active=publicMunicipalPending.get(key);if(active)return active;
+  if(publicMunicipalPending.size>=4)return {suggestions:[],providerUnavailable:true};
+  const pending=municipalHistoricalSearch(street,house,true);
+  publicMunicipalPending.set(key,pending);
+  try{const value=await pending;if(!house&&!value.providerUnavailable){if(publicStreetHintCache.size>=100)publicStreetHintCache.delete(publicStreetHintCache.keys().next().value!);publicStreetHintCache.set(key,{until:Date.now()+300000,value})}return value}finally{publicMunicipalPending.delete(key)}
+}
+// A bounded primary search; the old route_search contract remains compatible.
+async function historicalRouteSearch(body: any, municipalFallback=false) {
   const street = cleanQuery(body?.street), settlement = cleanQuery(body?.settlement), house = cleanQuery(body?.houseNumber);
   if (!street || !settlement || !/^\d+[\p{L}\p{N}/-]*$/u.test(house)) return { suggestions: [] };
-  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 9500);
+  const allowMunicipal=municipalFallback&&routeSettlement(settlement)==="полтава"&&municipalInputAllowed(street,house);
+  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), allowMunicipal ? 5000 : 9500);
   const structured = new URL("https://photon.komoot.io/structured");
   for (const [key, value] of Object.entries({ city: settlement, street, housenumber: house, countrycode: "UA", bbox: SERVICE_BBOX, limit: "12", lat: String(CENTER.lat), lon: String(CENTER.lon) })) structured.searchParams.set(key, value);
-  let failed = false, completed = false;
+  let failed = false, completed = false, suggestions:any[]=[];
   try {
     let features: any[] = [];
+    const validFeatures=(items:any[])=>items.filter(inSearchArea).filter(f=>{
+      const p=f?.properties||{};
+      return text(p.housenumber)&&text(p.street)&&[p.city,p.locality,p.town,p.village,p.hamlet,p.municipality].some(v=>text(v));
+    }).map(formatFeature).filter(Boolean);
     try {
       const response = await fetch(structured, { signal: controller.signal, headers: { "Accept": "application/json" } });
       if (!response.ok) throw new Error("photon_failed");
       const payload = await response.json();
-      features = Array.isArray(payload?.features) ? payload.features : [];
+      if(!Array.isArray(payload?.features))throw new Error("photon_invalid_response");
+      features = payload.features;
       completed = true;
     } catch { failed = true; }
-    // A free-text fallback uses only the remaining shared deadline. It never
-    // supplies synthetic/manual coordinates or defaults an unknown settlement.
-    if (!controller.signal.aborted && !features.some(f => normalizeHouse(f?.properties?.housenumber) === normalizeHouse(house) && streetMatchScore(street,f?.properties?.street) >= 3 && inSearchArea(f))) {
-      try {
-        features.push(...await photonSearch(`${settlement}, ${street}, ${house}`, controller.signal));
-        completed = true;
-      } catch { failed = true; }
+    if (!controller.signal.aborted && uniqueExactRoutes(validFeatures(features),street,settlement,house).length!==1) {
+      try { features.push(...await photonSearch(`${settlement}, ${street}, ${house}`, controller.signal)); completed = true; } catch { failed = true; }
     }
-    const suggestions = features.filter(inSearchArea).filter(f => {
-      const p = f?.properties || {};
-      return text(p.housenumber) && text(p.street) && [p.city,p.locality,p.town,p.village,p.hamlet,p.municipality].some(v => text(v));
-    }).map(formatFeature).filter(Boolean);
-    return { suggestions, providerUnavailable: !suggestions.length && (failed || !completed) };
+    suggestions=uniqueExactRoutes(validFeatures(features),street,settlement,house);
   } finally { clearTimeout(timer); }
+  if(suggestions.length===1)return {suggestions,providerUnavailable:false};
+  if(allowMunicipal){
+    const municipal=await municipalHistoricalSearch(street,house);
+    // If the registry cannot positively identify one exact building, never
+    // invent a point. A successful lookup with no exact match is a miss, not
+    // a global outage (finance can continue with subsequent addresses).
+    return municipal;
+  }
+  return { suggestions, providerUnavailable: !suggestions.length && (failed || !completed) };
 }
 
 Deno.serve(async (req: Request) => {
@@ -238,7 +348,11 @@ Deno.serve(async (req: Request) => {
   if (req.method === "POST") { try { body = await req.json(); } catch { body = {}; } }
   const action = String(body?.action || "search");
 
-  if (action === "route_search") return json(req, await historicalRouteSearch(body));
+  if (action === "route_search") {
+    const municipalRequested=body?.municipalFallback===true;
+    if(municipalRequested){const status=await municipalAdminAuthorized(req);if(status!==200)return json(req,{error:status===401?"unauthorized":status===403?"forbidden":"authorization_unavailable",suggestions:[]},status);}
+    return json(req, await historicalRouteSearch(body,municipalRequested));
+  }
 
   if (action === "quote") {
     const lat = num(body?.lat), lon = num(body?.lon);
@@ -255,7 +369,9 @@ Deno.serve(async (req: Request) => {
   const q = req.method === "GET" ? cleanQuery(new URL(req.url).searchParams.get("q")) : cleanQuery(body?.q);
   if (q.length < 3) return json(req, { suggestions: [], minChars: 3 });
 
-  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 5200);
+  const publicLookup=body?.publicLookup===true&&req.method==="POST"&&ALLOWED_ORIGINS.has(req.headers.get("origin")||"");
+  const municipalTarget=publicLookup?publicMunicipalTarget(q):null;
+  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), municipalTarget?2400:5200);
   try {
     const parsed = parseHouseQuery(q);
     const seenFeatures = new Set<string>();
@@ -272,32 +388,55 @@ Deno.serve(async (req: Request) => {
           seenFeatures.add(key);
           features.push(feature);
           const featureStreet = text(p.street) || (p.osm_key === "highway" ? text(p.name) : "") || (p.type === "street" ? text(p.name) : "");
-          if (parsed.houseNumber && streetMatchScore(parsed.street, featureStreet) >= 3 && normalizeHouse(parsed.houseNumber) === normalizeHouse(p.housenumber)) exactRelevantHouseFound = true;
+          if (parsed.houseNumber && streetMatchScore(parsed.street, featureStreet) >= 3 && routeHouse(parsed.houseNumber) === routeHouse(p.housenumber)) exactRelevantHouseFound = true;
         }
       } catch (err) {
-        if ((err as any)?.name === "AbortError") throw err;
+        if ((err as any)?.name === "AbortError"&&!publicLookup) throw err;
         providerFailed = true;
+        if(publicLookup)break;
       }
       if (exactRelevantHouseFound) break;
     }
 
     const seen = new Set<string>();
     let suggestions: any[] = features.filter(inSearchArea).map(formatFeature).filter(Boolean)
-      .map((item: any) => ({ ...item, streetScore: streetMatchScore(parsed.street, item.street || item.label), exactHouse: normalizeHouse(parsed.houseNumber) && normalizeHouse(parsed.houseNumber) === normalizeHouse(item.houseNumber) }))
+      .map((item: any) => ({ ...item, streetScore: streetMatchScore(parsed.street, item.street || item.label), exactHouse: normalizeHouse(parsed.houseNumber) && routeHouse(parsed.houseNumber) === routeHouse(item.houseNumber) }))
       .filter((item: any) => !parsed.street || item.streetScore > 0)
       .sort((a: any, b: any) => Number(Boolean(b.exactHouse)) - Number(Boolean(a.exactHouse)) || b.streetScore - a.streetScore || Number(Boolean(b.houseNumber)) - Number(Boolean(a.houseNumber)) || a.distanceKm - b.distanceKm)
       .filter((item: any) => { const key = String(item.address).toLocaleLowerCase("uk-UA"); if (seen.has(key)) return false; seen.add(key); return true; })
       .map(({ streetScore, exactHouse, ...item }: any) => item);
 
+    // Do not offer an unconfirmed nearby house in a public exact-address lookup.
+    // The primary route may be unavailable or only know the street. The customer
+    // can continue with their typed address while this independent lookup runs.
+    if(municipalTarget&&!municipalTarget.house){
+      const name=routeStreet(municipalTarget.street).name;
+      if(!suggestions.some(item=>routeSettlement(item.settlement)==="полтава"&&routeStreet(item.street).name.startsWith(name))){
+        clearTimeout(timer);
+        const registry=await publicMunicipalSearch(municipalTarget.street,"");
+        suggestions=[...registry.suggestions,...suggestions];
+        if(registry.providerUnavailable)providerFailed=true;
+      }
+    } else if(municipalTarget){
+      clearTimeout(timer);
+      const exact=uniqueExactRoutes(features.filter(inSearchArea).map(formatFeature).filter(Boolean),municipalTarget.street,"Полтава",municipalTarget.house);
+      if(exact.length!==1){
+        suggestions=suggestions.filter(item=>!item.houseNumber||routeSettlement(item.settlement)!=="полтава");
+        const registry=await publicMunicipalSearch(municipalTarget.street,municipalTarget.house);
+        if(registry.suggestions.length===1)suggestions=[registry.suggestions[0],...suggestions.filter(item=>!item.houseNumber)];
+        if(registry.providerUnavailable)providerFailed=true;
+      }
+    }
+
     // Autocomplete is an assistant, not a gate. If OSM/Photon knows the street but
     // misses the typed building (or returns only neighbouring houses), put the
     // user's own Poltava address first as a manual option. It has no invented
     // coordinates and therefore can never pollute route/fuel analytics.
-    const exactHouse = parsed.houseNumber && suggestions.some((item: any) => streetMatchScore(parsed.street, item.street || item.label) >= 3 && normalizeHouse(parsed.houseNumber) === normalizeHouse(item.houseNumber));
+    const exactHouse = parsed.houseNumber && suggestions.some((item: any) => streetMatchScore(parsed.street, item.street || item.label) >= 3 && routeHouse(parsed.houseNumber) === routeHouse(item.houseNumber));
     if (parsed.houseNumber && !exactHouse) {
       const streetItem = suggestions.find((item: any) => streetMatchScore(parsed.street, item.street || item.label) >= 2);
-      const canonicalStreet = text(streetItem?.street || streetItem?.label || parsed.street);
-      const settlement = text(streetItem?.settlement) || "Полтава";
+      const canonicalStreet = municipalTarget?municipalTarget.street:text(streetItem?.street || streetItem?.label || parsed.street);
+      const settlement = municipalTarget?"Полтава":text(streetItem?.settlement) || "Полтава";
       suggestions.unshift({
         label: `${canonicalStreet}, ${parsed.houseNumber}`,
         address: `${settlement}, ${canonicalStreet}, ${parsed.houseNumber}`,
