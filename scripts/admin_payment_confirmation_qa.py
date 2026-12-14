@@ -14,7 +14,7 @@ from admin_entrypoint_finance_qa import pages_server
 
 def verify_payment_confirmation(browser, base, width, capture=lambda p, n: None):
     config = json.loads((smoke.PROJECT_ROOT / 'config/vacleaner.json').read_text())
-    for scenario in ('direct', 'list', 'detail', 'conflict', 'lost', 'edit', 'ordinary'):
+    for scenario in ('direct', 'list', 'detail', 'conflict', 'lost', 'edit', 'ordinary', 'ordinary-active', 'ordinary-crossed', 'edit-conflict', 'edit-lost', 'edit-unknown'):
         context = browser.new_context(viewport={'width': width, 'height': 956 if width <= 900 else 900},
                                       timezone_id='Europe/Kyiv', service_workers='block')
         context.add_init_script(smoke.session_script())
@@ -26,6 +26,8 @@ def verify_payment_confirmation(browser, base, width, capture=lambda p, n: None)
         target = smoke.booking(row['id'], 'VAC-QA-PAYMENT', 'waiting_payment', 2, 3)
         target.update(customer_name='Тест оплати', fulfillment='pickup', prepayment_paid=False,
                       prepayment_paid_at=None, confirmed_at=None, hold_expires_at='2020-01-01T00:00:00Z')
+        if scenario in ('ordinary-active','ordinary-crossed'):
+            target['hold_expires_at']=(datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(hours=2)).isoformat()
         if scenario in ('direct', 'list', 'detail', 'conflict', 'lost'):
             target.update(fulfillment='delivery', delivery_amount=250, total_amount=950,
                           fulfillment_address='Полтава, Тестова, 7',
@@ -51,16 +53,25 @@ def verify_payment_confirmation(browser, base, width, capture=lambda p, n: None)
             body = req.post_data_json if req.post_data else {}
             if url.path.endswith('/vacleaner-booking-promo-v1') and body.get('action')=='status':
                 return respond(route, {'attachedPromo':None,'availablePromo':None})
+            if url.path.endswith('/vacleaner-admin-data-v1') and body.get('action')=='list' and mode.get('fail_read'):
+                mode['fail_read']=False
+                mode['read_failed']=True
+                return respond(route, {'error':'service_error'},503)
             if url.path.endswith('/vacleaner-admin-bookings-v4') and body.get('action') in ('edit','update'):
                 writes.append(copy.deepcopy(body))
                 assert body['bookingId'] == target['id']
                 if body['action'] == 'edit':
                     # Production edit preserves existing reservation status and paid fields.
+                    if scenario=='ordinary-crossed':
+                        target['hold_expires_at']='2020-01-01T00:00:00Z'
                     return respond(route, {'booking':target})
                 assert body['status']=='confirmed' and body.get('prepaymentPaid') is True
-                if mode['outcome']=='conflict':
+                if mode['outcome'] in ('conflict','edit-conflict'):
                     mode['outcome']='direct'
                     return respond(route, {'error':'inventory_conflict'},409)
+                if mode['outcome'] in ('edit-lost','edit-unknown'):
+                    if mode['outcome']=='edit-unknown':mode['fail_read']=True
+                    return route.abort('failed')
                 target.update(status='confirmed',prepayment_paid=True,prepayment_amount=200,
                               prepayment_paid_at='2026-12-14T08:37:15Z',confirmed_at='2026-12-14T08:37:15Z',hold_expires_at=None)
                 if mode['outcome']=='lost':
@@ -125,14 +136,36 @@ def verify_payment_confirmation(browser, base, width, capture=lambda p, n: None)
                     for _ in range(3):
                         form.locator('.mobile-booking-next').click()
                     expect(form).to_have_attribute('data-mobile-step','4')
-                if scenario=='edit':
+                if scenario not in ('ordinary-active','ordinary-crossed'):
+                    expect(form.locator('label.switch').filter(has=page.locator('[name=prepaymentPaid]'))).to_contain_text('Строк резерву минув')
+                if scenario in ('edit','edit-conflict','edit-lost','edit-unknown'):
                     form.locator('[name=prepaymentPaid]').check()
                     expect(form.locator('[type=submit]')).to_have_text('Зберегти й підтвердити')
                 form.locator('[type=submit]').click()
                 expect(form).to_have_count(0)
-                assert [c['action'] for c in writes]==(['edit','update'] if scenario=='edit' else ['edit'])
+                notice=page.locator('.toast.show').last
+                if scenario in ('ordinary','ordinary-active','ordinary-crossed'):
+                    expect(notice).to_have_class('toast warning show')
+                    expect(notice).to_contain_text('підтвердьте оплату в «Найближчих»')
+                    expect(notice).to_contain_text('Строк резерву минув' if scenario in ('ordinary','ordinary-crossed') else 'Передплата ще не підтверджена')
+                    if scenario=='ordinary-active':
+                        expect(notice).not_to_contain_text('Строк резерву минув')
+                elif scenario in ('edit-conflict','edit-lost','edit-unknown'):
+                    expect(notice).to_have_class('toast warning show')
+                    expect(notice).to_contain_text('Передплату не підтверджено' if scenario=='edit-conflict' else 'Не вдалося перевірити передплату')
+                    expect(notice).to_contain_text('Перевірте стан у «Найближчих»')
+                    if scenario=='edit-conflict':
+                        expect(notice).to_contain_text('слот уже зайнятий')
+                    if scenario=='edit-unknown':
+                        assert mode.get('read_failed') is True, 'The readback failure must actually occur'
+                else:
+                    expect(notice).to_contain_text('передплату 200 грн підтверджено')
+                expect(notice).to_have_css('opacity','1')
+                assert notice.evaluate('el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1}')
+                capture(page, f'payment-{scenario}-{width}')
+                assert [c['action'] for c in writes]==(['edit','update'] if scenario in ('edit','edit-conflict','edit-lost','edit-unknown') else ['edit'])
                 assert writes[0]['prepaymentPaid'] is False
-            expected = 'waiting_payment' if scenario=='ordinary' else 'confirmed'
+            expected = 'waiting_payment' if scenario in ('ordinary','ordinary-active','ordinary-crossed','edit-conflict','edit-lost','edit-unknown') else 'confirmed'
             assert target['status']==expected and target['prepayment_paid']==(expected=='confirmed')
             page.reload()
             page.wait_for_selector('#view .upcoming-row,#view .booking-card')
