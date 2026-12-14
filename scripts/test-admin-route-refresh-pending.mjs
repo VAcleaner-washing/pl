@@ -37,7 +37,7 @@ function harness({count=2,form=false}={}){
   $:selector=>selector==='#layer'?{querySelector:()=>form?{}:null}:null,$$:selector=>selector==='#refreshDeliveryRoutes,#recalcDeliveryRoutes'?buttons:[],
   deliveryAddressParts:value=>({address:value}),recentDeliverySample:()=>state.bookings.map(booking=>({booking,routeKm:Number(booking.extras?.delivery?.route_km)||null,routeNeedsRefresh:false})),
   toast:(message,tone)=>toasts.push({message,tone}),renderFinances:()=>{renders.push(time.now);rebuild();context.syncDeliveryRouteRefreshButtons()},
-  invokeData:async payload=>{calls.push(clone(payload));return api(payload)},
+  invokeData:async payload=>{calls.push(clone(payload));return api(payload)},adminFetch:()=>{throw new Error("resolver fixture owns transport")},
  };
  function rebuild(){buttons=['Оновити маршрути','Дорахувати маршрути','Дорахувати маршрути'].map(text=>{const button=new Node(text);new Node().appendChild(button);return button})}
  let api=payload=>payload.action==='list'?{bookings:clone(state.bookings),expenses:[]}:{ok:true,bookingId:payload.bookingId,delivery:{route_km:payload.routeKm,pricing_distance_km:payload.pricingDistanceKm,distance_source:payload.distanceSource}};
@@ -53,10 +53,10 @@ await check('hanging route resolver restores every button, aborts and never writ
  const h=harness();let signal;h.setResolver((value,options)=>{signal=options.signal;return new Promise(()=>{})});
  const running=h.run();await flush();assert(h.buttons.every(button=>button.disabled));assert.match(h.buttons[0].textContent,/1\/2/);await h.run();
  h.rerender();assert(h.buttons.every(button=>button.disabled),'finance rerender keeps the shared busy state');
- await h.time.advance(15000);await running;assertIdle(h);assert.equal(signal.aborted,true);assert.equal(h.writes().length,0);assert.match(h.snapshot().message,/надто довго/);
+ await h.time.advance(36000);await running;assertIdle(h);assert.equal(signal.aborted,true);assert.equal(h.writes().length,0);assert.match(h.snapshot().message,/надто довго/);
 });
 await check('late route result after timeout never starts a mutation; explicit retry can succeed',async()=>{
- const h=harness({count:1}),late=deferred();h.setResolver(()=>late.promise);const running=h.run();await flush();await h.time.advance(15000);await running;
+ const h=harness({count:1}),late=deferred();h.setResolver(()=>late.promise);const running=h.run();await flush();await h.time.advance(36000);await running;
  late.resolve({routeKm:7,distanceSource:'road_city'});await flush();assert.equal(h.writes().length,0);
  h.setResolver(async()=>({routeKm:7,pricingDistanceKm:0,distanceSource:'road_city'}));await h.run();assertIdle(h);assert.equal(h.writes().length,1);
 });
@@ -244,6 +244,20 @@ await check('already aborted provider request never reaches fetch',async()=>{
 await check('provider quote body is bounded after a successful address lookup',async()=>{
  const h=providerHarness(async(url,options,index)=>index===1?{ok:true,json:async()=>({suggestions:[{houseNumber:'1',street:'Тестова',settlement:'Полтава',lat:49,lon:34,address:'Тестова 1'}]})}:{ok:true,json:()=>new Promise(()=>{})});
  const running=h.context.resolveRouteForAddress('Тестова 1',{reportErrors:true}),failure=assert.rejects(running,error=>error.code==='delivery_route_timeout');await flush();assert.equal(h.calls.length,2);assert.deepEqual(JSON.parse(h.calls[1].options.body),{action:'quote',lat:49,lon:34});await h.time.advance(12000);await failure;assert.equal(h.calls[1].options.signal.aborted,true);assert.equal(h.time.pending,0);
+});
+await check('admin municipal lookup uses authenticated transport and tolerates a delayed exact match',async()=>{
+ const h=providerHarness(async()=>({ok:true,json:async()=>({routeKm:6.5,pricingDistanceKm:0,distanceSource:'road_city'})}));
+ let requestOptions;const adminRequest=async(url,options)=>{requestOptions=options;return new Promise(resolve=>h.time.setTimeout(()=>resolve({ok:true,json:async()=>({suggestions:[{houseNumber:'7-А',street:'Тестова',settlement:'Полтава',lat:49.5,lon:34.5}]})}),17000))};
+ const running=h.context.resolveRouteForAddress('Полтава, вул. Тестова, 7a · під’їзд 2',{reportErrors:true,adminRequest});await flush();await h.time.advance(17000);assert.equal((await running).routeKm,6.5);
+ assert.deepEqual(JSON.parse(requestOptions.body),{action:'route_search',q:'Полтава, вул. Тестова, 7a',settlement:'Полтава',street:'вул. Тестова',houseNumber:'7a',municipalFallback:true});
+ assert.equal(h.calls.length,1);assert.deepEqual(JSON.parse(h.calls[0].options.body),{action:'quote',lat:49.5,lon:34.5});assert.equal(h.time.pending,0);
+});
+await check('municipal request has a twenty-two second bound with no quote on timeout',async()=>{
+ const h=providerHarness(()=>{throw new Error('no quote expected')});let signal;const task=h.context.resolveRouteForAddress('Тестова 1',{reportErrors:true,adminRequest:(url,options)=>{signal=options.signal;return new Promise(()=>{})}});const failure=assert.rejects(task,error=>error.code==='delivery_route_timeout');await flush();await h.time.advance(22000);await failure;assert.equal(signal.aborted,true);assert.equal(h.calls.length,0);
+});
+await check('one unavailable address does not prevent a subsequent exact route, two successive outages stop',async()=>{
+ const error=()=>Object.assign(new Error('Сервіс недоступний'),{code:'delivery_route_unavailable'});const h=harness({count:3});let calls=0;h.setResolver(async()=>{calls++;if(calls===1)throw error();return {routeKm:6.5,pricingDistanceKm:0,distanceSource:'road_city'}});await h.run();assertIdle(h);assert.equal(h.writes().length,2);assert.match(h.snapshot().message,/1 не розраховано/);
+ const stop=harness({count:4});let attempts=0;stop.setResolver(async()=>{attempts++;throw error()});await stop.run();assertIdle(stop);assert.equal(attempts,2);assert.equal(stop.writes().length,0);
 });
 await check('ordinary address consumers retain null-on-error compatibility',async()=>{
  const h=providerHarness(async()=>{throw new Error('synthetic unavailable')});assert.equal(await h.context.resolveRouteForAddress('Тестова 1'),null);assert.equal(h.time.pending,0);

@@ -8,7 +8,7 @@ ok(p.fuel?.petrolPerL===83&&p.fuel?.lpgPerL===45&&p.fuel?.consumptionL100===7&&p
 ok(['Полтава','Розсошенці','Щербані','Горбанівка'].every(x=>p.localSettlements.includes(x)),'local settlements preserved');
 ok(admin.includes('deliveryZone15')&&admin.includes('deliveryZone40')&&admin.includes('fuelPetrol')&&admin.includes('fuelLpg')&&admin.includes('fuelConsumption'),'admin exposes tariff and fuel controls');
 ok(!admin.includes('deliveryEconomicsMarkup')&&admin.includes('recentDeliverySample(30'),'single active delivery analytics uses the 30-delivery sample');
-ok(slots.includes('const distance=Number(meta.routeKm)')&&slots.includes("zone:'route_zone'"),'public browser prices by one-way route distance');
+ok(slots.includes('const distance=meta.routeKm==null?NaN:Number(meta.routeKm)')&&slots.includes("zone:'route_zone'"),'public browser prices by one-way route distance');
 ok(booking.includes('body.deliveryRouteKm ?? body.deliveryDistanceKm')&&booking.includes('pricing.zones'),'public backend uses route-zone pricing');
 ok(booking.includes('finalRouteKm ?? finalDistanceKm'),'authoritative public quote prices by route distance');
 ok(adminEdge.includes('body.deliveryRouteKm ?? body.deliveryDistanceKm')&&adminEdge.includes('pricing.zones'),'admin backend uses route-zone pricing');

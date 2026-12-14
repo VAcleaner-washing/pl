@@ -119,6 +119,8 @@ function dashboardReportScope(surface){
  const copy=surface.querySelector('.ops-card-head p');if(!copy)return;
  const scope=el('p','c8-report-scope',payback?'За весь час · завершені оренди':'До 30 останніх завершених доставок');
  const method=el('details','c8-report-method'),label=el('summary','','Як рахуємо'), explanation=el('p','',text(copy));
+ // Preserve the registry attribution link when moving the delivery explanation into its mobile disclosure.
+ if(delivery&&copy.querySelector('a[href="https://mbk.rada-poltava.gov.ua/"]'))explanation.replaceChildren(...Array.from(copy.childNodes,node=>node.cloneNode(true)));
  method.append(label,explanation);copy.classList.add('c8-report-desktop-method');copy.after(scope,method);
  if(delivery)for(const row of surface.querySelectorAll('.delivery-car-cost')){
   if(/^[+][1-9]/.test(text(row.querySelector('.delivery-car-metric:last-child strong'))))row.dataset.visibleNet='positive';

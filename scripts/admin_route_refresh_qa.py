@@ -58,11 +58,15 @@ def main():
                 return route.fulfill(status=204, headers=headers)
             payload = request.post_data_json if request.post_data else {}
             if url.path.endswith('/vacleaner-address-v1'):
+                if (payload or {}).get('action') == 'route_search':
+                    assert payload.get('municipalFallback') is True
+                    assert request.headers.get('authorization', '').startswith('Bearer ')
+                    assert set(payload) == {'action', 'q', 'settlement', 'street', 'houseNumber', 'municipalFallback'}
                 if mode['address'] == 'hang':
                     held.append(route)
                     return
                 body = {'routeKm': 6.5, 'pricingDistanceKm': 0, 'distanceSource': 'road_city'} if (payload or {}).get('action') == 'quote' else {
-                    'suggestions': [{'address': 'Полтава, Тестова, 1', 'houseNumber': '1', 'street': 'Тестова', 'settlement': 'Полтава', 'lat': 49.5, 'lon': 34.5, 'approximateCoordinates': False}]}
+                    'suggestions': [{'address': 'Полтава, Тестова, 1', 'houseNumber': '1', 'street': 'Тестова', 'settlement': 'Полтава', 'lat': 49.5, 'lon': 34.5, 'approximateCoordinates': False, 'provider': 'poltava_municipal_registry'}]}
                 if mode['address'] == 'none':
                     body = {'suggestions': []}
                 return route.fulfill(status=200, headers=headers, content_type='application/json', body=json.dumps(body))
@@ -95,6 +99,11 @@ def main():
             if delivery.get_attribute('open') is None:
                 delivery.locator(':scope>summary').click()
             expect(delivery).to_have_attribute('open', '')
+            method = delivery.locator('.c8-report-method')
+            method.locator('summary').click()
+            expect(method.locator('a[href="https://mbk.rada-poltava.gov.ua/"]')).to_be_visible()
+            method.locator('summary').click()
+            check('municipal registry attribution remains accessible in the mobile delivery report', True)
             buttons = page.locator('.delivery-route-backfill')
             expect(buttons.first).to_be_visible()
             page.clock.install()
@@ -102,7 +111,7 @@ def main():
                 buttons.first.click()
             expect(buttons.first).to_be_disabled()
             expect(buttons.first).to_contain_text('Оновлюємо')
-            page.clock.run_for(16000)
+            page.clock.run_for(24000)
             expect(buttons.first).to_be_enabled()
             expect(page.locator('[data-delivery-route-status]').first).to_contain_text('надто довго')
             check('a stalled route provider has a bounded visible recovery and no save request', len(writes) == 0)

@@ -1,9 +1,9 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.106
-**Baseline build:** 4406
-**Останнє оновлення:** 2026-12-13
+**Baseline version:** 4.3.107
+**Baseline build:** 4407
+**Останнє оновлення:** 2026-12-14
 **Власник логіки:** VAcleaner  
 
 > Якщо поведінка коду суперечить цьому документу, це вважається regression, доки зміна не була окремо погоджена, внесена сюди та захищена тестом.
@@ -2173,7 +2173,7 @@ Static code green при старому backend не вважається releas
 
 ## DEL-012 — backfill старих доставок
 
-Для останніх доставок без route distance адміністратор може повторно розрахувати маршрут за збереженою адресою. Зберігати backfill дозволено тільки коли address provider повернув точний будинок; приблизні координати вулиці не перетворюються на «факт». Якщо точного збігу нема — доставка залишається без distance. Історичний пошук звіряє населений пункт, вулицю (включно з типом, якщо обидва відомі), номер будинку й однозначні координати; manual/street-only або неоднозначні результати не зберігаються. Окремий route_search має спільний обмежений час Photon 9,5 с зі structured-пошуком; quote приймається лише з road/road_city. Публічний тариф та його fallback не змінюються. На деталі броні відсутній маршрут має явний стан і повторну спробу, а не умовні км. Збереження прив’язане до незмінної адреси та версії запису; редагування без нової відстані не стирає попередній підтверджений маршрут (включно з manual_map), але зміна адреси не переносить цей маршрут. Непідтверджений запис перевіряється читанням, а не автоматичним повтором.
+Для останніх доставок без route distance адміністратор може повторно розрахувати маршрут за збереженою адресою. Зберігати backfill дозволено тільки коли address provider повернув точний будинок; приблизні координати вулиці не перетворюються на «факт». Якщо точного збігу нема — доставка залишається без distance. Історичний пошук звіряє населений пункт, вулицю (включно з типом, якщо обидва відомі), номер будинку й однозначні координати; manual/street-only або неоднозначні результати не зберігаються. Окремий route_search для авторизованого адміністратора в Полтаві має bounded primary Photon 5 с (structured + залишок часу для free-text), резерв офіційного ГІС Полтавської міської ради до 8,5 с та перевірку прав до 4 с. До ГІС надсилається лише населений пункт, вулиця й номер будинку; без імені, телефону, під’їзду чи інших даних клієнта. Відповідь перевіряється на точний номер, тип вулиці (якщо відомий), населений пункт, допустимі й однозначні координати. Неавторизований і попередній клієнти route_search не використовують новий провайдер. Інші населені пункти зберігають чинний Photon. Публічна форма використовує окремий opt-in autocomplete: для Полтави резерв ГІС повертає підказку вулиці без координат або один точний будинок; вулиця кешується лише короткочасно, точні запити не зберігаються після відповіді. Client deadline 22 с для admin lookup, 12 с для quote, загальний lookup до 36 с; запис і читання мають чинні 15 с, batch 60 с. Після одного явного provider unavailable пакет може перевірити наступну адресу, два послідовні збої зупиняють пакет. Відсутній точний збіг пропускається без запису; quote приймається лише з road/road_city. Посилання на ГІС у наявних примітках доставки.  Публічний тариф та його fallback не змінюються. На деталі броні відсутній маршрут має явний стан і повторну спробу, а не умовні км. Збереження прив’язане до незмінної адреси та версії запису; редагування без нової відстані не стирає попередній підтверджений маршрут (включно з manual_map), але зміна адреси не переносить цей маршрут. Непідтверджений запис перевіряється читанням, а не автоматичним повтором.
 
 ---
 
@@ -6884,3 +6884,24 @@ Normal Operations на точному candidate запускає `admin_payment_
 ### TESTS
 - Синтетичні route provider, authenticated save/CAS, edit persistence, timeout/reconciliation та negative controls. SQL regression (scripts/test-delivery-route-atomic-sql.mjs; PGlite 0.6.3, VACLEANER_PGLITE_MODULE) перевіряє обидва порядки запису, road/manual_map, нову адресу, конфлікт, атомарний rollback і права RPC; обов’язкові CI gates та незалежне рев’ю exact candidate.
 - Physical iPhone acceptance remains separate.
+
+# Change record — v4.3.107 / 4407
+
+- Public booking payload: keep settlement resolution in the same closure as the request enrichment; a manually entered address no longer silently skips the idempotency key, separate address detail and verified-only distance fields. Actual intercepted submit regression checks the payload and single in-flight submission.
+
+### ADDED
+- DEL-012 / issue #149: authorized, exact Poltava municipal registry fallback for historical delivery route resolution. Photon remains primary; the historical lookup is admin-only and the website has a separate opt-in autocomplete limited to a Poltava street or complete house address. Reject nonmatches, wrong settlement/type, ambiguous or invalid coordinates; no estimates are persisted. Attribution link in existing delivery notes.
+
+### CHANGED
+- Historical admin resolver has a bounded 22 s address request and 12 s quote within 36 s lookup; existing 15 s write/read and 60 s batch budgets retained.
+- Public autocomplete uses one debounced request, a 2.4 s Photon deadline for eligible Poltava addresses, up to 11 s municipal fallback and a 24 s client ceiling (allows measured staging cold-start responses of ~18 s without holding booking navigation). Partial street hints have no coordinates; exact address results require one matching building. Concurrent identical registry calls coalesce, four per instance max; only street hints use a small 5-minute memory cache. Manual entry never waits for lookup/quote; input changes cancel stale searches and route results. The quote has a 6 s client ceiling. Public request payload omits absent numbers rather than converting null to zero.
+
+### FIXED
+- Distinguish a lookup miss from provider failure; continue after one explicit unavailable address, stop after two consecutive failures. Exact hyphenated and Latin/Cyrillic house suffix comparison. No unconfirmed writes.
+
+### PRESERVED
+- Public tariff formulas, booking availability, contact/consent, draft persistence, creation and idempotency remain unchanged; old public route_search and autocomplete callers remain compatible. Save CAS/reconciliation, financial calculations and data unchanged. No new database migration or mass data rewrite.
+- Rollout: independent exact-candidate review, staging/runtime verification, reviewed address-v1 Edge deployment (existing auth/old route contract remains compatible), matching receipt, mandatory gates, protected merge and live verification. Rollback to previous compatible address-v1/Pages artifact.
+
+### TESTS
+- API and fake-clock regressions cover authentication, privacy, strict matching/suffixes, ambiguity, primary success, non-city/legacy clients, fallback timeout, delayed response, partial progress and circuit break; public exact/partial registry, origin and data-minimization guard, cache and manual fallback. Browser fixture verifies authenticated route lookup from actual finance and booking surfaces; public check covers address selection, stalled requests, editing and draft/submit continuity. Public/synthetic fixtures only in CI; no client data in the repository.

@@ -33,15 +33,16 @@ row=structuredClone(initial);const ack=await send(payload);assert.equal(ack.stat
 assert.equal(result.bookingId,bookingId);assert.equal(result.delivery.route_km,6.5);assert.equal(result.delivery.distance_source,'road_city');
 assert.equal(writes,1);assert.equal(row.total_amount,950);assert.equal(row.delivery_amount,250);assert.equal(row.status,'completed');assert.deepEqual(row.extras.financial_snapshot,initial.extras.financial_snapshot);
 console.log('PASS route save endpoint: authorization, road-only input, exact booking address, CAS race, financial snapshot and actual receipt');
-let addressHandler,requests=[],fixture='structured';
+let addressHandler,requests=[],fixture='structured',municipalFixture=[];
 const feature=(housenumber='1',properties={})=>({geometry:{coordinates:[34.55,49.58]},properties:{street:'Тестова',city:'Полтава',housenumber,...properties}});
 const stubFetch=async(url,opts)=>{
  const u=new URL(url);requests.push(u);assert(opts.signal);
- if(u.pathname==='/structured')return Response.json({features:fixture==='structured'?[feature()]:fixture==='ambiguous'?[feature('2')]:[]});
- if(u.pathname==='/api/')return Response.json({features:[feature(),feature('1',{city:'',locality:'',town:'',village:'',district:'Полтавський'})]});
+ if(u.hostname==='mbk.rada-poltava.gov.ua'){assert.equal(opts.redirect,'error');if(fixture==='municipal-offline')return Response.json({}, {status:503});return Response.json({data:municipalFixture});}
+ if(u.pathname==='/structured'){if(fixture.startsWith('municipal'))return Response.json({}, {status:503});return Response.json({features:fixture==='structured'?[feature()]:fixture==='ambiguous'?[feature('2')]:[]});}
+ if(u.pathname==='/api/'){if(fixture.startsWith('municipal'))return Response.json({}, {status:503});return Response.json({features:[feature(),feature('1',{city:'',locality:'',town:'',village:'',district:'Полтавський'})]});}
  throw new Error('unexpected provider');
 };
-vm.runInNewContext(compile('supabase/functions/vacleaner-address-v1/index.ts'),{Deno:{serve:fn=>{addressHandler=fn}},Request,Response,URL,AbortController,setTimeout,clearTimeout,fetch:stubFetch,console});
+vm.runInNewContext(compile('supabase/functions/vacleaner-address-v1/index.ts'),{Deno:{env:{get:()=> 'fixture'},serve:fn=>{addressHandler=fn}},createClient:()=>db,Request,Response,URL,AbortController,setTimeout,clearTimeout,fetch:stubFetch,console});
 const search=async(body)=>addressHandler(new Request('https://fixture.invalid',{method:'POST',body:JSON.stringify(body)}));
 const target={action:'route_search',street:'Тестова',settlement:'Полтава',houseNumber:'1'};
 const found=await (await search(target)).json();assert.equal(found.suggestions.length,1);assert.equal(found.suggestions[0].houseNumber,'1');assert.equal(requests.length,1);
@@ -49,3 +50,38 @@ assert.equal(requests[0].searchParams.get('city'),'Полтава');assert.equal
 fixture='empty';requests=[];const fallback=await (await search(target)).json();assert.equal(requests.length,2);assert.equal(fallback.suggestions.length,1,'missing settlement is not fabricated');
 requests=[];assert.equal((await (await search({...target,houseNumber:'not-a-house'})).json()).suggestions.length,0);assert.equal(requests.length,0);
 console.log('PASS dedicated address endpoint: structured exact lookup, bounded fallback, no fabricated settlement, invalid requests do not reach provider');
+
+const authSearch=(body,token=actor)=>addressHandler(new Request('https://fixture.invalid',{method:'POST',headers:{Authorization:`Bearer ${token}`},body:JSON.stringify(body)}));
+const optIn={...target,municipalFallback:true,houseNumber:'7a',street:'Вул. Тестова',q:'ignored',customer_name:'DO_NOT_SEND',customer_phone:'DO_NOT_SEND',detail:'DO_NOT_SEND'};
+fixture='municipal';municipalFixture=[{text:'Полтава, Тестова, 7-А',x:34.55,y:49.58}];requests=[];
+const denied=await search(optIn);assert.equal(denied.status,401);assert.equal(requests.length,0);
+const forbidden=await authSearch(optIn,'not-admin');assert.equal(forbidden.status,403);assert.equal(requests.length,0);
+const recovered=await (await authSearch(optIn)).json();assert.equal(recovered.suggestions.length,1);assert.equal(recovered.suggestions[0].provider,'poltava_municipal_registry');assert.equal(recovered.suggestions[0].houseNumber,'7-А');assert.equal(recovered.providerUnavailable,false);
+const registry=requests.filter(u=>u.hostname==='mbk.rada-poltava.gov.ua');assert.equal(registry.length,1);assert.equal(registry[0].searchParams.get('key'),'Полтава, Тестова, 7а');assert(!registry[0].href.includes('DO_NOT_SEND'));
+requests=[];municipalFixture=[{text:'Полтава, Тестова, 7',x:34.55,y:49.58},{text:'Полтава, Тестова, 70А',x:34.55,y:49.58},{text:'Полтава, Провулок Тестова, 7А',x:34.55,y:49.58},{text:'Щербані, Тестова, 7А',x:34.55,y:49.58},{text:'Полтава, Тестова, 7А',x:null,y:null}];const miss=await (await authSearch(optIn)).json();assert.equal(miss.suggestions.length,0);assert.equal(miss.providerUnavailable,false);
+municipalFixture=[{text:'Полтава, Тестова, 7А',x:34.55,y:49.58},{text:'Полтава, Тестова, 7А',x:34.551,y:49.581}];assert.equal((await (await authSearch(optIn)).json()).suggestions.length,2,'ambiguous registry coordinates remain distinct and client rejects them');
+fixture='municipal-offline';assert.equal((await (await authSearch(optIn)).json()).providerUnavailable,true);
+fixture='municipal';requests=[];await authSearch({...optIn,settlement:'Щербані'});assert(!requests.some(u=>u.hostname==='mbk.rada-poltava.gov.ua'));
+fixture='structured';requests=[];await authSearch({...target,municipalFallback:true});assert.equal(requests.length,1);assert(!requests.some(u=>u.hostname==='mbk.rada-poltava.gov.ua'));
+fixture='municipal';requests=[];await search(target);assert(!requests.some(u=>u.hostname==='mbk.rada-poltava.gov.ua'));
+console.log('PASS municipal fallback: auth, exact house/suffix, no personal fields, misses, ambiguity, outage, city-only, primary-first, legacy compatibility');
+
+const publicSearch=(q,extra={},origin='https://vacleaner.pp.ua')=>addressHandler(new Request('https://fixture.invalid',{method:'POST',headers:{Origin:origin},body:JSON.stringify({q,publicLookup:true,...extra})}));
+fixture='municipal';municipalFixture=[{text:'Полтава, Тестова, 7-А',x:34.55,y:49.58}];requests=[];
+const publicResult=await (await publicSearch('Полтава, вул. Тестова 7a',{customerName:'DO_NOT_SEND',customerPhone:'DO_NOT_SEND',addressDetail:'DO_NOT_SEND'})).json();
+assert.equal(publicResult.suggestions[0].provider,'poltava_municipal_registry');assert.equal(publicResult.suggestions[0].houseNumber,'7-А');
+const publicRegistryCalls=requests.filter(u=>u.hostname==='mbk.rada-poltava.gov.ua');assert.equal(publicRegistryCalls.length,1);assert.equal(publicRegistryCalls[0].searchParams.get('key'),'Полтава, Тестова, 7а');assert(!publicRegistryCalls[0].href.includes('DO_NOT_SEND'));
+fixture='municipal';municipalFixture=[{text:'Полтава, Перспективний, 10',x:34.55,y:49.58},{text:'Полтава, Перспективний, 11',x:34.55,y:49.58},{text:'Щербані, Перспективний, 10',x:34.55,y:49.58}];requests=[];
+const partial=await (await publicSearch('Персп')).json();assert.equal(partial.suggestions.length,1);assert.equal(partial.suggestions[0].houseNumber,'');assert.equal(partial.suggestions[0].lat,null);assert.equal(partial.suggestions[0].street,'Перспективний');assert.equal(requests.filter(u=>u.hostname==='mbk.rada-poltava.gov.ua').length,1);
+requests=[];await publicSearch('Персп');assert(!requests.some(u=>u.hostname==='mbk.rada-poltava.gov.ua'),'repeat street hint uses bounded cache');
+for(const q of ['Тес','Щербані, Тестова 7a','село Щербані вул. Тестова 7a','Тестова під’їзд 2','Тестова 0991234567','Тестова 7, квартира 5']){
+ requests=[];await publicSearch(q);assert(!requests.some(u=>u.hostname==='mbk.rada-poltava.gov.ua'),q);
+}
+requests=[];await publicSearch('Тестова 7a',{},'https://untrusted.invalid');assert(!requests.some(u=>u.hostname==='mbk.rada-poltava.gov.ua'));
+fixture='structured';requests=[];const publicPrimary=await (await publicSearch('Тестова 1')).json();assert.equal(publicPrimary.suggestions[0].houseNumber,'1');assert(!requests.some(u=>u.hostname==='mbk.rada-poltava.gov.ua'));
+fixture='municipal';municipalFixture=[{text:'Полтава, Тестова, 7А',x:34.55,y:49.58},{text:'Полтава, Тестова, 7А',x:34.551,y:49.581}];requests=[];
+const publicAmbiguous=await (await publicSearch('Тестова 7a')).json();assert.equal(publicAmbiguous.suggestions[0].manualAddress,true);assert.equal(publicAmbiguous.suggestions[0].lat,null);
+fixture='municipal-offline';const publicOffline=await (await publicSearch('Тестова 7a')).json();assert.equal(publicOffline.suggestions[0].manualAddress,true);assert.equal(publicOffline.suggestions[0].lon,null);
+fixture='municipal';municipalFixture=[];const publicMiss=await (await publicSearch('Тестова 7a')).json();assert.equal(publicMiss.suggestions[0].manualAddress,true);
+requests=[];await search({q:'Тестова 7a'});assert(!requests.some(u=>u.hostname==='mbk.rada-poltava.gov.ua'));
+console.log('PASS public fallback: exact full Poltava house, no personal fields, incomplete/other/invalid address guard, allowed origin, primary-first, ambiguity/offline/miss remain manual, legacy isolation');

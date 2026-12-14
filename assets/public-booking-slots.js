@@ -106,7 +106,7 @@ function currentDeliveryQuote(){
   const normalized=normalizeSettlement(settlement);
   const local=(deliveryPricing.localSettlements||[]).some(item=>normalizeSettlement(item)===normalized);
   if(local)return {amount:deliveryPricing.local,zone:'local',pending:false,quoteRequired:false,settlement,distanceKm:0};
-  const distance=Number(meta.routeKm);
+  const distance=meta.routeKm==null?NaN:Number(meta.routeKm);
   if(meta.verified===true&&Number.isFinite(distance)&&distance>=0){
     const tier=(deliveryPricing.zones||[]).find(row=>distance<=Number(row.maxKm));
     if(!tier||distance>deliveryPricing.maxRouteKm)return {amount:0,zone:'agreement',pending:false,quoteRequired:true,settlement,distanceKm:distance};
@@ -395,11 +395,11 @@ fetch(API,{cache:'no-store'})
   .catch(()=>refreshBindings());
 const depositObserver=new MutationObserver(()=>requestAnimationFrame(()=>{renderDeposit();renderDeliveryFee()}));
 document.addEventListener('DOMContentLoaded',()=>{refreshBindings();depositObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','value']});document.addEventListener('change',()=>{renderDeposit();renderPickupLocationNote();renderDeliveryFee();renderPrefilledProduct()},true);document.addEventListener('input',event=>{if(event.target?.closest?.('.booking-delivery-address'))requestAnimationFrame(renderDeliveryFee)},true);document.addEventListener('vacleaner:address-selected',event=>{if(event.detail?.mode==='public')requestAnimationFrame(renderDeliveryFee)});document.addEventListener('click',()=>setTimeout(()=>{renderDeposit();renderPickupLocationNote();renderDeliveryFee();renderPrefilledProduct()},0),true)});
-})();
 
-
+// Keep the booking payload enrichment in the same closure as the delivery
+// tariff and settlement resolver. Otherwise manual addresses throw inside the
+// fetch wrapper and silently lose request IDs and address metadata.
 // v4.1.47.2 — attach verified distance metadata to booking estimates/creation.
-(()=>{
   const BOOKING_API='https://yweluzclearwrazdkahu.supabase.co/functions/v1/vacleaner-booking-v5';
   const priorFetch=window.fetch.bind(window);
   const createIds=new Map();
@@ -435,10 +435,10 @@ document.addEventListener('DOMContentLoaded',()=>{refreshBindings();depositObser
             // backend applies the 250 грн local tariff even when OSM/Photon did not
             // verify the building. Explicit settlement names are never overwritten.
             if(!body.deliveryAddressVerified&&inferredDeliverySettlement(body.deliveryAddress,meta.settlement)==='Полтава'&&!/^\s*(?:м\.?\s*)?полтава\s*,/i.test(body.deliveryAddress))body.deliveryAddress=`Полтава, ${body.deliveryAddress}`;
-            if(Number.isFinite(Number(meta.pricingDistanceKm)))body.deliveryDistanceKm=Number(meta.pricingDistanceKm);
-            if(Number.isFinite(Number(meta.routeKm)))body.deliveryRouteKm=Number(meta.routeKm);
-            if(Number.isFinite(Number(meta.lat)))body.deliveryLat=Number(meta.lat);
-            if(Number.isFinite(Number(meta.lon)))body.deliveryLon=Number(meta.lon);
+            if(meta.pricingDistanceKm!=null&&Number.isFinite(Number(meta.pricingDistanceKm)))body.deliveryDistanceKm=Number(meta.pricingDistanceKm);
+            if(meta.routeKm!=null&&Number.isFinite(Number(meta.routeKm)))body.deliveryRouteKm=Number(meta.routeKm);
+            if(meta.lat!=null&&Number.isFinite(Number(meta.lat)))body.deliveryLat=Number(meta.lat);
+            if(meta.lon!=null&&Number.isFinite(Number(meta.lon)))body.deliveryLon=Number(meta.lon);
             if(meta.distanceSource)body.deliveryDistanceSource=String(meta.distanceSource);
           }
           init={...init,body:JSON.stringify(body)};
