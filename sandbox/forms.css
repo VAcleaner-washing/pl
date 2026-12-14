@@ -102,3 +102,7 @@ html[data-admin-lab] .payment-confirm-form>footer .btn{font-size:13px!important;
   html[data-admin-lab] .modal .payment-confirm-form>header{padding:14px 16px 14px 68px!important;min-height:64px!important}
   html[data-admin-lab] .modal .payment-confirm-form>footer{position:relative!important;inset:auto!important;padding:12px 16px 16px!important;min-height:0!important}
 }
+
+/* Road lookup recovery shares the detail's existing action styling. */
+.detail-route-retry{grid-column:1/-1;justify-self:end;min-height:44px}
+.detail-route-retry[hidden]{display:none!important}

@@ -271,6 +271,7 @@
       const deliveryAddress=cleanText(deliveryLink||deliveryPs[1]);
       const access=cleanText(delivery?.querySelector('.detail-delivery-detail strong'));
       const deliveryDistance=cleanText(delivery?.querySelector('[data-detail-route-distance] strong'));
+      const deliveryRouteRetry=delivery?.querySelector('[data-detail-route-retry]')?.outerHTML||'';
       const deliveryAddressHtml=deliveryLink?`<div class="native-detail-address">${deliveryLink.outerHTML}</div>`:`<strong class="native-detail-address">${deliveryAddress||'—'}</strong>`;
       const extraItems=extras?[...extras.querySelectorAll(':scope > div')].map(n=>({label:cleanText(n.querySelector('span')),price:cleanText(n.querySelector('strong'))})).filter(x=>x.label):[];
       const extrasNames=extraItems.map(x=>`<strong class="native-detail-extra-name">+ ${x.label}</strong>`).join('');
@@ -295,7 +296,7 @@
           line('Доставка',deliveryMoney)
         ].join('');
       }
-      const deliveryMeta=deliveryTitle.toLowerCase().includes('доставка')&&deliveryDistance?`<div class="native-detail-distance-line" data-native-detail-distance><span>Відстань до точки</span><b>${deliveryDistance}</b></div>`:'';
+      const deliveryMeta=deliveryTitle.toLowerCase().includes('доставка')&&deliveryDistance?`<div class="native-detail-distance-line" data-native-detail-distance><span>Відстань до точки</span><b>${deliveryDistance}</b>${deliveryRouteRetry}</div>`:'';
       const row=(icon,label,body,extra='',attrs='')=>`<div class="native-detail-info-row" ${attrs}><i aria-hidden="true">${iconSvg(icon)}</i><div><small>${label}</small>${body}${extra}</div></div>`;
       card.innerHTML=[
         row('date','Дата і час',`<strong class="native-period">${period.includes('→')?period.split('→').map((x,i)=>`<span>${i?'→ ':''}${x.trim()}</span>`).join(''):(period||'—')}</strong>`,'','data-v2-date="1"'),

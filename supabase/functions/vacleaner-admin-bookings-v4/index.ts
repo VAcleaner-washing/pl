@@ -121,6 +121,22 @@ function equipmentRevenueAllocationSnapshot(booking: any, catalog: any, now = ne
 function normalizeSettlement(value: unknown) {
   return String(value || "").toLocaleLowerCase("uk-UA").replace(/^[смт.\s]+/u, "").replace(/[’`]/g, "'").trim();
 }
+// Road metadata is a separate snapshot, not part of the price formula.
+function deliveryRouteSnapshot(existing: any, address: string, body: any, pricingDistance: number|null) {
+  const source = cleanText(body.deliveryDistanceSource, 24) || null;
+  const value = body.deliveryRouteKm == null || body.deliveryRouteKm === "" ? null : Number(body.deliveryRouteKm);
+  const route = value !== null && Number.isFinite(value) && value > 0 && value <= 500 ? value : null;
+  const old = existing?.extras?.delivery;
+  const addressKey = (v: unknown) => String(v || "").split(" · ")[0].trim().replace(/\s+/g, " ").replace(/\s*,\s*/g, ",").toLocaleLowerCase("uk-UA");
+  const sameAddress = existing?.fulfillment === "delivery" && addressKey(existing.fulfillment_address) === addressKey(address);
+  const oldRoad = sameAddress && ["road","road_city","manual_map"].includes(String(old?.distance_source)) && Number(old?.route_km) > 0 && Number(old?.route_km) <= 500;
+  if (oldRoad) return {
+    route_km: old.route_km, distance_source: old.distance_source,
+    pricing_distance_km: old.pricing_distance_km ?? pricingDistance,
+    ...(old.route_backfilled_at ? { route_backfilled_at: old.route_backfilled_at } : {}),
+  };
+  return { route_km: route, distance_source: source, pricing_distance_km: pricingDistance };
+}
 function deliveryQuote(fulfillment: string, address: string, verified: boolean, routeDistanceValue: unknown, pricing: any) {
   if (fulfillment !== "delivery") return { amount: 0, zone: "pickup", quoteRequired: false, settlement: "", distanceKm: null, extraKm: 0 };
   const base = String(address || "").split(" · ")[0].trim();
@@ -730,7 +746,7 @@ Deno.serve(async (request: Request) => {
         promo: promoApplied ? { ...promoExtraFromCandidate(autoPromo, true), kind: autoPromo?.kind || "campaign", referrer_phone: autoPromo?.referrerPhone || null } : (currentExtras?.promo || null),
         referral_friend: enteredReferral?.valid ? { code: enteredReferral.code, referrer_phone: enteredReferral.referrerPhone, discount_amount: 100 } : (currentExtras?.referral_friend || null),
         referral_reward: discount.referralRewardAmount > 0 && rewardCandidate ? { id: rewardCandidate.id, amount: discount.referralRewardAmount, expires_at: rewardCandidate.expires_at, applied: true } : (currentExtras?.referral_reward || null),
-        delivery: fulfillment === "delivery" ? { zone: requestedDeliveryOverride !== null ? "manual" : preserveExistingDelivery ? (currentExtras?.delivery?.zone || "snapshot") : autoDelivery.zone, quote_required: requestedDeliveryOverride !== null ? false : preserveExistingDelivery ? Boolean(currentExtras?.delivery?.quote_required) : autoDelivery.quoteRequired, verified: body.deliveryAddressVerified === true, settlement: autoDelivery.settlement, amount: deliveryAmount, round_trip_amount: Number(autoDelivery.amount) || 0, outbound_method: outboundMethod, return_method: returnMethod, legs: deliveryLegs, factor: deliveryFactor, trip_multiplier: deliveryLegs * 2, pricing_distance_km: autoDelivery.distanceKm, extra_km: autoDelivery.extraKm, route_km: Number.isFinite(Number(body.deliveryRouteKm)) ? Number(body.deliveryRouteKm) : null, distance_source: cleanText(body.deliveryDistanceSource, 24) || null } : { zone: "pickup", quote_required: false, amount: 0, outbound_method: outboundMethod, return_method: returnMethod, legs: 0, factor: 0, trip_multiplier: 0 },
+        delivery: fulfillment === "delivery" ? { zone: requestedDeliveryOverride !== null ? "manual" : preserveExistingDelivery ? (currentExtras?.delivery?.zone || "snapshot") : autoDelivery.zone, quote_required: requestedDeliveryOverride !== null ? false : preserveExistingDelivery ? Boolean(currentExtras?.delivery?.quote_required) : autoDelivery.quoteRequired, verified: body.deliveryAddressVerified === true, settlement: autoDelivery.settlement, amount: deliveryAmount, round_trip_amount: Number(autoDelivery.amount) || 0, outbound_method: outboundMethod, return_method: returnMethod, legs: deliveryLegs, factor: deliveryFactor, trip_multiplier: deliveryLegs * 2, extra_km: autoDelivery.extraKm, ...deliveryRouteSnapshot(existing, address, body, autoDelivery.distanceKm) } : { zone: "pickup", quote_required: false, amount: 0, outbound_method: outboundMethod, return_method: returnMethod, legs: 0, factor: 0, trip_multiplier: 0 },
         base_before_discount: rawBase, selected_items: selectedItems, selected_items_amount: selectedAmount };
       const common: Record<string, any> = {
         product_code: productCode, product_label: product.label || productCode, start_date: period.startDate, return_date: period.returnDate,
@@ -762,9 +778,17 @@ Deno.serve(async (request: Request) => {
       } else {
         if (!["pending", "waiting_payment", "confirmed"].includes(String(existing.status || ""))) return json({ error: "invalid_transition" }, 409);
         const targetStatus = String(existing.status || "pending"), holdExpiresAt = targetStatus === "waiting_payment" ? (existing.hold_expires_at || new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString()) : null;
-        saved = await applyReservation(supabase, bookingId, period, product, targetStatus, holdExpiresAt);
-        const patch = { ...common, status: saved.status, hold_expires_at: saved.hold_expires_at, prepayment_paid: saved.prepayment_paid, prepayment_paid_at: saved.prepayment_paid_at, confirmed_at: saved.confirmed_at };
-        const { data, error } = await supabase.from("vacleaner_bookings").update(patch).eq("id", bookingId).select("*").single(); if (error || !data) throw error || new Error("update_failed"); saved = data;
+        const { data, error } = await supabase.rpc("vacleaner_admin_edit_booking", {
+          p_booking_id: bookingId, p_expected_booking: existing, p_patch: common,
+          p_resources: resourcePayload(product), p_hold_expires_at: holdExpiresAt,
+        });
+        if (error) {
+          if (String(error.message || "").includes("booking_edit_conflict")) return json({ error: "booking_edit_conflict" }, 409);
+          if (String(error.message || "").includes("inventory_conflict")) return json({ error: "inventory_conflict" }, 409);
+          throw error;
+        }
+        saved = Array.isArray(data) ? data[0] : data;
+        if (!saved) throw new Error("update_failed");
       }
       await upsertCustomer(supabase, body, saved);
       if (action === "create" && enteredReferral?.valid) {

@@ -49,6 +49,41 @@ for(const file of variants){
     const pickup=await call({...input,action:'edit',bookingId:saved.id,fulfillment:'pickup'});
     assert.equal(pickup.body.booking.extras.delivery.legs,0);assert.equal(pickup.body.booking.delivery_amount,0);checks++;
   }
+  {
+    const db=database(),call=handler(file,db);
+    const created=await call({...input,action:'create',deliveryAddressVerified:true,deliveryRouteKm:6.5,deliveryDistanceSource:'road_city'});
+    assert.equal(created.status,201);const saved=db.tables.vacleaner_bookings[0],bookingId=saved.id;
+    saved.extras.delivery.route_backfilled_at='2026-12-14T08:00:00Z';
+    for(const meta of [{},{deliveryRouteKm:null},{deliveryRouteKm:1.2,deliveryDistanceSource:'estimate_city'}]){
+      const edited=await call({...input,...meta,action:'edit',bookingId});assert.equal(edited.status,200,JSON.stringify(edited.body));
+      const d=edited.body.booking.extras.delivery;assert.equal(d.route_km,6.5);assert.equal(d.distance_source,'road_city');
+      assert.equal(d.route_backfilled_at,'2026-12-14T08:00:00Z');assert.equal(edited.body.booking.delivery_amount,250);checks++;
+    }
+    const moved=await call({...input,action:'edit',bookingId,deliveryAddress:'Полтава, інша тестова вулиця, 2'});
+    assert.equal(moved.status,200);assert.equal(moved.body.booking.extras.delivery.route_km,null);
+    assert.equal(moved.body.booking.extras.delivery.distance_source,null);assert.equal(moved.body.booking.extras.delivery.route_backfilled_at,undefined);checks++;
+  }
+  // Simulate route save after the Edge read but before the atomic edit RPC.
+  for(const source of ['road_city','manual_map']){
+    const db=database(),call=handler(file,db);
+    const created=await call({...input,action:'create'}),bookingId=created.body.booking.id;
+    db.beforeEdit(row=>Object.assign(row.extras.delivery,{route_km:8.7,distance_source:source,pricing_distance_km:0,route_backfilled_at:'2026-12-14T08:01:00Z'}));
+    const edited=await call({...input,action:'edit',bookingId,deliveryRouteKm:2,deliveryDistanceSource:'road_city'});
+    assert.equal(edited.status,200,JSON.stringify(edited.body));
+    assert.equal(edited.body.booking.extras.delivery.route_km,8.7);
+    assert.equal(edited.body.booking.extras.delivery.distance_source,source);
+    assert.equal(edited.body.booking.extras.delivery.route_backfilled_at,'2026-12-14T08:01:00Z');
+    assert.equal(edited.body.booking.delivery_amount,250);checks++;
+  }
+  {
+    const db=database(),call=handler(file,db),created=await call({...input,action:'create'}),bookingId=created.body.booking.id;
+    db.beforeEdit(row=>Object.assign(row.extras.delivery,{route_km:8.7,distance_source:'road_city',pricing_distance_km:0}));
+    const edited=await call({...input,action:'edit',bookingId,deliveryAddress:'Полтава, інша тестова вулиця, 2'});
+    assert.equal(edited.status,200,JSON.stringify(edited.body));assert.equal(edited.body.booking.extras.delivery.route_km,null);checks++;
+    db.beforeEdit(row=>{row.admin_note='concurrent'});
+    const conflicted=await call({...input,action:'edit',bookingId});
+    assert.equal(conflicted.status,409);assert.equal(conflicted.body.error,'booking_edit_conflict');checks++;
+  }
   // Server recomputes the quote when explicit directions change.
   {
     const db=database(),call=handler(file,db);

@@ -53,12 +53,18 @@ Deno.serve(async request=>{
       return json({bookings:(bookings??[]).map((row:any)=>safeBooking(row)),expenses:(expenses??[]).map((row:any)=>safeExpense(row))});
     }
     if(action==="save_delivery_route"){
-      const bookingId=String(body.bookingId??""),routeKm=Number(body.routeKm),pricingDistanceKm=body.pricingDistanceKm===null||body.pricingDistanceKm===undefined?null:Number(body.pricingDistanceKm),distanceSource=cleanText(body.distanceSource,32)||"admin_backfill";
-      if(!validUuid(bookingId)||!Number.isFinite(routeKm)||routeKm<=0||routeKm>500||(pricingDistanceKm!==null&&(!Number.isFinite(pricingDistanceKm)||pricingDistanceKm<0||pricingDistanceKm>500)))return json({error:"invalid_delivery_route"},400);
-      const {data:current,error:readError}=await db.from("vacleaner_bookings").select("id,fulfillment,extras").eq("id",bookingId).maybeSingle();if(readError)throw readError;if(!current||current.fulfillment!=="delivery")return json({error:"invalid_delivery_booking"},404);
+      const bookingId=String(body.bookingId??""),routeKm=Number(body.routeKm),pricingDistanceKm=body.pricingDistanceKm===null||body.pricingDistanceKm===undefined?null:Number(body.pricingDistanceKm),distanceSource=cleanText(body.distanceSource,32),expectedAddress=body.expectedAddress;
+      if(!validUuid(bookingId)||typeof expectedAddress!=="string"||!expectedAddress.trim()||expectedAddress.length>500||!["road","road_city"].includes(distanceSource)||!Number.isFinite(routeKm)||routeKm<=0||Math.round(routeKm*10)/10<=0||routeKm>500||(pricingDistanceKm!==null&&(!Number.isFinite(pricingDistanceKm)||pricingDistanceKm<0||pricingDistanceKm>500)))return json({error:"invalid_delivery_route"},400);
+      const {data:current,error:readError}=await db.from("vacleaner_bookings").select("id,fulfillment,fulfillment_address,updated_at,extras").eq("id",bookingId).maybeSingle();
+      if(readError)throw readError;if(!current||current.fulfillment!=="delivery")return json({error:"invalid_delivery_booking"},404);
+      if(current.fulfillment_address!==expectedAddress)return json({error:"delivery_route_changed"},409);
       const extras=current.extras&&typeof current.extras==="object"?current.extras:{},delivery=extras.delivery&&typeof extras.delivery==="object"?extras.delivery:{};
       const nextDelivery={...delivery,route_km:Math.round(routeKm*10)/10,pricing_distance_km:pricingDistanceKm===null?(delivery.pricing_distance_km??null):Math.round(pricingDistanceKm*10)/10,distance_source:distanceSource,route_backfilled_at:new Date().toISOString()};
-      const {data,error}=await db.from("vacleaner_bookings").update({extras:{...extras,delivery:nextDelivery},updated_at:new Date().toISOString()}).eq("id",bookingId).select("id,extras").maybeSingle();if(error)throw error;if(!data)return json({error:"invalid_delivery_booking"},404);return json({ok:true,bookingId,delivery:nextDelivery});
+      // Compare-and-set protects both the address and concurrently edited extras.
+      const revision=db.from("vacleaner_bookings").update({extras:{...extras,delivery:nextDelivery},updated_at:new Date().toISOString()}).eq("id",bookingId).eq("fulfillment","delivery").eq("fulfillment_address",expectedAddress).eq("updated_at",current.updated_at);
+      const {data,error}=await (current.extras==null?revision.is("extras",null):revision.eq("extras",JSON.stringify(current.extras))).select("id,extras").maybeSingle();
+      if(error)throw error;if(!data)return json({error:"delivery_route_changed"},409);
+      return json({ok:true,bookingId,delivery:data.extras.delivery});
     }
     if(action==="save_acquisition_comment"){
       const {expenseId,unitId,revision,requestId,comment}=body;

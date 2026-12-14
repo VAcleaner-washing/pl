@@ -193,6 +193,41 @@ async function photonSearch(query: string, signal: AbortSignal) {
   return Array.isArray(payload?.features) ? payload.features : [];
 }
 
+// Historical admin route search: a bounded, house-specific provider request.
+// Public autocomplete and its quote model remain untouched. The caller independently
+// matches the exact street, house and settlement before forwarding coordinates to OSRM.
+async function historicalRouteSearch(body: any) {
+  const street = cleanQuery(body?.street), settlement = cleanQuery(body?.settlement), house = cleanQuery(body?.houseNumber);
+  if (!street || !settlement || !/^\d+[\p{L}\p{N}/-]*$/u.test(house)) return { suggestions: [] };
+  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 9500);
+  const structured = new URL("https://photon.komoot.io/structured");
+  for (const [key, value] of Object.entries({ city: settlement, street, housenumber: house, countrycode: "UA", bbox: SERVICE_BBOX, limit: "12", lat: String(CENTER.lat), lon: String(CENTER.lon) })) structured.searchParams.set(key, value);
+  let failed = false, completed = false;
+  try {
+    let features: any[] = [];
+    try {
+      const response = await fetch(structured, { signal: controller.signal, headers: { "Accept": "application/json" } });
+      if (!response.ok) throw new Error("photon_failed");
+      const payload = await response.json();
+      features = Array.isArray(payload?.features) ? payload.features : [];
+      completed = true;
+    } catch { failed = true; }
+    // A free-text fallback uses only the remaining shared deadline. It never
+    // supplies synthetic/manual coordinates or defaults an unknown settlement.
+    if (!controller.signal.aborted && !features.some(f => normalizeHouse(f?.properties?.housenumber) === normalizeHouse(house) && streetMatchScore(street,f?.properties?.street) >= 3 && inSearchArea(f))) {
+      try {
+        features.push(...await photonSearch(`${settlement}, ${street}, ${house}`, controller.signal));
+        completed = true;
+      } catch { failed = true; }
+    }
+    const suggestions = features.filter(inSearchArea).filter(f => {
+      const p = f?.properties || {};
+      return text(p.housenumber) && text(p.street) && [p.city,p.locality,p.town,p.village,p.hamlet,p.municipality].some(v => text(v));
+    }).map(formatFeature).filter(Boolean);
+    return { suggestions, providerUnavailable: !suggestions.length && (failed || !completed) };
+  } finally { clearTimeout(timer); }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
   const origin = req.headers.get("origin");
@@ -202,6 +237,8 @@ Deno.serve(async (req: Request) => {
   let body: any = {};
   if (req.method === "POST") { try { body = await req.json(); } catch { body = {}; } }
   const action = String(body?.action || "search");
+
+  if (action === "route_search") return json(req, await historicalRouteSearch(body));
 
   if (action === "quote") {
     const lat = num(body?.lat), lon = num(body?.lon);
