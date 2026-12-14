@@ -1,6 +1,6 @@
 {
-  "version": "4.3.107",
-  "build": 4407,
+  "version": "4.3.108",
+  "build": 4408,
   "releasedAt": "2026-12-14",
-  "label": "VAcleaner v4.3.107 — Municipal address fallback"
+  "label": "VAcleaner v4.3.108 — Suburban address integrity"
 }

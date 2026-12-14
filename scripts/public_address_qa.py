@@ -48,6 +48,8 @@ def main():
                     return fulfill(route,{'suggestions':[{'label':'Перспективний','address':'Полтава, Перспективний ','street':'Перспективний','houseNumber':'','settlement':'Полтава','lat':None,'lon':None,'provider':'poltava_municipal_registry','meta':'Вулиця · додайте номер будинку'}]})
                 if q=='Полтава, Перспективний 7a':
                     return fulfill(route,{'suggestions':[{'label':'Перспективний, 7-А','address':'Полтава, Перспективний, 7-А','street':'Перспективний','houseNumber':'7-А','settlement':'Полтава','areaType':'city','distanceKm':2.4,'lat':49.58,'lon':34.55,'provider':'poltava_municipal_registry','meta':'Адресний реєстр Полтави'}]})
+                if q=='Перспективна 2, Розсошенці':
+                    return fulfill(route,{'suggestions':[{'label':'Перспективна, 2','address':'Розсошенці, Перспективна, 2','street':'Перспективна','houseNumber':'2','settlement':'Розсошенці','lat':49.55,'lon':34.51,'areaType':'outside','meta':'Розсошенці · точний будинок'},{'label':'Перспективна, 2','address':'Полтава, Перспективна, 2','street':'Перспективна','houseNumber':'2','settlement':'Полтава','lat':49.58,'lon':34.55,'areaType':'city'}]})
                 if q=='Полтава, Тестова 8':
                     return fulfill(route,{},503)
                 held_search.append(route);return
@@ -106,9 +108,16 @@ def main():
         except Exception:pass
         page.wait_for_timeout(100)
         check('a late road response cannot attach coordinates or kilometres to edited address',page.evaluate('''()=>{const m=window.__VAC_DELIVERY_META__();return !m.verified&&m.routeKm===null&&m.lat===null}'''))
-        address.fill('Полтава, Тестова 9')
+        address.fill('Перспективна 2, Розсошенці')
+        expect(option.first).to_contain_text('Розсошенці',timeout=10000)
+        expect(option).to_have_count(1)
+        option.first.click()
+        expect(address).to_have_value('Розсошенці, Перспективна, 2')
+        expect(status).to_contain_text('250 грн')
+        check('suffix settlement keeps the correct suburb, does not offer wrong city, and retains local tariff',page.evaluate('window.__VAC_DELIVERY_META__().settlement')=='Розсошенці')
+        address.fill('Перспективна 9')
         page.wait_for_timeout(850)
-        check('one public request per typed address, no repeated client variants',len(held_search)==1 and sum(r['q']=='Полтава, Тестова 9' for r in searches)==1)
+        check('one public request per typed address, no repeated client variants',len(held_search)==1 and sum(r['q']=='Перспективна 9' for r in searches)==1)
         expect(status).to_contain_text('Можна продовжити')
         detail.fill('Тестовий під’їзд')
         expect(cta).to_contain_text('До контактів');cta.click()
@@ -121,7 +130,7 @@ def main():
         page.wait_for_timeout(350)
         check('manual address can reach actual submit while geocoder was stalled',len(created)==1)
         sent=created[0]
-        check('manual create has the typed address, separate entrance and no fabricated route/coordinates',sent.get('deliveryAddress')=='Полтава, Тестова 9' and sent.get('deliveryAddressDetail')=='Тестовий під’їзд' and sent.get('deliveryAddressVerified') is False and bool(re.fullmatch(r'[0-9a-f-]{36}', sent.get('clientRequestId',''),re.I)) and all(k not in sent or sent[k] is None for k in ('deliveryRouteKm','deliveryLat','deliveryLon')))
+        check('manual create has the typed address, separate entrance and no fabricated route/coordinates',sent.get('deliveryAddress')=='Перспективна 9' and sent.get('deliveryAddressDetail')=='Тестовий під’їзд' and sent.get('deliveryAddressVerified') is False and bool(re.fullmatch(r'[0-9a-f-]{36}', sent.get('clientRequestId',''),re.I)) and all(k not in sent or sent[k] is None for k in ('deliveryRouteKm','deliveryLat','deliveryLon')))
         if cta.is_visible() and cta.is_enabled():cta.click()
         page.wait_for_timeout(250)
         check('pending submission is not duplicated',len(created)==1)

@@ -34,7 +34,7 @@ assert.equal(result.bookingId,bookingId);assert.equal(result.delivery.route_km,6
 assert.equal(writes,1);assert.equal(row.total_amount,950);assert.equal(row.delivery_amount,250);assert.equal(row.status,'completed');assert.deepEqual(row.extras.financial_snapshot,initial.extras.financial_snapshot);
 console.log('PASS route save endpoint: authorization, road-only input, exact booking address, CAS race, financial snapshot and actual receipt');
 let addressHandler,requests=[],fixture='structured',municipalFixture=[];
-const feature=(housenumber='1',properties={})=>({geometry:{coordinates:[34.55,49.58]},properties:{street:'Тестова',city:'Полтава',housenumber,...properties}});
+const feature=(housenumber='1',properties={})=>({geometry:{coordinates:[34.55,49.58]},properties:{osm_key:'building',osm_value:'yes',street:'Тестова',city:'Полтава',housenumber,...properties}});
 const stubFetch=async(url,opts)=>{
  const u=new URL(url);requests.push(u);assert(opts.signal);
  if(u.hostname==='mbk.rada-poltava.gov.ua'){assert.equal(opts.redirect,'error');if(fixture==='municipal-offline')return Response.json({}, {status:503});return Response.json({data:municipalFixture});}

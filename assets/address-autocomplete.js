@@ -60,10 +60,42 @@ function addressMeta(ctx){
     address:String(ctx.input.value||'').trim(),
   };
 }
-function hasHouseNumber(value){
-  const base=splitStored(value).base.replace(/^полтава\s*,?/i,'').trim();
-  return /(?:^|[\s,])\d+[\p{L}\p{N}\/-]*\s*$/u.test(base)||/\d+[\p{L}\p{N}\/-]*(?:\s*,\s*)?$/.test(base);
+// Parse only an explicit settlement. A street/house alone is not evidence of a city.
+// Keep this pure parser in sync across the autocomplete and booking Edge contract.
+function parseDeliveryAddress(value) {
+  const raw=String(value||"").split(" · ")[0].trim().replace(/\s+/g," ");
+  const localityPrefix=/^(?:місто|село|селище|смт|[мс]\.)\s+/iu;
+  const streetPrefix=/^(?:вулиця|вул\.?|улица|ул\.?|провулок|пров\.?|переулок|пер\.?|проспект|просп\.?|бульвар|бул\.?|шосе|площа|майдан|набережна|узвіз|алея)\s+/iu;
+  const housePattern=/^(.*?)[,\s]+(\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?)$/u;
+  const houseOnly=/^\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?$/u;
+  const privateDetails=/(?:під[’'ʼ`]?їзд|подъезд|квартир|домофон|орієнтир|телефон|поверх|(?:^|[\s,;])кв\.(?:\s|\d)|\d{6,}|[+@;])/iu;
+  const known=["Нижні Млини","Верхні Млини","Розсошенці","Щербані","Горбанівка","Супрунівка","Терешки","Копили","Гора","Мачухи","Тахтаулове","Сем'янівка","Кротенки","Затурине","Вакуленці","Полтава"];
+  const norm=v=>String(v||"").normalize("NFKC").toLocaleLowerCase("uk-UA").replace(/[’'ʼ`]/gu,"'");
+  const cleanLocal=v=>v.replace(localityPrefix,"").trim();
+  const locality=v=>Boolean(v&&!streetPrefix.test(v)&&!houseOnly.test(v)&&/^\p{L}[\p{L} .’'ʼ`-]{0,79}$/u.test(cleanLocal(v))&&!privateDetails.test(v));
+  let street=raw,settlement="";
+  const parts=raw.split(",").map(x=>x.trim()).filter(Boolean);
+  if(!privateDetails.test(raw)){
+    if(parts.length>=2&&housePattern.test(parts.slice(0,-1).join(", "))&&locality(parts.at(-1))){
+      settlement=cleanLocal(parts.at(-1));street=parts.slice(0,-1).join(", ");
+    }else if(parts.length>=2&&locality(parts[0])&&!housePattern.test(parts[0])&&!houseOnly.test(parts[1])&&(housePattern.test(parts.slice(1).join(", "))||parts.length===2&&(streetPrefix.test(parts[1])||localityPrefix.test(parts[0])||known.some(n=>norm(n)===norm(cleanLocal(parts[0])))))){
+      settlement=cleanLocal(parts[0]);street=parts.slice(1).join(", ");
+    }else{
+      const bare=cleanLocal(raw),normalized=norm(bare);
+      const begin=known.find(n=>normalized.startsWith(norm(n)+" "));
+      const end=known.find(n=>normalized.endsWith(" "+norm(n))&&housePattern.test(bare.slice(0,-n.length).trim()));
+      const explicit=localityPrefix.test(raw)&&bare.match(/^(.+?)\s+((?:вулиця|вул\.?|провулок|пров\.?|проспект|просп\.?|бульвар|бул\.?|шосе|площа)\s+.+)$/iu);
+      if(explicit&&locality(explicit[1])){settlement=explicit[1];street=explicit[2]}
+      else if(begin&&!streetPrefix.test(bare)){settlement=begin;street=bare.slice(begin.length).trim()}
+      else if(end){settlement=end;street=bare.slice(0,-end.length).trim()}
+    }
+  }
+  const m=street.match(housePattern);
+  return {street:m?m[1].trim():street,house:m?m[2]:"",settlement,safe:!privateDetails.test(raw)};
 }
+
+window.__VAC_PARSE_DELIVERY_ADDRESS__=parseDeliveryAddress;
+function hasHouseNumber(value){return Boolean(parseDeliveryAddress(splitStored(value).base).house)}
 function isDeliveryContext(ctx){
   if(ctx.mode==='public')return Boolean(ctx.input.closest('.booking-delivery-address'));
   const form=ctx.input.closest('form');return form?.querySelector('[name="fulfillment"]')?.value==='delivery';
@@ -84,7 +116,7 @@ function renderList(ctx,items){
   ctx.list.querySelectorAll('[data-vac-address-index]').forEach(btn=>{btn.addEventListener('mousedown',e=>{e.preventDefault();selectItem(ctx,Number(btn.dataset.vacAddressIndex))});btn.addEventListener('click',()=>selectItem(ctx,Number(btn.dataset.vacAddressIndex)))});
 }
 
-function normalizeSettlement(value){return String(value||'').toLocaleLowerCase('uk-UA').replace(/^[смт.\s]+/u,'').replace(/[’`]/g,"'").trim()}
+function normalizeSettlement(value){return String(value||'').toLocaleLowerCase('uk-UA').replace(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu,'').replace(/[’`]/g,"'").trim()}
 function localDeliverySettlement(value){
   const pricing=window.VACLEANER_CORE?.deliveryPricing||{};
   const local=Array.isArray(pricing.localSettlements)?pricing.localSettlements:['Полтава','Розсошенці','Щербані','Горбанівка'];
@@ -197,22 +229,24 @@ function setActive(ctx,index){
   buttons.forEach((b,i)=>{b.classList.toggle('active',i===ctx.active);b.setAttribute('aria-selected',i===ctx.active?'true':'false')});
   buttons[ctx.active]?.scrollIntoView({block:'nearest'});
 }
-const ADDRESS_STREET_TYPE_RE=/\b(?:вулиця|вул\.?|улица|ул\.?|провулок|пров\.?|переулок|пер\.?|проспект|просп\.?|бульвар|бул\.?|шосе|площа|майдан|набережна|узвіз|алея)\b/giu;
-function normalizeAddressStreet(value){return String(value||'').toLocaleLowerCase('uk-UA').replace(/[’`]/g,"'").replace(ADDRESS_STREET_TYPE_RE,' ').replace(/[^\p{L}\p{N}]+/gu,' ').replace(/\s+/g,' ').trim()}
-function parseTypedAddress(value){
-  const q=String(value||'').trim().replace(/\s+/g,' ').replace(/^(?:м\.?\s*)?полтава\s*[,;-]?\s*/i,'').trim();
-  const m=q.match(/^(.*?)[,\s]+(\d+[\p{L}\p{N}/-]*)$/u);
-  return m?{street:m[1].trim(),house:m[2].trim()}:{street:q,house:''};
-}
+function normalizeAddressStreet(value){return historicalRouteStreet(value).name}
+function parseTypedAddress(value){return parseDeliveryAddress(value)}
 function addressStreetScore(queryStreet,itemStreet){
   const q=normalizeAddressStreet(queryStreet),item=normalizeAddressStreet(itemStreet);if(!q||!item)return 0;if(q===item)return 4;if(q.includes(item)||item.includes(q))return 3;
   const qt=q.split(' ').filter(v=>v.length>=2),it=new Set(item.split(' ').filter(v=>v.length>=2));if(!qt.length)return 0;return qt.filter(v=>it.has(v)).length/qt.length>=.67?2:0;
 }
 function relevantSuggestions(raw,items){
-  const parsed=parseTypedAddress(raw),rows=(Array.isArray(items)?items:[]).map(item=>({...item,_score:addressStreetScore(parsed.street,item.street||item.label)})).filter(item=>!parsed.street||item._score>0);
+  const parsed=parseTypedAddress(raw),rows=(Array.isArray(items)?items:[]).map(item=>{
+    // Protect the typed address even during a staggered frontend/Edge rollout.
+    if(item.manualAddress||item.approximateCoordinates){
+      return {...item,label:[parsed.street,parsed.house].filter(Boolean).join(', '),address:String(raw).trim(),street:parsed.street,houseNumber:parsed.house,settlement:parsed.settlement,meta:'Введена адреса · менеджер перевірить',areaType:parsed.settlement?'outside':'unknown',lat:null,lon:null,distanceKm:null,manualAddress:true,_score:4};
+    }
+    return {...item,_score:addressStreetScore(parsed.street,item.street||item.label)};
+  }).filter(item=>(!parsed.street||item._score>0)&&(!parsed.settlement||historicalRouteSettlement(parsed.settlement)===historicalRouteSettlement(item.settlement)));
   if(!parsed.house)return rows.sort((a,b)=>b._score-a._score).map(({_score,...item})=>item);
   const house=historicalRouteHouse(parsed.house);
-  const exact=rows.filter(item=>historicalRouteHouse(item.houseNumber)===house);
+  const target=historicalRouteStreet(parsed.street);
+  const exact=rows.filter(item=>{const candidate=historicalRouteStreet(item.street||item.label);return candidate.name===target.name&&(!target.type||!candidate.type||target.type===candidate.type)&&historicalRouteHouse(item.houseNumber)===house});
   if(exact.length)return exact.sort((a,b)=>b._score-a._score).map(({_score,...item})=>item);
   // Never tempt the client to click a different nearby house number. If OSM knows
   // only the street, keep that helper; otherwise the typed street + house remains
@@ -220,13 +254,9 @@ function relevantSuggestions(raw,items){
   return rows.filter(item=>!item.houseNumber).sort((a,b)=>b._score-a._score).map(({_score,...item})=>item);
 }
 function addressVariants(raw){
-  const q=String(raw||'').trim().replace(/\s+/g,' ');
-  const clean=q.replace(/^(?:м\.?\s*)?полтава\s*[,;-]?\s*/i,'').replace(/^(?:вул\.?|вулиця|ул\.?|улица)\s+/i,'').trim();
-  const m=clean.match(/^(.*?)[,\s]+(\d+[\p{L}\p{N}/-]*)$/u);
-  const variants=[q,clean];
-  if(m){variants.push(m[1]+', '+m[2]);variants.push(m[1]+' '+m[2]+', Полтава');variants.push(m[1]+', Полтава')}
-  else variants.push(clean+', Полтава');
-  return [...new Set(variants.map(v=>v.trim()).filter(v=>v.length>=3))].slice(0,4);
+  const q=String(raw||'').trim().replace(/\s+/g,' '),p=parseDeliveryAddress(q);
+  const variants=[q,[p.settlement,p.street,p.house].filter(Boolean).join(', ')];
+  return [...new Set(variants.filter(v=>v.length>=3))].slice(0,2);
 }
 async function search(ctx){
   const q=String(ctx.input.value||'').trim();
@@ -314,7 +344,7 @@ function attach(input,mode){
   input.addEventListener('input',()=>{
     if(ctx.setting)return;
     ctx.selected='';ctx.abort?.abort();ctx.abort=null;ctx.quoteAbort?.abort();ctx.quoteAbort=null;ctx.registryAttribution=false;closeList(ctx);clearMeta(input);input.setCustomValidity('');
-    clearTimeout(ctx.timer);ctx.timer=setTimeout(()=>search(ctx),ctx.mode==='public'?600:420);
+    clearTimeout(ctx.timer);ctx.timer=setTimeout(()=>search(ctx),ctx.mode==='public'?(hasHouseNumber(input.value)?420:600):420);
   });
   input.addEventListener('focus',()=>{if(ctx.items.length)renderList(ctx,ctx.items)});
   input.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===input)return;clearTimeout(ctx.timer);ctx.abort?.abort();ctx.abort=null;closeList(ctx);if(input.value.trim())validate(ctx,ctx.mode==='public'&&!ctx.selected)},140));
@@ -356,20 +386,8 @@ function historicalRouteSettlement(value){
   return ({poltava:'полтава',rozsoshentsi:'розсошенці',shcherbani:'щербані',horbanivka:'горбанівка'})[v]||v;
 }
 function historicalRouteTarget(raw){
-  const match=String(raw||'').match(/^(.*?)[,\s]+(\d+[\p{L}\p{N}/-]*)$/u);
-  if(!match)return null;
-  const parts=match[1].split(',').map(v=>v.trim()).filter(Boolean);
-  // An unqualified street uses Poltava, as in the existing local delivery contract.
-  // An explicit settlement is never replaced with Poltava.
-  if(parts.length>2||!parts.length)return null;
-  let settlement=parts.length===2?parts[0]:'Полтава',street=parts.at(-1);
-  if(parts.length===1){
-    const explicit=street.match(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+(.+?)\s+((?:вулиця|вул\.?|провулок|пров\.?|проспект|просп\.?|бульвар|бул\.?)\s+.+)$/iu);
-    const known=street.match(/^(Полтава|Розсошенці|Щербані|Горбанівка)\s+(.+)$/iu);
-    if(explicit){settlement=explicit[1];street=explicit[2]}else if(known){settlement=known[1];street=known[2]}else if(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu.test(street))return null;
-  }
-  settlement=settlement.replace(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu,'');
-  return historicalRouteStreet(street).name&&settlement?{settlement,street,houseNumber:match[2]}:null;
+  const p=parseDeliveryAddress(raw);
+  return p.safe&&p.settlement&&p.house&&historicalRouteStreet(p.street).name?{settlement:p.settlement,street:p.street,houseNumber:p.house}:null;
 }
 function historicalRouteExact(item,target){
   if(!item||item.manualAddress||item.approximateCoordinates||!item.houseNumber||!item.street||!item.settlement||item.lat==null||item.lon==null)return false;

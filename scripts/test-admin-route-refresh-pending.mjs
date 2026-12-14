@@ -8,7 +8,7 @@ const admin=fs.readFileSync(new URL('../assets/admin-v250.js',import.meta.url),'
 const address=fs.readFileSync(new URL('../assets/address-autocomplete.js',import.meta.url),'utf8');
 const coordinator=admin.slice(admin.indexOf('const DELIVERY_ROUTE_REFRESH_STEP_MS='),admin.indexOf('function weeklyOpsMetrics(){'));
 const detailCoordinator=admin.slice(admin.indexOf('function bookingRouteKm(b)'),admin.indexOf('function bookingDeliveryTypeMeta('));
-const provider=address.slice(address.indexOf('function normalizeHistoricalRouteAddress('),address.indexOf('function installGlobals(){'));
+const provider=address.slice(address.indexOf('function parseDeliveryAddress('),address.indexOf('window.__VAC_PARSE_DELIVERY_ADDRESS__='))+address.slice(address.indexOf('function normalizeHistoricalRouteAddress('),address.indexOf('function installGlobals(){'));
 assert(coordinator.includes('async function backfillRecentDeliveryRoutes(){'));
 assert(provider.includes('async function resolveRouteForAddress('));
 const finances=admin.slice(admin.indexOf('function renderFinances(){'),admin.indexOf('function openExpenseForm('));
@@ -228,22 +228,22 @@ function providerHarness(fetch){
  vm.createContext(context);vm.runInContext(provider,context);return{context,time,calls};
 }
 await check('provider network hang is bounded at twelve seconds and aborts request',async()=>{
- const h=providerHarness(()=>new Promise(()=>{})),running=h.context.resolveRouteForAddress('Тестова 1',{reportErrors:true});const failure=assert.rejects(running,error=>error.code==='delivery_route_timeout');await flush();await h.time.advance(12000);await failure;
+ const h=providerHarness(()=>new Promise(()=>{})),running=h.context.resolveRouteForAddress('Полтава, Тестова 1',{reportErrors:true});const failure=assert.rejects(running,error=>error.code==='delivery_route_timeout');await flush();await h.time.advance(12000);await failure;
  assert.equal(h.calls.length,1);assert.equal(h.calls[0].options.signal.aborted,true);assert.equal(h.time.pending,0);
 });
 await check('provider response-body hang is also bounded and aborted',async()=>{
- const h=providerHarness(async()=>({ok:true,json:()=>new Promise(()=>{})})),running=h.context.resolveRouteForAddress('Тестова 1',{reportErrors:true});const failure=assert.rejects(running,error=>error.code==='delivery_route_timeout');await flush();await h.time.advance(12000);await failure;assert.equal(h.calls[0].options.signal.aborted,true);assert.equal(h.time.pending,0);
+ const h=providerHarness(async()=>({ok:true,json:()=>new Promise(()=>{})})),running=h.context.resolveRouteForAddress('Полтава, Тестова 1',{reportErrors:true});const failure=assert.rejects(running,error=>error.code==='delivery_route_timeout');await flush();await h.time.advance(12000);await failure;assert.equal(h.calls[0].options.signal.aborted,true);assert.equal(h.time.pending,0);
 });
 await check('external abort stops an uncooperative provider immediately with no later variants',async()=>{
- const late=deferred(),h=providerHarness(()=>late.promise),controller=new AbortController(),running=h.context.resolveRouteForAddress('Тестова 1',{signal:controller.signal,reportErrors:true});const failure=assert.rejects(running,error=>error.name==='AbortError');await flush();controller.abort();await failure;
+ const late=deferred(),h=providerHarness(()=>late.promise),controller=new AbortController(),running=h.context.resolveRouteForAddress('Полтава, Тестова 1',{signal:controller.signal,reportErrors:true});const failure=assert.rejects(running,error=>error.name==='AbortError');await flush();controller.abort();await failure;
  late.resolve({ok:true,json:async()=>({suggestions:[]})});await flush();assert.equal(h.calls.length,1);assert.equal(h.time.pending,0);
 });
 await check('already aborted provider request never reaches fetch',async()=>{
- const h=providerHarness(()=>{throw new Error('fetch must not run')}),controller=new AbortController();controller.abort();await assert.rejects(h.context.resolveRouteForAddress('Тестова 1',{signal:controller.signal,reportErrors:true}),error=>error.name==='AbortError');assert.equal(h.calls.length,0);assert.equal(h.time.pending,0);
+ const h=providerHarness(()=>{throw new Error('fetch must not run')}),controller=new AbortController();controller.abort();await assert.rejects(h.context.resolveRouteForAddress('Полтава, Тестова 1',{signal:controller.signal,reportErrors:true}),error=>error.name==='AbortError');assert.equal(h.calls.length,0);assert.equal(h.time.pending,0);
 });
 await check('provider quote body is bounded after a successful address lookup',async()=>{
  const h=providerHarness(async(url,options,index)=>index===1?{ok:true,json:async()=>({suggestions:[{houseNumber:'1',street:'Тестова',settlement:'Полтава',lat:49,lon:34,address:'Тестова 1'}]})}:{ok:true,json:()=>new Promise(()=>{})});
- const running=h.context.resolveRouteForAddress('Тестова 1',{reportErrors:true}),failure=assert.rejects(running,error=>error.code==='delivery_route_timeout');await flush();assert.equal(h.calls.length,2);assert.deepEqual(JSON.parse(h.calls[1].options.body),{action:'quote',lat:49,lon:34});await h.time.advance(12000);await failure;assert.equal(h.calls[1].options.signal.aborted,true);assert.equal(h.time.pending,0);
+ const running=h.context.resolveRouteForAddress('Полтава, Тестова 1',{reportErrors:true}),failure=assert.rejects(running,error=>error.code==='delivery_route_timeout');await flush();assert.equal(h.calls.length,2);assert.deepEqual(JSON.parse(h.calls[1].options.body),{action:'quote',lat:49,lon:34});await h.time.advance(12000);await failure;assert.equal(h.calls[1].options.signal.aborted,true);assert.equal(h.time.pending,0);
 });
 await check('admin municipal lookup uses authenticated transport and tolerates a delayed exact match',async()=>{
  const h=providerHarness(async()=>({ok:true,json:async()=>({routeKm:6.5,pricingDistanceKm:0,distanceSource:'road_city'})}));
@@ -253,14 +253,14 @@ await check('admin municipal lookup uses authenticated transport and tolerates a
  assert.equal(h.calls.length,1);assert.deepEqual(JSON.parse(h.calls[0].options.body),{action:'quote',lat:49.5,lon:34.5});assert.equal(h.time.pending,0);
 });
 await check('municipal request has a twenty-two second bound with no quote on timeout',async()=>{
- const h=providerHarness(()=>{throw new Error('no quote expected')});let signal;const task=h.context.resolveRouteForAddress('Тестова 1',{reportErrors:true,adminRequest:(url,options)=>{signal=options.signal;return new Promise(()=>{})}});const failure=assert.rejects(task,error=>error.code==='delivery_route_timeout');await flush();await h.time.advance(22000);await failure;assert.equal(signal.aborted,true);assert.equal(h.calls.length,0);
+ const h=providerHarness(()=>{throw new Error('no quote expected')});let signal;const task=h.context.resolveRouteForAddress('Полтава, Тестова 1',{reportErrors:true,adminRequest:(url,options)=>{signal=options.signal;return new Promise(()=>{})}});const failure=assert.rejects(task,error=>error.code==='delivery_route_timeout');await flush();await h.time.advance(22000);await failure;assert.equal(signal.aborted,true);assert.equal(h.calls.length,0);
 });
 await check('one unavailable address does not prevent a subsequent exact route, two successive outages stop',async()=>{
  const error=()=>Object.assign(new Error('Сервіс недоступний'),{code:'delivery_route_unavailable'});const h=harness({count:3});let calls=0;h.setResolver(async()=>{calls++;if(calls===1)throw error();return {routeKm:6.5,pricingDistanceKm:0,distanceSource:'road_city'}});await h.run();assertIdle(h);assert.equal(h.writes().length,2);assert.match(h.snapshot().message,/1 не розраховано/);
  const stop=harness({count:4});let attempts=0;stop.setResolver(async()=>{attempts++;throw error()});await stop.run();assertIdle(stop);assert.equal(attempts,2);assert.equal(stop.writes().length,0);
 });
 await check('ordinary address consumers retain null-on-error compatibility',async()=>{
- const h=providerHarness(async()=>{throw new Error('synthetic unavailable')});assert.equal(await h.context.resolveRouteForAddress('Тестова 1'),null);assert.equal(h.time.pending,0);
+ const h=providerHarness(async()=>{throw new Error('synthetic unavailable')});assert.equal(await h.context.resolveRouteForAddress('Полтава, Тестова 1'),null);assert.equal(h.time.pending,0);
 });
 
 await check('exact road candidate preserves settlement and ignores neighbour, approximate and conflicting street types',async()=>{
@@ -272,16 +272,21 @@ await check('exact road candidate preserves settlement and ignores neighbour, ap
 });
 await check('OSRM estimate is never returned as historical road distance',async()=>{
  const h=providerHarness(async(url,options,index)=>index===1?{ok:true,json:async()=>({suggestions:[{houseNumber:'1',street:'Тестова',settlement:'Полтава',lat:49.5,lon:34.5}]})}:{ok:true,json:async()=>({routeKm:6.5,distanceSource:'estimate_city'})});
- await assert.rejects(h.context.resolveRouteForAddress('Тестова 1',{reportErrors:true}),error=>error.code==='delivery_route_unavailable');
+ await assert.rejects(h.context.resolveRouteForAddress('Полтава, Тестова 1',{reportErrors:true}),error=>error.code==='delivery_route_unavailable');
 });
 await check('ambiguous exact houses are not persisted and do not trigger road lookup',async()=>{
  const item={houseNumber:'1',street:'Тестова',settlement:'Полтава',lat:49.5,lon:34.5};
  const h=providerHarness(async()=>({ok:true,json:async()=>({suggestions:[item,{...item,lat:49.51}]})}));
- assert.equal(await h.context.resolveRouteForAddress('Тестова 1',{reportErrors:true}),null);assert.equal(h.calls.length,1);
+ assert.equal(await h.context.resolveRouteForAddress('Полтава, Тестова 1',{reportErrors:true}),null);assert.equal(h.calls.length,1);
 });
 await check('incorrect settlement or house cannot cause a route lookup',async()=>{
  const h=providerHarness(async()=>({ok:true,json:async()=>({suggestions:[{houseNumber:'1',street:'Тестова',settlement:'Полтава',lat:49.5,lon:34.5}]})}));
  assert.equal(await h.context.resolveRouteForAddress('Щербані, Тестова, 1',{reportErrors:true}),null);assert.equal(h.calls.length,1);
+});
+await check('unqualified historical address is not silently geocoded as Poltava',async()=>{
+ const h=providerHarness(()=>{throw new Error('provider must not run')});
+ assert.equal(await h.context.resolveRouteForAddress('Перспективна 2',{reportErrors:true}),null);
+ assert.equal(h.calls.length,0);
 });
 await check('batch cannot save an estimate even if resolver regresses',async()=>{
  const h=harness({count:1});h.setResolver(async()=>({routeKm:6.5,pricingDistanceKm:0,distanceSource:'estimate_city'}));await h.run();assertIdle(h);assert.equal(h.writes().length,0);

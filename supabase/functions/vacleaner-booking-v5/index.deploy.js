@@ -156,14 +156,72 @@ function normalizeDeliveryPricing(value) {
     };
 }
 function normalizeSettlement(value) {
-    return String(value || "").toLocaleLowerCase("uk-UA").replace(/^[смт.\s]+/u, "").replace(/[’`]/g, "'").trim();
+    return String(value || "").toLocaleLowerCase("uk-UA").replace(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu, "").replace(/[’`]/g, "'").trim();
+}
+function parseDeliveryAddress(value) {
+    const raw = String(value || "").split(" · ")[0].trim().replace(/\s+/g, " ");
+    const localityPrefix = /^(?:місто|село|селище|смт|[мс]\.)\s+/iu;
+    const streetPrefix = /^(?:вулиця|вул\.?|улица|ул\.?|провулок|пров\.?|переулок|пер\.?|проспект|просп\.?|бульвар|бул\.?|шосе|площа|майдан|набережна|узвіз|алея)\s+/iu;
+    const housePattern = /^(.*?)[,\s]+(\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?)$/u;
+    const houseOnly = /^\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?$/u;
+    const privateDetails = /(?:під[’'ʼ`]?їзд|подъезд|квартир|домофон|орієнтир|телефон|поверх|(?:^|[\s,;])кв\.(?:\s|\d)|\d{6,}|[+@;])/iu;
+    const known = [
+        "Нижні Млини",
+        "Верхні Млини",
+        "Розсошенці",
+        "Щербані",
+        "Горбанівка",
+        "Супрунівка",
+        "Терешки",
+        "Копили",
+        "Гора",
+        "Мачухи",
+        "Тахтаулове",
+        "Сем'янівка",
+        "Кротенки",
+        "Затурине",
+        "Вакуленці",
+        "Полтава"
+    ];
+    const norm = (v)=>String(v || "").normalize("NFKC").toLocaleLowerCase("uk-UA").replace(/[’'ʼ`]/gu, "'");
+    const cleanLocal = (v)=>v.replace(localityPrefix, "").trim();
+    const locality = (v)=>Boolean(v && !streetPrefix.test(v) && !houseOnly.test(v) && /^\p{L}[\p{L} .’'ʼ`-]{0,79}$/u.test(cleanLocal(v)) && !privateDetails.test(v));
+    let street = raw, settlement = "";
+    const parts = raw.split(",").map((x)=>x.trim()).filter(Boolean);
+    if (!privateDetails.test(raw)) {
+        if (parts.length >= 2 && housePattern.test(parts.slice(0, -1).join(", ")) && locality(parts.at(-1))) {
+            settlement = cleanLocal(parts.at(-1));
+            street = parts.slice(0, -1).join(", ");
+        } else if (parts.length >= 2 && locality(parts[0]) && !housePattern.test(parts[0]) && !houseOnly.test(parts[1]) && (housePattern.test(parts.slice(1).join(", ")) || parts.length === 2 && (streetPrefix.test(parts[1]) || localityPrefix.test(parts[0]) || known.some((n)=>norm(n) === norm(cleanLocal(parts[0])))))) {
+            settlement = cleanLocal(parts[0]);
+            street = parts.slice(1).join(", ");
+        } else {
+            const bare = cleanLocal(raw), normalized = norm(bare);
+            const begin = known.find((n)=>normalized.startsWith(norm(n) + " "));
+            const end = known.find((n)=>normalized.endsWith(" " + norm(n)) && housePattern.test(bare.slice(0, -n.length).trim()));
+            const explicit = localityPrefix.test(raw) && bare.match(/^(.+?)\s+((?:вулиця|вул\.?|провулок|пров\.?|проспект|просп\.?|бульвар|бул\.?|шосе|площа)\s+.+)$/iu);
+            if (explicit && locality(explicit[1])) {
+                settlement = explicit[1];
+                street = explicit[2];
+            } else if (begin && !streetPrefix.test(bare)) {
+                settlement = begin;
+                street = bare.slice(begin.length).trim();
+            } else if (end) {
+                settlement = end;
+                street = bare.slice(0, -end.length).trim();
+            }
+        }
+    }
+    const m = street.match(housePattern);
+    return {
+        street: m ? m[1].trim() : street,
+        house: m ? m[2] : "",
+        settlement,
+        safe: !privateDetails.test(raw)
+    };
 }
 function inferredDeliverySettlement(address, pricing) {
-    const base = String(address || "").split(" · ")[0].trim(), parts = base.split(",").map((v)=>v.trim()).filter(Boolean), first = parts[0] || "";
-    const local = (pricing.localSettlements || []).find((item)=>normalizeSettlement(item) === normalizeSettlement(first));
-    if (local) return local;
-    const streetLike = /\d/.test(first) || /\b(?:вул\.?|вулиця|ул\.?|улица|пров\.?|провулок|переулок|просп\.?|проспект|бул\.?|бульвар|шосе|площа|майдан|набережна|узвіз|алея)\b/i.test(first) || parts.length === 1 || parts.length === 2 && /^\d+[\p{L}\p{N}/-]*$/u.test(parts[1]);
-    return streetLike ? "Полтава" : first;
+    return parseDeliveryAddress(address).settlement;
 }
 function deliveryQuote(fulfillment, address, verified, routeDistanceValue, pricing) {
     if (fulfillment !== "delivery") return {
@@ -196,7 +254,7 @@ function deliveryQuote(fulfillment, address, verified, routeDistanceValue, prici
         distanceKm: 0,
         extraKm: 0
     };
-    const distanceKm = Number(routeDistanceValue);
+    const distanceKm = routeDistanceValue == null || routeDistanceValue === "" ? NaN : Number(routeDistanceValue);
     if (verified && Number.isFinite(distanceKm) && distanceKm >= 0) {
         const tier = (pricing.zones || []).find((row)=>distanceKm <= Number(row.maxKm));
         if (!tier || distanceKm > pricing.maxRouteKm) return {
@@ -230,7 +288,7 @@ function deliveryQuote(fulfillment, address, verified, routeDistanceValue, prici
     };
 }
 async function authoritativeDistanceQuote(supabaseUrl, serviceKey, latValue, lonValue) {
-    const lat = Number(latValue), lon = Number(lonValue);
+    const lat = latValue == null || latValue === "" ? NaN : Number(latValue), lon = lonValue == null || lonValue === "" ? NaN : Number(lonValue);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
     try {
         const response = await fetch(`${supabaseUrl}/functions/v1/vacleaner-address-v1`, {
@@ -248,7 +306,7 @@ async function authoritativeDistanceQuote(supabaseUrl, serviceKey, latValue, lon
         });
         if (!response.ok) return null;
         const data = await response.json();
-        const distanceKm = Number(data?.pricingDistanceKm);
+        const distanceKm = data?.pricingDistanceKm == null || data.pricingDistanceKm === "" ? NaN : Number(data.pricingDistanceKm);
         return Number.isFinite(distanceKm) && distanceKm >= 0 ? {
             distanceKm,
             routeKm: Number(data?.routeKm) || null,
@@ -818,10 +876,10 @@ Deno.serve(async (req)=>{
             error: "invalid_customer_data"
         }, 400);
         let finalDistanceKm = body.deliveryDistanceKm;
-        let finalRouteKm = Number.isFinite(Number(body.deliveryRouteKm)) ? Number(body.deliveryRouteKm) : null;
+        let finalRouteKm = body.deliveryRouteKm != null && body.deliveryRouteKm !== "" && Number.isFinite(Number(body.deliveryRouteKm)) && Number(body.deliveryRouteKm) > 0 ? Number(body.deliveryRouteKm) : null;
         let finalDistanceSource = cleanText(body.deliveryDistanceSource, 24);
         if (fulfillment === "delivery" && body.deliveryAddressVerified === true) {
-            const normalizedSettlement = normalizeSettlement(address.split(",")[0] || "");
+            const normalizedSettlement = normalizeSettlement(inferredDeliverySettlement(address, deliveryPricing));
             const isLocal = (deliveryPricing.localSettlements || []).some((item)=>normalizeSettlement(item) === normalizedSettlement);
             if (!isLocal) {
                 const authoritative = await authoritativeDistanceQuote(url, key, body.deliveryLat, body.deliveryLon);

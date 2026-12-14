@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.107
-**Baseline build:** 4407
+**Baseline version:** 4.3.108
+**Baseline build:** 4408
 **Останнє оновлення:** 2026-12-14
 **Власник логіки:** VAcleaner  
 
@@ -6905,3 +6905,23 @@ Normal Operations на точному candidate запускає `admin_payment_
 
 ### TESTS
 - API and fake-clock regressions cover authentication, privacy, strict matching/suffixes, ambiguity, primary success, non-city/legacy clients, fallback timeout, delayed response, partial progress and circuit break; public exact/partial registry, origin and data-minimization guard, cache and manual fallback. Browser fixture verifies authenticated route lookup from actual finance and booking surfaces; public check covers address selection, stalled requests, editing and draft/submit continuity. Public/synthetic fixtures only in CI; no client data in the repository.
+
+# Change record — v4.3.108 / 4408
+
+### ADDED
+- Shared client/Edge address parsing and exact-building-first matching with suburban regression coverage.
+
+### CHANGED
+- Provider filtering and manual settlement handling for public and admin delivery search.
+
+### FIXED
+- DEL-002/011/012: public and admin delivery search no longer equate an unqualified street or neighborhood with Poltava. Preserve an explicitly typed settlement in prefix/suffix form, including nearby villages; display the actual settlement of provider matches. Normalize street/type and house suffix consistently in the frontend and both booking/address functions. For a complete address request building results before generic hints, reject points of interest sharing the house number and reject ambiguous house coordinates or wrong settlement/type. No private apartment/entrance/phone details forwarded to geocoders.
+- Unknown manual settlements require a delivery quote by agreement; manual entry remains available without waiting for search or route response. Existing local-settlement tariff amounts, route-tier formulas, historical financial calculations and confirmed route metadata are unchanged. Null route distance is not zero. Historical route repair requires explicit settlement and confirmed road distance.
+- Explicit settlement/house uses structured building lookup first; exact public address request provider budget up to 9.5 s, with existing bounded municipal fallback reserved for eligible city queries; public exact-house input debounce 420 ms, partial 600 ms, stale-response guards and manual booking unchanged.
+
+### PRESERVED / ROLLOUT
+- Photon and approved municipal registry remain in use; Visicom is not enabled (commercial/durable data usage rights not confirmed). No new paid dependency, SQL migration or bulk data update.
+- Stage and validate address-v1 and booking-v5 compatibility, independently review exact hosted artifact/Edge sources, deploy reviewed compatible Edge functions before Pages, require matching receipt and all mandatory gates, protected merge, verify live. Physical iPhone acceptance remains separate.
+
+### TESTS
+- Added exact-address synthetic provider cases, ambiguous and POI results, wrong settlement/street type/house suffix, unknown manually typed settlement, privacy, parser parity across client/Edge, route-quote null safety and history scope. Browser QA exercises suburb selection, delayed unavailable provider, manual submission with separate entrance and no guessed locality; existing booking and route regression groups retained.
