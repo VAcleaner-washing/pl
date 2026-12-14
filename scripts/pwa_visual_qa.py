@@ -754,11 +754,11 @@ def mobile_suite(browser: Browser, qa: QA, width: int, label: str) -> None:
             route_href=page.locator('#bookingDeliveryRoute').get_attribute('href') or ''
             route_aria=page.locator('#bookingDeliveryRoute').get_attribute('aria-label') or ''
             tariff_value=page.locator('#bookingForm input[name="deliveryAmountOverride"]').input_value().strip()
-            qa.check(page.locator('#bookingForm .delivery-pricing-field:visible').count()==1 and delivery_summary=='Адреса береться з кроку «Клієнт»' and tariff_value=='250' and 'Юрія Тимошенка 8' in route_aria and ('maps' in route_href.lower() or 'google' in route_href.lower()), 'mobile-390: explicit delivery selection prices the one customer address without printing a duplicate address block')
+            qa.check(page.locator('#bookingForm .delivery-pricing-field:visible').count()==1 and delivery_summary=='Адреса береться з кроку «Клієнт»' and tariff_value=='' and 'Юрія Тимошенка 8' in route_aria and ('maps' in route_href.lower() or 'google' in route_href.lower()), 'mobile-390: delivery reuses the saved address without a duplicate editor or assuming a settlement tariff')
             qa.check(page.locator('#bookingForm .delivery-address-field:visible').count()==0 and page.locator('#bookingForm [name="deliveryAddress"]:visible').count()==0, 'mobile-390: step 4 has no second address editor; route and tariff reuse the Client-step address')
             qa.check(page.locator('#bookingForm').get_attribute('novalidate') is not None, 'mobile-390: booking submit uses explicit app validation instead of silent native hidden-field blocking')
-            if not page.locator('#bookingForm input[name="deliveryAmountOverride"]').input_value().strip():
-                page.locator('#bookingForm input[name="deliveryAmountOverride"]').fill('250')
+            # This legacy fixture deliberately has no settlement. Require an explicit agreed amount.
+            page.locator('#bookingForm input[name="deliveryAmountOverride"]').fill('250')
             qa.shot(page,'mobile-390-booking-return-delivery-v4222.png')
             page.locator('#bookingForm .booking-submit:visible').click(); page.wait_for_timeout(550)
             created=page.evaluate('window.__lastCreatePayload')
