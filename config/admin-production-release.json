@@ -1,24 +1,34 @@
 {
-  "version": "4.3.105",
-  "build": 4405,
-  "reviewMode": "admin-4405-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "31684c571fff5d9d7b39207c41cde822316b03f6",
+  "version": "4.3.106",
+  "build": 4406,
+  "reviewMode": "admin-4406-independent-exact-artifact-re-review",
+  "baselineApplicationSourceCommit": "45dd90c45742c27c49a5e6de465e2f41e1659c46",
   "applicationFixes": [
     {
-      "path": "assets/admin-v250.js",
-      "sha256": "64127dc39b932241cfa07ae7d1f92b510318cce0277b43be4f6b4ff89c980116",
-      "reason": "Waiting-payment confirmation-only flow, explicit save and confirm, expired-hold and unconfirmed-payment guidance; canonical status/availability contract and confirmed readback preserved."
+      "path": "assets/address-autocomplete.js",
+      "sha256": "72658b559f30cbff96a4c2df1c41465857fc9891a3cf256f02666bf0fee83faa",
+      "reason": "Historical address geocoding for genuine road distance; no invented coordinates."
     },
     {
-      "path": "assets/admin-v250.css",
-      "sha256": "25fb45d385ed680f36df4bb5d53442ccf82664eae8cb69f1036a5ec10a55ed77",
-      "reason": "Compact payment confirmation form, tested responsive geometry."
+      "path": "assets/admin-v250.js",
+      "sha256": "ce886ca173b144efda2f176103e5c83822c01ed75a79061024d8b3e7f4d47350",
+      "reason": "Delivery-route late response tracking and finance reconciliation; no duplicate writes."
+    },
+    {
+      "path": "assets/admin-v430.js",
+      "sha256": "0bcf7ab491ec29ee209bbd422913a256f377334e8b365232a0fa2ed64459a269",
+      "reason": "Historical route and reconciliation behavior."
+    },
+    {
+      "path": "sandbox/forms.css",
+      "sha256": "89e4b050e782b32c85fc671724c953b40c9574494bb1bc14b74b88eeea3ef95d",
+      "reason": "Route UI status."
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "673e07f569cd37b44bdb0347b7a250b5ddff8f45ea7cba2ed3ebe9cfb5fb5450",
+  "artifactTreeSha256": "0b3a0f8cad6a367e5be2e8a742132533c590e9e21b7a9142b415e10500cffdd9",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "c8550e27cdcdf55a3d1825579f577d80e4e1dea31a5b41651e7e7697024639d9",
+  "reviewArchiveSha256": "daeff7329ff6f2f3bf7426ae0f831f1b9a24f5222c42bcca5ef36481bea5ee64",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -60,17 +70,19 @@
     143,
     144,
     145,
-    146
+    146,
+    147
   ],
   "backendFixes": [
-    "No database migration or Edge Function deployment for 4405. Existing 4404 linked-purchase backend remains unchanged. Payment confirmation uses the existing canonical status transition and server reservation check."
+    "20261214130000_vacleaner_atomic_booking_edit_route creates service-role-only security-invoker atomic booking edit RPC; staging concurrency, route preservation, changed address, manual map, conflict and rollback tests passed.",
+    "vacleaner-address-v1 v14, vacleaner-admin-data-v1 v22, vacleaner-admin-bookings-v4 v13 deployed reviewed source and dependencies; exact deployment file readback confirmed. Existing auth settings preserved."
   ],
-  "generatedBackendVersionStamp": "No backend code or deployed function changed in 4405. No production test writes.",
-  "candidateEvidenceRun": 49258068560,
-  "candidateEvidenceCommit": "31684c571fff5d9d7b39207c41cde822316b03f6",
-  "candidateEvidenceArtifact": 16737670256,
-  "candidateEvidenceOuterSha256": "c599f3edf2549b1cbca3b03ea77694b81e2cae4838bf7ac540276fa581546148",
-  "reviewEvidence": "Owner supplied independent APPROVE (2026-12-14 12:24 Kyiv) for exact PR #147 head 31684c571fff5d9d7b39207c41cde822316b03f6, CI 49258068560, review artifact 16737670256 and production-pages 16737260970 (outer SHA 1fae300ae0af95be9b1886745fc4a67ccffd2a93e2f2188b12442d924dfa1c38). Separate reviewer inspected source, archive, manifest, backend contract and CI screenshots; 277/277 identical, no blocking findings. Nonblocking suggestion: expired-hold note could also appear in compact payment dialog; no further candidate changes. Independent local browser rerun and physical iPhone not performed. Implementer Alice verified both ZIP CRCs, manifest and all 277 byte-identical files including local candidate; local Chromium 48/48 on 320/390/440/1440 (explicit success, ordinary active/expired/crossed hold, known conflict, lost reply and failed control read, direct/list/detail and retry), static 71/71. All eight technical CI jobs including both engines/all four Operations and latest scope 49258149893 green. Readiness failed only prior receipt version. No production writes or changes to payment amounts, pricing, public booking, sitemap or backend.",
+  "generatedBackendVersionStamp": "Production migration applied, RPC privilege check passed (anon/authenticated false; service_role true). Booking count unchanged 434. Staging and production API smoke: 200 route quote road_city, input guards, admin 401, OPTIONS 200. No production test booking writes.",
+  "candidateEvidenceRun": 49295723979,
+  "candidateEvidenceCommit": "45dd90c45742c27c49a5e6de465e2f41e1659c46",
+  "candidateEvidenceArtifact": 16756315912,
+  "candidateEvidenceOuterSha256": "e14562f88e10d3a9413dbff1816e89751168ccbc0c2cb202c63e2ac06a023252",
+  "reviewEvidence": "Owner supplied independent re-review APPROVE at 2026-12-14 15:50 Kyiv for exact PR #148, head 45dd90c45742c27c49a5e6de465e2f41e1659c46, CI 49295723979, scope 49295723858, review artifact 16756315912 and production-pages 16754224061 (production outer SHA b86538d72d4d604b2d95793455513540d8908d8f688197e2a864d8e30878ac40). 277/277 byte-identical; manifest/archive digests independently verified; exact JS blob hashes matched. Prior P1 late response CLOSED (four independent exact-artifact synthetic cases passed: late rejection, success, address change, unresolved write); concurrent edit/route persistence CLOSED via SQL/source review. Implementer staging SQL 7/7 passed; independent reviewer did not rerun it. Technical CI 9/9 green including scope. No blocking findings; no production mutations during review. Physical iPhone and independent full browser rerun not performed. Reviewed migration and three Edge rollouts verified before receipt; production UI release remains gated.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
