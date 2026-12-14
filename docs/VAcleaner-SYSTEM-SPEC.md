@@ -6894,7 +6894,7 @@ Normal Operations на точному candidate запускає `admin_payment_
 
 ### CHANGED
 - Historical admin resolver has a bounded 22 s address request and 12 s quote within 36 s lookup; existing 15 s write/read and 60 s batch budgets retained.
-- Public autocomplete uses one debounced request, a 2.4 s Photon deadline for eligible Poltava addresses, up to 11 s municipal fallback and a 16 s client ceiling. Partial street hints have no coordinates; exact address results require one matching building. Concurrent identical registry calls coalesce, four per instance max; only street hints use a small 5-minute memory cache. Manual entry never waits for lookup/quote; input changes cancel stale searches and route results. The quote has a 6 s client ceiling. Public request payload omits absent numbers rather than converting null to zero.
+- Public autocomplete uses one debounced request, a 2.4 s Photon deadline for eligible Poltava addresses, up to 11 s municipal fallback and a 24 s client ceiling (allows measured staging cold-start responses of ~18 s without holding booking navigation). Partial street hints have no coordinates; exact address results require one matching building. Concurrent identical registry calls coalesce, four per instance max; only street hints use a small 5-minute memory cache. Manual entry never waits for lookup/quote; input changes cancel stale searches and route results. The quote has a 6 s client ceiling. Public request payload omits absent numbers rather than converting null to zero.
 
 ### FIXED
 - Distinguish a lookup miss from provider failure; continue after one explicit unavailable address, stop after two consecutive failures. Exact hyphenated and Latin/Cyrillic house suffix comparison. No unconfirmed writes.

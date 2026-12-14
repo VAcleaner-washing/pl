@@ -27,7 +27,7 @@ def main():
         elif args.browser=='chromium' and Path('/usr/bin/chromium').exists():options['executable_path']='/usr/bin/chromium'
         browser=getattr(p,args.browser).launch(**options)
         context=browser.new_context(viewport={'width':390,'height':844},service_workers='block')
-        page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+        page=context.new_page();page.clock.install();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         api=make_api_handler(config);searches=[];held_search=[];held_quote=[];created=[];held_create=[]
         headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET,POST,OPTIONS'}
         def fulfill(route,body,status=200):
@@ -71,6 +71,16 @@ def main():
         detail=page.locator('.booking-delivery-address input[data-vac-address-detail]')
         status=page.locator('.booking-delivery-address .vac-address-status')
         option=page.locator('.booking-delivery-address .vac-address-list [role="option"]')
+        address.fill('Соборності')
+        page.wait_for_timeout(850)
+        check('a street search has one outstanding request',len(held_search)==1)
+        # Staging cold-start response was ~18 s; the public client must not
+        # discard that response at its former 16 s ceiling. Fast-forward only
+        # the browser timers; all requests are intercepted.
+        page.clock.fast_forward(18000)
+        fulfill(held_search.pop(),{'suggestions':[{'label':'Соборності','address':'Полтава, Соборності ','street':'Соборності','houseNumber':'','settlement':'Полтава','lat':None,'lon':None,'provider':'poltava_municipal_registry','meta':'Вулиця · додайте номер будинку'}]})
+        expect(option.first).to_contain_text('Соборності',timeout=10000)
+        check('a valid cold-start street response is still accepted after 18 seconds',option.first.is_visible())
         address.fill('Персп')
         expect(option.first).to_contain_text('Перспективний',timeout=10000)
         option.first.click()

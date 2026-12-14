@@ -237,7 +237,7 @@ async function search(ctx){
     if(!owns())return;
     controller.abort();ctx.abort=null;closeList(ctx);
     setStatus(ctx,'manual','Пошук адрес тимчасово недоступний. Введіть адресу вручну — менеджер перевірить її до передоплати.',false);
-  },ctx.mode==='public'?16000:12000);
+  },ctx.mode==='public'?24000:12000);
   ctx.registryAttribution=false;
   setStatus(ctx,'loading',ctx.mode==='public'&&hasHouseNumber(q)?'Уточнюємо адресу. Можна продовжити з введеною адресою.':'Шукаємо адресу…',false);
   try{
