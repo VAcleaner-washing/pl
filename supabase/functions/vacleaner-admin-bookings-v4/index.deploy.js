@@ -203,11 +203,7 @@ function deliveryRouteSnapshot(existing, address, body, pricingDistance) {
         "road_city",
         "manual_map"
     ].includes(String(old?.distance_source)) && Number(old?.route_km) > 0 && Number(old?.route_km) <= 500;
-    const incomingRoad = route !== null && [
-        "road",
-        "road_city"
-    ].includes(String(source));
-    if (oldRoad && !incomingRoad) return {
+    if (oldRoad) return {
         route_km: old.route_km,
         distance_source: old.distance_source,
         pricing_distance_km: old.pricing_distance_km ?? pricingDistance,
@@ -1510,18 +1506,24 @@ Deno.serve(async (request)=>{
                     error: "invalid_transition"
                 }, 409);
                 const targetStatus = String(existing.status || "pending"), holdExpiresAt = targetStatus === "waiting_payment" ? existing.hold_expires_at || new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString() : null;
-                saved = await applyReservation(supabase, bookingId, period, product, targetStatus, holdExpiresAt);
-                const patch = {
-                    ...common,
-                    status: saved.status,
-                    hold_expires_at: saved.hold_expires_at,
-                    prepayment_paid: saved.prepayment_paid,
-                    prepayment_paid_at: saved.prepayment_paid_at,
-                    confirmed_at: saved.confirmed_at
-                };
-                const { data, error } = await supabase.from("vacleaner_bookings").update(patch).eq("id", bookingId).select("*").single();
-                if (error || !data) throw error || new Error("update_failed");
-                saved = data;
+                const { data, error } = await supabase.rpc("vacleaner_admin_edit_booking", {
+                    p_booking_id: bookingId,
+                    p_expected_booking: existing,
+                    p_patch: common,
+                    p_resources: resourcePayload(product),
+                    p_hold_expires_at: holdExpiresAt
+                });
+                if (error) {
+                    if (String(error.message || "").includes("booking_edit_conflict")) return json({
+                        error: "booking_edit_conflict"
+                    }, 409);
+                    if (String(error.message || "").includes("inventory_conflict")) return json({
+                        error: "inventory_conflict"
+                    }, 409);
+                    throw error;
+                }
+                saved = Array.isArray(data) ? data[0] : data;
+                if (!saved) throw new Error("update_failed");
             }
             await upsertCustomer(supabase, body, saved);
             if (action === "create" && enteredReferral?.valid) {

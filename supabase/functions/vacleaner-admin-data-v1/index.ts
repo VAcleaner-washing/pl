@@ -61,7 +61,8 @@ Deno.serve(async request=>{
       const extras=current.extras&&typeof current.extras==="object"?current.extras:{},delivery=extras.delivery&&typeof extras.delivery==="object"?extras.delivery:{};
       const nextDelivery={...delivery,route_km:Math.round(routeKm*10)/10,pricing_distance_km:pricingDistanceKm===null?(delivery.pricing_distance_km??null):Math.round(pricingDistanceKm*10)/10,distance_source:distanceSource,route_backfilled_at:new Date().toISOString()};
       // Compare-and-set protects both the address and concurrently edited extras.
-      const {data,error}=await db.from("vacleaner_bookings").update({extras:{...extras,delivery:nextDelivery},updated_at:new Date().toISOString()}).eq("id",bookingId).eq("fulfillment","delivery").eq("fulfillment_address",expectedAddress).eq("updated_at",current.updated_at).select("id,extras").maybeSingle();
+      const revision=db.from("vacleaner_bookings").update({extras:{...extras,delivery:nextDelivery},updated_at:new Date().toISOString()}).eq("id",bookingId).eq("fulfillment","delivery").eq("fulfillment_address",expectedAddress).eq("updated_at",current.updated_at);
+      const {data,error}=await (current.extras==null?revision.is("extras",null):revision.eq("extras",JSON.stringify(current.extras))).select("id,extras").maybeSingle();
       if(error)throw error;if(!data)return json({error:"delivery_route_changed"},409);
       return json({ok:true,bookingId,delivery:data.extras.delivery});
     }

@@ -6875,12 +6875,12 @@ Normal Operations на точному candidate запускає `admin_payment_
 - Деталь бронювання показує розрахунок/невідому відстань і повторну спробу; фінансовий backfill зберігає частковий прогрес та read-only reconciliation.
 
 ### FIXED
-- Захист route snapshot від втрати на незміненій адресі та CAS на save_delivery_route. Нова адреса не успадковує підтвердження попередньої.
+- Захист route snapshot від втрати на незміненій адресі та CAS за updated_at і extras на save_delivery_route. Нова адреса не успадковує підтвердження попередньої. Деталь і фінанси спільно відстежують пізню відповідь на запис після тайм-ауту. RPC vacleaner_admin_edit_booking атомарно зберігає резервування та редагування під чинним блокуванням; підтверджений road/manual_map на незміненій адресі має пріоритет над застарілою чернеткою. Конфлікт іншої зміни повертає 409.
 
 ### PRESERVED
-- Без змін тарифів, фінансових формул, публічного бронювання або схеми БД.
-- Production rollout: спочатку перевірити й розгорнути три Edge functions (address-v1, admin-data-v1, admin-bookings-v4), потім frontend. Старі клієнти можуть читати бронювання, але route-only save без expectedAddress відхиляється до оновлення PWA; бізнес-операції не змінені. Rollback — сумісні попередні функції та Pages artifact після перевірки; route metadata не переписувати масово.
+- Без змін тарифів, фінансових формул, публічного бронювання або структури даних; новий RPC має доступ лише service_role.
+- Production rollout: після staging та точного незалежного рев’ю спочатку застосувати migration 20261214130000_vacleaner_atomic_booking_edit_route.sql, перевірити й розгорнути три Edge functions (address-v1, admin-data-v1, admin-bookings-v4), потім frontend. Старі клієнти можуть читати бронювання, але route-only save без expectedAddress відхиляється до оновлення PWA; бізнес-операції не змінені. Rollback — сумісні попередні функції та Pages artifact після перевірки; route metadata не переписувати масово.
 
 ### TESTS
-- Синтетичні route provider, authenticated save/CAS, edit persistence, timeout/reconciliation та negative controls; обов’язкові CI gates та незалежне рев’ю exact candidate.
+- Синтетичні route provider, authenticated save/CAS, edit persistence, timeout/reconciliation та negative controls. SQL regression (scripts/test-delivery-route-atomic-sql.mjs; PGlite 0.6.3, VACLEANER_PGLITE_MODULE) перевіряє обидва порядки запису, road/manual_map, нову адресу, конфлікт, атомарний rollback і права RPC; обов’язкові CI gates та незалежне рев’ю exact candidate.
 - Physical iPhone acceptance remains separate.

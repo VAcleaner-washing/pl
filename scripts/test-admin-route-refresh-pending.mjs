@@ -7,6 +7,7 @@ import vm from 'node:vm';
 const admin=fs.readFileSync(new URL('../assets/admin-v250.js',import.meta.url),'utf8');
 const address=fs.readFileSync(new URL('../assets/address-autocomplete.js',import.meta.url),'utf8');
 const coordinator=admin.slice(admin.indexOf('const DELIVERY_ROUTE_REFRESH_STEP_MS='),admin.indexOf('function weeklyOpsMetrics(){'));
+const detailCoordinator=admin.slice(admin.indexOf('function bookingRouteKm(b)'),admin.indexOf('function bookingDeliveryTypeMeta('));
 const provider=address.slice(address.indexOf('function normalizeHistoricalRouteAddress('),address.indexOf('function installGlobals(){'));
 assert(coordinator.includes('async function backfillRecentDeliveryRoutes(){'));
 assert(provider.includes('async function resolveRouteForAddress('));
@@ -41,8 +42,8 @@ function harness({count=2,form=false}={}){
  function rebuild(){buttons=['Оновити маршрути','Дорахувати маршрути','Дорахувати маршрути'].map(text=>{const button=new Node(text);new Node().appendChild(button);return button})}
  let api=payload=>payload.action==='list'?{bookings:clone(state.bookings),expenses:[]}:{ok:true,bookingId:payload.bookingId,delivery:{route_km:payload.routeKm,pricing_distance_km:payload.pricingDistanceKm,distance_source:payload.distanceSource}};
  context.window.__VAC_ROUTE_FOR_ADDRESS__=async()=>({routeKm:6.5,pricingDistanceKm:0,distanceSource:'road_city'});
- rebuild();vm.createContext(context);vm.runInContext('let detailRouteBusy=false;'+coordinator,context);
- return{context,state,time,calls,toasts,renders,run:()=>context.backfillRecentDeliveryRoutes(),get buttons(){return buttons},setApi:fn=>{api=fn},setResolver:fn=>{context.window.__VAC_ROUTE_FOR_ADDRESS__=fn},snapshot:()=>vm.runInContext('({busy:deliveryRouteRefreshBusy,review:deliveryRouteRefreshReview,message:deliveryRouteRefreshMessage})',context),rerender:()=>context.renderFinances(),writes:()=>calls.filter(call=>call.action==='save_delivery_route'),reads:()=>calls.filter(call=>call.action==='list')};
+ rebuild();vm.createContext(context);vm.runInContext(detailCoordinator+coordinator,context);
+ return{context,state,time,calls,toasts,renders,run:()=>context.backfillRecentDeliveryRoutes(),detail:(booking=state.bookings[0],force=false)=>context.ensureBookingDeliveryRoute(booking,{force}),get buttons(){return buttons},setApi:fn=>{api=fn},setResolver:fn=>{context.window.__VAC_ROUTE_FOR_ADDRESS__=fn},snapshot:()=>vm.runInContext('({busy:deliveryRouteRefreshBusy,review:deliveryRouteRefreshReview,message:deliveryRouteRefreshMessage})',context),rerender:()=>context.renderFinances(),writes:()=>calls.filter(call=>call.action==='save_delivery_route'),reads:()=>calls.filter(call=>call.action==='list')};
 }
 function assertIdle(h){assert.equal(h.snapshot().busy,false);assert(h.buttons.every(button=>!button.disabled));assert.equal(h.time.pending,0,'bounded wait timers are cleared')}
 function assertReview(h){assertIdle(h);assert(h.snapshot().review);assert(h.buttons.every(button=>button.textContent==='Перевірити збереження'))}
@@ -108,6 +109,30 @@ await check('late acknowledgement for another booking cannot confirm a route',as
  const running=h.run();await flush();await h.time.advance(15000);await running;
  save.resolve({...apiAck(payload),bookingId:'wrong'});await flush();await h.run();
  assertReview(h);assert.equal(h.writes().length,1);assert.equal(h.state.bookings[0].extras.delivery.route_km,undefined);
+});
+await check('detail late HTTP 409 is reconciled and explicit retry unblocks without duplicate write',async()=>{
+ const h=harness({count:1}),save=deferred();
+ h.setApi(body=>body.action==='list'?{bookings:clone(h.state.bookings)}:save.promise);
+ const running=h.detail();await flush();await h.time.advance(15000);assert.equal(await running,false);assertReview(h);
+ assert.equal(await h.detail(h.state.bookings[0],true),false);assert.equal(h.writes().length,1);
+ save.reject(Object.assign(new Error('synthetic changed route'),{status:409}));await flush();await h.run();
+ assertIdle(h);assert.equal(h.snapshot().review,null);assert.equal(h.writes().length,1);assert.match(h.snapshot().message,/відхилив/);
+ h.setApi(body=>body.action==='list'?{bookings:clone(h.state.bookings)}:apiAck(body));
+ assert.equal(await h.detail(h.state.bookings[0],true),true);assert.equal(h.writes().length,2);assert.equal(h.state.bookings[0].extras.delivery.route_km,6.5);
+});
+await check('detail late success is reconciled without repeating write despite a stale read',async()=>{
+ const h=harness({count:1}),save=deferred();let payload;
+ h.setApi(body=>{if(body.action==='list')return{bookings:clone(h.state.bookings)};payload=body;return save.promise});
+ const running=h.detail();await flush();await h.time.advance(15000);assert.equal(await running,false);assertReview(h);
+ save.resolve(apiAck(payload));await flush();await h.run();assertIdle(h);
+ assert.equal(h.snapshot().review,null);assert.equal(h.writes().length,1);assert.equal(h.state.bookings[0].extras.delivery.route_km,6.5);
+});
+await check('detail late success for an old address is discarded during reconciliation',async()=>{
+ const h=harness({count:1}),save=deferred();let payload;
+ h.setApi(body=>{if(body.action==='list')return{bookings:clone(h.state.bookings)};payload=body;return save.promise});
+ const running=h.detail();await flush();await h.time.advance(15000);await running;assertReview(h);
+ h.state.bookings[0].fulfillment_address='Інша тестова 2';save.resolve(apiAck(payload));await flush();await h.run();
+ assertIdle(h);assert.equal(h.snapshot().review,null);assert.equal(h.writes().length,1);assert.equal(h.state.bookings[0].extras.delivery.route_km,undefined);
 });
 await check('hanging review read preserves guard and always releases buttons',async()=>{
  const h=harness({count:1});h.setApi(()=>new Promise(()=>{}));const running=h.run();await flush();await h.time.advance(15000);await running;

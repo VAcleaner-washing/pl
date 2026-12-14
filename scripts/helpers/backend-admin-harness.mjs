@@ -26,8 +26,8 @@ function database(){
     vacleaner_booking_audit:[],vacleaner_referral_codes:[],vacleaner_referral_uses:[],vacleaner_referral_rewards:[],vacleaner_promo_codes:[],
   };
   const reservations=[];
-  let conflict=false;
-  const db={tables,reservations,setConflict:value=>{conflict=value},auth:{getUser:async token=>({data:{user:token==='test-manager'?{id}:null},error:null})}};
+  let conflict=false,beforeEdit=null;
+  const db={tables,reservations,setConflict:value=>{conflict=value},beforeEdit:fn=>{beforeEdit=fn},auth:{getUser:async token=>({data:{user:token==='test-manager'?{id}:null},error:null})}};
   db.from=table=>{
     assert.ok(Object.hasOwn(tables,table),`unexpected table ${table}`);
     let op='select',payload,one=false,filters=[],executed;
@@ -53,6 +53,25 @@ function database(){
     };return q;
   };
   db.rpc=async(name,args)=>{
+    if(name==='vacleaner_admin_edit_booking'){
+      const row=tables.vacleaner_bookings.find(r=>r.id===args.p_booking_id);
+      assert.ok(row,'edit must reference a stored booking');
+      if(beforeEdit){const hook=beforeEdit;beforeEdit=null;hook(row);}
+      if(conflict)return{data:null,error:{message:'inventory_conflict'}};
+      const routeKeys=['route_km','distance_source','pricing_distance_km','route_backfilled_at'];
+      const withoutRoute=value=>{const v=structuredClone(value);delete v.updated_at;for(const key of routeKeys)delete v.extras?.delivery?.[key];return JSON.stringify(v)};
+      if(withoutRoute(row)!==withoutRoute(args.p_expected_booking))return{data:null,error:{message:'booking_edit_conflict'}};
+      const patch=structuredClone(args.p_patch),old=row.extras?.delivery;
+      const key=v=>String(v||'').split(' · ')[0].trim().replace(/\s+/g,' ').replace(/\s*,\s*/g,',').toLocaleLowerCase('uk-UA');
+      if(row.fulfillment==='delivery'&&patch.fulfillment==='delivery'&&key(row.fulfillment_address)===key(patch.fulfillment_address)&&['road','road_city','manual_map'].includes(old?.distance_source)&&Number(old?.route_km)>0&&Number(old.route_km)<=500){
+        for(const k of routeKeys){delete patch.extras.delivery[k];if(Object.hasOwn(old,k))patch.extras.delivery[k]=old[k]}
+      }
+      // The real SQL function executes the reservation and patch under one lock.
+      reservations.push({p_booking_id:args.p_booking_id,p_resources:structuredClone(args.p_resources)});
+      delete patch.prepayment_paid;
+      Object.assign(row,patch,{vacleaner_booking_resources:structuredClone(args.p_resources),hold_expires_at:args.p_hold_expires_at});
+      return{data:structuredClone(row),error:null};
+    }
     assert.equal(name,'vacleaner_apply_reservation','unexpected RPC');
     reservations.push(structuredClone(args));
     if(conflict)return{data:null,error:{message:'inventory_conflict'}};

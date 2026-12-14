@@ -12,7 +12,7 @@ const db={auth:{getUser:async token=>({data:{user:token==='invalid'?null:{id:tok
  assert.equal(table,'vacleaner_bookings');let patch=null,filters=[];
  const q={select(){return q},eq(key,value){filters.push([key,value]);return q},update(value){patch=value;return q},async maybeSingle(){
    if(patch&&race){race(row);race=null}
-   if(!filters.every(([key,value])=>row[key]===value))return{data:null};
+   if(!filters.every(([key,value])=>key==="extras"?JSON.stringify(row[key])===value:row[key]===value))return{data:null};
    if(patch){writes++;Object.assign(row,structuredClone(patch))}
    return{data:structuredClone(row)};
  }};return q;
@@ -27,6 +27,8 @@ race=r=>{r.fulfillment_address='Інша, 2';r.updated_at='2026-12-14T08:01:00Z'
 assert.equal((await send(payload)).status,409);assert.equal(writes,0);assert.equal(row.fulfillment_address,'Інша, 2');
 row=structuredClone(initial);race=r=>{r.extras.delivery.amount=400;r.updated_at='2026-12-14T08:01:00Z'};
 assert.equal((await send(payload)).status,409);assert.equal(writes,0);assert.equal(row.extras.delivery.amount,400);
+row=structuredClone(initial);race=r=>{r.extras.delivery.amount=425}; // same millisecond revision, different extras
+assert.equal((await send(payload)).status,409);assert.equal(writes,0);assert.equal(row.extras.delivery.amount,425);
 row=structuredClone(initial);const ack=await send(payload);assert.equal(ack.status,200);const result=await ack.json();
 assert.equal(result.bookingId,bookingId);assert.equal(result.delivery.route_km,6.5);assert.equal(result.delivery.distance_source,'road_city');
 assert.equal(writes,1);assert.equal(row.total_amount,950);assert.equal(row.delivery_amount,250);assert.equal(row.status,'completed');assert.deepEqual(row.extras.financial_snapshot,initial.extras.financial_snapshot);
