@@ -1,9 +1,9 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.109
-**Baseline build:** 4409
-**Останнє оновлення:** 2026-12-15
+**Baseline version:** 4.3.110
+**Baseline build:** 4410
+**Останнє оновлення:** 2026-12-16
 **Власник логіки:** VAcleaner  
 
 > Якщо поведінка коду суперечить цьому документу, це вважається regression, доки зміна не була окремо погоджена, внесена сюди та захищена тестом.
@@ -6959,3 +6959,21 @@ Normal Operations на точному candidate запускає `admin_payment_
 
 ### PRESERVED / ROLLOUT
 - Compatible address-v1 Edge source and Pages release. No schema migration, new provider, paid service or bulk historical writes. Rollback to the preceding compatible Edge and Pages versions; never restore customer records or guessed km.
+
+
+# Change record — v4.3.110 / 4410
+
+### ADDED
+- Completed-booking mobile spacing and touch-target regression.
+
+### CHANGED
+- Mobile history/action separation only.
+
+### FIXED
+- Owner-reported mobile booking detail spacing, a product UI correction outside the P0–P3 process initiative. Keep the completed booking history and financial details action visibly separate (10 CSS px) with history collapsed or expanded at 320/390/440 px. Preserve the one-tap history and 44px action target. No changes to desktop, calculations, status, API, backend or public booking behavior.
+
+### TESTS
+- Exact normal-artifact Operations regression opens the specific completed synthetic booking from the client history, checks both disclosure states at all three widths, border-to-border separation (8–12 px), touch hit testing, no horizontal overflow and screenshots. Existing canonical gates, exact independent candidate review and release receipt remain mandatory.
+
+### PRESERVED / ROLLOUT
+- Desktop, existing mobile actions and data contracts unchanged. Roll back to the preceding compatible Pages artifact; no data migration.

@@ -412,6 +412,11 @@
     box-shadow:none!important;
     transform:none!important;
   }
+  /* Operations history is an independent card, not part of the action grid.
+     Keep its spacing in both collapsed and expanded states on mobile. */
+  html[data-admin-ui="operations"] .v4321-detail-ready .audit-panel + .native-detail-actions.v4321-actions{
+    margin-top:10px!important;
+  }
   html.v4321 .v4321-detail-ready .v4321-actions>.v4321-primary-action{
     grid-column:1/-1!important;
     min-height:55px!important;
