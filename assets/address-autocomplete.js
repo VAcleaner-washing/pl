@@ -426,8 +426,15 @@ async function resolveRouteForAddress(value,{signal,reportErrors=false,adminRequ
     const distinct=new Map(exact.map(item=>[Number(item.lat).toFixed(5)+','+Number(item.lon).toFixed(5),item]));
     if(distinct.size!==1)return null;
     const item=distinct.values().next().value;
-    const quoteRes=await historicalRouteRequest({action:'quote',lat:item.lat,lon:item.lon},{signal});
-    if(!quoteRes.ok)throw unavailable();
+    const quoteBody={action:'quote',lat:item.lat,lon:item.lon};
+    let quoteRes=await historicalRouteRequest(quoteBody,{signal});
+    // A successful estimate response is evidence that the road provider was
+    // temporarily unavailable, not a confirmed road distance. Retry at most
+    // once, within the existing outer lookup/batch cancellation budget.
+    if(quoteRes.ok&&['estimate','estimate_city'].includes(String(quoteRes.data?.distanceSource||''))&&!signal?.aborted){
+      quoteRes=await historicalRouteRequest(quoteBody,{signal});
+    }
+    if(!quoteRes.ok||!quoteRes.data)throw unavailable();
     const quote=quoteRes.data,routeKm=Number(quote.routeKm),pricingDistanceKm=quote.pricingDistanceKm==null?null:Number(quote.pricingDistanceKm),distanceSource=String(quote.distanceSource||'');
     if(!['road','road_city'].includes(distanceSource)||!Number.isFinite(routeKm)||routeKm<=0||routeKm>500)throw unavailable();
     return{routeKm,pricingDistanceKm:pricingDistanceKm!==null&&Number.isFinite(pricingDistanceKm)?pricingDistanceKm:null,distanceSource,address:String(item.address||raw)};

@@ -300,9 +300,9 @@ for(const row of localAddressIndex.rows as LocalAddressRow[]){
   const group=localBuildingsByHouse.get(key)||[];
   group.push(row);localBuildingsByHouse.set(key,group);
 }
-function localBuildingSearch(street:string,settlement:string,house:string){
+function localBuildingSearch(street:string,settlement:string,house:string,allowExplicitCity=false){
   const target=routeStreet(street),targetHouse=routeHouse(house),town=routeSettlement(settlement);
-  if(!target.name||!targetHouse||town==="полтава")return {suggestions:[],ambiguous:false};
+  if(!target.name||!targetHouse||(town==="полтава"&&!allowExplicitCity))return {suggestions:[],ambiguous:false};
   const rows=localBuildingsByHouse.get(JSON.stringify([target.name,targetHouse]))||[];
   const addressed=rows.filter(row=>(!town||routeSettlement(row[0])===town)&&exactTypedStreet(street,row[1]))
     .filter(row=>distanceKm(CENTER.lat,CENTER.lon,row[3],row[4])<=localAddressIndex.radiusKm)
@@ -411,8 +411,8 @@ async function publicMunicipalSearch(street:string,house:string){
 async function historicalRouteSearch(body: any, municipalFallback=false) {
   const street = cleanQuery(body?.street), settlement = cleanQuery(body?.settlement), house = cleanQuery(body?.houseNumber);
   if (!street || !settlement || !/^\d+[\p{L}\p{N}/-]*$/u.test(house)) return { suggestions: [] };
-  const indexed=localBuildingSearch(street,settlement,house);
-  if(indexed.ambiguous)return {suggestions:[],providerUnavailable:false};
+  const indexed=localBuildingSearch(street,settlement,house,true);
+  if(indexed.ambiguous&&routeSettlement(settlement)!=="полтава")return {suggestions:[],providerUnavailable:false};
   if(indexed.suggestions.length===1)return {suggestions:indexed.suggestions,providerUnavailable:false};
   const allowMunicipal=municipalFallback&&routeSettlement(settlement)==="полтава"&&municipalInputAllowed(street,house);
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), allowMunicipal ? 5000 : 9500);
