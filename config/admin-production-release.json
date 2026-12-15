@@ -1,34 +1,24 @@
 {
-  "version": "4.3.108",
-  "build": 4408,
-  "reviewMode": "admin-4408-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "2d0654dab0d267e76d2e1001d9f4da1245e0c935",
+  "version": "4.3.109",
+  "build": 4409,
+  "reviewMode": "admin-4409-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "ad561c7bfc9a4e5974ecdece8b5fe13ce5f59c97",
   "applicationFixes": [
     {
       "path": "assets/address-autocomplete.js",
-      "sha256": "71056f334f893e1a59dee6dbf415fc60c4ca614d770a6bfccc6a7ce79c9f7f91",
-      "reason": "Exact local building index and canonical settlement aliases; safe manual fallback."
+      "sha256": "83e2bb6d0631ce55e44d1463b7c17588d402ca036e989f7206507e585fdb0b96",
+      "reason": "Historic exact address lookup and bounded road-only estimate retry; shared legacy note normalization."
     },
     {
       "path": "assets/admin-v250.js",
-      "sha256": "fc4ce44a1925bc903c0e7a653d4e8ef2d8ca41ced243663247f325de77478c76",
-      "reason": "Current delivery quotes use explicit canonical settlement; preserve historical finance."
-    },
-    {
-      "path": "assets/booking-funnel-analytics.js",
-      "sha256": "80c532cc5afab16d4a3517a8e3e9c73d07b39d4d12bdef81b05f3d1db226bf4f",
-      "reason": "Canonical current locality pricing parity."
-    },
-    {
-      "path": "assets/public-booking-slots.js",
-      "sha256": "7411f9ebc221eea0d0d202ae60bba912bfafd9fa44ee46d280b865923a66a617",
-      "reason": "Preserve explicit address, manual booking and verified delivery price parity."
+      "sha256": "52e5ae52988f9eb019957d83b569db43ae85e73b441c496839074d9e15c47ecb",
+      "reason": "Finance and booking detail share missing locality classification; no tariff or route-save contract changes."
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "c1fec207ac684a6c7de3bbab10b178db4bb50259723f51bfa7f50531fed1c36e",
+  "artifactTreeSha256": "05af35790c033f0edf45ed9f4a8ca21b2cbddeafd268ab4dc64b3a667e5f2924",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "d223a2fce7dcf41144ebc03ea916725e2ce25164c2902ce9ae3f4c5eef7f8476",
+  "reviewArchiveSha256": "4c3a4219d16ce0c9575aff19b7df2dc33e6803b6a59a67912c333e73bb4a1066",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -73,19 +63,19 @@
     146,
     147,
     148,
-    150
+    150,
+    151
   ],
   "backendFixes": [
-    "vacleaner-address-v1 v16 deployed exact approved source, bundle SHA-256 c1331dddd99ff628b6472d08b02375ba8f073412538dc8ee4a7479a6503374cb; readback matches all reviewed files and staging; existing verify_jwt=false preserved.",
-    "vacleaner-booking-v5 v28 deployed exact approved source, bundle SHA-256 27f5717da2daf8d460340a4dd6ee93f566e5073c7239ac942c9677ae1151187a; readback matches all reviewed files and staging; existing verify_jwt=false preserved.",
-    "vacleaner-admin-bookings-v4 v14 deployed exact approved source, bundle SHA-256 d6a059a9fad5dce6e2b6e01346243d0f4d9e71c1c54d578961fac59fa81ecd20; readback matches all reviewed files and staging; existing verify_jwt=false preserved."
+    "vacleaner-address-v1 production v17, R4 v6, exact reviewed two-file source, bundle SHA-256 99f9c0effaf813f542f56f6336ee62f72b67c56d37f01645241bd619da6d351e, verify_jwt false unchanged.",
+    "No schema, rate, booking, finance, or other Edge Function change."
   ],
-  "generatedBackendVersionStamp": "Production readback 10/10 files matches approved source. Read-only public API smoke 9/9: exact local index returns two public Rozsoshentsi buildings, canonical settlement for Latin/prefix and suffix, unauthorized historical 401, denied origin 403; Cyrillic/Latin verified and manual suffix local 250 UAH, outside 2km 350 UAH, unknown address manual agreement with null distance. No booking created, no schema change. Address sample cloud HTTP time 7.45s concurrent; not physical phone latency.",
-  "candidateEvidenceRun": 49471861073,
-  "candidateEvidenceCommit": "2d0654dab0d267e76d2e1001d9f4da1245e0c935",
-  "candidateEvidenceArtifact": 16847382611,
-  "candidateEvidenceOuterSha256": "e9c33aa1fa71dfd2d528f3c57650a57e3dc15926583d212b33614a44eb5f4e9b",
-  "reviewEvidence": "Owner supplied independent re-review APPROVE 2026-12-15 08:15 Kyiv for exact PR #151 head 2d0654dab0d267e76d2e1001d9f4da1245e0c935, CI 49471861073, scope 49471861101, review artifact 16847382611 and production artifact 16847367640 (outer SHA256 83088727b8a3233d7cc8bd69fb1c84c7c29f72cb0a55d39fa214947f7806e0f5). 277/277 byte-identical; manifest/archive digests and four frontend blobs independently verified. Previous P1 closed: independent tariff tests 945/945 across public/admin/analytics and backend TS/JS; historical calculator 70/70 identical, fuel/historical routes/weekly finance unchanged. Total 1015/1015. Technical CI 9/9. Staging 8/8 as reported, not independently rerun. No blocking findings. No physical iPhone or independent full-browser rerun. No production mutations in review.",
+  "generatedBackendVersionStamp": "Staging and production readback 2/2 exact files and smoke 4/4 each: public civic building returns unique indexed address, explicit missing locality returns no suggestion, unauthorized municipal fallback 401, public civic route quote road_city 4.6 km. No customer record or booking mutation, no authenticated manager-token live test; synthetic auth regression green.",
+  "candidateEvidenceRun": 49636768638,
+  "candidateEvidenceCommit": "ad561c7bfc9a4e5974ecdece8b5fe13ce5f59c97",
+  "candidateEvidenceArtifact": 16925341432,
+  "candidateEvidenceOuterSha256": "96a375e25705606e0c10dfc715e360116cdead24b212d4537f28f7b47b9f9868",
+  "reviewEvidence": "Separate independent reviewer APPROVE exact PR #152 head ad561c7bfc9a4e5974ecdece8b5fe13ce5f59c97, 16 December 2026 Kyiv. Review candidate artifact16925341432 and production artifact16925636856 (outer a1673f416d5bbbf9fe2d6f8953d86a1835ea4deae1ac0f083adb83a744f893f3); archive CRCs, all manifest hashes and 277/277 bytes verified independently. Exact artifact synthetic route tests 58/58 verify legacy note classification in finance/detail, no guessed settlement/estimated distance, changed address and reconciliation protection. Prior head finding CLOSED. CI technical 8/8 and scope49636768673 green. R4 and production address-v1 readback and public-only synthetic checks 4/4 each. Full independent browser rerun and physical iPhone not performed; hosted Chromium, WebKit and Operations passed. No real customer routes mutated.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
