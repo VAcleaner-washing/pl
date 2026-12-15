@@ -1196,6 +1196,44 @@ def main():
             expect(page.locator('.detail')).to_be_visible()
             page.locator('.detail .back').click()
             expect(client.locator('h2')).to_have_text(customer)
+            if args.width == 440:
+                # A completed booking is the reported case. Open the exact
+                # synthetic row, not whichever rental happens to sort first.
+                client.locator(f'[data-client-booking="{client_rows[0]["id"]}"]').click()
+                detail = page.locator('.detail.v4321-detail-ready')
+                expect(detail).to_be_visible()
+                history = detail.locator('.audit-panel')
+                head = history.locator('.audit-panel-head')
+                content = history.locator('#auditContent')
+                action = detail.locator('.v4322-details-action')
+                expect(action).to_be_visible()
+                for width in (320, 390, 440):
+                    page.set_viewport_size({'width':width,'height':956})
+                    for state in ('collapsed','expanded'):
+                        expect(head).to_have_attribute('aria-expanded', 'false' if state == 'collapsed' else 'true')
+                        if state == 'expanded':
+                            expect(content.get_by_text('Бронювання створено', exact=True)).to_be_visible()
+                        action.scroll_into_view_if_needed()
+                        # Both cards remain in the shared scroll container;
+                        # measure the actual border-to-border gap and touch target.
+                        geometry = detail.evaluate('''el=>{
+                          const a=el.querySelector('.audit-panel');
+                          const grid=el.querySelector('.audit-panel + .native-detail-actions.v4321-actions');
+                          const button=grid?.querySelector('.v4322-details-action');
+                          if(!a||!grid||!button)return null;
+                          const ar=a.getBoundingClientRect(), gr=grid.getBoundingClientRect(), br=button.getBoundingClientRect();
+                          const hit=document.elementFromPoint(br.left+br.width/2,br.top+br.height/2);
+                          return {gap:gr.top-ar.bottom,height:br.height,hit:button.contains(hit),
+                            overflow:document.documentElement.scrollWidth>innerWidth+1};
+                        }''')
+                        check(f'{width}px completed booking {state} history has separate actionable details',
+                              bool(geometry and 8 <= geometry['gap'] <= 12 and geometry['height'] >= 44
+                                   and geometry['hit'] and not geometry['overflow']), geometry=geometry)
+                        capture(page, f'completed-history-gap-{width}-{state}')
+                        head.tap()
+                    expect(content).to_be_hidden()
+                page.locator('.detail .back').click()
+            expect(client.locator('h2')).to_have_text(customer)
             client.locator('header [data-close]').click()
             expect(row).to_be_visible()
             page.locator('#globalSearch').fill(customer)
