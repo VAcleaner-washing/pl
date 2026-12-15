@@ -99,18 +99,20 @@ function normalizeDeliveryPricing(value: unknown) {
   return {local,zones:validZones,maxRouteKm,distanceBasis:'route_one_way',localSettlements:Array.isArray(defaultDeliveryPricing.localSettlements)?[...defaultDeliveryPricing.localSettlements]:["Полтава","Розсошенці","Щербані","Горбанівка"],outsideZone:'agreement',fuel:{petrolPerL:Number(fuelSource.petrolPerL??defaultDeliveryPricing.fuel?.petrolPerL??83)||83,lpgPerL:Number(fuelSource.lpgPerL??defaultDeliveryPricing.fuel?.lpgPerL??45)||45,consumptionL100:Number(fuelSource.consumptionL100??defaultDeliveryPricing.fuel?.consumptionL100??7)||7,tripMultiplier:4}};
 }
 function normalizeSettlement(value: unknown) {
-  return String(value || "").toLocaleLowerCase("uk-UA").replace(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu, "").replace(/[’`]/g, "'").trim();
+  const key=String(value||"").normalize("NFKC").trim().toLocaleLowerCase("uk-UA").replace(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu,"").replace(/[’ʼ`]/gu,"'").replace(/\s+/g," ").trim();
+  const aliases: Record<string,string>={poltava:"полтава",rozsoshentsi:"розсошенці",shcherbani:"щербані",horbanivka:"горбанівка"};
+  return Object.hasOwn(aliases,key)?aliases[key]:key;
 }
 // Parse only an explicit settlement. A street/house alone is not evidence of a city.
 // Keep this pure parser in sync across the autocomplete and booking Edge contract.
 function parseDeliveryAddress(value:unknown) {
   const raw=String(value||"").split(" · ")[0].trim().replace(/\s+/g," ");
-  const localityPrefix=/^(?:місто|село|селище|смт|[мс]\.)\s+/iu;
+  const localityPrefix=/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu;
   const streetPrefix=/^(?:вулиця|вул\.?|улица|ул\.?|провулок|пров\.?|переулок|пер\.?|проспект|просп\.?|бульвар|бул\.?|шосе|площа|майдан|набережна|узвіз|алея)\s+/iu;
   const housePattern=/^(.*?)[,\s]+(\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?)$/u;
   const houseOnly=/^\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?$/u;
   const privateDetails=/(?:під[’'ʼ`]?їзд|подъезд|квартир|домофон|орієнтир|телефон|поверх|(?:^|[\s,;])кв\.(?:\s|\d)|\d{6,}|[+@;])/iu;
-  const known=["Нижні Млини","Верхні Млини","Розсошенці","Щербані","Горбанівка","Супрунівка","Терешки","Копили","Гора","Мачухи","Тахтаулове","Сем'янівка","Кротенки","Затурине","Вакуленці","Полтава"];
+  const known=["Нижні Млини","Верхні Млини","Розсошенці","Щербані","Горбанівка","Супрунівка","Терешки","Копили","Гора","Мачухи","Тахтаулове","Сем'янівка","Кротенки","Затурине","Вакуленці","Полтава","Poltava","Rozsoshentsi","Shcherbani","Horbanivka"];
   const norm=(v:unknown)=>String(v||"").normalize("NFKC").toLocaleLowerCase("uk-UA").replace(/[’'ʼ`]/gu,"'");
   const cleanLocal=(v:string)=>v.replace(localityPrefix,"").trim();
   const locality=(v:string)=>Boolean(v&&!streetPrefix.test(v)&&!houseOnly.test(v)&&/^\p{L}[\p{L} .’'ʼ`-]{0,79}$/u.test(cleanLocal(v))&&!privateDetails.test(v));
@@ -124,15 +126,18 @@ function parseDeliveryAddress(value:unknown) {
     }else{
       const bare=cleanLocal(raw),normalized=norm(bare);
       const begin=known.find(n=>normalized.startsWith(norm(n)+" "));
-      const end=known.find(n=>normalized.endsWith(" "+norm(n))&&housePattern.test(bare.slice(0,-n.length).trim()));
+      const suffixStreet=(v:string)=>v.trim().replace(/\s+(?:місто|село|селище|смт\.?|[мс]\.)$/iu,"").trim();
+      const end=known.find(n=>normalized.endsWith(" "+norm(n))&&housePattern.test(suffixStreet(bare.slice(0,-n.length))));
       const explicit=localityPrefix.test(raw)&&bare.match(/^(.+?)\s+((?:вулиця|вул\.?|провулок|пров\.?|проспект|просп\.?|бульвар|бул\.?|шосе|площа)\s+.+)$/iu);
       if(explicit&&locality(explicit[1])){settlement=explicit[1];street=explicit[2]}
       else if(begin&&!streetPrefix.test(bare)){settlement=begin;street=bare.slice(begin.length).trim()}
-      else if(end){settlement=end;street=bare.slice(0,-end.length).trim()}
+      else if(end){settlement=end;street=suffixStreet(bare.slice(0,-end.length))}
     }
   }
   const m=street.match(housePattern);
-  return {street:m?m[1].trim():street,house:m?m[2]:"",settlement,safe:!privateDetails.test(raw)};
+  const aliases: Record<string,string>={poltava:"Полтава",rozsoshentsi:"Розсошенці",shcherbani:"Щербані",horbanivka:"Горбанівка"};
+  const key=norm(settlement);
+  return {street:m?m[1].trim():street,house:m?m[2]:"",settlement:Object.hasOwn(aliases,key)?aliases[key]:settlement,safe:!privateDetails.test(raw)};
 }
 
 function inferredDeliverySettlement(address:string, pricing:any){ return parseDeliveryAddress(address).settlement; }

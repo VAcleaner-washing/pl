@@ -89,7 +89,11 @@ function renderPickupLocationNote(){
     note.hidden=false;
   }else if(note)note.hidden=true;
 }
-function normalizeSettlement(value){return String(value||'').toLocaleLowerCase('uk-UA').replace(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu,'').replace(/[’`]/g,"'").trim()}
+function normalizeSettlement(value) {
+  const key=String(value||"").normalize("NFKC").trim().toLocaleLowerCase("uk-UA").replace(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu,"").replace(/[’ʼ`]/gu,"'").replace(/\s+/g," ").trim();
+  const aliases={poltava:"полтава",rozsoshentsi:"розсошенці",shcherbani:"щербані",horbanivka:"горбанівка"};
+  return Object.hasOwn(aliases,key)?aliases[key]:key;
+}
 function deliveryAddressInput(){return document.querySelector('.booking-delivery-address input[type="text"]:not([data-vac-address-detail])')}
 function inferredDeliverySettlement(address,metaSettlement=''){
   // Provider metadata is reset on edits. With no provider result use explicit locality only.

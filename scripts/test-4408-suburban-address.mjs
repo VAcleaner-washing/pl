@@ -16,6 +16,8 @@ vm.runInNewContext(source,{localAddressIndex:{rows:[],radiusKm:20},Deno:{env:{ge
 async function search(q,features){fixture=features;calls=[];const res=await handler(new Request('https://fixture.invalid',{method:'POST',headers:{Origin:'https://vacleaner.pp.ua'},body:JSON.stringify({publicLookup:true,q})}));assert.equal(res.status,200);return (await res.json()).suggestions;}
 const cases=[
  ['exact suburban bare street','Перспективна 2',[feature('Розсошенці')],s=>s.some(x=>x.settlement==='Розсошенці'&&!x.manualAddress&&x.houseNumber==='2')],
+ ['transliterated Photon settlement canonicalized','Розсошенці, Перспективна 2',[feature('Rozsoshentsi')],s=>s.some(x=>x.settlement==='Розсошенці'&&!x.manualAddress&&x.address.startsWith('Розсошенці,'))],
+ ['transliterated manual suffix','Перспективна 2 Rozsoshentsi',[],s=>s.some(x=>x.settlement==='Розсошенці'&&x.manualAddress&&x.lat===null)],
  ['exact suburban prefix','Розсошенці, Перспективна 2',[feature('Розсошенці')],s=>s.some(x=>x.settlement==='Розсошенці'&&!x.manualAddress&&x.houseNumber==='2')],
  ['exact suburban suffix','Перспективна 2, Розсошенці',[feature('Розсошенці')],s=>calls[0].pathname==='/structured'&&calls[0].searchParams.get('city')==='Розсошенці'&&s.some(x=>x.settlement==='Розсошенці'&&!x.manualAddress&&x.houseNumber==='2')],
  ['explicit suburb when no result','Розсошенці, Перспективна 2',[],s=>s.some(x=>x.settlement==='Розсошенці'&&x.manualAddress&&x.lat===null)&&!s.some(x=>x.settlement==='Полтава')],
@@ -82,3 +84,53 @@ const staleManual={...correct,manualAddress:true,settlement:'Полтава',add
 const manual=front.relevantSuggestions('Перспективна 2',[staleManual])[0];
 assert.equal(manual.address,'Перспективна 2');assert.equal(manual.settlement,'');assert.equal(manual.lat,null);
 console.log('PASS staggered deploy cannot inject incorrect city from old manual suggestion');
+
+
+// Every current quote path must classify the same explicit settlement, whether
+// accepted from Photon, entered manually, or used through the JS deploy fallback.
+const read=rel=>fs.readFileSync(root+'/'+rel,'utf8');
+const publicSource=read('assets/public-booking-slots.js'),adminSource=read('assets/admin-v250.js'),analyticsSource=read('assets/booking-funnel-analytics.js');
+const input={value:''};let meta={};
+const browserWindow={__VAC_PARSE_DELIVERY_ADDRESS__:front.parseDeliveryAddress,__VAC_DELIVERY_META__:()=>meta,VACLEANER_CORE:{deliveryPricing:pricing}};
+const frontendQuote=vm.createContext({window:browserWindow,deliveryPricing:pricing,document:{querySelector:()=>input}});
+const autoQuote=vm.createContext({window:browserWindow});
+vm.runInContext(take(frontend,'function normalizeSettlement(','async function hydrateDistanceQuote('),autoQuote);
+vm.runInContext(take(publicSource,'function normalizeSettlement(','function renderDeliveryFee('),frontendQuote);
+const adminQuote=vm.createContext({window:browserWindow,getDeliveryPricing:()=>pricing,deliveryAddressParts:value=>({address:value.split(' · ')[0]})});
+vm.runInContext(take(adminSource,'function normalizeSettlement(','function normalizeDeliveryPricingLocal(')+take(adminSource,'function deliveryZoneForRoute(','function deliveryFuelCost('),adminQuote);
+const analyticsQuote=vm.createContext({window:browserWindow,document:{querySelector:()=>input},clean:v=>String(v??''),fulfillment:()=>'delivery'});
+vm.runInContext(take(analyticsSource,'function normalizeSettlement(','function extras('),analyticsQuote);
+const edgeContexts=[];
+for(const [name,ext] of [['vacleaner-booking-v5','ts'],['vacleaner-booking-v5','deploy.js'],['vacleaner-admin-bookings-v4','ts'],['vacleaner-admin-bookings-v4','deploy.js']]){
+ let src=read('supabase/functions/'+name+'/index.'+ext);
+ if(ext==='ts')src=stripTypeScriptTypes(src,{mode:'transform'});
+ const ctx=vm.createContext({});
+ vm.runInContext(take(src,'function normalizeSettlement(',name.includes('booking-v5')?'async function authoritativeDistanceQuote(':'function normalizeSlots('),ctx);edgeContexts.push(ctx);
+}
+let parityCount=0;
+for(const [alias,canonical] of [['Rozsoshentsi','Розсошенці'],['Poltava','Полтава'],['Shcherbani','Щербані'],['Horbanivka','Горбанівка']]){
+ for(const locality of [canonical,alias,alias.toUpperCase(),'с. '+alias]){
+  for(const address of [locality+', Перспективна 2','Перспективна 2, '+locality,locality+' Перспективна 2','Перспективна 2 '+locality]){
+   for(const verified of [false,true]){
+    assert.equal(autoQuote.localDeliverySettlement(locality),true,locality);const p=front.parseDeliveryAddress(address);assert.equal(p.settlement.toLocaleLowerCase('uk-UA'),canonical.toLocaleLowerCase('uk-UA'),address);
+    input.value=address;meta=verified?{settlement:alias,verified:true,routeKm:2}:{};
+    assert.equal(frontendQuote.currentDeliveryQuote().amount,250,address);
+    assert.equal(adminQuote.adminDeliveryQuote(address,verified,verified?2:null).amount,250,address);
+    assert.equal(analyticsQuote.deliveryQuote().delivery_amount,250,address);
+    for(const ctx of edgeContexts){const q=ctx.deliveryQuote('delivery',address,verified,verified?2:null,pricing);assert.equal(q.amount,250,address);assert.equal(q.zone,'local',address);}
+    parityCount++;
+   }
+  }
+ }
+}
+assert.equal(autoQuote.localDeliverySettlement('Rozsoshentsi North'),false);
+for(const address of ['Терешки, Миру 2','Миру 2, Терешки','Миру 2','Абазівка, Миру 2']){
+ for(const verified of [false,true]){
+  input.value=address;meta=verified?{verified:true,routeKm:2}:{};
+  const expected=verified?350:0;
+  assert.equal(frontendQuote.currentDeliveryQuote().amount,expected,address);
+  assert.equal(adminQuote.adminDeliveryQuote(address,verified,verified?2:null).amount,expected,address);
+  for(const ctx of edgeContexts)assert.equal(ctx.deliveryQuote('delivery',address,verified,verified?2:null,pricing).amount,expected,address);
+ }
+}
+console.log('PASS '+parityCount+' verified/manual prefix/suffix local tariff cases in public, admin, analytics, both Edge TS and deploy JS; outside tariff and unknown stay unchanged');

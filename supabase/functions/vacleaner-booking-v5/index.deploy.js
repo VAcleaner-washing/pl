@@ -156,11 +156,18 @@ function normalizeDeliveryPricing(value) {
     };
 }
 function normalizeSettlement(value) {
-    return String(value || "").toLocaleLowerCase("uk-UA").replace(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu, "").replace(/[’`]/g, "'").trim();
+    const key = String(value || "").normalize("NFKC").trim().toLocaleLowerCase("uk-UA").replace(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu, "").replace(/[’ʼ`]/gu, "'").replace(/\s+/g, " ").trim();
+    const aliases = {
+        poltava: "полтава",
+        rozsoshentsi: "розсошенці",
+        shcherbani: "щербані",
+        horbanivka: "горбанівка"
+    };
+    return Object.hasOwn(aliases, key) ? aliases[key] : key;
 }
 function parseDeliveryAddress(value) {
     const raw = String(value || "").split(" · ")[0].trim().replace(/\s+/g, " ");
-    const localityPrefix = /^(?:місто|село|селище|смт|[мс]\.)\s+/iu;
+    const localityPrefix = /^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu;
     const streetPrefix = /^(?:вулиця|вул\.?|улица|ул\.?|провулок|пров\.?|переулок|пер\.?|проспект|просп\.?|бульвар|бул\.?|шосе|площа|майдан|набережна|узвіз|алея)\s+/iu;
     const housePattern = /^(.*?)[,\s]+(\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?)$/u;
     const houseOnly = /^\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?$/u;
@@ -181,7 +188,11 @@ function parseDeliveryAddress(value) {
         "Кротенки",
         "Затурине",
         "Вакуленці",
-        "Полтава"
+        "Полтава",
+        "Poltava",
+        "Rozsoshentsi",
+        "Shcherbani",
+        "Horbanivka"
     ];
     const norm = (v)=>String(v || "").normalize("NFKC").toLocaleLowerCase("uk-UA").replace(/[’'ʼ`]/gu, "'");
     const cleanLocal = (v)=>v.replace(localityPrefix, "").trim();
@@ -198,7 +209,8 @@ function parseDeliveryAddress(value) {
         } else {
             const bare = cleanLocal(raw), normalized = norm(bare);
             const begin = known.find((n)=>normalized.startsWith(norm(n) + " "));
-            const end = known.find((n)=>normalized.endsWith(" " + norm(n)) && housePattern.test(bare.slice(0, -n.length).trim()));
+            const suffixStreet = (v)=>v.trim().replace(/\s+(?:місто|село|селище|смт\.?|[мс]\.)$/iu, "").trim();
+            const end = known.find((n)=>normalized.endsWith(" " + norm(n)) && housePattern.test(suffixStreet(bare.slice(0, -n.length))));
             const explicit = localityPrefix.test(raw) && bare.match(/^(.+?)\s+((?:вулиця|вул\.?|провулок|пров\.?|проспект|просп\.?|бульвар|бул\.?|шосе|площа)\s+.+)$/iu);
             if (explicit && locality(explicit[1])) {
                 settlement = explicit[1];
@@ -208,15 +220,22 @@ function parseDeliveryAddress(value) {
                 street = bare.slice(begin.length).trim();
             } else if (end) {
                 settlement = end;
-                street = bare.slice(0, -end.length).trim();
+                street = suffixStreet(bare.slice(0, -end.length));
             }
         }
     }
     const m = street.match(housePattern);
+    const aliases = {
+        poltava: "Полтава",
+        rozsoshentsi: "Розсошенці",
+        shcherbani: "Щербані",
+        horbanivka: "Горбанівка"
+    };
+    const key = norm(settlement);
     return {
         street: m ? m[1].trim() : street,
         house: m ? m[2] : "",
-        settlement,
+        settlement: Object.hasOwn(aliases, key) ? aliases[key] : settlement,
         safe: !privateDetails.test(raw)
     };
 }
