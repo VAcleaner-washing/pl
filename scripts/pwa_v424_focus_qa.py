@@ -35,7 +35,16 @@ with sync_playwright() as p:
         summary=page.locator('#bookingDeliveryAddressSummary').inner_text(); route_aria=page.locator('#bookingDeliveryRoute').get_attribute('aria-label') or ''; route_href=page.locator('#bookingDeliveryRoute').get_attribute('href') or ''; tariff=page.locator('#bookingForm input[name="deliveryAmountOverride"]').input_value().strip()
         ck('step 4 does not print address twice', summary=='Адреса береться з кроку «Клієнт»' and page.locator('#bookingForm [name="deliveryAddress"]:visible').count()==0)
         ck('route reuses clean customer address', 'Юрія Тимошенка 8' in route_aria and ('maps' in route_href.lower() or 'google' in route_href.lower()))
-        ck('local tariff is 250', tariff=='250')
+        # A historical address lacking its settlement is not proof of the local tariff.
+        hint=page.locator('#bookingDeliveryQuoteHint')
+        ck('unknown settlement requires a manual quote', tariff=='' and 'Вкажіть узгоджену суму вручну' in hint.inner_text() and 'км' not in hint.inner_text())
+        address_input=page.locator('#bookingForm input[name="deliveryAddress"]')
+        def set_address(value):
+            address_input.evaluate("(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}", value)
+            return page.locator('#bookingForm input[name="deliveryAmountOverride"]').input_value().strip()
+        ck('explicit Poltava retains existing local tariff 250', set_address('Полтава, Юрія Тимошенка 8')=='250')
+        ck('explicit Rozsoshentsi retains existing local tariff 250', set_address('Розсошенці, Перспективна 2')=='250')
+        ck('nonlocal unverified address requires a manual quote', set_address('Терешки, Шевченка 12/2')=='' and 'Вкажіть узгоджену суму вручну' in hint.inner_text() and 'км' not in hint.inner_text())
         page.close()
     finally:
         browser.close()

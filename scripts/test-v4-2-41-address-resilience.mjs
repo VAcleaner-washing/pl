@@ -20,13 +20,13 @@ const ok=(name,condition)=>{checks++;if(condition)console.log('OK  ',name);else{
 ok('release preserves v4.2.41+ contract',Number(release.build)>=4241&&pkg.version===release.version);
 ok('Photon search tries street-type variants for incomplete Poltava input',edge.includes('вулиця ${typedStreet}')&&edge.includes('провулок ${typedStreet}'));
 ok('address search no longer stops on any unrelated house number',edge.includes('exactRelevantHouseFound')&&!edge.includes('features.some((feature) => Boolean(text(feature?.properties?.housenumber))) break'));
-ok('provider suggestions are filtered by typed street relevance',edge.includes('streetMatchScore(parsed.street')&&edge.includes('.filter((item: any) => !parsed.street || item.streetScore > 0)'));
+ok('provider suggestions are filtered by typed street relevance',edge.includes('streetMatchScore(parsed.street')&&edge.includes('(!parsed.street || item.streetScore > 0) && (!parsed.settlement')&&edge.includes('exactTypedStreet'));
 ok('missing exact building creates a manual no-coordinate candidate',edge.includes('manualAddress: true')&&edge.includes('distanceKm: null, lat: null, lon: null'));
 ok('manual/approximate candidate can never become verified',address.includes('const manual=Boolean(item.manualAddress||item.approximateCoordinates)')&&address.includes("if(manual){"));
 ok('manual address copy explicitly says booking can be finished',address.includes('Бронювання можна завершити без вибору зі списку')&&address.includes('бронювання можна завершити'));
-ok('public quote infers plain street+house as Poltava',slots.includes('function inferredDeliverySettlement')&&slots.includes("return streetLike?'Полтава':first"));
-ok('server quote uses the same plain-address Poltava inference',booking.includes('function inferredDeliverySettlement')&&booking.includes('return streetLike ? "Полтава" : first;'));
-ok('deployable booking function contains same settlement inference',deploy.includes('function inferredDeliverySettlement')&&deploy.includes('return streetLike ? "Полтава" : first;'));
+ok('public quote uses selected or explicitly typed locality, never an assumed city',slots.includes('function inferredDeliverySettlement')&&slots.includes('__VAC_PARSE_DELIVERY_ADDRESS__')&&!slots.includes('body.deliveryAddress=`Полтава, '));
+ok('server quote uses the same explicit address parser',booking.includes('function inferredDeliverySettlement')&&booking.includes('parseDeliveryAddress(address).settlement'));
+ok('deployable booking function contains same settlement parser',deploy.includes('function inferredDeliverySettlement')&&deploy.includes('parseDeliveryAddress(address).settlement'));
 ok('manual delivery is still not required to be provider-verified',booking.includes('(fulfillment === "delivery" && address.length < 8)')&&!booking.includes('deliveryAddressVerified !== true'));
 ok('promo entry is full-width and visibly actionable',publicBookingCss.includes('.booking-promo-field{position:relative;grid-column:1/-1}')&&publicBookingCss.includes('.vx-promo-toggle{width:100%')&&publicBookingCss.includes('vx-promo-toggle__action'));
 ok('promo disclosure has explicit accessible state labels',bookingHardening.includes("aria-label','Відкрити поле промокоду")&&bookingHardening.includes("Сховати поле промокоду"));

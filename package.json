@@ -1,7 +1,7 @@
 {
   "name": "vacleaner-static",
   "private": true,
-  "version": "4.3.107",
+  "version": "4.3.108",
   "scripts": {
     "stamp": "node scripts/stamp-build.mjs",
     "check": "node scripts/check-system-spec.mjs && node scripts/check-build.mjs",
@@ -132,7 +132,7 @@
     "test:detail-live-refresh": "node scripts/test-admin-detail-live-refresh.mjs",
     "test:ui-feedback": "node scripts/test-admin-ui-feedback.mjs",
     "test:time-trigger-labels": "node scripts/test-admin-time-trigger-labels.mjs",
-    "test:route-refresh-pending": "node scripts/test-admin-route-refresh-pending.mjs && node scripts/test-delivery-route-api.mjs",
+    "test:route-refresh-pending": "node scripts/test-admin-route-refresh-pending.mjs && node scripts/test-delivery-route-api.mjs && node scripts/test-4408-suburban-address.mjs && node scripts/test-local-osm-address-index.mjs",
     "test:public-draft-bootstrap": "node scripts/test-public-booking-draft-bootstrap.mjs",
     "test:admin-back-navigation": "node scripts/build-admin-release-candidate.mjs && python scripts/admin_back_navigation_qa.py --root release-candidate-test-results/dist --browser chromium --artifacts pwa-test-results/back-navigation",
     "test:catalog-scroll-visual": "python scripts/admin_catalog_scroll_qa.py --root dist --browser webkit --artifacts catalog-scroll-test-results",

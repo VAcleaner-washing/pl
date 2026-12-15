@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 import vm from 'node:vm';
 
-const compile=file=>stripTypeScriptTypes(fs.readFileSync(file,'utf8'),{mode:'transform'}).replace(/^import[^\n]+\n/gm,'');
+const compile=file=>stripTypeScriptTypes(fs.readFileSync(file,'utf8').replace(/^import[^\n]+\n/gm,''),{mode:'transform'});
 const actor='00000000-0000-4000-8000-000000004401',bookingId='00000000-0000-4000-8000-000000004402';
 const initial={id:bookingId,fulfillment:'delivery',fulfillment_address:'Полтава, Тестова, 1',updated_at:'2026-12-14T08:00:00Z',delivery_amount:250,total_amount:950,status:'completed',extras:{delivery:{amount:250,legs:2},financial_snapshot:{rental:700}}};
 let row=structuredClone(initial),writes=0,race=null,handler;
@@ -34,7 +34,7 @@ assert.equal(result.bookingId,bookingId);assert.equal(result.delivery.route_km,6
 assert.equal(writes,1);assert.equal(row.total_amount,950);assert.equal(row.delivery_amount,250);assert.equal(row.status,'completed');assert.deepEqual(row.extras.financial_snapshot,initial.extras.financial_snapshot);
 console.log('PASS route save endpoint: authorization, road-only input, exact booking address, CAS race, financial snapshot and actual receipt');
 let addressHandler,requests=[],fixture='structured',municipalFixture=[];
-const feature=(housenumber='1',properties={})=>({geometry:{coordinates:[34.55,49.58]},properties:{street:'Тестова',city:'Полтава',housenumber,...properties}});
+const feature=(housenumber='1',properties={})=>({geometry:{coordinates:[34.55,49.58]},properties:{osm_key:'building',osm_value:'yes',street:'Тестова',city:'Полтава',housenumber,...properties}});
 const stubFetch=async(url,opts)=>{
  const u=new URL(url);requests.push(u);assert(opts.signal);
  if(u.hostname==='mbk.rada-poltava.gov.ua'){assert.equal(opts.redirect,'error');if(fixture==='municipal-offline')return Response.json({}, {status:503});return Response.json({data:municipalFixture});}
@@ -42,7 +42,7 @@ const stubFetch=async(url,opts)=>{
  if(u.pathname==='/api/'){if(fixture.startsWith('municipal'))return Response.json({}, {status:503});return Response.json({features:[feature(),feature('1',{city:'',locality:'',town:'',village:'',district:'Полтавський'})]});}
  throw new Error('unexpected provider');
 };
-vm.runInNewContext(compile('supabase/functions/vacleaner-address-v1/index.ts'),{Deno:{env:{get:()=> 'fixture'},serve:fn=>{addressHandler=fn}},createClient:()=>db,Request,Response,URL,AbortController,setTimeout,clearTimeout,fetch:stubFetch,console});
+vm.runInNewContext(compile('supabase/functions/vacleaner-address-v1/index.ts'),{localAddressIndex:{rows:[],radiusKm:20},Deno:{env:{get:()=> 'fixture'},serve:fn=>{addressHandler=fn}},createClient:()=>db,Request,Response,URL,AbortController,setTimeout,clearTimeout,fetch:stubFetch,console});
 const search=async(body)=>addressHandler(new Request('https://fixture.invalid',{method:'POST',body:JSON.stringify(body)}));
 const target={action:'route_search',street:'Тестова',settlement:'Полтава',houseNumber:'1'};
 const found=await (await search(target)).json();assert.equal(found.suggestions.length,1);assert.equal(found.suggestions[0].houseNumber,'1');assert.equal(requests.length,1);

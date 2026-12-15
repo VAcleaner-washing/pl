@@ -89,14 +89,15 @@ function renderPickupLocationNote(){
     note.hidden=false;
   }else if(note)note.hidden=true;
 }
-function normalizeSettlement(value){return String(value||'').toLocaleLowerCase('uk-UA').replace(/^[смт.\s]+/u,'').replace(/[’`]/g,"'").trim()}
+function normalizeSettlement(value) {
+  const key=String(value||"").normalize("NFKC").trim().toLocaleLowerCase("uk-UA").replace(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu,"").replace(/[’ʼ`]/gu,"'").replace(/\s+/g," ").trim();
+  const aliases={poltava:"полтава",rozsoshentsi:"розсошенці",shcherbani:"щербані",horbanivka:"горбанівка"};
+  return Object.hasOwn(aliases,key)?aliases[key]:key;
+}
 function deliveryAddressInput(){return document.querySelector('.booking-delivery-address input[type="text"]:not([data-vac-address-detail])')}
 function inferredDeliverySettlement(address,metaSettlement=''){
-  const explicit=String(metaSettlement||'').trim();if(explicit)return explicit;
-  const base=String(address||'').split(' · ')[0].trim(),parts=base.split(',').map(v=>v.trim()).filter(Boolean),first=parts[0]||'';
-  const local=(deliveryPricing.localSettlements||[]).find(item=>normalizeSettlement(item)===normalizeSettlement(first));if(local)return local;
-  const streetLike=/\d/.test(first)||/\b(?:вул\.?|вулиця|ул\.?|улица|пров\.?|провулок|переулок|просп\.?|проспект|бул\.?|бульвар|шосе|площа|майдан|набережна|узвіз|алея)\b/i.test(first)||parts.length===1||(parts.length===2&&/^\d+[\p{L}\p{N}/-]*$/u.test(parts[1]));
-  return streetLike?'Полтава':first;
+  // Provider metadata is reset on edits. With no provider result use explicit locality only.
+  return metaSettlement||window.__VAC_PARSE_DELIVERY_ADDRESS__?.(address)?.settlement||'';
 }
 function currentDeliveryQuote(){
   const input=deliveryAddressInput(),address=String(input?.value||'').trim();
@@ -430,11 +431,7 @@ document.addEventListener('DOMContentLoaded',()=>{refreshBindings();depositObser
             body.deliveryAddress=addressParts.address||body.deliveryAddress;
             body.deliveryAddressDetail=addressParts.detail||'';
             body.deliveryAddressVerified=meta.verified===true;
-            // A plain street + house is overwhelmingly a Poltava address in this
-            // local booking flow. Prefix it only in the API payload so the current
-            // backend applies the 250 грн local tariff even when OSM/Photon did not
-            // verify the building. Explicit settlement names are never overwritten.
-            if(!body.deliveryAddressVerified&&inferredDeliverySettlement(body.deliveryAddress,meta.settlement)==='Полтава'&&!/^\s*(?:м\.?\s*)?полтава\s*,/i.test(body.deliveryAddress))body.deliveryAddress=`Полтава, ${body.deliveryAddress}`;
+            // Preserve the typed locality; unknown locality stays a manual quote.
             if(meta.pricingDistanceKm!=null&&Number.isFinite(Number(meta.pricingDistanceKm)))body.deliveryDistanceKm=Number(meta.pricingDistanceKm);
             if(meta.routeKm!=null&&Number.isFinite(Number(meta.routeKm)))body.deliveryRouteKm=Number(meta.routeKm);
             if(meta.lat!=null&&Number.isFinite(Number(meta.lat)))body.deliveryLat=Number(meta.lat);

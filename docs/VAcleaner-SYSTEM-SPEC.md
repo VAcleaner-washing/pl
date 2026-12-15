@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.107
-**Baseline build:** 4407
+**Baseline version:** 4.3.108
+**Baseline build:** 4408
 **Останнє оновлення:** 2026-12-14
 **Власник логіки:** VAcleaner  
 
@@ -6905,3 +6905,37 @@ Normal Operations на точному candidate запускає `admin_payment_
 
 ### TESTS
 - API and fake-clock regressions cover authentication, privacy, strict matching/suffixes, ambiguity, primary success, non-city/legacy clients, fallback timeout, delayed response, partial progress and circuit break; public exact/partial registry, origin and data-minimization guard, cache and manual fallback. Browser fixture verifies authenticated route lookup from actual finance and booking surfaces; public check covers address selection, stalled requests, editing and draft/submit continuity. Public/synthetic fixtures only in CI; no client data in the repository.
+
+# Change record — v4.3.108 / 4408
+
+### ADDED
+- Shared client/Edge address parsing and exact-building-first matching with suburban regression coverage.
+
+### CHANGED
+- Provider filtering and manual settlement handling for public and admin delivery search.
+
+### FIXED
+- DEL-002/011/012: public and admin delivery search no longer equate an unqualified street or neighborhood with Poltava. Preserve an explicitly typed settlement in prefix/suffix form, including nearby villages; display the actual settlement of provider matches. Normalize street/type and house suffix consistently in the frontend and both booking/address functions. For a complete address request building results before generic hints, reject points of interest sharing the house number and reject ambiguous house coordinates or wrong settlement/type. No private apartment/entrance/phone details forwarded to geocoders.
+- Unknown manual settlements require a delivery quote by agreement; manual entry remains available without waiting for search or route response. Existing local-settlement tariff amounts, route-tier formulas, historical financial calculations and confirmed route metadata are unchanged. Null route distance is not zero. Historical route repair requires explicit settlement and confirmed road distance.
+- Explicit settlement/house uses structured building lookup first; exact public address request provider budget up to 9.5 s, with existing bounded municipal fallback reserved for eligible city queries; public exact-house input debounce 420 ms, partial 600 ms, stale-response guards and manual booking unchanged.
+
+### PRESERVED / ROLLOUT
+- Photon and approved municipal registry remain in use; Visicom is not enabled (commercial/durable data usage rights not confirmed). No new paid dependency, SQL migration or bulk data update.
+- Stage and validate address-v1 and booking-v5 compatibility, independently review exact hosted artifact/Edge sources, deploy reviewed compatible Edge functions before Pages, require matching receipt and all mandatory gates, protected merge, verify live. Physical iPhone acceptance remains separate.
+
+### TESTS
+- Added exact-address synthetic provider cases, ambiguous and POI results, wrong settlement/street type/house suffix, unknown manually typed settlement, privacy, parser parity across client/Edge, route-quote null safety and history scope. Browser QA exercises suburb selection, delayed unavailable provider, manual submission with separate entrance and no guessed locality; existing booking and route regression groups retained.
+
+
+### 4.3.108 — local exact suburban building lookup (DEL-002/011/012)
+
+- The public and admin address endpoint bundles a bounded, versioned OSM address index (20 km around Poltava; 7,349 validated building/house address rows, including 986 in Rozsoshentsi). The public dataset and reproducible generator are in this public repository under `supabase/functions/vacleaner-address-v1/osm-address-index.json` and `scripts/generate-osm-address-index.py`. Data © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/); [attribution](https://www.openstreetmap.org/copyright) is displayed by the existing address UI. Source snapshot 2026-12-14, publisher PBF MD5 verified using the exact .pbf.md5 endpoint; independent OSM France extract 2026-12-13 verified against its own MD5 and produced all 7,349 identical strict rows, including exact coordinates and OSM identifiers. The generator records SHA-256 and source in the dataset. No customer records or POI names are included.
+- Complete exact suburban addresses use the bundled dataset without calling a geocoding provider. It matches street type/name, exact house suffix and explicit settlement; a bare exact address displays locality choices, never silently adopts a locality. Mapped ambiguous distinct coordinates are never selected or used for historical route resolution. Missing buildings, incomplete queries, and city-only lookups retain existing provider/municipal fallback and manual continuation. Explicit Poltava lookup retains its current path. Data is not complete; no claim of universal address coverage.
+- Local geocoding supplies building coordinates only. Road kilometers still require the existing real OSRM road response; tariffs, financial calculations, booking and route-write semantics unchanged. A provider miss or timeout never blocks manual booking or creates invented distances. No scheduled extra provider calls; refresh the index with a reviewed checksum-verified source, regenerate, run exact/negative tests, then stage and deploy through normal review.
+- Targeted tests exercise source rows, two verified public Rozsoshentsi houses in multiple query spellings, explicit/historical lookup, unqualified choices, ambiguity, street-type and suffix rejection, fallback on unknowns and no forwarding of private details. Existing provider tests run with an empty index fixture to preserve their independent fallback coverage. Cold/warm staging timing, exact candidate CI and independent review are required before production.
+
+### 4.3.108 — independent review P1: settlement tariff parity
+
+- Canonicalize exactly the four configured local settlement aliases (Poltava, Rozsoshentsi, Shcherbani, Horbanivka) in the address provider, public quote, admin current quote, analytics event, booking-v5 and admin-bookings-v4. Apply the same explicit locality parser to admin Edge, including prefix/suffix and optional locality prefixes. Do not infer a city from a bare street, accept partial settlement matches, or use a null road distance as zero.
+- Existing configured tariff amounts, financial formulas and historical booking classification/snapshots are preserved. The previous historical-only inference path is intentionally unchanged. No database migration or historical rewrite. Generate deployment JS from the exact TS source.
+- Regression cases cover Cyrillic and Latin names, capitalization, prefix/suffix, manual and verified quotes, all four local settlements, unknown and non-local routes, provider normalization and both Edge deployment fallback variants.

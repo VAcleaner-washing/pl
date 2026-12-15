@@ -99,15 +99,48 @@ function normalizeDeliveryPricing(value: unknown) {
   return {local,zones:validZones,maxRouteKm,distanceBasis:'route_one_way',localSettlements:Array.isArray(defaultDeliveryPricing.localSettlements)?[...defaultDeliveryPricing.localSettlements]:["Полтава","Розсошенці","Щербані","Горбанівка"],outsideZone:'agreement',fuel:{petrolPerL:Number(fuelSource.petrolPerL??defaultDeliveryPricing.fuel?.petrolPerL??83)||83,lpgPerL:Number(fuelSource.lpgPerL??defaultDeliveryPricing.fuel?.lpgPerL??45)||45,consumptionL100:Number(fuelSource.consumptionL100??defaultDeliveryPricing.fuel?.consumptionL100??7)||7,tripMultiplier:4}};
 }
 function normalizeSettlement(value: unknown) {
-  return String(value || "").toLocaleLowerCase("uk-UA").replace(/^[смт.\s]+/u, "").replace(/[’`]/g, "'").trim();
+  const key=String(value||"").normalize("NFKC").trim().toLocaleLowerCase("uk-UA").replace(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu,"").replace(/[’ʼ`]/gu,"'").replace(/\s+/g," ").trim();
+  const aliases: Record<string,string>={poltava:"полтава",rozsoshentsi:"розсошенці",shcherbani:"щербані",horbanivka:"горбанівка"};
+  return Object.hasOwn(aliases,key)?aliases[key]:key;
 }
-function inferredDeliverySettlement(address: string, pricing: any) {
-  const base = String(address || "").split(" · ")[0].trim(), parts = base.split(",").map((v) => v.trim()).filter(Boolean), first = parts[0] || "";
-  const local = (pricing.localSettlements || []).find((item: string) => normalizeSettlement(item) === normalizeSettlement(first));
-  if (local) return local;
-  const streetLike = /\d/.test(first) || /\b(?:вул\.?|вулиця|ул\.?|улица|пров\.?|провулок|переулок|просп\.?|проспект|бул\.?|бульвар|шосе|площа|майдан|набережна|узвіз|алея)\b/i.test(first) || parts.length === 1 || (parts.length === 2 && /^\d+[\p{L}\p{N}/-]*$/u.test(parts[1]));
-  return streetLike ? "Полтава" : first;
+// Parse only an explicit settlement. A street/house alone is not evidence of a city.
+// Keep this pure parser in sync across the autocomplete and booking Edge contract.
+function parseDeliveryAddress(value:unknown) {
+  const raw=String(value||"").split(" · ")[0].trim().replace(/\s+/g," ");
+  const localityPrefix=/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu;
+  const streetPrefix=/^(?:вулиця|вул\.?|улица|ул\.?|провулок|пров\.?|переулок|пер\.?|проспект|просп\.?|бульвар|бул\.?|шосе|площа|майдан|набережна|узвіз|алея)\s+/iu;
+  const housePattern=/^(.*?)[,\s]+(\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?)$/u;
+  const houseOnly=/^\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?$/u;
+  const privateDetails=/(?:під[’'ʼ`]?їзд|подъезд|квартир|домофон|орієнтир|телефон|поверх|(?:^|[\s,;])кв\.(?:\s|\d)|\d{6,}|[+@;])/iu;
+  const known=["Нижні Млини","Верхні Млини","Розсошенці","Щербані","Горбанівка","Супрунівка","Терешки","Копили","Гора","Мачухи","Тахтаулове","Сем'янівка","Кротенки","Затурине","Вакуленці","Полтава","Poltava","Rozsoshentsi","Shcherbani","Horbanivka"];
+  const norm=(v:unknown)=>String(v||"").normalize("NFKC").toLocaleLowerCase("uk-UA").replace(/[’'ʼ`]/gu,"'");
+  const cleanLocal=(v:string)=>v.replace(localityPrefix,"").trim();
+  const locality=(v:string)=>Boolean(v&&!streetPrefix.test(v)&&!houseOnly.test(v)&&/^\p{L}[\p{L} .’'ʼ`-]{0,79}$/u.test(cleanLocal(v))&&!privateDetails.test(v));
+  let street=raw,settlement="";
+  const parts=raw.split(",").map(x=>x.trim()).filter(Boolean);
+  if(!privateDetails.test(raw)){
+    if(parts.length>=2&&housePattern.test(parts.slice(0,-1).join(", "))&&locality(parts.at(-1))){
+      settlement=cleanLocal(parts.at(-1));street=parts.slice(0,-1).join(", ");
+    }else if(parts.length>=2&&locality(parts[0])&&!housePattern.test(parts[0])&&!houseOnly.test(parts[1])&&(housePattern.test(parts.slice(1).join(", "))||parts.length===2&&(streetPrefix.test(parts[1])||localityPrefix.test(parts[0])||known.some(n=>norm(n)===norm(cleanLocal(parts[0])))))){
+      settlement=cleanLocal(parts[0]);street=parts.slice(1).join(", ");
+    }else{
+      const bare=cleanLocal(raw),normalized=norm(bare);
+      const begin=known.find(n=>normalized.startsWith(norm(n)+" "));
+      const suffixStreet=(v:string)=>v.trim().replace(/\s+(?:місто|село|селище|смт\.?|[мс]\.)$/iu,"").trim();
+      const end=known.find(n=>normalized.endsWith(" "+norm(n))&&housePattern.test(suffixStreet(bare.slice(0,-n.length))));
+      const explicit=localityPrefix.test(raw)&&bare.match(/^(.+?)\s+((?:вулиця|вул\.?|провулок|пров\.?|проспект|просп\.?|бульвар|бул\.?|шосе|площа)\s+.+)$/iu);
+      if(explicit&&locality(explicit[1])){settlement=explicit[1];street=explicit[2]}
+      else if(begin&&!streetPrefix.test(bare)){settlement=begin;street=bare.slice(begin.length).trim()}
+      else if(end){settlement=end;street=suffixStreet(bare.slice(0,-end.length))}
+    }
+  }
+  const m=street.match(housePattern);
+  const aliases: Record<string,string>={poltava:"Полтава",rozsoshentsi:"Розсошенці",shcherbani:"Щербані",horbanivka:"Горбанівка"};
+  const key=norm(settlement);
+  return {street:m?m[1].trim():street,house:m?m[2]:"",settlement:Object.hasOwn(aliases,key)?aliases[key]:settlement,safe:!privateDetails.test(raw)};
 }
+
+function inferredDeliverySettlement(address:string, pricing:any){ return parseDeliveryAddress(address).settlement; }
 function deliveryQuote(fulfillment: string, address: string, verified: boolean, routeDistanceValue: unknown, pricing: any) {
   if (fulfillment !== "delivery") return { amount: 0, zone: "pickup", quoteRequired: false, pending: false, settlement: "", distanceKm: null, extraKm: 0 };
   const base = String(address || "").split(" · ")[0].trim();
@@ -115,7 +148,7 @@ function deliveryQuote(fulfillment: string, address: string, verified: boolean, 
   const settlement = inferredDeliverySettlement(base, pricing), normalized = normalizeSettlement(settlement);
   const local = (pricing.localSettlements || []).some((item: string) => normalizeSettlement(item) === normalized);
   if (local) return { amount: pricing.local, zone: "local", quoteRequired: false, pending: false, settlement, distanceKm: 0, extraKm: 0 };
-  const distanceKm = Number(routeDistanceValue);
+  const distanceKm = routeDistanceValue==null||routeDistanceValue===""?NaN:Number(routeDistanceValue);
   if (verified && Number.isFinite(distanceKm) && distanceKm >= 0) {
     const tier=(pricing.zones||[]).find((row:any)=>distanceKm<=Number(row.maxKm));
     if (!tier || distanceKm > pricing.maxRouteKm) return { amount: 0, zone: "agreement", quoteRequired: true, pending: false, settlement, distanceKm, extraKm: 0 };
@@ -124,7 +157,7 @@ function deliveryQuote(fulfillment: string, address: string, verified: boolean, 
   return { amount: 0, zone: "agreement", quoteRequired: true, pending: false, settlement, distanceKm: Number.isFinite(distanceKm) ? distanceKm : null, extraKm: 0 };
 }
 async function authoritativeDistanceQuote(supabaseUrl: string, serviceKey: string, latValue: unknown, lonValue: unknown) {
-  const lat = Number(latValue), lon = Number(lonValue);
+  const lat = latValue==null||latValue===""?NaN:Number(latValue), lon = lonValue==null||lonValue===""?NaN:Number(lonValue);
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
   try {
     const response = await fetch(`${supabaseUrl}/functions/v1/vacleaner-address-v1`, {
@@ -135,7 +168,7 @@ async function authoritativeDistanceQuote(supabaseUrl: string, serviceKey: strin
     });
     if (!response.ok) return null;
     const data = await response.json();
-    const distanceKm = Number(data?.pricingDistanceKm);
+    const distanceKm = data?.pricingDistanceKm==null||data.pricingDistanceKm===""?NaN:Number(data.pricingDistanceKm);
     return Number.isFinite(distanceKm) && distanceKm >= 0 ? { distanceKm, routeKm: Number(data?.routeKm) || null, source: String(data?.distanceSource || "") } : null;
   } catch { return null; }
 }
@@ -409,10 +442,10 @@ Deno.serve(async (req: Request) => {
     const customerName = cleanText(body.customerName, 80), fulfillment = body.fulfillment === "delivery" ? "delivery" : body.fulfillment === "pickup" ? "pickup" : "", address = fulfillment === "delivery" ? cleanText(body.deliveryAddress, 180) : fulfillment === "pickup" ? "Полтава, вул. Європейська, 146Е" : "", addressDetail = fulfillment === "delivery" ? cleanText(body.deliveryAddressDetail, 180) : "";
     if (customerName.length < 2 || !phone || !fulfillment || body.privacyAccepted !== true || (fulfillment === "delivery" && address.length < 8)) return json({ error: "invalid_customer_data" }, 400);
     let finalDistanceKm: unknown = body.deliveryDistanceKm;
-    let finalRouteKm: number | null = Number.isFinite(Number(body.deliveryRouteKm)) ? Number(body.deliveryRouteKm) : null;
+    let finalRouteKm: number | null = body.deliveryRouteKm != null && body.deliveryRouteKm !== "" && Number.isFinite(Number(body.deliveryRouteKm)) && Number(body.deliveryRouteKm) > 0 ? Number(body.deliveryRouteKm) : null;
     let finalDistanceSource = cleanText(body.deliveryDistanceSource, 24);
     if (fulfillment === "delivery" && body.deliveryAddressVerified === true) {
-      const normalizedSettlement = normalizeSettlement(address.split(",")[0] || "");
+      const normalizedSettlement = normalizeSettlement(inferredDeliverySettlement(address,deliveryPricing));
       const isLocal = (deliveryPricing.localSettlements || []).some((item: string) => normalizeSettlement(item) === normalizedSettlement);
       if (!isLocal) {
         const authoritative = await authoritativeDistanceQuote(url, key, body.deliveryLat, body.deliveryLon);

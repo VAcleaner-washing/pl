@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.112.0";
+import localAddressIndex from "./osm-address-index.json" with {type:"json"};
 
 const ALLOWED_ORIGINS = new Set([
   "https://vacleaner.pp.ua",
@@ -60,28 +61,34 @@ function inSearchArea(feature: any) {
   return Boolean(point && distanceKm(CENTER.lat, CENTER.lon, point.lat, point.lon) <= ADDRESS_SEARCH_RADIUS_KM);
 }
 function settlementOf(p: Record<string, unknown>) {
-  for (const candidate of [p.city, p.locality, p.town, p.village, p.hamlet, p.municipality]) {
+  for (const candidate of [p.village, p.hamlet, p.town, p.city]) {
     const value = text(candidate);
-    if (value) return value;
+    if (value) { const key=routeSettlement(value); const local:Record<string,string>={"полтава":"Полтава","розсошенці":"Розсошенці","щербані":"Щербані","горбанівка":"Горбанівка"}; return Object.hasOwn(local,key)?local[key]:value; }
   }
-  const district = text(p.district);
-  if (/полтав/i.test(district)) return "Полтава";
   return "";
 }
 function isPoltavaSettlement(value: string) {
   const v = value.toLocaleLowerCase("uk-UA");
   return v === "полтава" || v === "poltava" || v.includes("м. полтава");
 }
+function exactBuildingFeature(feature:any){
+  const p=feature?.properties||{};
+  // POIs in the same building carry individual shop/office coordinates.
+  // They are not evidence of a building point even if Photon returns type=house.
+  return p.osm_key==="building"||(p.osm_key==="place"&&p.osm_value==="house");
+}
 function formatFeature(feature: any) {
   const p = feature?.properties || {}, point = coordinates(feature);
   if (!point) return null;
   const street = text(p.street) || (p.osm_key === "highway" ? text(p.name) : "") || (p.type === "street" ? text(p.name) : "");
   const houseNumber = text(p.housenumber), placeName = text(p.name);
+  if(houseNumber&&!exactBuildingFeature(feature))return null;
   const centerDistance = distanceKm(CENTER.lat, CENTER.lon, point.lat, point.lon);
-  const settlement = settlementOf(p) || (centerDistance < CITY_BOUNDARY_RADIUS_KM ? "Полтава" : "Населений пункт біля Полтави");
+  const settlement = settlementOf(p);
+  if (!settlement) return null;
   const main = street || placeName;
   if (!main) return null;
-  const base = houseNumber && !main.includes(houseNumber) ? `${main}, ${houseNumber}` : main;
+  const base = houseNumber && street ? `${main}, ${houseNumber}` : main;
   const address = `${settlement}, ${base}`;
   const areaType = isPoltavaSettlement(settlement) ? "city" : "outside";
   const meta = [settlement, areaType === "outside" ? "за межами Полтави" : "Полтава", houseNumber ? "точний будинок" : "вулиця"]
@@ -154,26 +161,54 @@ function streetMatchScore(queryStreet: unknown, itemStreet: unknown) {
   const overlap = qTokens.filter((token) => itemTokens.has(token)).length / qTokens.length;
   return overlap >= 0.67 ? 2 : 0;
 }
-function parseHouseQuery(value: string) {
-  const q = cleanQuery(value).replace(/^(?:м\.?\s*)?полтава\s*[,;-]?\s*/i, "").trim();
-  const m = q.match(/^(.*?)[,\s]+(\d+[\p{L}\p{N}/-]*)$/u);
-  return m ? { street: m[1].trim(), houseNumber: m[2].trim() } : { street: q, houseNumber: "" };
+// Parse only an explicit settlement. A street/house alone is not evidence of a city.
+// Keep this pure parser in sync across the autocomplete and booking Edge contract.
+function parseDeliveryAddress(value:unknown) {
+  const raw=String(value||"").split(" · ")[0].trim().replace(/\s+/g," ");
+  const localityPrefix=/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu;
+  const streetPrefix=/^(?:вулиця|вул\.?|улица|ул\.?|провулок|пров\.?|переулок|пер\.?|проспект|просп\.?|бульвар|бул\.?|шосе|площа|майдан|набережна|узвіз|алея)\s+/iu;
+  const housePattern=/^(.*?)[,\s]+(\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?)$/u;
+  const houseOnly=/^\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?$/u;
+  const privateDetails=/(?:під[’'ʼ`]?їзд|подъезд|квартир|домофон|орієнтир|телефон|поверх|(?:^|[\s,;])кв\.(?:\s|\d)|\d{6,}|[+@;])/iu;
+  const known=["Нижні Млини","Верхні Млини","Розсошенці","Щербані","Горбанівка","Супрунівка","Терешки","Копили","Гора","Мачухи","Тахтаулове","Сем'янівка","Кротенки","Затурине","Вакуленці","Полтава","Poltava","Rozsoshentsi","Shcherbani","Horbanivka"];
+  const norm=(v:unknown)=>String(v||"").normalize("NFKC").toLocaleLowerCase("uk-UA").replace(/[’'ʼ`]/gu,"'");
+  const cleanLocal=(v:string)=>v.replace(localityPrefix,"").trim();
+  const locality=(v:string)=>Boolean(v&&!streetPrefix.test(v)&&!houseOnly.test(v)&&/^\p{L}[\p{L} .’'ʼ`-]{0,79}$/u.test(cleanLocal(v))&&!privateDetails.test(v));
+  let street=raw,settlement="";
+  const parts=raw.split(",").map(x=>x.trim()).filter(Boolean);
+  if(!privateDetails.test(raw)){
+    if(parts.length>=2&&housePattern.test(parts.slice(0,-1).join(", "))&&locality(parts.at(-1))){
+      settlement=cleanLocal(parts.at(-1));street=parts.slice(0,-1).join(", ");
+    }else if(parts.length>=2&&locality(parts[0])&&!housePattern.test(parts[0])&&!houseOnly.test(parts[1])&&(housePattern.test(parts.slice(1).join(", "))||parts.length===2&&(streetPrefix.test(parts[1])||localityPrefix.test(parts[0])||known.some(n=>norm(n)===norm(cleanLocal(parts[0])))))){
+      settlement=cleanLocal(parts[0]);street=parts.slice(1).join(", ");
+    }else{
+      const bare=cleanLocal(raw),normalized=norm(bare);
+      const begin=known.find(n=>normalized.startsWith(norm(n)+" "));
+      const suffixStreet=(v:string)=>v.trim().replace(/\s+(?:місто|село|селище|смт\.?|[мс]\.)$/iu,"").trim();
+      const end=known.find(n=>normalized.endsWith(" "+norm(n))&&housePattern.test(suffixStreet(bare.slice(0,-n.length))));
+      const explicit=localityPrefix.test(raw)&&bare.match(/^(.+?)\s+((?:вулиця|вул\.?|провулок|пров\.?|проспект|просп\.?|бульвар|бул\.?|шосе|площа)\s+.+)$/iu);
+      if(explicit&&locality(explicit[1])){settlement=explicit[1];street=explicit[2]}
+      else if(begin&&!streetPrefix.test(bare)){settlement=begin;street=bare.slice(begin.length).trim()}
+      else if(end){settlement=end;street=suffixStreet(bare.slice(0,-end.length))}
+    }
+  }
+  const m=street.match(housePattern);
+  const aliases: Record<string,string>={poltava:"Полтава",rozsoshentsi:"Розсошенці",shcherbani:"Щербані",horbanivka:"Горбанівка"};
+  const key=norm(settlement);
+  return {street:m?m[1].trim():street,house:m?m[2]:"",settlement:Object.hasOwn(aliases,key)?aliases[key]:settlement,safe:!privateDetails.test(raw)};
 }
+
+const STREET_TYPE_AT_START = /^(?:вулиця|вул\.?|улица|ул\.?|провулок|пров\.?|переулок|пер\.?|проспект|просп\.?|бульвар|бул\.?|шосе|площа|майдан|набережна|узвіз|алея)\s+/iu;
+function parseHouseQuery(value: string) { const p=parseDeliveryAddress(cleanQuery(value));return {...p,houseNumber:p.house}; }
 function searchVariants(value: string) {
-  const raw = cleanQuery(value);
-  const parsed = parseHouseQuery(raw);
-  const typedStreet = parsed.street.replace(/^(?:вул\.?|вулиця|ул\.?|улица|провулок|пров\.?|переулок|пер\.?|проспект|просп\.?|бульвар|бул\.?)\s+/i, "").trim();
-  const exact = parsed.houseNumber ? `${typedStreet}, ${parsed.houseNumber}, Полтава` : "";
-  const out = [
-    raw,
-    exact,
-    parsed.houseNumber ? `вулиця ${typedStreet}, ${parsed.houseNumber}, Полтава` : "",
-    parsed.houseNumber ? `провулок ${typedStreet}, ${parsed.houseNumber}, Полтава` : "",
-    parsed.street ? `${typedStreet}, Полтава` : "",
-  ];
-  return [...new Set(out.map(cleanQuery).filter((v) => v.length >= 3))].slice(0, 5);
+  const raw=cleanQuery(value), parsed=parseHouseQuery(raw);
+  const typedStreet=parsed.street.replace(STREET_TYPE_AT_START,"").trim();
+  const locality=parsed.settlement? `, ${parsed.settlement}`:"";
+  const exact=parsed.houseNumber? `${typedStreet}, ${parsed.houseNumber}${locality}`:"";
+  const out=[exact,raw,parsed.houseNumber?`вулиця ${typedStreet}, ${parsed.houseNumber}${locality}`:"",parsed.houseNumber?`провулок ${typedStreet}, ${parsed.houseNumber}${locality}`:"",parsed.street?`${typedStreet}${locality}`:""];
+  return [...new Set(out.map(cleanQuery).filter(v=>v.length>=3))].slice(0,5);
 }
-async function photonSearch(query: string, signal: AbortSignal) {
+async function photonSearch(query: string, signal: AbortSignal, buildingsOnly=false) {
   const url = new URL(PHOTON_URL);
   url.searchParams.set("q", `${query}, Полтавська область`);
   url.searchParams.set("bbox", SERVICE_BBOX);
@@ -184,6 +219,7 @@ async function photonSearch(query: string, signal: AbortSignal) {
   // native/default OSM names; forcing a fallback language can transliterate
   // Ukrainian settlements (for example, Rozsoshentsi instead of Розсошенці).
   url.searchParams.set("limit", "16");
+  if(buildingsOnly)url.searchParams.set("osm_tag","building");
   url.searchParams.set("lat", String(CENTER.lat));
   url.searchParams.set("lon", String(CENTER.lon));
   url.searchParams.set("zoom", "10");
@@ -192,6 +228,18 @@ async function photonSearch(query: string, signal: AbortSignal) {
   if (!response.ok) throw new Error("photon_failed");
   const payload = await response.json();
   return Array.isArray(payload?.features) ? payload.features : [];
+}
+
+// For an explicit settlement, the structured endpoint avoids city-biased
+// free-text ranking and returns building candidates for that locality.
+async function photonStructuredBuilding(street:string, settlement:string, house:string, signal:AbortSignal) {
+  const url=new URL("https://photon.komoot.io/structured");
+  for(const [key,value] of Object.entries({city:settlement,street:street.replace(STREET_TYPE_AT_START,"").trim(),housenumber:house,countrycode:"UA",bbox:SERVICE_BBOX,limit:"16",lat:String(CENTER.lat),lon:String(CENTER.lon),osm_tag:"building"}))url.searchParams.set(key,value);
+  const response=await fetch(url,{signal,headers:{"Accept":"application/json"}});
+  if(!response.ok)throw new Error("photon_failed");
+  const payload=await response.json();
+  if(!Array.isArray(payload?.features))throw new Error("photon_invalid_response");
+  return payload.features;
 }
 
 // Both lookups share the exact municipal building resolver. Historical recovery
@@ -213,6 +261,25 @@ function routeSettlement(value: unknown) {
   const aliases: Record<string,string> = {poltava:"полтава",rozsoshentsi:"розсошенці",shcherbani:"щербані",horbanivka:"горбанівка"};
   return aliases[v] || v;
 }
+function exactTypedStreet(a:unknown,b:unknown){
+  const x=routeStreet(a),y=routeStreet(b);
+  return Boolean(x.name&&x.name===y.name&&(!x.type||!y.type||x.type===y.type));
+}
+// A duplicated address at distinct coordinates cannot be presented as one verified house.
+function withoutAmbiguousHouses(items:any[]){
+  const groups=new Map<string,Set<string>>();
+  for(const item of items){
+    if(!item.houseNumber)continue;
+    const street=routeStreet(item.street);
+    const key=JSON.stringify([routeSettlement(item.settlement),street.name,routeHouse(item.houseNumber)]);
+    if(!groups.has(key))groups.set(key,new Set());
+    groups.get(key)!.add([Number(item.lat).toFixed(5),Number(item.lon).toFixed(5)].join(","));
+  }
+  return items.filter(item=>{
+    const street=routeStreet(item.street);
+    return !item.houseNumber||groups.get(JSON.stringify([routeSettlement(item.settlement),street.name,routeHouse(item.houseNumber)]))?.size===1;
+  });
+}
 function uniqueExactRoutes(items: any[], street: string, settlement: string, house: string) {
   const target=routeStreet(street);
   const exact=items.filter(item=>{
@@ -221,6 +288,50 @@ function uniqueExactRoutes(items: any[], street: string, settlement: string, hou
     return Boolean(target.name&&s.name===target.name&&(!s.type||!target.type||s.type===target.type)&&routeHouse(item.houseNumber)===routeHouse(house)&&routeSettlement(item.settlement)===routeSettlement(settlement)&&Number.isFinite(item.lat)&&Number.isFinite(item.lon)&&distanceKm(CENTER.lat,CENTER.lon,item.lat,item.lon)<=ADDRESS_SEARCH_RADIUS_KM);
   });
   return [...new Map(exact.map(item=>[item.lat.toFixed(5)+","+item.lon.toFixed(5),item])).values()];
+}
+// Local public building address snapshot. No network, customer data, or road
+// distance inference. A missing/ambiguous record is a miss, never a guessed point.
+type LocalAddressRow = [string,string,string,number,number,string];
+const localBuildingsByHouse = new Map<string,LocalAddressRow[]>();
+for(const row of localAddressIndex.rows as LocalAddressRow[]){
+  const name=routeStreet(row[1]).name,house=routeHouse(row[2]);
+  if(!name||!house||!Number.isFinite(row[3])||!Number.isFinite(row[4]))continue;
+  const key=JSON.stringify([name,house]);
+  const group=localBuildingsByHouse.get(key)||[];
+  group.push(row);localBuildingsByHouse.set(key,group);
+}
+function localBuildingSearch(street:string,settlement:string,house:string){
+  const target=routeStreet(street),targetHouse=routeHouse(house),town=routeSettlement(settlement);
+  if(!target.name||!targetHouse||town==="полтава")return {suggestions:[],ambiguous:false};
+  const rows=localBuildingsByHouse.get(JSON.stringify([target.name,targetHouse]))||[];
+  const addressed=rows.filter(row=>(!town||routeSettlement(row[0])===town)&&exactTypedStreet(street,row[1]))
+    .filter(row=>distanceKm(CENTER.lat,CENTER.lon,row[3],row[4])<=localAddressIndex.radiusKm)
+    .map(row=>{
+      const [place,streetName,houseNumber,lat,lon]=row;
+      const label=`${streetName}, ${houseNumber}`,areaType=isPoltavaSettlement(place)?"city":"outside";
+      return {label,address:`${place}, ${label}`,meta:`${place} · точний будинок · © OpenStreetMap`,street:streetName,houseNumber,settlement:place,areaType,
+        distanceKm:Math.round(distanceKm(CENTER.lat,CENTER.lon,lat,lon)*10)/10,lat,lon,provider:"osm_local_index"};
+    });
+  const safe=withoutAmbiguousHouses(addressed);
+  const unique=[...new Map(safe.map(item=>[JSON.stringify([routeSettlement(item.settlement),routeStreet(item.street).name,routeHouse(item.houseNumber),item.lat.toFixed(5),item.lon.toFixed(5)]),item])).values()];
+  // A city-only hit continues through the established city/municipal providers.
+  // Bare exact suburban input must display explicit settlement choices; it is
+  // never silently converted to a verified address by the frontend.
+  const suburban=addressed.some(item=>routeSettlement(item.settlement)!=="полтава");
+  if(!town&&!suburban)return {suggestions:[],ambiguous:false};
+  if(town&&unique.length!==1)return {suggestions:[],ambiguous:addressed.length>0};
+  const ambiguous=addressed.some(item=>routeSettlement(item.settlement)!=="полтава"&&!safe.includes(item));
+  return {suggestions:unique.sort((a,b)=>a.distanceKm-b.distanceKm).slice(0,8),ambiguous};
+}
+function manualHouseSuggestion(parsed:ReturnType<typeof parseHouseQuery>,q:string){
+  return {
+    label:`${parsed.street}, ${parsed.houseNumber}`,
+    address:parsed.safe?[parsed.settlement,parsed.street,parsed.houseNumber].filter(Boolean).join(", "):q,
+    meta:`${parsed.settlement||"Населений пункт уточнить менеджер"} · точний номер введено · менеджер перевірить`,
+    street:parsed.street,houseNumber:parsed.houseNumber,settlement:parsed.settlement,
+    areaType:parsed.settlement?(isPoltavaSettlement(parsed.settlement)?"city":"outside"):"unknown",
+    distanceKm: null, lat: null, lon: null, manualAddress: true, approximateCoordinates: true,
+  };
 }
 async function municipalAdminAuthorized(req: Request) {
   const token=(req.headers.get("Authorization")||"").match(/^Bearer (.+)$/i)?.[1];
@@ -276,14 +387,11 @@ async function municipalHistoricalSearch(street: string, house: string, publicLo
 // Public fallback for a Poltava street fragment or street + building. No
 // customer fields, apartment/entrance text, or explicit other settlements.
 function publicMunicipalTarget(raw: string) {
-  const q=cleanQuery(raw);
-  const match=q.match(/^(.*?)[,\s]+(\d+[\p{L}\p{N}/-]*)$/u);
-  const house=match?.[2]||"";
-  let street=(match?.[1]||q).trim().replace(/^(?:місто\s+|м\.\s*)?полтава(?:\s*,\s*|\s+)/iu,"");
-  if(/[,;]|^(?:місто|село|селище|смт\.?|[мс]\.)\s+|^(?:Розсошенці|Щербані|Горбанівка)\s+/iu.test(street))return null;
-  if(/під[’'ʼ`]?їзд|подъезд|квартир|код\s+домофон|орієнтир|телефон|поверх|(?:^|\s)кв\.(?:\s|$)/iu.test(street))return null;
-  const minimum=house?3:4;
-  return routeStreet(street).name.length>=minimum&&municipalInputAllowed(street,house||"1")?{street,house}:null;
+  const parsed=parseHouseQuery(raw);
+  if(!parsed.safe||parsed.settlement&&routeSettlement(parsed.settlement)!=="полтава")return null;
+  const street=parsed.street,house=parsed.houseNumber;
+  if(/[,;]/u.test(street))return null;
+  return routeStreet(street).name.length>=(house?3:4)&&municipalInputAllowed(street,house||"1")?{street,house}:null;
 }
 // This is a per-instance concurrency limit, not a global rate limiter. Coalesce
 // simultaneous identical requests. Only street-only hints are cached briefly;
@@ -303,10 +411,14 @@ async function publicMunicipalSearch(street:string,house:string){
 async function historicalRouteSearch(body: any, municipalFallback=false) {
   const street = cleanQuery(body?.street), settlement = cleanQuery(body?.settlement), house = cleanQuery(body?.houseNumber);
   if (!street || !settlement || !/^\d+[\p{L}\p{N}/-]*$/u.test(house)) return { suggestions: [] };
+  const indexed=localBuildingSearch(street,settlement,house);
+  if(indexed.ambiguous)return {suggestions:[],providerUnavailable:false};
+  if(indexed.suggestions.length===1)return {suggestions:indexed.suggestions,providerUnavailable:false};
   const allowMunicipal=municipalFallback&&routeSettlement(settlement)==="полтава"&&municipalInputAllowed(street,house);
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), allowMunicipal ? 5000 : 9500);
   const structured = new URL("https://photon.komoot.io/structured");
   for (const [key, value] of Object.entries({ city: settlement, street, housenumber: house, countrycode: "UA", bbox: SERVICE_BBOX, limit: "12", lat: String(CENTER.lat), lon: String(CENTER.lon) })) structured.searchParams.set(key, value);
+  structured.searchParams.set("osm_tag","building");
   let failed = false, completed = false, suggestions:any[]=[];
   try {
     let features: any[] = [];
@@ -370,16 +482,25 @@ Deno.serve(async (req: Request) => {
   if (q.length < 3) return json(req, { suggestions: [], minChars: 3 });
 
   const publicLookup=body?.publicLookup===true&&req.method==="POST"&&ALLOWED_ORIGINS.has(req.headers.get("origin")||"");
-  const municipalTarget=publicLookup?publicMunicipalTarget(q):null;
-  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), municipalTarget?2400:5200);
+  const intent=parseHouseQuery(q);
+  if(intent.safe&&intent.houseNumber){
+    const indexed=localBuildingSearch(intent.street,intent.settlement,intent.houseNumber);
+    if(indexed.suggestions.length||indexed.ambiguous){
+      const suggestions=indexed.suggestions.length?indexed.suggestions:[manualHouseSuggestion(intent,q)];
+      return json(req,{suggestions,provider:"OpenStreetMap / local address index",quoteProvider:"OSRM",addressSearchRadiusKm:ADDRESS_SEARCH_RADIUS_KM,providerDegraded:false});
+    }
+  }
+  const municipalTarget=publicLookup&&(!intent.settlement||routeSettlement(intent.settlement)==="полтава")?publicMunicipalTarget(q):null;
+  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), intent.houseNumber?9500:municipalTarget?2400:5200);
   try {
     const parsed = parseHouseQuery(q);
     const seenFeatures = new Set<string>();
     const features: any[] = [];
     let providerFailed = false, exactRelevantHouseFound = false;
-    for (const candidate of searchVariants(q)) {
+    const variants=parsed.safe?searchVariants(q):[];
+    for (const [index,candidate] of variants.entries()) {
       try {
-        const batch = await photonSearch(candidate, controller.signal);
+        const batch = index===0&&parsed.houseNumber&&parsed.settlement ? await photonStructuredBuilding(parsed.street,parsed.settlement,parsed.houseNumber,controller.signal) : await photonSearch(candidate, controller.signal, Boolean(parsed.houseNumber)&&index===0);
         for (const feature of batch) {
           const point = coordinates(feature);
           const p = feature?.properties || {};
@@ -388,7 +509,7 @@ Deno.serve(async (req: Request) => {
           seenFeatures.add(key);
           features.push(feature);
           const featureStreet = text(p.street) || (p.osm_key === "highway" ? text(p.name) : "") || (p.type === "street" ? text(p.name) : "");
-          if (parsed.houseNumber && streetMatchScore(parsed.street, featureStreet) >= 3 && routeHouse(parsed.houseNumber) === routeHouse(p.housenumber)) exactRelevantHouseFound = true;
+          if (exactBuildingFeature(feature) && parsed.houseNumber && exactTypedStreet(parsed.street, featureStreet) && routeHouse(parsed.houseNumber) === routeHouse(p.housenumber) && settlementOf(p) && (!parsed.settlement || routeSettlement(parsed.settlement)===routeSettlement(settlementOf(p))) && inSearchArea(feature)) exactRelevantHouseFound = true;
         }
       } catch (err) {
         if ((err as any)?.name === "AbortError"&&!publicLookup) throw err;
@@ -399,9 +520,9 @@ Deno.serve(async (req: Request) => {
     }
 
     const seen = new Set<string>();
-    let suggestions: any[] = features.filter(inSearchArea).map(formatFeature).filter(Boolean)
+    let suggestions: any[] = withoutAmbiguousHouses(features.filter(inSearchArea).map(formatFeature).filter(item=>item&&(!parsed.houseNumber||!item.houseNumber||exactTypedStreet(parsed.street,item.street))))
       .map((item: any) => ({ ...item, streetScore: streetMatchScore(parsed.street, item.street || item.label), exactHouse: normalizeHouse(parsed.houseNumber) && routeHouse(parsed.houseNumber) === routeHouse(item.houseNumber) }))
-      .filter((item: any) => !parsed.street || item.streetScore > 0)
+      .filter((item: any) => (!parsed.street || item.streetScore > 0) && (!parsed.settlement || routeSettlement(item.settlement)===routeSettlement(parsed.settlement)))
       .sort((a: any, b: any) => Number(Boolean(b.exactHouse)) - Number(Boolean(a.exactHouse)) || b.streetScore - a.streetScore || Number(Boolean(b.houseNumber)) - Number(Boolean(a.houseNumber)) || a.distanceKm - b.distanceKm)
       .filter((item: any) => { const key = String(item.address).toLocaleLowerCase("uk-UA"); if (seen.has(key)) return false; seen.add(key); return true; })
       .map(({ streetScore, exactHouse, ...item }: any) => item);
@@ -420,7 +541,8 @@ Deno.serve(async (req: Request) => {
     } else if(municipalTarget){
       clearTimeout(timer);
       const exact=uniqueExactRoutes(features.filter(inSearchArea).map(formatFeature).filter(Boolean),municipalTarget.street,"Полтава",municipalTarget.house);
-      if(exact.length!==1){
+      const verifiedElsewhere=!parsed.settlement&&suggestions.some(item=>routeSettlement(item.settlement)!=="полтава"&&routeHouse(item.houseNumber)===routeHouse(parsed.houseNumber)&&exactTypedStreet(parsed.street,item.street));
+      if(exact.length!==1&&!verifiedElsewhere){
         suggestions=suggestions.filter(item=>!item.houseNumber||routeSettlement(item.settlement)!=="полтава");
         const registry=await publicMunicipalSearch(municipalTarget.street,municipalTarget.house);
         if(registry.suggestions.length===1)suggestions=[registry.suggestions[0],...suggestions.filter(item=>!item.houseNumber)];
@@ -430,21 +552,12 @@ Deno.serve(async (req: Request) => {
 
     // Autocomplete is an assistant, not a gate. If OSM/Photon knows the street but
     // misses the typed building (or returns only neighbouring houses), put the
-    // user's own Poltava address first as a manual option. It has no invented
+    // user's own address first as a manual option. It has no invented
     // coordinates and therefore can never pollute route/fuel analytics.
-    const exactHouse = parsed.houseNumber && suggestions.some((item: any) => streetMatchScore(parsed.street, item.street || item.label) >= 3 && routeHouse(parsed.houseNumber) === routeHouse(item.houseNumber));
+    if(parsed.houseNumber) suggestions=suggestions.filter(item=>!item.houseNumber||(exactTypedStreet(parsed.street,item.street||item.label)&&routeHouse(item.houseNumber)===routeHouse(parsed.houseNumber)));
+    const exactHouse = parsed.houseNumber && suggestions.some((item: any) => exactTypedStreet(parsed.street, item.street || item.label) && routeHouse(parsed.houseNumber) === routeHouse(item.houseNumber));
     if (parsed.houseNumber && !exactHouse) {
-      const streetItem = suggestions.find((item: any) => streetMatchScore(parsed.street, item.street || item.label) >= 2);
-      const canonicalStreet = municipalTarget?municipalTarget.street:text(streetItem?.street || streetItem?.label || parsed.street);
-      const settlement = municipalTarget?"Полтава":text(streetItem?.settlement) || "Полтава";
-      suggestions.unshift({
-        label: `${canonicalStreet}, ${parsed.houseNumber}`,
-        address: `${settlement}, ${canonicalStreet}, ${parsed.houseNumber}`,
-        meta: `${settlement} · точний номер введено · менеджер перевірить`,
-        street: canonicalStreet, houseNumber: parsed.houseNumber, settlement,
-        areaType: isPoltavaSettlement(settlement) ? "city" : "outside",
-        distanceKm: null, lat: null, lon: null, manualAddress: true, approximateCoordinates: true,
-      });
+      suggestions.unshift(manualHouseSuggestion(parsed,q));
     }
 
     suggestions = suggestions.slice(0, 8);

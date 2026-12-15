@@ -66,16 +66,20 @@ function bookingTask(){return document.querySelector('#booking-products')?.datas
 function bookingDates(){const dates=[...document.querySelectorAll('#booking-dates input[type="date"]')],windows=[...document.querySelectorAll('#booking-dates select')];return{start_date:dates[0]?.value||'',return_date:dates[1]?.value||'',pickup_window:windows[0]?.value||'morning',return_window:windows[1]?.value||'evening'}}
 function rentalDays(d){return Number(window.VACLEANER_CORE?.rentalDays?.(d.start_date,d.return_date,d.pickup_window,d.return_window)||0)}
 function fulfillment(){const b=document.querySelector('#booking-extras .booking-choice-row button.is-selected,#booking-extras .booking-choice-row button[aria-pressed="true"]');const t=clean(b?.textContent,80);return /^Доставка/.test(t)?'delivery':/^Самовивіз/.test(t)?'pickup':''}
-function normalizeSettlement(v){return clean(v,80).toLocaleLowerCase('uk-UA').replace(/^[смт.\s]+/u,'').replace(/[’`]/g,"'").trim()}
+function normalizeSettlement(value) {
+  const key=String(value||"").normalize("NFKC").trim().toLocaleLowerCase("uk-UA").replace(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu,"").replace(/[’ʼ`]/gu,"'").replace(/\s+/g," ").trim();
+  const aliases={poltava:"полтава",rozsoshentsi:"розсошенці",shcherbani:"щербані",horbanivka:"горбанівка"};
+  return Object.hasOwn(aliases,key)?aliases[key]:key;
+}
 function deliveryQuote(){
   const mode=fulfillment();if(mode!=='delivery')return{delivery_zone:mode||'',delivery_amount:0,delivery_quote_required:false};
   const raw=window.VACLEANER_CORE?.deliveryPricing||{},zones=(Array.isArray(raw.zones)&&raw.zones.length?raw.zones:[{maxKm:15,amount:350},{maxKm:20,amount:500},{maxKm:30,amount:700},{maxKm:40,amount:900}]).map(x=>({maxKm:Number(x.maxKm),amount:Number(x.amount)})).sort((a,b)=>a.maxKm-b.maxKm);
   const input=document.querySelector('.booking-delivery-address input[type="text"]:not([data-vac-address-detail])');const address=clean(input?.value,220);
   if(!address)return{delivery_zone:'pending',delivery_amount:Number(raw.local)||250,delivery_quote_required:false};
-  const meta=window.__VAC_DELIVERY_META__?.()||{};const settlement=clean(meta.settlement||address.split(',')[0],80),norm=normalizeSettlement(settlement);
+  const meta=window.__VAC_DELIVERY_META__?.()||{};const settlement=clean(meta.settlement||window.__VAC_PARSE_DELIVERY_ADDRESS__?.(address)?.settlement||'',80),norm=normalizeSettlement(settlement);
   const local=(raw.localSettlements||['Полтава','Розсошенці','Щербані','Горбанівка']).some(item=>normalizeSettlement(item)===norm);
   if(local)return{delivery_zone:'local',delivery_amount:Number(raw.local)||250,delivery_quote_required:false,delivery_distance_km:0};
-  const distance=Number(meta.routeKm),tier=Number.isFinite(distance)?zones.find(row=>distance<=row.maxKm):null,max=Number(raw.maxRouteKm)||Number(zones.at(-1)?.maxKm)||40;
+  const distance=meta.routeKm==null||meta.routeKm===''?NaN:Number(meta.routeKm),tier=Number.isFinite(distance)?zones.find(row=>distance<=row.maxKm):null,max=Number(raw.maxRouteKm)||Number(zones.at(-1)?.maxKm)||40;
   if(meta.verified===true&&Number.isFinite(distance)&&distance>=0){
     if(!tier||distance>max)return{delivery_zone:'agreement',delivery_amount:0,delivery_quote_required:true,delivery_distance_km:distance};
     return{delivery_zone:'route_zone',delivery_amount:tier.amount,delivery_quote_required:false,delivery_distance_km:distance,delivery_zone_max_km:tier.maxKm};
