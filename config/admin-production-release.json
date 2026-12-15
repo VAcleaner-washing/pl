@@ -1,34 +1,34 @@
 {
-  "version": "4.3.107",
-  "build": 4407,
-  "reviewMode": "admin-4407-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "6bcd07ba2b76dcc92c67a1a96a932eae1c685523",
+  "version": "4.3.108",
+  "build": 4408,
+  "reviewMode": "admin-4408-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "2d0654dab0d267e76d2e1001d9f4da1245e0c935",
   "applicationFixes": [
     {
       "path": "assets/address-autocomplete.js",
-      "sha256": "5bd358324227ce179636b427888b308bc766d4b88838a146984eea42e12882be",
-      "reason": "Bounded background autocomplete and exact-address/manual fallback without blocking submission."
-    },
-    {
-      "path": "assets/public-booking-slots.js",
-      "sha256": "50927f023b930e097b587973743a8574ef13c423ddcfe18a6ba795324da1f078",
-      "reason": "Preserve entered address while normalizing public booking requests."
+      "sha256": "71056f334f893e1a59dee6dbf415fc60c4ca614d770a6bfccc6a7ce79c9f7f91",
+      "reason": "Exact local building index and canonical settlement aliases; safe manual fallback."
     },
     {
       "path": "assets/admin-v250.js",
-      "sha256": "53bbb44b014cf4e63a2e09690541b58df9a6b9af60410595b25428ce966374ba",
-      "reason": "Authorized historical route fallback and honest missing-distance semantics."
+      "sha256": "fc4ce44a1925bc903c0e7a653d4e8ef2d8ca41ced243663247f325de77478c76",
+      "reason": "Current delivery quotes use explicit canonical settlement; preserve historical finance."
     },
     {
-      "path": "sandbox/ui.js",
-      "sha256": "b9e8ccd4ed47758dcd61f014b024c9ee53fa281a17610338bdf9634135ab17d1",
-      "reason": "Admin route fallback UI."
+      "path": "assets/booking-funnel-analytics.js",
+      "sha256": "80c532cc5afab16d4a3517a8e3e9c73d07b39d4d12bdef81b05f3d1db226bf4f",
+      "reason": "Canonical current locality pricing parity."
+    },
+    {
+      "path": "assets/public-booking-slots.js",
+      "sha256": "7411f9ebc221eea0d0d202ae60bba912bfafd9fa44ee46d280b865923a66a617",
+      "reason": "Preserve explicit address, manual booking and verified delivery price parity."
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "9001782316d837a2a67172e22e9dbd373f7c0f1a96aecbd1b344d39bf8d789bd",
+  "artifactTreeSha256": "c1fec207ac684a6c7de3bbab10b178db4bb50259723f51bfa7f50531fed1c36e",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "77059071b4fe771a568745f0f580b1f3db69be240262d9aa46c36752e54afc4e",
+  "reviewArchiveSha256": "d223a2fce7dcf41144ebc03ea916725e2ce25164c2902ce9ae3f4c5eef7f8476",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -72,17 +72,20 @@
     145,
     146,
     147,
-    148
+    148,
+    150
   ],
   "backendFixes": [
-    "vacleaner-address-v1 v15 deployed exact reviewed index.ts, SHA-256 2634c388c702f499c09564fdf7e3605c0e1c632844b2ba4fe48d909980df4d4c; exact code readback matched staging v2 and reviewed source. Gateway JWT setting unchanged; admin municipal search verifies authentication internally. No migration or other Edge rollout."
+    "vacleaner-address-v1 v16 deployed exact approved source, bundle SHA-256 c1331dddd99ff628b6472d08b02375ba8f073412538dc8ee4a7479a6503374cb; readback matches all reviewed files and staging; existing verify_jwt=false preserved.",
+    "vacleaner-booking-v5 v28 deployed exact approved source, bundle SHA-256 27f5717da2daf8d460340a4dd6ee93f566e5073c7239ac942c9677ae1151187a; readback matches all reviewed files and staging; existing verify_jwt=false preserved.",
+    "vacleaner-admin-bookings-v4 v14 deployed exact approved source, bundle SHA-256 d6a059a9fad5dce6e2b6e01346243d0f4d9e71c1c54d578961fac59fa81ecd20; readback matches all reviewed files and staging; existing verify_jwt=false preserved."
   ],
-  "generatedBackendVersionStamp": "Staging public partial/exact search, unavailable legacy, origin denial and unauthorized admin verified. Production source readback exact; public street hint and manual exact-address fallback, legacy HTTP 200, denied origin HTTP 403 and unauthorized admin HTTP 401. No production booking writes. The result does not guarantee all addresses or fast provider replies. Sequential production sample: two full addresses returned manual options in 4.33 and 5.14 seconds; no false coordinates. Earlier concurrent sample returned a useful street hint and a manual full address in about 8 seconds. Phone/site end-to-end benchmark remains open.",
-  "candidateEvidenceRun": 49363548345,
-  "candidateEvidenceCommit": "6bcd07ba2b76dcc92c67a1a96a932eae1c685523",
-  "candidateEvidenceArtifact": 16798450856,
-  "candidateEvidenceOuterSha256": "84ee5c20037cf887e7569cf17448ae9c15b53461118a530316db52d7b5ae3cad",
-  "reviewEvidence": "Owner supplied independent APPROVE on 2026-12-14 at 21:19 Kyiv for exact PR #150 head 6bcd07ba2b76dcc92c67a1a96a932eae1c685523, CI 49363548345, scope 49363548425, review artifact 16798450856 and production-pages 16798400969 (production outer SHA-256 0de6c803fa1895f7f75716f31b6d28bf4c0299877e6a448072a4c212e440b41e). 277/277 byte-identical; all manifest hashes and five key source blob hashes verified. Independent source and exact-artifact JS checks passed: authorized fallback, exact house suffix, wrong house/settlement/ambiguous-coordinate rejection, historical estimate rejection, bounded timeout, manual payload, separate entrance, stable retry UUID, omitted unknown distances and explicit settlement. Hosted Chromium/WebKit public recovery and synthetic submission passed; technical CI 9/9 green. No blocking findings. Independent local full browser rerun blocked by environment policy; staging PASS as reported; physical iPhone not tested. No production mutations during review; reviewed server rollout and read-only smoke verified before receipt.",
+  "generatedBackendVersionStamp": "Production readback 10/10 files matches approved source. Read-only public API smoke 9/9: exact local index returns two public Rozsoshentsi buildings, canonical settlement for Latin/prefix and suffix, unauthorized historical 401, denied origin 403; Cyrillic/Latin verified and manual suffix local 250 UAH, outside 2km 350 UAH, unknown address manual agreement with null distance. No booking created, no schema change. Address sample cloud HTTP time 7.45s concurrent; not physical phone latency.",
+  "candidateEvidenceRun": 49471861073,
+  "candidateEvidenceCommit": "2d0654dab0d267e76d2e1001d9f4da1245e0c935",
+  "candidateEvidenceArtifact": 16847382611,
+  "candidateEvidenceOuterSha256": "e9c33aa1fa71dfd2d528f3c57650a57e3dc15926583d212b33614a44eb5f4e9b",
+  "reviewEvidence": "Owner supplied independent re-review APPROVE 2026-12-15 08:15 Kyiv for exact PR #151 head 2d0654dab0d267e76d2e1001d9f4da1245e0c935, CI 49471861073, scope 49471861101, review artifact 16847382611 and production artifact 16847367640 (outer SHA256 83088727b8a3233d7cc8bd69fb1c84c7c29f72cb0a55d39fa214947f7806e0f5). 277/277 byte-identical; manifest/archive digests and four frontend blobs independently verified. Previous P1 closed: independent tariff tests 945/945 across public/admin/analytics and backend TS/JS; historical calculator 70/70 identical, fuel/historical routes/weekly finance unchanged. Total 1015/1015. Technical CI 9/9. Staging 8/8 as reported, not independently rerun. No blocking findings. No physical iPhone or independent full-browser rerun. No production mutations in review.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
