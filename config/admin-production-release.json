@@ -1,24 +1,19 @@
 {
-  "version": "4.3.109",
-  "build": 4409,
-  "reviewMode": "admin-4409-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "ad561c7bfc9a4e5974ecdece8b5fe13ce5f59c97",
+  "version": "4.3.110",
+  "build": 4410,
+  "reviewMode": "admin-4410-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "a95d0ec5f56d0bc04e827ecbc93269e01ef477a1",
   "applicationFixes": [
     {
-      "path": "assets/address-autocomplete.js",
-      "sha256": "83e2bb6d0631ce55e44d1463b7c17588d402ca036e989f7206507e585fdb0b96",
-      "reason": "Historic exact address lookup and bounded road-only estimate retry; shared legacy note normalization."
-    },
-    {
-      "path": "assets/admin-v250.js",
-      "sha256": "52e5ae52988f9eb019957d83b569db43ae85e73b441c496839074d9e15c47ecb",
-      "reason": "Finance and booking detail share missing locality classification; no tariff or route-save contract changes."
+      "path": "assets/admin-v4321.css",
+      "sha256": "bc86442c7fdcbecf3eafc83f4a373675ea10a8f6ea49008f76c845796003de08",
+      "reason": "Mobile Operations 10px history-to-details separation, no desktop or business logic change."
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "05af35790c033f0edf45ed9f4a8ca21b2cbddeafd268ab4dc64b3a667e5f2924",
+  "artifactTreeSha256": "f65e854301615332e397bf507e2d996587354709e89bd9947ef8f823fb0a3398",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "4c3a4219d16ce0c9575aff19b7df2dc33e6803b6a59a67912c333e73bb4a1066",
+  "reviewArchiveSha256": "608b3f6f5847a6dd4742252ad9f5a4b7faee3498dfd8f2b3e59d60d747703371",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -64,18 +59,18 @@
     147,
     148,
     150,
-    151
+    151,
+    152
   ],
   "backendFixes": [
-    "vacleaner-address-v1 production v17, R4 v6, exact reviewed two-file source, bundle SHA-256 99f9c0effaf813f542f56f6336ee62f72b67c56d37f01645241bd619da6d351e, verify_jwt false unchanged.",
-    "No schema, rate, booking, finance, or other Edge Function change."
+    "No new backend changes. Prior 4409 address-v1 production v17 and staging R4 v6 retained, exact accepted source; no data, schema, rates or Edge changes."
   ],
-  "generatedBackendVersionStamp": "Staging and production readback 2/2 exact files and smoke 4/4 each: public civic building returns unique indexed address, explicit missing locality returns no suggestion, unauthorized municipal fallback 401, public civic route quote road_city 4.6 km. No customer record or booking mutation, no authenticated manager-token live test; synthetic auth regression green.",
-  "candidateEvidenceRun": 49636768638,
-  "candidateEvidenceCommit": "ad561c7bfc9a4e5974ecdece8b5fe13ce5f59c97",
-  "candidateEvidenceArtifact": 16925341432,
-  "candidateEvidenceOuterSha256": "96a375e25705606e0c10dfc715e360116cdead24b212d4537f28f7b47b9f9868",
-  "reviewEvidence": "Separate independent reviewer APPROVE exact PR #152 head ad561c7bfc9a4e5974ecdece8b5fe13ce5f59c97, 16 December 2026 Kyiv. Review candidate artifact16925341432 and production artifact16925636856 (outer a1673f416d5bbbf9fe2d6f8953d86a1835ea4deae1ac0f083adb83a744f893f3); archive CRCs, all manifest hashes and 277/277 bytes verified independently. Exact artifact synthetic route tests 58/58 verify legacy note classification in finance/detail, no guessed settlement/estimated distance, changed address and reconciliation protection. Prior head finding CLOSED. CI technical 8/8 and scope49636768673 green. R4 and production address-v1 readback and public-only synthetic checks 4/4 each. Full independent browser rerun and physical iPhone not performed; hosted Chromium, WebKit and Operations passed. No real customer routes mutated.",
+  "generatedBackendVersionStamp": "Only deterministic version/cache stamp; no backend rollout for this UI-only release.",
+  "candidateEvidenceRun": 49667080372,
+  "candidateEvidenceCommit": "a95d0ec5f56d0bc04e827ecbc93269e01ef477a1",
+  "candidateEvidenceArtifact": 16938404862,
+  "candidateEvidenceOuterSha256": "cb15b5fa16435b34e746a252d356f81ea266ab4fd11d009c7912d7fdb54b0ebb",
+  "reviewEvidence": "Independent APPROVE exact PR153 a95d0ec5f56d0bc04e827ecbc93269e01ef477a1. Review artifact16938404862 and production16938048242 (outer SHA 880573d6f226ba0a82a4fdccbb23ffe012c57698c5b923c1eb0f7774b3631fc2). Independent CRC, manifest and 277/277 bytes verified. Visually inspected all twelve screenshots and result geometry from Chromium16937834321/WebKit16939288761 at 320/390/440, collapsed/expanded: gap10px, action54px, center hit true, no horizontal overflow. Hosted Operations 351/351 per mobile engine; technical8/8 and scope49667080256 green. No full independent local browser rerun or physical iPhone. No backend/data mutations.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
