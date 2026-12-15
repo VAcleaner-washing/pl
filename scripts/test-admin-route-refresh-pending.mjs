@@ -272,7 +272,12 @@ await check('exact road candidate preserves settlement and ignores neighbour, ap
 });
 await check('OSRM estimate is never returned as historical road distance',async()=>{
  const h=providerHarness(async(url,options,index)=>index===1?{ok:true,json:async()=>({suggestions:[{houseNumber:'1',street:'Тестова',settlement:'Полтава',lat:49.5,lon:34.5}]})}:{ok:true,json:async()=>({routeKm:6.5,distanceSource:'estimate_city'})});
- await assert.rejects(h.context.resolveRouteForAddress('Полтава, Тестова 1',{reportErrors:true}),error=>error.code==='delivery_route_unavailable');
+ await assert.rejects(h.context.resolveRouteForAddress('Полтава, Тестова 1',{reportErrors:true}),error=>error.code==='delivery_route_unavailable');assert.equal(h.calls.length,3,'one retry only');
+});
+await check('one transient estimate can recover to a genuine road route',async()=>{
+ const h=providerHarness(async(url,options,index)=>index===1?{ok:true,json:async()=>({suggestions:[{houseNumber:'1',street:'Тестова',settlement:'Полтава',lat:49.5,lon:34.5}]})}:{ok:true,json:async()=>index===2?{routeKm:6.5,distanceSource:'estimate_city'}:{routeKm:7.2,distanceSource:'road_city',pricingDistanceKm:0}});
+ const result=await h.context.resolveRouteForAddress('Полтава, Тестова 1',{reportErrors:true});
+ assert.equal(result.routeKm,7.2);assert.equal(h.calls.length,3);assert.equal(h.time.pending,0);
 });
 await check('ambiguous exact houses are not persisted and do not trigger road lookup',async()=>{
  const item={houseNumber:'1',street:'Тестова',settlement:'Полтава',lat:49.5,lon:34.5};
@@ -287,6 +292,34 @@ await check('unqualified historical address is not silently geocoded as Poltava'
  const h=providerHarness(()=>{throw new Error('provider must not run')});
  assert.equal(await h.context.resolveRouteForAddress('Перспективна 2',{reportErrors:true}),null);
  assert.equal(h.calls.length,0);
+});
+await check('missing settlement gets its own actionable category, separate from provider outage',async()=>{
+ const h=harness({count:3});h.context.window.__VAC_HISTORICAL_ROUTE_ADDRESS_INFO__=value=>({missingSettlement:value.endsWith('1')});
+ h.setResolver(async(value)=>{if(value.endsWith('1')||value.endsWith('2'))return null;throw Object.assign(new Error('synthetic outage'),{code:'delivery_route_unavailable'})});
+ await h.run();assertIdle(h);assert.equal(h.writes().length,0);assert.match(h.snapshot().message,/1 адрес без населеного пункту/);assert.match(h.snapshot().message,/1 адрес не вдалося точно знайти/);assert.match(h.snapshot().message,/1 не розраховано/);
+});
+await check('historical note classification agrees with resolver in finance and booking detail',async()=>{
+ const provider=providerHarness(()=>{throw new Error('no network for missing settlement')});
+ const h=harness({count:3});
+ h.context.window.__VAC_HISTORICAL_ROUTE_ADDRESS_INFO__=provider.context.historicalRouteAddressInfo;
+ h.state.bookings[0].fulfillment_address='вул. Вигадана, 42А';
+ h.state.bookings[1].fulfillment_address='вул. Вигадана, 42А (двір)';
+ h.state.bookings[2].fulfillment_address='Полтава, вул. Вигадана, 42А (двір)';
+ for(const value of h.state.bookings.slice(0,2).map(row=>row.fulfillment_address)){
+  assert.equal(provider.context.historicalRouteAddressInfo(value).missingSettlement,true);
+  assert.equal(await provider.context.resolveRouteForAddress(value,{reportErrors:true}),null);
+ }
+ assert.equal(provider.calls.length,0);
+ const explicit=provider.context.historicalRouteAddressInfo(h.state.bookings[2].fulfillment_address);
+ assert.equal(explicit.missingSettlement,false);assert.equal(explicit.target.settlement,'Полтава');assert.equal(explicit.target.houseNumber,'42А');
+ h.setResolver(async()=>null);
+ await h.run();assertIdle(h);assert.equal(h.writes().length,0);
+ assert.match(h.snapshot().message,/2 адрес без населеного пункту/);assert.match(h.snapshot().message,/1 адрес не вдалося точно знайти/);
+ for(const b of h.state.bookings.slice(0,2)){
+  assert.equal(await h.detail(b),false);assert.equal(h.context.detailRouteLabel(b),'Уточніть населений пункт');
+ }
+ assert.equal(await h.detail(h.state.bookings[2]),false);assert.equal(h.context.detailRouteLabel(h.state.bookings[2]),'Не знайдено');
+ assert.equal(h.writes().length,0);
 });
 await check('batch cannot save an estimate even if resolver regresses',async()=>{
  const h=harness({count:1});h.setResolver(async()=>({routeKm:6.5,pricingDistanceKm:0,distanceSource:'estimate_city'}));await h.run();assertIdle(h);assert.equal(h.writes().length,0);

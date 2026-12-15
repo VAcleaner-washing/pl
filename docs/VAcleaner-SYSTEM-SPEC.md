@@ -1,9 +1,9 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.108
-**Baseline build:** 4408
-**Останнє оновлення:** 2026-12-14
+**Baseline version:** 4.3.109
+**Baseline build:** 4409
+**Останнє оновлення:** 2026-12-15
 **Власник логіки:** VAcleaner  
 
 > Якщо поведінка коду суперечить цьому документу, це вважається regression, доки зміна не була окремо погоджена, внесена сюди та захищена тестом.
@@ -6939,3 +6939,23 @@ Normal Operations на точному candidate запускає `admin_payment_
 - Canonicalize exactly the four configured local settlement aliases (Poltava, Rozsoshentsi, Shcherbani, Horbanivka) in the address provider, public quote, admin current quote, analytics event, booking-v5 and admin-bookings-v4. Apply the same explicit locality parser to admin Edge, including prefix/suffix and optional locality prefixes. Do not infer a city from a bare street, accept partial settlement matches, or use a null road distance as zero.
 - Existing configured tariff amounts, financial formulas and historical booking classification/snapshots are preserved. The previous historical-only inference path is intentionally unchanged. No database migration or historical rewrite. Generate deployment JS from the exact TS source.
 - Regression cases cover Cyrillic and Latin names, capitalization, prefix/suffix, manual and verified quotes, all four local settlements, unknown and non-local routes, provider normalization and both Edge deployment fallback variants.
+
+
+# Change record — v4.3.109 / 4409
+
+### ADDED
+- Explicit failure count for historical deliveries missing a settlement.
+
+### CHANGED
+- Historical-only city-index lookup and a single estimate retry; public address lookup and price contracts unchanged.
+
+### FIXED
+- Owner-approved DEL-005/DEL-011/DEL-012 product repair, independent of the P0–P3 development-process initiative: the historical route resolver can use the existing checksum-verified 5,128 Poltava entries in the bundled public OSM building index, but only for a uniquely matched explicit settlement, exact street/type and house number. Ambiguous city entries retain the existing strict provider path; public address search is unchanged.
+- An explicit estimate from a successful road quote triggers at most one further quote for the same exact point within the existing 36-second per-address/60-second batch cancellation limits. Both failed attempts remain unavailable; neither estimate is saved. No automatic duplicate writes.
+- Historical deliveries without an explicit settlement are reported separately from unmatched addresses and unavailable route services; the resolver, Finance and booking detail share the same historical address normalization/classification (including legacy notes such as “(двір)”). No silent default to Poltava, no inference of customer locations, no modification to original address, tariff, financial formulas or historical data.
+
+### TESTS
+- Same-change deterministic tests cover local exact city match, wrong suffix/type, ambiguous fallback, public parity, missing locality; one bounded retry after estimate, repeated estimate rejection, distinct failure category including legacy notes in Finance and booking detail, and retained write reconciliation. Existing mandatory gates and exact independent candidate review remain required.
+
+### PRESERVED / ROLLOUT
+- Compatible address-v1 Edge source and Pages release. No schema migration, new provider, paid service or bulk historical writes. Rollback to the preceding compatible Edge and Pages versions; never restore customer records or guessed km.

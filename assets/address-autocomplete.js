@@ -392,9 +392,12 @@ function historicalRouteSettlement(value){
   const v=String(value||'').toLocaleLowerCase('uk-UA').replace(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/u,'').replace(/[’'ʼ`]/gu,'').trim();
   return ({poltava:'полтава',rozsoshentsi:'розсошенці',shcherbani:'щербані',horbanivka:'горбанівка'})[v]||v;
 }
-function historicalRouteTarget(raw){
-  const p=parseDeliveryAddress(raw);
+function historicalRouteTarget(raw,p=parseDeliveryAddress(raw)){
   return p.safe&&p.settlement&&p.house&&historicalRouteStreet(p.street).name?{settlement:p.settlement,street:p.street,houseNumber:p.house}:null;
+}
+function historicalRouteAddressInfo(value){
+  const raw=normalizeHistoricalRouteAddress(value),parsed=parseDeliveryAddress(raw);
+  return {raw,target:historicalRouteTarget(raw,parsed),missingSettlement:Boolean(parsed.safe&&parsed.house&&!parsed.settlement)};
 }
 function historicalRouteExact(item,target){
   if(!item||item.manualAddress||item.approximateCoordinates||!item.houseNumber||!item.street||!item.settlement||item.lat==null||item.lon==null)return false;
@@ -412,7 +415,7 @@ async function historicalRouteRequest(body,{signal,request=fetch}={}){
   finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
 }
 async function resolveRouteForAddress(value,{signal,reportErrors=false,adminRequest}={}){
-  const raw=normalizeHistoricalRouteAddress(value),target=historicalRouteTarget(raw);
+  const {raw,target}=historicalRouteAddressInfo(value);
   if(!target)return null;
   const unavailable=()=>Object.assign(new Error('Сервіс дорожнього маршруту тимчасово недоступний.'),{code:'delivery_route_unavailable'});
   try{
@@ -426,8 +429,15 @@ async function resolveRouteForAddress(value,{signal,reportErrors=false,adminRequ
     const distinct=new Map(exact.map(item=>[Number(item.lat).toFixed(5)+','+Number(item.lon).toFixed(5),item]));
     if(distinct.size!==1)return null;
     const item=distinct.values().next().value;
-    const quoteRes=await historicalRouteRequest({action:'quote',lat:item.lat,lon:item.lon},{signal});
-    if(!quoteRes.ok)throw unavailable();
+    const quoteBody={action:'quote',lat:item.lat,lon:item.lon};
+    let quoteRes=await historicalRouteRequest(quoteBody,{signal});
+    // A successful estimate response is evidence that the road provider was
+    // temporarily unavailable, not a confirmed road distance. Retry at most
+    // once, within the existing outer lookup/batch cancellation budget.
+    if(quoteRes.ok&&['estimate','estimate_city'].includes(String(quoteRes.data?.distanceSource||''))&&!signal?.aborted){
+      quoteRes=await historicalRouteRequest(quoteBody,{signal});
+    }
+    if(!quoteRes.ok||!quoteRes.data)throw unavailable();
     const quote=quoteRes.data,routeKm=Number(quote.routeKm),pricingDistanceKm=quote.pricingDistanceKm==null?null:Number(quote.pricingDistanceKm),distanceSource=String(quote.distanceSource||'');
     if(!['road','road_city'].includes(distanceSource)||!Number.isFinite(routeKm)||routeKm<=0||routeKm>500)throw unavailable();
     return{routeKm,pricingDistanceKm:pricingDistanceKm!==null&&Number.isFinite(pricingDistanceKm)?pricingDistanceKm:null,distanceSource,address:String(item.address||raw)};
@@ -441,6 +451,7 @@ function installGlobals(){
   window.__VAC_DELIVERY_META__=()=>addressMeta(activePublic);
   window.__VAC_ADMIN_DELIVERY_META__=()=>addressMeta(activeAdmin);
   window.__VAC_ROUTE_FOR_ADDRESS__=resolveRouteForAddress;
+  window.__VAC_HISTORICAL_ROUTE_ADDRESS_INFO__=historicalRouteAddressInfo;
   window.__VAC_SET_ADMIN_DELIVERY_ADDRESS__=(value='',detail='')=>{
     if(!activeAdmin)return false;
     const parsed=splitStored(value);
