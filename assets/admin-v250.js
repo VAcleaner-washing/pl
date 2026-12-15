@@ -2112,7 +2112,7 @@ async function ensureBookingDeliveryRoute(b,{force=false}={}){
     try{
       const address=deliveryAddressParts(b.fulfillment_address).address;
       const route=await waitDeliveryRouteRefresh(resolver(address,{signal:controller.signal,reportErrors:true,adminRequest:adminFetch}),DELIVERY_ROUTE_LOOKUP_MS,'route');
-      if(!route?.routeKm||!['road','road_city'].includes(route.distanceSource)){const parsed=window.__VAC_PARSE_DELIVERY_ADDRESS__?.(address);attempt.label=parsed?.safe&&parsed.house&&!parsed.settlement?'Уточніть населений пункт':'Не знайдено';return false}
+      if(!route?.routeKm||!['road','road_city'].includes(route.distanceSource)){attempt.label=window.__VAC_HISTORICAL_ROUTE_ADDRESS_INFO__?.(address)?.missingSettlement?'Уточніть населений пункт':'Не знайдено';return false}
       if(state.bookings.some(row=>row.id===b.id&&row.fulfillment_address!==b.fulfillment_address))return false;
       const payload={action:'save_delivery_route',bookingId:b.id,expectedAddress:b.fulfillment_address,routeKm:route.routeKm,pricingDistanceKm:route.pricingDistanceKm,distanceSource:route.distanceSource};
       write=startTrackedDeliveryRouteWrite(payload);
@@ -2282,7 +2282,7 @@ async function backfillRecentDeliveryRoutes(){
       try{route=await waitDeliveryRouteRefresh(resolver(address,{signal:routeController.signal,reportErrors:true,adminRequest:adminFetch}),Math.min(DELIVERY_ROUTE_LOOKUP_MS,remaining),'route');consecutiveUnavailable=0}
       catch(error){if(error?.code!=='delivery_route_unavailable')throw error;unavailable++;consecutiveUnavailable++;if(consecutiveUnavailable>=2)throw error;continue}
       finally{routeController?.abort();routeController=null}
-      if(!route?.routeKm||!['road','road_city'].includes(route.distanceSource)){const parsed=window.__VAC_PARSE_DELIVERY_ADDRESS__?.(address);if(parsed?.safe&&parsed.house&&!parsed.settlement)missingSettlement++;else skipped++;continue}
+      if(!route?.routeKm||!['road','road_city'].includes(route.distanceSource)){if(window.__VAC_HISTORICAL_ROUTE_ADDRESS_INFO__?.(address)?.missingSettlement)missingSettlement++;else skipped++;continue}
       const timeLeft=DELIVERY_ROUTE_REFRESH_BATCH_MS-(Date.now()-started);if(timeLeft<=0){limited=true;break}
       const payload={action:'save_delivery_route',bookingId:row.booking.id,expectedAddress:row.booking.fulfillment_address,routeKm:route.routeKm,pricingDistanceKm:route.pricingDistanceKm,distanceSource:route.distanceSource};
       write=startTrackedDeliveryRouteWrite(payload);

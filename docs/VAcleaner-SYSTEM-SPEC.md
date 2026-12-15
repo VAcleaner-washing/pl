@@ -6952,10 +6952,10 @@ Normal Operations на точному candidate запускає `admin_payment_
 ### FIXED
 - Owner-approved DEL-005/DEL-011/DEL-012 product repair, independent of the P0–P3 development-process initiative: the historical route resolver can use the existing checksum-verified 5,128 Poltava entries in the bundled public OSM building index, but only for a uniquely matched explicit settlement, exact street/type and house number. Ambiguous city entries retain the existing strict provider path; public address search is unchanged.
 - An explicit estimate from a successful road quote triggers at most one further quote for the same exact point within the existing 36-second per-address/60-second batch cancellation limits. Both failed attempts remain unavailable; neither estimate is saved. No automatic duplicate writes.
-- Historical deliveries without an explicit settlement are reported separately from unmatched addresses and unavailable route services. No silent default to Poltava, no inference of customer locations, no modification to original address, tariff, financial formulas or historical data.
+- Historical deliveries without an explicit settlement are reported separately from unmatched addresses and unavailable route services; the resolver, Finance and booking detail share the same historical address normalization/classification (including legacy notes such as “(двір)”). No silent default to Poltava, no inference of customer locations, no modification to original address, tariff, financial formulas or historical data.
 
 ### TESTS
-- Same-change deterministic tests cover local exact city match, wrong suffix/type, ambiguous fallback, public parity, missing locality; one bounded retry after estimate, repeated estimate rejection, distinct failure category and retained write reconciliation. Existing mandatory gates and exact independent candidate review remain required.
+- Same-change deterministic tests cover local exact city match, wrong suffix/type, ambiguous fallback, public parity, missing locality; one bounded retry after estimate, repeated estimate rejection, distinct failure category including legacy notes in Finance and booking detail, and retained write reconciliation. Existing mandatory gates and exact independent candidate review remain required.
 
 ### PRESERVED / ROLLOUT
 - Compatible address-v1 Edge source and Pages release. No schema migration, new provider, paid service or bulk historical writes. Rollback to the preceding compatible Edge and Pages versions; never restore customer records or guessed km.
