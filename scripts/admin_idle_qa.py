@@ -75,6 +75,13 @@ def fixtures(config, count, customers, forbidden):
     return handle
 
 
+def click_booking_action(card, action):
+    button = card.locator(f'[data-action="{action}"]')
+    if not button.is_visible():
+        card.locator('.booking-action-more>summary').click()
+    button.click()
+
+
 def navigate(page, view):
     nav = page.locator(f'.nav [data-view="{view}"]')
     if not nav.is_visible(timeout=3000):

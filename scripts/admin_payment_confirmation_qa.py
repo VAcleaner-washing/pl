@@ -129,7 +129,7 @@ def verify_payment_confirmation(browser, base, width, capture=lambda p, n: None)
             else:
                 idle.navigate(page, 'bookings')
                 card=page.locator(f'.booking-card[data-id="{target["id"]}"]')
-                card.locator('[data-action=edit]').click()
+                idle.click_booking_action(card, 'edit')
                 form=page.locator('#bookingForm')
                 expect(form).to_be_visible()
                 if width <=900:
