@@ -1066,6 +1066,52 @@ def main():
             capture(page, 'normal-detail')
             page.locator('.detail .back').click()
             expect(page.locator('.detail')).to_have_count(0)
+            if args.width == 440:
+                seed = next(b for b in fixture['bookings'] if b['status'] == 'confirmed')
+                parity = dict(seed, source='vacleaner_website', base_amount=630,
+                    admin_note='Нотатка менеджера <b>буквально</b>\nДругий рядок',
+                    customer_comment='Коментар клієнта <img src=x onerror=alert(1)>',
+                    extras={
+                        'discount': {'source': 'promo', 'type': 'percent', 'percent': 10,
+                                     'amount': 70, 'base_before_discount': 700},
+                        'promo': {'campaign_type': 'quiz'},
+                        'manual_charge': {'amount': 25, 'reason': 'Тестова причина'}},
+                    booking_code='VAC-QA-DETAIL-PARITY')
+                try:
+                    dashboard_fixture[0] = {'bookings': [parity], 'expenses': []}
+                    page.reload(wait_until='networkidle')
+                    navigate(page, 'bookings')
+                    page.locator('.booking-card .lab-open-detail').click()
+                    native = page.locator('.detail .native-detail-card')
+                    for label, value in [
+                        ('Джерело заявки', 'Сайт'),
+                        ('Джерело заявки', 'Підбір за 30 сек'),
+                        ('Застосована знижка', '−10%'),
+                        ('Коментар клієнта', '<img src=x onerror=alert(1)>'),
+                        ('Примітка менеджера', '<b>буквально</b>'),
+                        ('Примітка менеджера', 'Другий рядок'),
+                    ]:
+                        entry = native.locator('.native-detail-info-row').filter(has_text=label)
+                        expect(entry).to_contain_text(value)
+                    expect(native.locator('.native-detail-info-row').filter(has_text='Коментар клієнта').locator('img')).to_have_count(0)
+                    ledger = page.locator('.detail .lab-ledger')
+                    ledger.locator('summary').click()
+                    for label, value in [
+                        ('Оренда до знижки', '700'),
+                        ('Знижка', '−70'),
+                        ('Оренда після знижки', '630'),
+                        ('Донарахування', '+25'),
+                        ('Донарахування', 'Тестова причина'),
+                    ]:
+                        expect(ledger.locator('.v4321-finance-line').filter(has_text=label)).to_contain_text(value)
+                    expect(ledger.locator('.v4321-finance-line.discount')).to_contain_text('за проходження підбору')
+                    check('mobile Details projects source, both notes and canonical discount and charges as safe text',True)
+                    capture(page, 'normal-detail-parity')
+                finally:
+                    dashboard_fixture[0] = None
+                    page.reload(wait_until='networkidle')
+                    restore_dashboard_chrome_fixture()
+                    navigate(page, 'bookings')
             page.locator('#mobileNewBooking' if args.width == 440 else '#newBooking').click()
             form = page.locator('#bookingForm')
             expect(form).to_be_visible()

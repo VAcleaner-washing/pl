@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.110
-**Baseline build:** 4410
+**Baseline version:** 4.3.112
+**Baseline build:** 4412
 **Останнє оновлення:** 2026-12-16
 **Власник логіки:** VAcleaner  
 
@@ -6977,3 +6977,22 @@ Normal Operations на точному candidate запускає `admin_payment_
 
 ### PRESERVED / ROLLOUT
 - Desktop, existing mobile actions and data contracts unchanged. Roll back to the preceding compatible Pages artifact; no data migration.
+
+
+# Change record — v4.3.112 / 4412
+
+### ADDED
+- Mobile booking detail parity regression on the normal Operations entry.
+
+### CHANGED
+- Mobile booking Details (≤900 px) shows the same request source and origin as the booking card, the applied discount label, and separate customer and manager notes when present. User-authored text is rendered as text, with note line breaks retained. Existing permissions and actions remain unchanged.
+- “Склад розрахунку” reflects the canonical booking rows, including rental before and after discount, the discount amount and reason, extras, and any manual charge with its reason. Cancellations retain the original explanation and identify retained prepayment as retention, not service expenses.
+
+### FIXED
+- Booking Details no longer omits the customer note when a manager note is present, or drops canonical discount and manual charge breakdown rows.
+
+### TESTS
+- Exact normal-entry Operations fixture covers a synthetic website booking with a quiz discount, both notes (including literal markup), original and discounted rental, and manual charge. The existing release gates and independent artifact review remain required.
+
+### PRESERVED / ROLLOUT
+- No change to financial calculations, desktop presentation, API contracts, stored bookings, backend, or online booking. Rollback is the preceding compatible Pages artifact; no data migration.

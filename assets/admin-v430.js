@@ -276,7 +276,14 @@
       const extraItems=extras?[...extras.querySelectorAll(':scope > div')].map(n=>({label:cleanText(n.querySelector('span')),price:cleanText(n.querySelector('strong'))})).filter(x=>x.label):[];
       const extrasNames=extraItems.map(x=>`<strong class="native-detail-extra-name">+ ${x.label}</strong>`).join('');
       const giftText=gift?[...gift.querySelectorAll('div')].map(n=>cleanText(n)).join(' · '):'';
-      const noteText=cleanText(managerNote?.querySelector('p')||customerComment?.querySelector('p'));
+      const originInfo=info.querySelector('template[data-mobile-detail-origin]')?.content;
+      const source=cleanText(originInfo?.querySelector('[data-detail-source]'));
+      const origin=cleanText(originInfo?.querySelector('[data-detail-origin]'));
+      const discount=cleanText(originInfo?.querySelector('[data-detail-discount]'));
+      const noteRows=[customerComment,managerNote].map(note=>({
+        title:cleanText(note?.querySelector('h3')),value:note?.querySelector('p')?.textContent.trim()
+      })).filter(note=>note.title&&note.value);
+      const safe=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
       let payRows='';
       if(finance){
         const rows=[...finance.querySelectorAll('.money-row')];
@@ -305,8 +312,10 @@
         giftText?row('gift','Подарунок',`<strong>${giftText}</strong>`):'',
         row('client','Клієнт',`<strong>${titleCaseDisplay(clientName)||'—'}</strong>${phone?`<a href="tel:${phone.replace(/\s/g,'')}">${formatPhone(phone)}</a>`:''}`,'','data-native-detail-client role="button" tabindex="0"'),
         row('delivery',deliveryTitle||'Видача',`${deliveryAddressHtml}${access?`<span class="native-detail-access">${access}</span>`:''}${deliveryMeta}`),
+        source?row('note','Джерело заявки',`<strong>${safe(source)}</strong>${origin?`<span>${safe(origin)}</span>`:''}`):'',
+        discount?row('gift','Застосована знижка',`<strong>${safe(discount)}</strong>`):'',
         payRows?row('payment','Фінанси',`<div class="native-payments">${payRows}</div>`):'',
-        noteText?row('note','Примітка',`<strong>${noteText}</strong>`):''
+        ...noteRows.map(note=>row('note',safe(note.title),`<strong>${safe(note.value).replace(/\r?\n/g,'<br>')}</strong>`))
       ].join('');
       hero?.insertAdjacentElement('afterend',card);
       const nativeClient=card.querySelector('[data-native-detail-client]');
