@@ -76,6 +76,10 @@ def fixtures(config, count, customers, forbidden):
 
 
 def click_booking_action(card, action):
+    if (card.locator('xpath=ancestor::html').get_attribute('data-admin-ui') == 'operations'
+            and card.page.evaluate("matchMedia('(min-width:901px)').matches")):
+        # The normal presentation moves the existing action into its menu in one frame.
+        card.locator('.lab-open-detail').wait_for(state='visible')
     button = card.locator(f'[data-action="{action}"]')
     if not button.is_visible():
         card.locator('.booking-action-more>summary').click()
