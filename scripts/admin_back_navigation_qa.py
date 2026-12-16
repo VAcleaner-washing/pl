@@ -260,7 +260,7 @@ def main():
                 expect(page.locator('.detail')).not_to_be_attached()
 
                 for action, form_id in [('finance', 'financeForm'), ('extend', 'extendRentalForm')]:
-                    card.locator(f'[data-action={action}]').click()
+                    idle.click_booking_action(card, action)
                     expect(page.locator('#' + form_id)).to_be_visible()
                     back(action, '#' + form_id + '>header').click()
                     expect(page.locator('#' + form_id)).not_to_be_attached()
