@@ -1069,6 +1069,8 @@ def main():
             if args.width == 440:
                 seed = next(b for b in fixture['bookings'] if b['status'] == 'confirmed')
                 parity = dict(seed, source='vacleaner_website', base_amount=630,
+                    fulfillment='delivery', fulfillment_address='Полтава, вул. Синтетична довга назва для тестової адреси, 42А',
+                    fulfillment_address_detail='1',
                     admin_note='Нотатка менеджера <b>буквально</b>\nДругий рядок',
                     customer_comment='Коментар клієнта <img src=x onerror=alert(1)>',
                     extras={
@@ -1081,12 +1083,16 @@ def main():
                     dashboard_fixture[0] = {'bookings': [parity], 'expenses': []}
                     page.reload(wait_until='networkidle')
                     navigate(page, 'bookings')
+                    page.evaluate("""() => {
+                        window.__compactRouteCalls=0;
+                        window.__VAC_ROUTE_FOR_ADDRESS__=async()=>{window.__compactRouteCalls++;return null;};
+                    }""")
                     page.locator('.booking-card .lab-open-detail').click()
                     native = page.locator('.detail .native-detail-card')
                     for label, value in [
                         ('Джерело заявки', 'Сайт'),
                         ('Джерело заявки', 'Підбір за 30 сек'),
-                        ('Застосована знижка', '−10%'),
+                        ('Джерело заявки', 'Знижка −10%'),
                         ('Коментар клієнта', '<img src=x onerror=alert(1)>'),
                         ('Примітка менеджера', '<b>буквально</b>'),
                         ('Примітка менеджера', 'Другий рядок'),
@@ -1094,6 +1100,39 @@ def main():
                         entry = native.locator('.native-detail-info-row').filter(has_text=label)
                         expect(entry).to_contain_text(value)
                     expect(native.locator('.native-detail-info-row').filter(has_text='Коментар клієнта').locator('img')).to_have_count(0)
+                    expect(native.locator('[data-native-detail-discount]')).to_have_count(1)
+                    assert native.inner_text().count('−10%') == 1
+                    delivery_row = native.locator('[data-v4321-row=delivery]')
+                    expect(delivery_row).to_contain_text('Уточнення адреси: 1')
+                    expect(delivery_row.locator('.detail-route-link')).to_contain_text('Синтетична довга назва')
+                    route_status = delivery_row.locator('[data-native-detail-distance] b')
+                    expect(route_status).to_have_text('Не знайдено')
+                    retry = delivery_row.locator('[data-detail-route-retry]')
+                    expect(retry).to_be_enabled()
+                    assert page.evaluate('window.__compactRouteCalls') == 1
+                    retry.click()
+                    expect(retry).to_be_enabled()
+                    assert page.evaluate('window.__compactRouteCalls') == 2
+                    expect(native).to_be_visible()
+                    expect(page.locator('#clientEditor')).not_to_be_visible()
+                    original_viewport = page.viewport_size
+                    for width, height in ((320,956),(390,956),(440,956),(667,375)):
+                        page.set_viewport_size({'width':width, 'height':height})
+                        retry.scroll_into_view_if_needed()
+                        geometry = delivery_row.evaluate("""el=>{
+                          const b=el.querySelector('[data-detail-route-retry]'), r=b.getBoundingClientRect();
+                          const status=el.querySelector('.native-detail-route-status').getBoundingClientRect();
+                          const x=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+                          const native=el.closest('.native-detail-card');
+                          return {target:r.height,hit:b.contains(x),sameRow:Math.abs((r.y+r.height/2)-(status.y+status.height/2))<=3,
+                            width:r.width, fits:el.scrollWidth<=el.clientWidth+1&&native.scrollWidth<=native.clientWidth+1};
+                        }""")
+                        check(f'Compact delivery {width}x{height}: retry shares status row and remains accessible',
+                              geometry['target']>=44 and geometry['width']>=44 and geometry['hit']
+                              and geometry['sameRow'] and geometry['fits'], geometry=geometry)
+                        expect(page.locator('.detail .v4321-primary-action')).to_be_visible()
+                        capture(page, f'normal-detail-compact-delivery-{width}x{height}')
+                    page.set_viewport_size(original_viewport)
                     ledger = page.locator('.detail .lab-ledger')
                     ledger.locator('summary').click()
                     for label, value in [
