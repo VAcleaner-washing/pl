@@ -356,6 +356,10 @@ const c3UI=()=>{
   html.removeAttribute('data-c3-active');
   root?.classList.remove('c3-filters-open');
   c3View='';c3FiltersOpen=false;
+  // Preserve the mobile-only website filter's established desktop boundary.
+  if(view==='bookings'&&root?.querySelector('.booking-toolbar [data-filter="new_website"].active')){
+   root.querySelector('.booking-toolbar [data-filter="all"]')?.click();
+  }
   return;
  }
  if(!['bookings','upcoming'].includes(view)||!root||!input){if(c3View==='upcoming')c3FiltersOpen=false;html.removeAttribute('data-c3-active');return}
