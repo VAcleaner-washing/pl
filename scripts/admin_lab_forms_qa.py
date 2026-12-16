@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 import e2e_smoke as smoke
-from admin_idle_qa import navigate
+from admin_idle_qa import navigate, click_booking_action
 from admin_lab_qa import lab_server
 
 
@@ -118,7 +118,7 @@ def main():
 
             # Existing booking form: a selected file alone is a dirty draft.
             navigate(page,'bookings');card=page.locator('.booking-card[data-id="00000000-0000-4000-8000-000000000001"]')
-            card.locator('[data-action=edit]').click();form=page.locator('#bookingForm')
+            click_booking_action(card, 'edit');form=page.locator('#bookingForm')
             if width<=900:
                 form.locator('.mobile-booking-next').click();form.locator('.mobile-booking-next').click()
             file=form.locator('[data-document-file]')
@@ -188,7 +188,7 @@ def main():
             ]:
                 row='000000000005' if action=='issue' else '000000000007'
                 card=page.locator(f'.booking-card[data-id="00000000-0000-4000-8000-{row}"]')
-                card.locator(f'[data-action="{action}"]').click();form=page.locator('#'+form_id)
+                click_booking_action(card, action);form=page.locator('#'+form_id)
                 expect(form).to_be_visible()
                 expect(form.locator('header small')).to_have_text('LAB-005' if action=='issue' else 'LAB-007')
                 if action=='issue':

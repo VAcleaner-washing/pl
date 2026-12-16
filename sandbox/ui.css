@@ -781,3 +781,183 @@ html[data-admin-lab][data-ux01-ready] #view :is(.c8-report-scope,.c8-report-meth
     min-height: 44px;
   }
 }
+
+/* Desktop 02: normal presentation; mobile retains its existing owners. */
+@media(min-width:901px){
+ html[data-admin-lab] .upcoming-day{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;background:none;border:0}
+ html[data-admin-lab] .upcoming-day>header{display:flex;align-items:start;flex-direction:column;justify-content:start;padding:16px;border:1px solid #303a3d;border-radius:14px;background:#171d20}
+ html[data-admin-lab] .upcoming-row{grid-template-columns:124px minmax(0,1fr) 220px;gap:14px;border:1px solid #303a3d;border-radius:14px;background:#171d20}
+ html[data-admin-lab] .upcoming-time strong{font-size:24px}
+ html[data-admin-lab] .upcoming-title h3{font-size:20px;overflow-wrap:anywhere}
+ html[data-admin-lab] .upcoming-main{min-width:0;overflow-wrap:anywhere}
+ html[data-admin-lab] .upcoming-money{background:#111517;border-radius:10px;padding:12px}
+ html[data-admin-lab] .upcoming-money strong{font-size:20px;color:#d7ad72}
+ html[data-admin-lab] .upcoming-money .d2-paid{color:#8fe0b0}
+ html[data-admin-lab] .upcoming-money .d2-unpaid{color:#d7ad72}
+ html[data-admin-lab] .upcoming-actions{display:grid;grid-template-columns:1fr;gap:8px}
+ html[data-admin-lab] .upcoming-actions button{min-height:44px}
+ html[data-admin-lab] .c4-week{padding:14px;border:1px solid #303a3d;background:#171d20;border-radius:14px}
+ html[data-admin-lab] .c4-tools{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+ html[data-admin-lab] .c4-range{margin-right:auto;font-size:18px;font-weight:600}
+ html[data-admin-lab] .c4-range small{display:block;font-size:12px;color:#a7b0b4;margin-top:3px}
+ html[data-admin-lab] .c4-arrows{display:flex;gap:8px}
+ html[data-admin-lab] :is(.c4-arrow,.c4-today){min-height:44px;min-width:44px;border:1px solid #303a3d;border-radius:10px;background:#111517;color:#eee}
+ html[data-admin-lab] .c4-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+ html[data-admin-lab] .c4-day{min-height:53px;display:grid;justify-items:center;border-radius:10px;border:1px solid #303a3d;background:#111517;color:#eee}
+ html[data-admin-lab] .c4-day[aria-pressed=true]{background:#d7ad72;color:#111517}
+ html[data-admin-lab] .c4-day[data-booked=true]{box-shadow:inset 0 -3px #8fe0b0}
+ html[data-admin-lab] .c4-legend{display:flex;justify-content:end;flex-wrap:wrap;gap:12px;font-size:11px;color:#a7b0b4;padding:12px 0}
+ html[data-admin-lab] .c4-calendar .calendar-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ html[data-admin-lab] .c4-calendar .day-card{min-width:0;padding:12px}
+ html[data-admin-lab] .c4-calendar .day-card>header{min-height:54px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+ html[data-admin-lab] .c4-calendar .day-card>header>span{display:none}
+ html[data-admin-lab] .c4-booked-note{font-size:10px;color:#8fe0b0;background:none}
+ html[data-admin-lab] .c4-calendar .day-row{grid-template-columns:minmax(76px,1fr) minmax(44px,.8fr) minmax(44px,.8fr);gap:5px;min-height:46px}
+ html[data-admin-lab] .c4-calendar .day-row button{min-height:44px;padding:5px;font-size:12px}
+ html[data-admin-lab] .c4-calendar .day-row b{font-size:12px;overflow-wrap:anywhere}
+ html[data-admin-lab] .c4-calendar .day-row small{display:block;font-size:10px}
+ html[data-admin-lab] .d2-bookings{display:grid;grid-template-columns:minmax(0,1fr) 215px;gap:16px;align-items:start}
+ html[data-admin-lab] .d2-bookings>.operations-bar{grid-column:2;grid-row:1;display:grid;gap:0;padding:12px;border:1px solid #303a3d;border-radius:14px;background:#171d20}
+ html[data-admin-lab] .d2-bookings .operations-bar:before{content:"Потребує уваги";font-weight:600;padding:8px}
+ html[data-admin-lab] .d2-bookings .operation-card{border:0;border-bottom:1px solid #303a3d;border-radius:0;background:none;min-height:70px}
+ html[data-admin-lab] .d2-bookings>.booking-list{grid-column:1;grid-row:1}
+ html[data-admin-lab] .booking-toolbar{display:flex;flex-wrap:wrap;gap:4px}
+ html[data-admin-lab] #labListMode{display:flex;justify-content:end;gap:6px;margin:8px 0}
+ html[data-admin-lab] .booking-list.lab-compact .booking-card{display:grid;grid-template-columns:minmax(0,1fr) 146px;gap:8px;padding:12px;border-radius:0;border:0;border-bottom:1px solid #303a3d;background:#171d20}
+ html[data-admin-lab] .booking-list.lab-compact .booking-row-head{grid-column:1;min-width:0}
+ html[data-admin-lab] .booking-list.lab-compact .lab-booking-summary{grid-column:1;min-width:0}
+ html[data-admin-lab] .booking-list.lab-compact .booking-actions{grid-column:2;grid-row:1/3;display:flex;flex-wrap:wrap;align-content:start;gap:4px}
+ html[data-admin-lab] .booking-list.lab-compact .booking-actions>.primary-action{width:100%;min-height:44px}
+ html[data-admin-lab] .booking-list.lab-compact .booking-actions>:is(.lab-open-detail,.booking-action-more){width:calc(50% - 2px);min-width:0}
+ html[data-admin-lab] .booking-action-more>summary{min-height:44px;display:flex;align-items:center;justify-content:center}
+ html[data-admin-lab] .clients-head,html[data-admin-lab] .client-row{grid-template-columns:minmax(130px,1.5fr) minmax(120px,1fr) 65px 100px 105px 85px;gap:10px}
+ html[data-admin-lab] .client-row{min-height:61px;padding:10px 14px}
+ html[data-admin-lab] .client-row .client-open-indicator{width:auto;font-size:12px;min-height:44px}
+ html[data-admin-lab] #clientEditor{width:calc(100vw - 36px);max-width:1500px;max-height:calc(100dvh - 28px)}
+ html[data-admin-lab] #clientEditor .client-card-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:14px}
+ html[data-admin-lab] #clientEditor .client-contact-section{grid-column:1;grid-row:1}
+ html[data-admin-lab] #clientEditor .client-history-section{grid-column:2;grid-row:1}
+ html[data-admin-lab] #clientEditor .client-secondary-section{grid-column:1/-1;grid-row:auto}
+ html[data-admin-lab] #clientEditor .client-editor-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ html[data-admin-lab] #clientEditor .client-quick-actions{display:flex;gap:10px}
+ html[data-admin-lab] #clientEditor .client-quick-actions>*{flex:1;min-height:44px}
+ html[data-admin-lab] #clientEditor .client-rental-history{display:grid;grid-template-columns:1fr}
+ html[data-admin-lab] .detail-shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;max-width:none;padding:16px 16px 100px}
+ html[data-admin-lab] .detail-top{grid-column:1/-1}
+ html[data-admin-lab] .detail-hero,html[data-admin-lab] .detail-shell>.flow{grid-column:1}
+ html[data-admin-lab] .detail-grid{display:contents}
+ html[data-admin-lab] .detail-left{grid-column:1;min-width:0}
+ html[data-admin-lab] .detail-grid>.finance-panel{grid-column:2;grid-row:2/5;margin:0;min-width:0}
+ html[data-admin-lab] .detail-actions{grid-column:1/-1}
+ /* A dedicated footer row keeps the detail scrollport clear at short heights. */
+ html[data-admin-lab] #layer .detail:has(>.lab-action-dock){display:grid!important;grid-template-rows:minmax(0,1fr) auto;overflow:hidden!important}
+ html[data-admin-lab] #layer .detail:has(>.lab-action-dock)>.detail-shell{min-height:0!important;max-height:none!important;overflow:auto;overscroll-behavior:contain;align-content:start;padding-bottom:18px!important}
+ html[data-admin-lab] #layer .detail>.lab-action-dock{position:relative!important;inset:auto!important;min-height:69px;display:flex;justify-content:center;align-items:center;gap:16px;background:#171d20;border-top:1px solid #303a3d;z-index:40}
+ html[data-admin-lab] .lab-action-dock button{min-height:48px;min-width:min(420px,60vw)}
+ html[data-admin-lab] .detail :is(.panel,.detail-hero){overflow-wrap:anywhere}
+ @media(max-width:1100px){
+  html[data-admin-lab] .d2-bookings{grid-template-columns:minmax(0,1fr)}
+  html[data-admin-lab] .d2-bookings>.operations-bar{grid-column:1;grid-row:1;grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[data-admin-lab] .d2-bookings>.booking-list{grid-column:1;grid-row:2}
+  html[data-admin-lab] .c4-calendar .calendar-grid{grid-template-columns:1fr}
+  html[data-admin-lab] .upcoming-row{grid-template-columns:95px minmax(0,1fr)}
+  html[data-admin-lab] .upcoming-side{grid-column:2}
+  html[data-admin-lab] .upcoming-day{grid-template-columns:110px minmax(0,1fr);gap:10px}
+ }
+}
+@media(min-width:901px){
+ html[data-admin-lab] .d2-bookings>.operations-bar{grid-template-columns:1fr!important}
+ html[data-admin-lab] .booking-list.lab-compact{grid-template-columns:minmax(0,1fr);gap:0}
+ html[data-admin-lab] .booking-list.lab-compact .booking-card{grid-template-columns:minmax(100px,1.4fr) minmax(95px,1fr) minmax(85px,.9fr) minmax(88px,.9fr) 146px!important;grid-template-rows:auto auto;gap:4px 10px;padding:12px!important;min-height:94px}
+ html[data-admin-lab] .booking-list.lab-compact .booking-row-head,html[data-admin-lab] .booking-list.lab-compact .lab-booking-summary{display:contents!important}
+ html[data-admin-lab] .booking-list.lab-compact .booking-identity{grid-column:1;grid-row:1}
+ html[data-admin-lab] .booking-list.lab-compact .booking-identity h2{font-size:13px}
+ html[data-admin-lab] .booking-list.lab-compact .booking-identity small{font-size:10px}
+ html[data-admin-lab] .booking-list.lab-compact .lab-booking-client{grid-column:1;grid-row:2;font-size:12px}
+ html[data-admin-lab] .booking-list.lab-compact .lab-booking-period{grid-column:2;grid-row:1/3;font-size:12px}
+ html[data-admin-lab] .booking-list.lab-compact .booking-row-head>.status{grid-column:3;grid-row:1/3;max-width:100%;font-size:11px}
+ html[data-admin-lab] .booking-list.lab-compact .lab-booking-money{grid-column:4;grid-row:1/3;font-size:11px}
+ html[data-admin-lab] .booking-list.lab-compact :is(.lab-booking-delivery,.lab-booking-timing){grid-column:1/4;font-size:11px}
+ html[data-admin-lab] .booking-list.lab-compact .booking-actions{grid-column:5;grid-row:1/4;padding:0!important;border:0;gap:4px!important}
+ html[data-admin-lab] .booking-list.lab-compact .booking-actions>.btn:not(.primary-action):not(.lab-open-detail){display:none!important}
+ html[data-admin-lab] .booking-list.lab-compact .booking-actions>.lab-open-detail{flex:1 0 calc(50% - 2px)!important;padding:5px!important;font-size:11px}
+ html[data-admin-lab] .booking-list.lab-compact .booking-action-more{flex:1 0 calc(50% - 2px)!important;min-width:0!important}
+ html[data-admin-lab] .booking-list.lab-compact .booking-action-more>summary{width:100%!important}
+ html[data-admin-lab] .booking-card .booking-action-more>summary>span{font-size:11px!important}
+ html[data-admin-lab] .c4-calendar .day-row{height:46px!important;min-height:46px!important;padding:0!important;border-bottom:1px solid #303a3d}
+ html[data-admin-lab] .c4-calendar .day-row .slot{border:1px solid #303a3d;border-radius:8px;box-shadow:none;background:#111517}
+ html[data-admin-lab] .c4-calendar .slot.full{color:#8fe0b0;border-color:#355344}
+ html[data-admin-lab] .c4-calendar .slot.low{color:#d7ad72;border-color:#78613f}
+ html[data-admin-lab] .c4-calendar .slot.zero{color:#ff9d97}
+ html[data-admin-lab] .c4-legend i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#8fe0b0;margin-right:4px}
+ html[data-admin-lab] .detail-hero{min-height:0;padding:18px}
+ html[data-admin-lab] .detail-hero h1{font-size:26px}
+ html[data-admin-lab] .detail-hero .hero-images{max-height:120px}
+ html[data-admin-lab] .detail-hero .hero-images img{max-height:120px;object-fit:contain}
+ html[data-admin-lab] .detail-shell>.flow{padding:14px;display:block;margin:0}
+ html[data-admin-lab] .detail-shell>.flow .steps{margin-top:10px}
+ html[data-admin-lab] .detail-shell>.flow .step b{font-size:11px}
+ html[data-admin-lab] .detail-grid>.finance-panel{padding:14px;font-size:12px}
+ html[data-admin-lab] .detail-grid>.finance-panel .money-row{padding:7px 0;min-height:0}
+ html[data-admin-lab] .detail-grid>.finance-panel .money-row small{font-size:10px}
+ html[data-admin-lab] .detail-grid>.finance-panel .booking-margin-panel{padding:10px;margin:8px 0}
+ html[data-admin-lab] .detail-grid>.finance-panel .booking-margin-panel strong{font-size:20px}
+ html[data-admin-lab] #clientEditor .client-contact-read>div,html[data-admin-lab] #clientEditor .client-rental-history article{background:none;box-shadow:none;border-radius:0;border:0;border-bottom:1px solid #303a3d}
+ html[data-admin-lab] #clientEditor .client-card-grid>.modal-section{background:none;box-shadow:none}
+}
+@media(min-width:901px){
+ html[data-admin-lab] .d2-table-head{display:grid;grid-template-columns:minmax(100px,1.4fr) minmax(95px,1fr) minmax(85px,.9fr) minmax(88px,.9fr) 146px;gap:10px;padding:12px;font-size:10px;text-transform:uppercase;color:#a7b0b4;background:#171d20}
+ html[data-admin-lab] .booking-list:not(.lab-compact) .d2-table-head{display:none}
+}
+@media(min-width:901px){
+ html[data-admin-lab] .booking-list.lab-compact .booking-identity{min-width:0;overflow-wrap:anywhere}
+ html[data-admin-lab] .d2-avatar{width:32px;height:32px;display:inline-grid;place-items:center;border-radius:50%;background:#252d30;color:#d7ad72;font-size:12px;margin-right:8px;flex-shrink:0}
+ html[data-admin-lab] .client-name{display:flex;align-items:center;min-width:0;overflow-wrap:anywhere}
+ html[data-admin-lab] .d2-availability{margin-right:auto;font-size:13px;color:#a7b0b4}
+}
+@media(min-width:901px){
+ html[data-admin-lab] .booking-list.lab-compact .booking-card{align-items:start}
+ html[data-admin-lab] .booking-list.lab-compact .booking-row-head>.status{align-self:start;justify-self:start;width:auto;min-height:28px;padding:6px 9px;line-height:1.3;border-radius:8px}
+ html[data-admin-lab] .booking-list.lab-compact :is(.lab-deposit-total,.lab-balance){display:none}
+ html[data-admin-lab] .booking-list.lab-compact .lab-money-row{display:grid;gap:2px}
+ html[data-admin-lab] .booking-list.lab-compact .lab-money-row>strong{font-size:14px}
+ html[data-admin-lab] .booking-list.lab-compact .lab-money-row>span{font-size:10px}
+ html[data-admin-lab] .detail-grid>.finance-panel .booking-margin-panel{gap:5px;font-size:11px;line-height:1.3}
+ html[data-admin-lab] .detail-grid>.finance-panel .booking-margin-panel :is(p,small){font-size:10px;line-height:1.3}
+ html[data-admin-lab] .detail-grid>.finance-panel .booking-margin-rows{gap:4px}
+ html[data-admin-lab] .detail-grid>.finance-panel .booking-margin-rows strong{font-size:12px}
+ html[data-admin-lab] .detail-grid>.finance-panel .money-row{padding:5px 0;line-height:1.3}
+ html[data-admin-lab] .detail-grid>.finance-panel .money-row>span{font-size:11px}
+ html[data-admin-lab] .detail-grid>.finance-panel .money-row>strong{font-size:12px}
+}
+@media(min-width:901px){
+ html[data-admin-lab] .booking-list.lab-compact :is(.lab-deposit-total,.lab-balance){display:none!important}
+ html[data-admin-lab] .booking-list.lab-compact .booking-card{min-height:0!important}
+ html[data-admin-lab] .booking-toolbar{display:inline-flex;vertical-align:top;width:calc(100% - 196px);margin:0 8px 14px 0;padding:6px}
+ html[data-admin-lab] .booking-toolbar .chip{font-size:11px;padding:8px 6px;min-height:38px}
+ html[data-admin-lab] #labListMode{display:inline-flex;width:184px;vertical-align:top;margin:0 0 14px;gap:6px}
+ html[data-admin-lab] #labListMode button{flex:1;padding:8px;min-height:44px;font-size:11px}
+}
+@media(min-width:901px){
+ html[data-admin-lab] .d2-filters{display:grid;grid-template-columns:minmax(0,1fr) 184px;gap:10px;align-items:start;margin-bottom:14px}
+ html[data-admin-lab] .d2-filters .booking-toolbar{width:100%;min-width:0;flex-wrap:nowrap!important;margin:0}
+ html[data-admin-lab] .d2-filters .booking-toolbar .chip{flex:1;min-width:0!important;white-space:normal;font-size:11px!important;padding:7px 5px!important;gap:3px}
+ html[data-admin-lab] .d2-filters #labListMode{width:auto;margin:0}
+ html[data-admin-lab] .booking-list.lab-compact .booking-card{grid-template-rows:28px 28px auto}
+ html[data-admin-lab] .booking-list.lab-compact .booking-actions>.primary-action{font-size:11px!important;min-height:44px!important;padding:7px!important}
+ html[data-admin-lab] .booking-list.lab-compact .lab-booking-money{grid-row:1/4;align-self:start}
+}
+@media(min-width:901px) and (max-width:1100px){
+ html[data-admin-lab] .d2-filters{grid-template-columns:minmax(0,1fr)}
+ html[data-admin-lab] .d2-filters .booking-toolbar{flex-wrap:wrap!important}
+ html[data-admin-lab] .d2-filters .booking-toolbar .chip{flex:0 1 auto}
+ html[data-admin-lab] .d2-filters #labListMode{justify-self:end;width:184px}
+}
+@media(min-width:901px){
+ html[data-admin-lab] .d2-filters{position:sticky;top:0;z-index:18;background:#111517}
+ html[data-admin-lab] .d2-filters .booking-toolbar{position:static}
+}
+@media(min-width:901px){
+ html[data-admin-lab] .upcoming-client-info strong{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ html[data-admin-lab] .upcoming-side{min-width:0}
+}

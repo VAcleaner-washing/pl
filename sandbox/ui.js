@@ -352,12 +352,11 @@ const c3UI=()=>{
    focused?.focus({preventScroll:true});
   }
   const inlineMode=c3Bar?.querySelector('#labListMode');
-  if(inlineMode)root?.querySelector('.booking-list')?.before(inlineMode);
+  if(inlineMode){const anchor=root?.querySelector('.d2-bookings')||root?.querySelector('.booking-list');if(anchor&&!root.querySelector('.d2-filters')&&inlineMode.nextSibling!==anchor)anchor.before(inlineMode);}
   html.removeAttribute('data-c3-active');
   root?.classList.remove('c3-filters-open');
   c3View='';c3FiltersOpen=false;
-  // The desktop toolbar cannot display the mobile-only selection. Restore All
-  // through the usual filter action so there is no invisible restriction.
+  // Preserve the mobile-only website filter's established desktop boundary.
   if(view==='bookings'&&root?.querySelector('.booking-toolbar [data-filter="new_website"].active')){
    root.querySelector('.booking-toolbar [data-filter="all"]')?.click();
   }
@@ -551,7 +550,61 @@ function fitCalendar(){
   setAir(air);
  }
 }
-const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;brandUI();listUI();detailUI();dashboardUI();c3UI();c8CampaignUI();fitCalendar()})};
+const desktopActionMoves=new WeakMap();
+function desktop02UI(){
+ const desktop=matchMedia('(min-width:901px)').matches,root=document.querySelector('#view');
+ if(!root)return;
+ const list=root.querySelector('.booking-list'),ops=root.querySelector('.operations-bar');
+ if(desktop&&list&&!list.querySelector('.d2-table-head')){
+  const header=el('div','d2-table-head');
+  for(const label of ['Оренда / клієнт','Період','Статус','Послуги','Дії'])header.append(el('span','',label));
+  list.prepend(header);
+ }else if(!desktop)list?.querySelector('.d2-table-head')?.remove();
+
+ if(desktop&&list&&ops&&!list.closest('.d2-bookings')){
+  const columns=el('div','d2-bookings');list.before(columns);columns.append(ops,list);
+ }else if(!desktop){
+  const columns=root.querySelector('.d2-bookings');
+  if(columns){for(const node of [...columns.children])columns.before(node);columns.remove()}
+ }
+ const toolbar=root.querySelector('.booking-toolbar'),mode=root.querySelector('#labListMode');
+ if(desktop&&toolbar&&mode&&!root.querySelector('.d2-filters')){
+  const bar=el('div','d2-filters');toolbar.before(bar);bar.append(toolbar,mode);
+ }else if(!desktop){
+  const bar=root.querySelector('.d2-filters');if(bar){for(const child of [...bar.children])bar.before(child);bar.remove()}
+ }
+ root.querySelectorAll('.booking-actions').forEach(actions=>{
+  let moves=desktopActionMoves.get(actions);
+  if(desktop&&!moves){
+   moves=[];desktopActionMoves.set(actions,moves);
+   let menu=actions.querySelector('.booking-action-more');
+   if(!menu){
+    menu=el('details','booking-action-more');menu.dataset.d2Created='';
+    const summary=el('summary','btn'),label=el('span','','Ще⌄');summary.append(label);
+    summary.setAttribute('aria-label','Інші дії');menu.append(summary,el('div','booking-action-more-items'));actions.append(menu);
+   }
+   const body=menu.querySelector('.booking-action-more-items');
+   for(const button of [...actions.children].filter(n=>n.matches('.btn:not(.primary-action):not(.lab-open-detail)'))){
+    const placeholder=document.createComment('desktop action');button.before(placeholder);moves.push({button,placeholder});body.append(button);
+   }
+  }else if(!desktop&&moves){
+   for(const {button,placeholder} of moves)placeholder.replaceWith(button);
+   actions.querySelector('[data-d2-created]')?.remove();desktopActionMoves.delete(actions);
+  }
+ });
+ root.querySelectorAll('.booking-action-more summary>span').forEach(span=>{
+  const label=desktop?'Ще⌄':'⋯';if(span.textContent!==label)span.textContent=label;
+ });
+ root.querySelectorAll('.client-name').forEach(name=>{
+  const avatar=name.querySelector('.d2-avatar');
+  if(desktop&&!avatar){const initials=el('span','d2-avatar',text(name).split(' ').slice(0,2).map(word=>word[0]).join(''));initials.setAttribute('aria-hidden','true');name.prepend(initials)}
+  else if(!desktop)avatar?.remove();
+ });
+ root.querySelectorAll('.client-open-indicator').forEach(span=>{
+  const label=desktop?'Відкрити':'›';if(span.textContent!==label)span.textContent=label;
+ });
+}
+const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;brandUI();listUI();detailUI();dashboardUI();c3UI();c8CampaignUI();fitCalendar();desktop02UI()})};
 if(hosted){
  // Retain the MediaQueryList and also observe viewport resize. WebKit can
  // deliver the breakpoint update later than its first responsive style pass.

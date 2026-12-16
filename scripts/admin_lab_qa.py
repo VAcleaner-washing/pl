@@ -266,7 +266,7 @@ def main():
                 compact_height=card.bounding_box()['height']
                 checks.check(compact_height<420,f'{width}: compact booking bounded height')
                 more=card.locator('.booking-action-more>summary')
-                expect(more.locator('span')).to_have_text('⋯')
+                expect(more.locator('span')).to_have_text('Ще⌄' if width > 900 else '⋯')
                 more_bounds=more.bounding_box();primary=card.locator('.primary-action').first.bounding_box()
                 checks.check(more_bounds['width']>=48 and more_bounds['height']>=44 and primary['width']>=card.locator('.booking-actions').bounding_box()['width']-1,f'{width}: More has a separate touch target and the primary action has a full row')
                 waiting=page.locator('.booking-card .status.waiting_payment').first

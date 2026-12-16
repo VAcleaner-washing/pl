@@ -17,6 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 from admin_entrypoint_finance_qa import pages_server
 from admin_purchase_comment_qa import verify_purchase_comment
 from admin_payment_confirmation_qa import verify_payment_confirmation
+from desktop02_qa import verify_desktop02
 from admin_idle_qa import navigate
 from desktop_shell_qa import verify_desktop_shell
 from admin_equipment_fleet_qa import verify_equipment_tabs
@@ -547,15 +548,16 @@ def main():
                         check('two rolling seven-day pages; today, search and slot prefill work', True)
                         capture(page,'c4-today-and-next')
                         page.set_viewport_size({'width':1440,'height':956})
-                        expect(cards).to_have_count(14)
-                        expect(page.locator('.c4-calendar')).to_have_count(0)
+                        expect(cards).to_have_count(3)
+                        expect(page.locator('.c4-calendar')).to_have_count(1)
                         page.set_viewport_size({'width':440,'height':956})
                         expect(cards).to_have_count(2)
-                        check('calendar restores all 14 desktop cards on resize and returns to two on mobile', True)
+                        check('calendar restores three desktop cards on resize and returns to two on mobile', True)
                     else:
-                        expect(page.locator('.calendar-grid .day-card')).to_have_count(14)
-                        expect(page.locator('.c4-calendar')).to_have_count(0)
-                        check('fresh desktop calendar preserves the original 14-card list',True)
+                        expect(page.locator('.calendar-grid .day-card')).to_have_count(3)
+                        expect(page.locator('.c4-calendar')).to_have_count(1)
+                        check('fresh desktop calendar shows three dates from its 14-day horizon',True)
+                verify_desktop02(page, name, args.width, check, fixture['bookings'])
                 if name == 'campaigns':
                     items = page.locator('.campaign-panel > .campaign-list > .campaign-item')
                     expect(items).to_have_count(4)

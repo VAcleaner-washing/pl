@@ -89,7 +89,7 @@ def main():
                           rightOverflow:r.right-c.right,leftOverflow:c.left-r.left,width:r.width,height:r.height,
                           scroll:slot.scrollWidth,client:slot.clientWidth}})};})''')
                 cards=page.locator('.day-card')
-                mobile_c4=not args.baseline and width<=900 and page.locator('html').get_attribute('data-admin-ui')=='operations'
+                mobile_c4=not args.baseline and page.locator('html').get_attribute('data-admin-ui')=='operations'
                 if mobile_c4:
                     expect(page.locator('.c4-calendar')).to_be_visible()
                     if width==440:
@@ -172,10 +172,10 @@ def main():
                         else:expect(page.locator('[data-c4-action=next]')).to_be_disabled()
                         for i,key in enumerate(keys):
                             controls.nth(i).click()
-                            expect(cards).to_have_count(1 if i==6 else 2)
+                            expect(cards).to_have_count((1 if i==6 else 2) if width<=900 else min(3,14-index*7-i))
                             expect(page.locator('[data-c4-action=today]')).to_have_attribute('aria-pressed','true' if key==start.isoformat() else 'false')
                             expect(cards.first).to_have_attribute('data-c4-card',key)
-                            if i<6:expect(cards.last).to_have_attribute('data-c4-card',keys[i+1])
+                            if width<=900 and i<6:expect(cards.last).to_have_attribute('data-c4-card',keys[i+1])
                             geometry.extend(card_geometry(cards.first))
                     assert [card['date'] for card in geometry]==dates_seen,'every date must have its own canonical slots'
                     page.locator('[data-c4-action=today]').click()
