@@ -849,7 +849,10 @@ html[data-admin-lab][data-ux01-ready] #view :is(.c8-report-scope,.c8-report-meth
  html[data-admin-lab] .detail-left{grid-column:1;min-width:0}
  html[data-admin-lab] .detail-grid>.finance-panel{grid-column:2;grid-row:2/5;margin:0;min-width:0}
  html[data-admin-lab] .detail-actions{grid-column:1/-1}
- html[data-admin-lab] .lab-action-dock{position:fixed;bottom:0;left:0;right:0;min-height:69px;display:flex;justify-content:center;align-items:center;gap:16px;background:#171d20;border-top:1px solid #303a3d;z-index:40}
+ /* A dedicated footer row keeps the detail scrollport clear at short heights. */
+ html[data-admin-lab] #layer .detail:has(>.lab-action-dock){display:grid!important;grid-template-rows:minmax(0,1fr) auto;overflow:hidden!important}
+ html[data-admin-lab] #layer .detail:has(>.lab-action-dock)>.detail-shell{min-height:0!important;max-height:none!important;overflow:auto;overscroll-behavior:contain;align-content:start;padding-bottom:18px!important}
+ html[data-admin-lab] #layer .detail>.lab-action-dock{position:relative!important;inset:auto!important;min-height:69px;display:flex;justify-content:center;align-items:center;gap:16px;background:#171d20;border-top:1px solid #303a3d;z-index:40}
  html[data-admin-lab] .lab-action-dock button{min-height:48px;min-width:min(420px,60vw)}
  html[data-admin-lab] .detail :is(.panel,.detail-hero){overflow-wrap:anywhere}
  @media(max-width:1100px){
