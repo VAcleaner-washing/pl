@@ -552,7 +552,7 @@ function fitCalendar(){
 }
 const desktopActionMoves=new WeakMap();
 function desktop02UI(){
- const desktop=!layoutMedia.matches,root=document.querySelector('#view');
+ const desktop=matchMedia('(min-width:901px)').matches,root=document.querySelector('#view');
  if(!root)return;
  const list=root.querySelector('.booking-list'),ops=root.querySelector('.operations-bar');
  if(desktop&&list&&!list.querySelector('.d2-table-head')){

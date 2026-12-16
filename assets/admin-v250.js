@@ -722,10 +722,15 @@ function calendarBusinessClock(instant=new Date()){const formatter=calendarBusin
 function calendarSlotPast(date,window){const now=calendarBusinessClock(),today=now.date;if(date<today)return true;if(date>today)return false;const slots=getSlots(),end=window==='evening'?slots.eveningEnd:slots.morningEnd,[h,m]=String(end||'00:00').split(':').map(Number),limit=(Number(h)||0)*60+(Number(m)||0);return now.minutes>limit}
 function calendarSlotHtml(date,product,window,value,capacity){const past=calendarSlotPast(date,window),label=past?'Минув':value===0?(capacity===0?'Недоступно':'Зайнято'):value===capacity?'Вільно':`Залишилось ${value}`,cls=past?'past':availabilityClass(value,capacity),disabled=past||value===0;return `<button class="slot ${cls}" data-calendar-slot data-date="${date}" data-product="${product}" data-window="${window}" ${disabled?'disabled':''}>${label}</button>`}
 function calendarDayCard(day,{mobile=false}={}){
+  const resources=Object.entries(day.resources);
+  if(document.documentElement.dataset.adminUi==='operations'&&!adminMobileMedia.matches){
+    const order={abir:0,jimmy:1,puzzi:2,sc2:3};
+    resources.sort(([a],[b])=>(order[a]??4)-(order[b]??4));
+  }
   const date=calendarDate(day.date),label=mobile?calendarDateLong.format(date):new Intl.DateTimeFormat('uk-UA',{weekday:'short',day:'2-digit',month:'2-digit'}).format(new Date(day.date+'T12:00:00'));
   const title=mobile?label[0].toUpperCase()+label.slice(1):label;
   const marker=mobile&&calendarDayHasBooking(day)?'<mark class="c4-booked-note">Є бронювання</mark>':'';
-  return `<article class="card day-card"${mobile?` data-c4-card="${day.date}"`:''}><header><strong>${title}</strong><span>${day.date}</span>${marker}</header><div class="day-labels"><span>Техніка</span><span>Ранок</span><span>Вечір</span></div>${Object.entries(day.resources).map(([k,r])=>`<div class="day-row"><b>${mobile&&k==='jimmy'?'Jimmy / BX <small>Спільний ресурс</small>':({puzzi:'Puzzi',sc2:'SC 2',jimmy:'Jimmy',abir:'ABIR'})[k]||r.label}</b>${calendarSlotHtml(day.date,k,'morning',r.morning,r.capacity)}${calendarSlotHtml(day.date,k,'evening',r.evening,r.capacity)}</div>`).join('')}</article>`;
+  return `<article class="card day-card"${mobile?` data-c4-card="${day.date}"`:''}><header><strong>${title}</strong><span>${day.date}</span>${marker}</header><div class="day-labels"><span>Техніка</span><span>Ранок</span><span>Вечір</span></div>${resources.map(([k,r])=>`<div class="day-row"><b>${mobile&&k==='jimmy'?'Jimmy / BX <small>Спільний ресурс</small>':({puzzi:'Puzzi',sc2:'SC 2',jimmy:'Jimmy',abir:'ABIR'})[k]||r.label}</b>${calendarSlotHtml(day.date,k,'morning',r.morning,r.capacity)}${calendarSlotHtml(day.date,k,'evening',r.evening,r.capacity)}</div>`).join('')}</article>`;
 }
 function calendarSetupSearch(){
   const head=$('.page-head'),input=$('#globalSearch');

@@ -954,3 +954,7 @@ html[data-admin-lab][data-ux01-ready] #view :is(.c8-report-scope,.c8-report-meth
  html[data-admin-lab] .d2-filters{position:sticky;top:0;z-index:18;background:#111517}
  html[data-admin-lab] .d2-filters .booking-toolbar{position:static}
 }
+@media(min-width:901px){
+ html[data-admin-lab] .upcoming-client-info strong{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ html[data-admin-lab] .upcoming-side{min-width:0}
+}

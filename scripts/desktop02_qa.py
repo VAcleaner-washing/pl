@@ -13,6 +13,7 @@ def verify_desktop02(page, view, width, check, bookings):
         for index,paid in enumerate([True,False]):
             row=dict(bookings[0],id=f'00000000-0000-4000-8000-00000000441{index}',
                      status='confirmed',start_date=today,return_date=today,base_amount=700,total_amount=1150,
+                     customer_name='Довге синтетичне ім’я '+('Прізвище'*18),customer_phone='',
                      delivery_amount=350,deposit_amount=1700,prepayment_amount=200,prepayment_paid=paid,
                      extras={'selected_items':[{'code':'qa-supply','label':'Тестовий засіб','price':100}]})
             sample.append(row)
@@ -29,6 +30,7 @@ def verify_desktop02(page, view, width, check, bookings):
             expect(page.locator('.upcoming-money>strong')).to_have_text(['800 грн','800 грн'])
             expect(page.locator('.d2-paid')).to_have_count(1)
             expect(page.locator('.d2-unpaid')).to_have_count(1)
+            assert page.locator('.main').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
             check('D2 issue headline is 700+100, with independent delivery/deposit/prepayment and paid-only green',True)
         finally:
             page.unroute(pattern,fixture)
