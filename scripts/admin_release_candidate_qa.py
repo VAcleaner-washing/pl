@@ -1130,7 +1130,7 @@ def main():
                         check(f'Compact delivery {width}x{height}: retry shares status row and remains accessible',
                               geometry['target']>=44 and geometry['width']>=44 and geometry['hit']
                               and geometry['sameRow'] and geometry['fits'], geometry=geometry)
-                        expect(page.locator('.detail .v4321-primary-action')).to_be_visible()
+                        expect(page.locator('.detail .lab-action-dock button')).to_be_visible()
                         capture(page, f'normal-detail-compact-delivery-{width}x{height}')
                     page.set_viewport_size(original_viewport)
                     ledger = page.locator('.detail .lab-ledger')
