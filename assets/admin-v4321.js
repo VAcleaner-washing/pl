@@ -52,30 +52,24 @@ function buildFinance(detail,nativeCard){
   const dep=findRow(rows,label=>label.startsWith('Залог'));
   const received=findRow(rows,(label,row)=>row.classList.contains('received-total')||label.startsWith('Отримано разом'));
   const expenses=findRow(rows,(label,row)=>row.classList.contains('expenses-total')||label.startsWith('Разом витрати'));
-  const rental=findRow(rows,label=>label.startsWith('Оренда після знижки'))||findRow(rows,label=>label==='Оренда')||findRow(rows,label=>label.startsWith('Оренда до знижки'));
-  const discount=findRow(rows,(label,row)=>row.classList.contains('discount-money-row')||label.startsWith('Знижка'));
-  const extra=findRow(rows,(label,row)=>row.classList.contains('finance-extra-row')||label.startsWith('Додатково'));
-  const delivery=findRow(rows,label=>label==='Доставка');
-  const chemistry=findRow(rows,label=>label.startsWith('Хімія'));
   const balance=normalizeBalance(finance.querySelector(':scope > .balance'));
   const totalExpenses=amount(expenses);
   const totalReceived=amount(received);
-  const charges=[
-    financeLine('Оренда',rental),
-    financeLine('Знижка',discount,{className:'discount'}),
-    financeLine('Додатково',extra),
-    financeLine('Доставка',delivery),
-    financeLine('Хімія',chemistry)
-  ].filter(Boolean).join('');
+  const cancellation=clean(finance.querySelector(':scope > .cancel-finance-note'));
+  const expensesHeading=cancellation?'Утримано':'Разом витрати';
+  const expensesSummary=cancellation?'Утримано':'Витрати';
+  const charges=rows.filter(row=>row!==pre&&row!==dep&&row!==received&&row!==expenses)
+    .map(row=>financeLine(rowLabel(row),row,{className:row.classList.contains('discount-money-row')?'discount':''})).join('');
+  const retained=expenses&&rowLabel(expenses)!=='Разом витрати'?financeLine(rowLabel(expenses),expenses):'';
   const card=document.createElement('section');
   card.className='v4321-finance-card';
   card.innerHTML=`
-    <header class="v4321-finance-head"><span class="v4321-finance-icon">${icon('coins')}</span><h2>Фінанси</h2><div><small>Разом витрати</small><strong>${escapeHtml(totalExpenses)}</strong></div></header>
+    <header class="v4321-finance-head"><span class="v4321-finance-icon">${icon('coins')}</span><h2>Фінанси</h2><div><small>${expensesHeading}</small><strong>${escapeHtml(totalExpenses)}</strong></div></header>
     <section class="v4321-finance-group received"><h3>Отримано від клієнта</h3>${financeLine('Передоплата',pre)}${financeLine('Залог',dep)}</section>
-    <section class="v4321-finance-group charged"><h3>Нараховано</h3>${charges||'<div class="v4321-finance-empty">Нарахувань немає</div>'}</section>
+    <section class="v4321-finance-group charged"><h3>Нараховано</h3>${cancellation?`<p class="cancel-finance-note">${escapeHtml(cancellation)}</p>`:''}${charges||retained?charges+retained:'<div class="v4321-finance-empty">Нарахувань немає</div>'}</section>
     <div class="v4321-finance-summaries">
       <div class="v4321-finance-summary received"><span class="v4321-summary-icon">${icon('down')}</span><span><small>Отримано</small><strong>${escapeHtml(totalReceived)}</strong></span></div>
-      <div class="v4321-finance-summary charged"><span class="v4321-summary-icon">${icon('up')}</span><span><small>Витрати</small><strong>${escapeHtml(totalExpenses)}</strong></span></div>
+      <div class="v4321-finance-summary charged"><span class="v4321-summary-icon">${icon('up')}</span><span><small>${expensesSummary}</small><strong>${escapeHtml(totalExpenses)}</strong></span></div>
     </div>
     <div class="v4321-finance-balance ${balance.className}"><span class="v4321-balance-icon">${icon('return')}</span><span>${escapeHtml(balance.label)}</span><strong>${escapeHtml(balance.amount)}</strong></div>`;
   nativeCard.insertAdjacentElement('afterend',card);
