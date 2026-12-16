@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.112
-**Baseline build:** 4412
+**Baseline version:** 4.3.113
+**Baseline build:** 4413
 **Останнє оновлення:** 2026-12-16
 **Власник логіки:** VAcleaner  
 
@@ -6996,3 +6996,21 @@ Normal Operations на точному candidate запускає `admin_payment_
 
 ### PRESERVED / ROLLOUT
 - No change to financial calculations, desktop presentation, API contracts, stored bookings, backend, or online booking. Rollback is the preceding compatible Pages artifact; no data migration.
+
+# Change record — v4.3.113 / 4413
+
+### ADDED
+- Synthetic normal-entry mobile detail geometry, retry target and promo text regression.
+
+### CHANGED
+- Mobile delivery labels show the generic “Уточнення адреси” for the existing free-form address detail, with no assumptions about its contents. Route status and retry share a compact row; retry keeps a 44px target.
+- Quiz origin displays the matching applied benefit once. Unrelated discounts retain their own row and canonical ledger.
+
+### FIXED
+- Removed repeated percentage in mobile details when origin and applied discount describe the same quiz benefit.
+
+### TESTS
+- Normal Operations: narrow 320/390/440 portrait and short landscape; check overflow, retry target, preserved source/finance and desktop baseline.
+
+### PRESERVED / ROLLOUT
+- No data migration, public booking, backend, finance formula or desktop detail change. Roll back the Pages artifact if required.

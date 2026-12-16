@@ -280,6 +280,10 @@
       const source=cleanText(originInfo?.querySelector('[data-detail-source]'));
       const origin=cleanText(originInfo?.querySelector('[data-detail-origin]'));
       const discount=cleanText(originInfo?.querySelector('[data-detail-discount]'));
+      // A quiz origin can include the same benefit as the applied discount.
+      // Collapse only an exact canonical match; unrelated discounts keep their row.
+      const quizBenefit=origin.startsWith('Підбір за 30 сек · ')?origin.slice('Підбір за 30 сек · '.length):'';
+      const combinedQuiz=Boolean(source&&quizBenefit&&discount===`Знижка за підбір · ${quizBenefit}`);
       const noteRows=[customerComment,managerNote].map(note=>({
         title:cleanText(note?.querySelector('h3')),value:note?.querySelector('p')?.textContent.trim()
       })).filter(note=>note.title&&note.value);
@@ -303,7 +307,7 @@
           line('Доставка',deliveryMoney)
         ].join('');
       }
-      const deliveryMeta=deliveryTitle.toLowerCase().includes('доставка')&&deliveryDistance?`<div class="native-detail-distance-line" data-native-detail-distance><span>Відстань до точки</span><b>${deliveryDistance}</b>${deliveryRouteRetry}</div>`:'';
+      const deliveryMeta=deliveryTitle.toLowerCase().includes('доставка')&&deliveryDistance?`<div class="native-detail-distance-line" data-native-detail-distance><div class="native-detail-route-status"><span>Відстань до точки</span><b aria-live="polite">${safe(deliveryDistance)}</b></div>${deliveryRouteRetry}</div>`:'';
       const row=(icon,label,body,extra='',attrs='')=>`<div class="native-detail-info-row" ${attrs}><i aria-hidden="true">${iconSvg(icon)}</i><div><small>${label}</small>${body}${extra}</div></div>`;
       card.innerHTML=[
         row('date','Дата і час',`<strong class="native-period">${period.includes('→')?period.split('→').map((x,i)=>`<span>${i?'→ ':''}${x.trim()}</span>`).join(''):(period||'—')}</strong>`,'','data-v2-date="1"'),
@@ -311,9 +315,9 @@
         extrasNames?row('extras','Додатково',`<div class="native-detail-extra-list">${extrasNames}</div>`):'',
         giftText?row('gift','Подарунок',`<strong>${giftText}</strong>`):'',
         row('client','Клієнт',`<strong>${titleCaseDisplay(clientName)||'—'}</strong>${phone?`<a href="tel:${phone.replace(/\s/g,'')}">${formatPhone(phone)}</a>`:''}`,'','data-native-detail-client role="button" tabindex="0"'),
-        row('delivery',deliveryTitle||'Видача',`${deliveryAddressHtml}${access?`<span class="native-detail-access">${access}</span>`:''}${deliveryMeta}`),
-        source?row('note','Джерело заявки',`<strong>${safe(source)}</strong>${origin?`<span>${safe(origin)}</span>`:''}`):'',
-        discount?row('gift','Застосована знижка',`<strong>${safe(discount)}</strong>`):'',
+        row('delivery',deliveryTitle||'Видача',`${deliveryAddressHtml}${access?`<span class="native-detail-access"><span>Уточнення адреси:</span> ${safe(access)}</span>`:''}${deliveryMeta}`),
+        source?row('note','Джерело заявки',`<strong>${safe(source)}</strong>${combinedQuiz?`<span>Підбір за 30 сек · <b data-native-detail-discount>Знижка ${safe(quizBenefit)}</b></span>`:origin?`<span>${safe(origin)}</span>`:''}`):'',
+        discount&&!combinedQuiz?row('gift','Застосована знижка',`<strong data-native-detail-discount>${safe(discount)}</strong>`):'',
         payRows?row('payment','Фінанси',`<div class="native-payments">${payRows}</div>`):'',
         ...noteRows.map(note=>row('note',safe(note.title),`<strong>${safe(note.value).replace(/\r?\n/g,'<br>')}</strong>`))
       ].join('');
