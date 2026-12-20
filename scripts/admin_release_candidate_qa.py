@@ -493,23 +493,23 @@ def main():
                             dates=page.locator('[data-c4-select]').evaluate_all('els=>els.map(e=>e.dataset.c4Select)')
                             assert dates==[iso(d) for d in range(offset,offset+7)], dates
                         assert_calendar_page(0,0)
-                        def swipe_days(dx,dy):
-                            return page.locator('.c4-days').evaluate("""(el,[dx,dy])=>{
-                                const tile=el.querySelector('[data-c4-select]');
+                        def swipe_days(dx,dy,surface='.c4-days',end_cancelable=True):
+                            return page.locator(surface).evaluate("""(el,[dx,dy,endCancelable])=>{
+                                const tile=el.querySelector('[data-c4-select],.day-card header')||el;
                                 const emit=(name,touches,changedTouches=[])=>tile.dispatchEvent(
-                                    Object.assign(new Event(name,{bubbles:true,cancelable:true}),{touches,changedTouches}));
+                                    Object.assign(new Event(name,{bubbles:true,cancelable:name!=='touchend'||endCancelable}),{touches,changedTouches}));
                                 const t=(clientX,clientY)=>({identifier:1,clientX,clientY});
                                 emit('touchstart',[t(160,100)]);
                                 emit('touchmove',[t(160+dx,100+dy)]);
                                 return !emit('touchend',[],[t(160+dx,100+dy)]);
-                            }""",[dx,dy])
+                            }""",[dx,dy,end_cancelable])
                         assert swipe_days(-95,8)
                         assert_calendar_page(7,1)
                         swipe_days(-95,8)
                         assert_calendar_page(7,1)
                         assert not swipe_days(8,100)
                         assert_calendar_page(7,1)
-                        assert swipe_days(95,-8)
+                        assert not swipe_days(95,-8,surface='.c4-calendar .calendar-grid',end_cancelable=False)
                         assert_calendar_page(0,0)
                         check('mobile date strip: horizontal swipe navigates both ways and preserves 14-day bounds; vertical gesture is not cancelled',True)
                         expect(page.locator('[data-c4-action=prev]')).to_be_disabled()

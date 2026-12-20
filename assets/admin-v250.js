@@ -28,7 +28,7 @@ function existingProcessMarker(value){return String(value||'').split(/\r?\n/).ma
 function cleanManagerNote(value){return String(value||'').split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!LEGACY_WORKFLOW_NOTES.has(x)&&!x.startsWith(PROCESS_MARKER_PREFIX)).join('\n')}
 function managerNotePayload(value,booking){const clean=cleanManagerNote(value),marker=existingProcessMarker(booking?.admin_note);return[clean,marker].filter(Boolean).join('\n')}
 function bookingDocumentsPending(booking){const direct=booking?.extras?.processing&&typeof booking.extras.processing==='object'?booking.extras.processing:null,meta=direct||processMetaFromNote(booking?.admin_note);return Boolean(meta?.documents_required===true&&meta?.identity_verified!==true)}
-const PWA_BUILD='4414',PWA_UPDATE_FALLBACK_MS=8000;let pwaRegistration=null,pwaWaitingWorker=null,pwaReloading=false,pwaUpdateRequested=false,pwaUpdateFallbackTimer=0,pendingBookingId='';
+const PWA_BUILD='4415',PWA_UPDATE_FALLBACK_MS=8000;let pwaRegistration=null,pwaWaitingWorker=null,pwaReloading=false,pwaUpdateRequested=false,pwaUpdateFallbackTimer=0,pendingBookingId='';
 const LIVE_BOOKING_SYNC_MS=15000;let liveBookingSyncTimer=0,liveBookingSyncBusy=false,lastLiveBookingFingerprint='';
 
 const SUPABASE='https://yweluzclearwrazdkahu.supabase.co',API=SUPABASE+'/functions/v1/vacleaner-admin-bookings-v4',EXTEND_API=SUPABASE+'/functions/v1/vacleaner-extend-rental-v1',DATA_API=SUPABASE+'/functions/v1/vacleaner-admin-data-v1',CAMPAIGN_API=SUPABASE+'/functions/v1/vacleaner-campaigns-v1',SMS_API=SUPABASE+'/functions/v1/vacleaner-sms-v2',SMS_AUDIT_API=SUPABASE+'/functions/v1/vacleaner-sms-audit-v1',STATUS_API=SUPABASE+'/functions/v1/vacleaner-status-correction-v1',DOCUMENT_API=SUPABASE+'/functions/v1/vacleaner-customer-documents-v1',SETTINGS_API=SUPABASE+'/functions/v1/vacleaner-settings',BOOKING_PROMO_API=SUPABASE+'/functions/v1/vacleaner-booking-promo-v1',EQUIPMENT_API=SUPABASE+'/functions/v1/vacleaner-equipment-admin-v1',KEY='sb_publishable_-UdAKDf5jzIP6N9rBp927g_VhyJKeog';
@@ -196,7 +196,7 @@ function showPwaUpdatePrompt(worker=pwaWaitingWorker,announcedBuild,controllingB
   try{reloadWhenActivated();if(!pwaReloading)worker.postMessage({type:'SKIP_WAITING'})}catch(error){console.warn('pwa_update_activation_failed',error);recover()}
  };
 }
-async function registerPwa(){if(!('serviceWorker' in navigator))return;try{const list=await navigator.serviceWorker.getRegistrations();await Promise.all(list.filter(r=>r.scope===location.origin+'/').map(r=>r.unregister()));const existing=list.find(r=>{if(r.scope!==location.origin+'/admin/')return false;const workers=[r.active,r.waiting,r.installing].filter(Boolean);return workers.length>0&&workers.every(worker=>{try{const url=new URL(worker.scriptURL);return url.origin===location.origin&&url.pathname==='/admin/sw.js'}catch{return false}})});const registration=existing||await navigator.serviceWorker.register('/admin/sw.js?v=4414',{scope:'/admin/'});pwaRegistration=registration;const inspect=worker=>{if(worker?.state==='installed'&&navigator.serviceWorker.controller)showPwaUpdatePrompt(worker)};const watched=new WeakSet(),watch=worker=>{if(!worker||watched.has(worker))return;watched.add(worker);worker.addEventListener('statechange',()=>inspect(worker));inspect(worker)};registration.addEventListener('updatefound',()=>watch(registration.installing));watch(registration.installing);if(registration.waiting)showPwaUpdatePrompt(registration.waiting);navigator.serviceWorker.addEventListener('controllerchange',()=>{if(pwaUpdateRequested&&pwaWaitingWorker?.state==='activated'&&navigator.serviceWorker.controller===pwaWaitingWorker&&!document.querySelector('#layer form'))reloadPwaAfterUpdate()});navigator.serviceWorker.addEventListener('message',event=>{if(event.data?.type!=='VACLEANER_OPEN_BOOKING')return;const id=validBookingId(event.data.bookingId)?event.data.bookingId:bookingIdFromUrl(event.data.url);queueBookingDeepLink(id)});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')registration.update().catch(()=>{})});window.addEventListener('online',()=>registration.update().catch(()=>{}));registration.update().catch(()=>{})}catch(error){console.warn('pwa_registration_failed',error)}}
+async function registerPwa(){if(!('serviceWorker' in navigator))return;try{const list=await navigator.serviceWorker.getRegistrations();await Promise.all(list.filter(r=>r.scope===location.origin+'/').map(r=>r.unregister()));const existing=list.find(r=>{if(r.scope!==location.origin+'/admin/')return false;const workers=[r.active,r.waiting,r.installing].filter(Boolean);return workers.length>0&&workers.every(worker=>{try{const url=new URL(worker.scriptURL);return url.origin===location.origin&&url.pathname==='/admin/sw.js'}catch{return false}})});const registration=existing||await navigator.serviceWorker.register('/admin/sw.js?v=4415',{scope:'/admin/'});pwaRegistration=registration;const inspect=worker=>{if(worker?.state==='installed'&&navigator.serviceWorker.controller)showPwaUpdatePrompt(worker)};const watched=new WeakSet(),watch=worker=>{if(!worker||watched.has(worker))return;watched.add(worker);worker.addEventListener('statechange',()=>inspect(worker));inspect(worker)};registration.addEventListener('updatefound',()=>watch(registration.installing));watch(registration.installing);if(registration.waiting)showPwaUpdatePrompt(registration.waiting);navigator.serviceWorker.addEventListener('controllerchange',()=>{if(pwaUpdateRequested&&pwaWaitingWorker?.state==='activated'&&navigator.serviceWorker.controller===pwaWaitingWorker&&!document.querySelector('#layer form'))reloadPwaAfterUpdate()});navigator.serviceWorker.addEventListener('message',event=>{if(event.data?.type!=='VACLEANER_OPEN_BOOKING')return;const id=validBookingId(event.data.bookingId)?event.data.bookingId:bookingIdFromUrl(event.data.url);queueBookingDeepLink(id)});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')registration.update().catch(()=>{})});window.addEventListener('online',()=>registration.update().catch(()=>{}));registration.update().catch(()=>{})}catch(error){console.warn('pwa_registration_failed',error)}}
 const money=v=>new Intl.NumberFormat('uk-UA').format(Number(v)||0)+' грн';
 const date=v=>{const a=String(v||'').slice(0,10).split('-');return a.length===3?`${a[2]}.${a[1]}`:'—'};
 const dateFullNumeric=v=>{const a=String(v||'').slice(0,10).split('-');return a.length===3?`${a[2]}.${a[1]}.${a[0]}`:'—'};
@@ -746,30 +746,38 @@ function calendarSetupSearch(){
   });
   head.append(button);
 }
-function bindCalendarWeekSwipe(strip,onPage){
-  let start=null,vertical=false;
-  strip.style.touchAction='pan-y pinch-zoom';
-  strip.addEventListener('touchstart',event=>{
+function bindCalendarWeekSwipe(surface,onPage){
+  let start=null,axis='';
+  surface.style.touchAction='pan-y pinch-zoom';
+  surface.addEventListener('touchstart',event=>{
     if(event.touches.length!==1){start=null;return;}
     const {identifier,clientX,clientY}=event.touches[0];
-    start={identifier,clientX,clientY};vertical=false;
+    start={identifier,clientX,clientY};axis='';
   },{passive:true});
-  strip.addEventListener('touchmove',event=>{
+  surface.addEventListener('touchmove',event=>{
     if(event.touches.length!==1){start=null;return;}
     const t=event.touches[0];
     if(!start||t.identifier!==start.identifier)return;
     const dx=Math.abs(t.clientX-start.clientX),dy=Math.abs(t.clientY-start.clientY);
-    if(dy>=12&&dy>=dx)vertical=true;
-  },{passive:true});
-  strip.addEventListener('touchcancel',()=>{start=null;},{passive:true});
-  strip.addEventListener('touchend',event=>{
+    if(!axis){
+      if(dy>=12&&dy>=dx)axis='vertical';
+      else if(dx>=12&&dx>=dy*1.5)axis='horizontal';
+    }
+    // Claim only an unambiguous horizontal gesture; native vertical scroll
+    // and multitouch are left alone.
+    if(axis==='horizontal'&&event.cancelable)event.preventDefault();
+  },{passive:false});
+  surface.addEventListener('touchcancel',()=>{start=null;},{passive:true});
+  surface.addEventListener('touchend',event=>{
     const origin=start;start=null;
-    if(!origin||vertical||event.touches.length||event.changedTouches.length!==1||!event.cancelable)return;
+    if(!origin||axis==='vertical'||event.touches.length||event.changedTouches.length!==1)return;
     const t=event.changedTouches[0];
     if(t.identifier!==origin.identifier)return;
     const dx=t.clientX-origin.clientX,dy=t.clientY-origin.clientY;
-    if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;
-    event.preventDefault();
+    if(Math.abs(dx)<42||Math.abs(dx)<Math.abs(dy)*1.5)return;
+    // A successful gesture is independent of whether the browser allows us
+    // to cancel the final event (iOS can send a non-cancelable touchend).
+    if(event.cancelable)event.preventDefault();
     onPage(dx<0?'next':'prev');
   },{passive:false});
 }
@@ -800,9 +808,10 @@ function renderCalendar({focus=''}={}){
     root.querySelector('[data-c4-action="today"]').onclick=()=>showPage(0,'today');
     root.querySelector('[data-c4-action="prev"]').onclick=()=>showPage(0,'prev');
     root.querySelector('[data-c4-action="next"]').onclick=()=>showPage(1,'next');
-    bindCalendarWeekSwipe(root.querySelector('.c4-days'),action=>{
+    const swipePage=action=>{
       if((action==='next'&&calendarPage===0)||(action==='prev'&&calendarPage===1))showPage(action==='next'?1:0);
-    });
+    };
+    root.querySelectorAll('.c4-days,.calendar-grid').forEach(surface=>bindCalendarWeekSwipe(surface,swipePage));
     if(focus)(root.querySelector(`[data-c4-action="${focus}"]:not(:disabled)`)||root.querySelector('[data-c4-select][aria-pressed="true"]'))?.focus({preventScroll:true});
     calendarSetupSearch();
   }
