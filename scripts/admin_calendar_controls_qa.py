@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from playwright.sync_api import sync_playwright, expect
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError, sync_playwright, expect
 import e2e_smoke as smoke
 import admin_idle_qa as idle
 from admin_entrypoint_finance_qa import pages_server
@@ -100,6 +100,15 @@ def main():
                         }""")
                         def settle():
                             page.evaluate('() => new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))')
+                        def await_header(low,high,message,scroll_top=None):
+                            try:
+                                page.wait_for_function("""([low,high,saved])=>{
+                                    const h=document.querySelector('.c4-calendar .day-card header')?.getBoundingClientRect().height;
+                                    const main=document.querySelector('.c4-calendar')?.closest('.main');
+                                    return h>=low&&h<=high&&(saved===null||main?.scrollTop===saved);
+                                }""",arg=[low,high,scroll_top],timeout=2000)
+                            except PlaywrightTimeoutError:
+                                raise AssertionError((message,measure())) from None
                         settle()
                         expect(page.locator('.c4-booked-note')).to_have_count(2)
                         legend=page.locator('.c4-legend')
@@ -112,49 +121,57 @@ def main():
                                 el.style.setProperty('--pwa-safe-bottom',s+'px');
                             }""",safe)
                             settle()
-                            measured=measure()
-                            room=page.locator('.c4-calendar').evaluate("""el=>{
-                              const main=el.closest('.main'),nav=document.querySelector('.mobile-nav');
-                              const limit=Math.min(main.getBoundingClientRect().bottom,nav.getBoundingClientRect().top,
+                            # WebKit reports the responsive viewport and its rAF/resize
+                            # callbacks asynchronously. Measure the live and compact
+                            # layouts together, and wait for the full geometry contract.
+                            snapshot="""()=>{
+                              const el=document.querySelector('.c4-calendar'),main=el.closest('.main');
+                              const limit=Math.min(main.getBoundingClientRect().bottom,document.querySelector('.mobile-nav').getBoundingClientRect().top,
                                 visualViewport.offsetTop+visualViewport.height);
+                              const cards=el.querySelectorAll('.calendar-grid>.day-card');
                               const clearance=()=>limit-el.getBoundingClientRect().bottom-main.scrollTop;
                               const actual=clearance(),scroll=main.scrollHeight,old=el.style.cssText;
-                              el.style.setProperty('--c4-air','0px','important');
-                              const compact=clearance(),compactScroll=main.scrollHeight;el.style.cssText=old;
-                              return {actual,compact,scroll,compactScroll};
-                            }""")
-                            expected=min(18,max(0,(room['compact']-18)/2.88))
-                            assert abs(measured['header']-30-expected)<=1.1,(height,safe,measured,room)
-                            assert 45<=measured['row']<=46 and abs(measured['between']-12-.44*expected)<=1.1,measured
-                            assert expected==0 or room['actual']>=17.9,room
-                            assert room['scroll']<=room['compactScroll']+1,room
+                              const measured={row:cards[0].querySelector('.day-row').getBoundingClientRect().height,
+                                header:cards[0].querySelector('header').getBoundingClientRect().height,
+                                between:cards[1].getBoundingClientRect().top-cards[0].getBoundingClientRect().bottom};
+                              let compact,compactScroll;
+                              try{
+                                el.style.setProperty('--c4-air','0px','important');
+                                compact=clearance();compactScroll=main.scrollHeight;
+                              }finally{el.style.cssText=old}
+                              const expected=Math.min(18,Math.max(0,(compact-18)/2.88));
+                              return {measured,room:{actual,compact,scroll,compactScroll},expected,
+                                good:Math.abs(measured.header-30-expected)<=1.1 && measured.row>=45 && measured.row<=46 &&
+                                  Math.abs(measured.between-12-.44*expected)<=1.1 && (expected===0 || actual>=17.9) &&
+                                  scroll<=compactScroll+1};
+                            }"""
+                            try:
+                                stable=page.wait_for_function("()=>{const s=("+snapshot+")();return s.good&&s}",timeout=2000).json_value()
+                            except PlaywrightTimeoutError:
+                                raise AssertionError((height,safe,page.evaluate(snapshot))) from None
                             if height==770:
                                 main=page.locator('.main')
                                 saved=main.evaluate('m=>{m.scrollTop=32;return m.scrollTop}')
                                 assert saved>0
                                 page.evaluate("dispatchEvent(new Event('resize'))")
-                                settle()
-                                assert main.evaluate('m=>m.scrollTop')==saved and measure()['header']<=31
+                                await_header(30,31,'Compact layout preserves the scroll position',saved)
                                 main.evaluate('m=>m.scrollTop=0')
                             if height==880 and not safe:
-                                assert expected>0,'sub-891 viewport with measurable free space must expand'
+                                assert stable['expected']>0,'sub-891 viewport with measurable free space must expand'
                                 page.screenshot(path=str(out/'440x880-fit.png'))
                         page.locator('html').evaluate("el=>{el.style.removeProperty('--pwa-safe-top');el.style.removeProperty('--pwa-safe-bottom')}")
 
                         page.set_viewport_size({'width':440,'height':956})
-                        settle()
-                        assert 47<=measure()['header']<=49,'Tall viewport restores the extra spacing'
+                        await_header(47,49,'Tall viewport restores the extra spacing')
                         # Wrapping the legend consumes the surplus. Rerender through
                         # the existing observer, then restore the fixture before navigation.
                         legend.evaluate("el=>{const note=document.createElement('span');note.dataset.fitWitness='';note.textContent='Довгий підпис '.repeat(100);el.append(note)}")
-                        settle()
-                        assert 30<=measure()['header']<=31
+                        await_header(30,31,'Wrapped legend removes the spare room')
                         legend.locator('[data-fit-witness]').evaluate('el=>el.remove()')
-                        settle()
-                        assert 47<=measure()['header']<=49
+                        await_header(47,49,'Removing the wrapped legend restores the spare room')
                         page.locator('[data-c4-select]').nth(6).click()
                         expect(cards).to_have_count(1)
-                        assert 30<=measure()['header']<=31,'Single-day view must not stretch'
+                        await_header(30,31,'Single-day view must not stretch')
                         page.locator('[data-c4-action=today]').click()
                         expect(cards).to_have_count(2)
                     start=date.fromisoformat(page.locator('.c4-calendar').get_attribute('data-c4-start'))
