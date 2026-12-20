@@ -1,24 +1,19 @@
 {
-  "version": "4.3.113",
-  "build": 4413,
-  "reviewMode": "admin-4413-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "6d223965310e25bd1efcf4066d6657e71a12f4fe",
+  "version": "4.3.114",
+  "build": 4414,
+  "reviewMode": "admin-4414-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "179d568deb8716b9886c3cd88ce65b64a5d92649",
   "applicationFixes": [
     {
-      "path": "assets/admin-v430.js",
-      "sha256": "7cdc3399a2d23c1de4f8b0c0348f5687ed69923551c2b7197e49d95cf595d14d",
-      "reason": "Label existing free-form address detail and consolidate only the exact duplicated quiz discount in the mobile card."
-    },
-    {
-      "path": "assets/admin-v4321.css",
-      "sha256": "2d868f87180957e2af82d7361cd5d74d968991466134f8312136156aa1afacd2",
-      "reason": "Keep the mobile retry target near its route status with a minimum 44px target."
+      "path": "assets/admin-v250.js",
+      "sha256": "b758fa704a6df4062511b5e442bdc7e80b5e16fd09aea5aa8f0f4155c93bff0b",
+      "reason": "Add horizontal week swipes to the mobile calendar date strip without changing existing date controls, vertical scroll or the 14-day window."
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "596fed195d2c6f1d6014c6fdc5f12123cb407467fd7b038f237db26c3f16d83e",
+  "artifactTreeSha256": "65154e5d3cd68b6e3bf3b4e7430d1f2cf48cb3aa46934b1f3a2bc4bf302f0cb5",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "d1d6d62f57347c85325ef6f7b48d9b2603c5f786af06450f1e1bf4def1232376",
+  "reviewArchiveSha256": "cb2011420a35eff34d4aaa584a1aab5047f7ac300e6993252582f94c1eb5bee7",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -67,17 +62,19 @@
     151,
     152,
     153,
-    155
+    155,
+    156,
+    157
   ],
   "backendFixes": [
     "No new backend changes. Prior 4409 address-v1 production v17 and staging R4 v6 retained, exact accepted source; no data, schema, rates or Edge changes."
   ],
   "generatedBackendVersionStamp": "Only deterministic version/cache stamp; no backend rollout for this UI-only release.",
-  "candidateEvidenceRun": 49868439762,
-  "candidateEvidenceCommit": "6d223965310e25bd1efcf4066d6657e71a12f4fe",
-  "candidateEvidenceArtifact": 17034740190,
-  "candidateEvidenceOuterSha256": "8dd0279524962041e28edc7ac7418b9fe4a01ef1082355f43613170703c531fe",
-  "reviewEvidence": "Independent APPROVE of exact PR156 head 6d223965310e25bd1efcf4066d6657e71a12f4fe. Review artifact 17034740190; production-pages 17033422138 (outer SHA256 b681485da5cb8b6af63da2bfffe3a80c4f352a622eb2238d28c69f3516b3b112); 277/277 files byte-identical. Technical 8/8 and scope green; Chromium 17033953057 and WebKit 17035481704 contain synthetic visual evidence. Physical iPhone not tested. No backend or data mutations.",
+  "candidateEvidenceRun": 50611284787,
+  "candidateEvidenceCommit": "179d568deb8716b9886c3cd88ce65b64a5d92649",
+  "candidateEvidenceArtifact": 17360291719,
+  "candidateEvidenceOuterSha256": "7e7404ddc295a0edfbbc2f8eeddb6eda7203505750f33e221cea6cccee3358b7",
+  "reviewEvidence": "Independent APPROVE relayed by owner for exact PR157 head 179d568deb8716b9886c3cd88ce65b64a5d92649. Review artifact 17360291719; production-pages 17360535567 (outer SHA256 b27073da21ac67ca254dbfed8da85b24f7f16b7b1dbd485087aca793f8ac9379), 277/277 byte-identical. Technical plus scope 9/9. Reviewer reported 45/45 local regressions and 18/18 extra scenarios. WebKit/Chromium synthetic touch; no physical iPhone or native local touch test. No backend/finance/data changes.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
