@@ -1,19 +1,19 @@
 {
-  "version": "4.3.115",
-  "build": 4415,
-  "reviewMode": "admin-4415-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "ae9505383635eeaa39ffe0b70e01598519a15358",
+  "version": "4.3.116",
+  "build": 4416,
+  "reviewMode": "admin-4416-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "ff949f8e2e028b6b88c45f6d845772b2e78362bf",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "039e5f144c422e28a049b79aa3fda79857dd047b26e683826036720c5a924b6b",
-      "reason": "Handle iPhone swipe completion on the date strip and on day cards without changing vertical scroll, date controls or the 14-day window."
+      "sha256": "2fe251bac62ae56f969a80dddf390933e3fbc0d1fca39a3ffd5483c01dc84194",
+      "reason": "Move one adjacent selected day per mobile swipe, changing the displayed week only at the boundary; preserve controls, vertical scroll, and the 14-day window."
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "25af680b224fea66e3d3e6e5850e5cd0d1f6959d03a6e41fa7b0effa5dda2ffe",
+  "artifactTreeSha256": "218852dc1151b4f90586fd2ce6e7d9d56a1b2adda3d2948af9d00470be7ca832",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "37cbc397d9d648a8728f349040f5f720b54b5bea3f66df7eae260142cb8a9dce",
+  "reviewArchiveSha256": "41d32f06b52604aaceb8c4bbb6936b7047f178ea621a8c5a1c596e637e5eb2c4",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -65,17 +65,18 @@
     155,
     156,
     157,
-    158
+    158,
+    159
   ],
   "backendFixes": [
     "No new backend changes. Prior 4409 address-v1 production v17 and staging R4 v6 retained, exact accepted source; no data, schema, rates or Edge changes."
   ],
   "generatedBackendVersionStamp": "Only deterministic version/cache stamp; no backend rollout for this UI-only release.",
-  "candidateEvidenceRun": 50618786009,
-  "candidateEvidenceCommit": "ae9505383635eeaa39ffe0b70e01598519a15358",
-  "candidateEvidenceArtifact": 17363307132,
-  "candidateEvidenceOuterSha256": "99e58cc108dcaad99af94003c30c36edb584ba2ee5dfa5ef7eda1762397a3bb9",
-  "reviewEvidence": "Independent APPROVE relayed by owner for exact PR158 head ae9505383635eeaa39ffe0b70e01598519a15358. Review artifact 17363307132; production-pages 17362609865 (outer SHA256 63205298563dc8f8a7df5696d084b7b5fa6ad555e4bbb7a68b2f4411bd162b53); 277/277 byte-identical. Technical plus scope 9/9. Reviewer reported 49/49 local regressions and 28/28 extra scenarios, reproducing the 4414 issue in synthetic testing. Physical iPhone and native sensor scroll not verified. No backend, finance, or data changes.",
+  "candidateEvidenceRun": 50634252278,
+  "candidateEvidenceCommit": "ff949f8e2e028b6b88c45f6d845772b2e78362bf",
+  "candidateEvidenceArtifact": 17369990823,
+  "candidateEvidenceOuterSha256": "c41e6415d2dcfb7bf9954d24ef4a78198dae1eb957aac96f1a9098267473ea84",
+  "reviewEvidence": "Independent APPROVE relayed by the owner for exact PR159 head ff949f8e2e028b6b88c45f6d845772b2e78362bf and reviewed tree 218852dc1151b4f90586fd2ce6e7d9d56a1b2adda3d2948af9d00470be7ca832. Review artifact 17369990823; production-pages 17369946161 (outer SHA256 68dc1f59024d5f0e5d622ea1bbfaebfd18519db534034a49c32c17b527eaf17f), 277/277 byte-identical. Reviewer reported 481/481 synthetic scenarios, technical plus scope 9/9, and CAL-001 documentation-only correction. No physical iPhone, native sensor, finance, data, or backend change.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
