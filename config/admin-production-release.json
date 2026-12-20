@@ -1,19 +1,19 @@
 {
-  "version": "4.3.114",
-  "build": 4414,
-  "reviewMode": "admin-4414-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "179d568deb8716b9886c3cd88ce65b64a5d92649",
+  "version": "4.3.115",
+  "build": 4415,
+  "reviewMode": "admin-4415-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "ae9505383635eeaa39ffe0b70e01598519a15358",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "b758fa704a6df4062511b5e442bdc7e80b5e16fd09aea5aa8f0f4155c93bff0b",
-      "reason": "Add horizontal week swipes to the mobile calendar date strip without changing existing date controls, vertical scroll or the 14-day window."
+      "sha256": "039e5f144c422e28a049b79aa3fda79857dd047b26e683826036720c5a924b6b",
+      "reason": "Handle iPhone swipe completion on the date strip and on day cards without changing vertical scroll, date controls or the 14-day window."
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "65154e5d3cd68b6e3bf3b4e7430d1f2cf48cb3aa46934b1f3a2bc4bf302f0cb5",
+  "artifactTreeSha256": "25af680b224fea66e3d3e6e5850e5cd0d1f6959d03a6e41fa7b0effa5dda2ffe",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "cb2011420a35eff34d4aaa584a1aab5047f7ac300e6993252582f94c1eb5bee7",
+  "reviewArchiveSha256": "37cbc397d9d648a8728f349040f5f720b54b5bea3f66df7eae260142cb8a9dce",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -64,17 +64,18 @@
     153,
     155,
     156,
-    157
+    157,
+    158
   ],
   "backendFixes": [
     "No new backend changes. Prior 4409 address-v1 production v17 and staging R4 v6 retained, exact accepted source; no data, schema, rates or Edge changes."
   ],
   "generatedBackendVersionStamp": "Only deterministic version/cache stamp; no backend rollout for this UI-only release.",
-  "candidateEvidenceRun": 50611284787,
-  "candidateEvidenceCommit": "179d568deb8716b9886c3cd88ce65b64a5d92649",
-  "candidateEvidenceArtifact": 17360291719,
-  "candidateEvidenceOuterSha256": "7e7404ddc295a0edfbbc2f8eeddb6eda7203505750f33e221cea6cccee3358b7",
-  "reviewEvidence": "Independent APPROVE relayed by owner for exact PR157 head 179d568deb8716b9886c3cd88ce65b64a5d92649. Review artifact 17360291719; production-pages 17360535567 (outer SHA256 b27073da21ac67ca254dbfed8da85b24f7f16b7b1dbd485087aca793f8ac9379), 277/277 byte-identical. Technical plus scope 9/9. Reviewer reported 45/45 local regressions and 18/18 extra scenarios. WebKit/Chromium synthetic touch; no physical iPhone or native local touch test. No backend/finance/data changes.",
+  "candidateEvidenceRun": 50618786009,
+  "candidateEvidenceCommit": "ae9505383635eeaa39ffe0b70e01598519a15358",
+  "candidateEvidenceArtifact": 17363307132,
+  "candidateEvidenceOuterSha256": "99e58cc108dcaad99af94003c30c36edb584ba2ee5dfa5ef7eda1762397a3bb9",
+  "reviewEvidence": "Independent APPROVE relayed by owner for exact PR158 head ae9505383635eeaa39ffe0b70e01598519a15358. Review artifact 17363307132; production-pages 17362609865 (outer SHA256 63205298563dc8f8a7df5696d084b7b5fa6ad555e4bbb7a68b2f4411bd162b53); 277/277 byte-identical. Technical plus scope 9/9. Reviewer reported 49/49 local regressions and 28/28 extra scenarios, reproducing the 4414 issue in synthetic testing. Physical iPhone and native sensor scroll not verified. No backend, finance, or data changes.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
