@@ -746,7 +746,7 @@ function calendarSetupSearch(){
   });
   head.append(button);
 }
-function bindCalendarWeekSwipe(surface,onPage){
+function bindCalendarDaySwipe(surface,onDay){
   let start=null,axis='';
   surface.style.touchAction='pan-y pinch-zoom';
   surface.addEventListener('touchstart',event=>{
@@ -778,7 +778,7 @@ function bindCalendarWeekSwipe(surface,onPage){
     // A successful gesture is independent of whether the browser allows us
     // to cancel the final event (iOS can send a non-cancelable touchend).
     if(event.cancelable)event.preventDefault();
-    onPage(dx<0?'next':'prev');
+    onDay(dx<0?1:-1);
   },{passive:false});
 }
 function renderCalendar({focus=''}={}){
@@ -808,10 +808,17 @@ function renderCalendar({focus=''}={}){
     root.querySelector('[data-c4-action="today"]').onclick=()=>showPage(0,'today');
     root.querySelector('[data-c4-action="prev"]').onclick=()=>showPage(0,'prev');
     root.querySelector('[data-c4-action="next"]').onclick=()=>showPage(1,'next');
-    const swipePage=action=>{
-      if((action==='next'&&calendarPage===0)||(action==='prev'&&calendarPage===1))showPage(action==='next'?1:0);
+    const swipeDay=step=>{
+      if(selectedIndex<0)return;
+      const index=calendarPage*7+selectedIndex+step;
+      if(index<0||index>=14)return;
+      const date=calendarKey(calendarShift(todayDate,index));
+      if(!calendar.some(day=>day.date===date))return;
+      calendarPage=Math.floor(index/7);
+      calendarSelectedDate=date;
+      renderCalendar();
     };
-    root.querySelectorAll('.c4-days,.calendar-grid').forEach(surface=>bindCalendarWeekSwipe(surface,swipePage));
+    root.querySelectorAll('.c4-days,.calendar-grid').forEach(surface=>bindCalendarDaySwipe(surface,swipeDay));
     if(focus)(root.querySelector(`[data-c4-action="${focus}"]:not(:disabled)`)||root.querySelector('[data-c4-select][aria-pressed="true"]'))?.focus({preventScroll:true});
     calendarSetupSearch();
   }

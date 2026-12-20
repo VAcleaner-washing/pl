@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 
 const source=readFileSync(new URL('../assets/admin-v250.js',import.meta.url),'utf8');
-const from=source.indexOf('function bindCalendarWeekSwipe(');
+const from=source.indexOf('function bindCalendarDaySwipe(');
 const until=source.indexOf("adminMobileMedia.addEventListener('change',",from);
 assert.ok(from>=0&&until>from);
 let strip,grid,buttons,markup;
@@ -49,15 +49,18 @@ function gesture(x,y,{x0=160,y0=100,move,extra=false,cancel=false,cancelable=tru
  return event(target,'touchend',[],[touch(x,y)],cancelable);
 }
 const range=page=>assert.match(markup,new RegExp('data-c4-page="'+page+'"'));
-range(0);
-assert.equal(gesture(155,100),false);range(0);
-assert.equal(gesture(121,104),false);range(0);
-assert.equal(gesture(70,210),false);range(0);
-assert.equal(gesture(70,100,{move:[157,118]}),false);range(0);
-assert.equal(gesture(70,100,{extra:true}),false);range(0);
-assert.equal(gesture(70,100,{cancel:true}),false);range(0);
-assert.equal(gesture(70,100,{cancelable:false,move:[120,100]}),false);range(1);
-assert.equal(gesture(230,100,{surface:grid,move:[199,102]}),true);range(0);
+const selected=offset=>{
+ const date=dates[offset].date;
+ assert.match(markup,new RegExp('data-c4-select="'+date+'"[^>]*aria-pressed="true"'));
+ assert.match(markup,new RegExp('<article>'+date+'</article>'));
+ range(Math.floor(offset/7));
+};
+selected(0);
+for(const [x,y,options] of [[155,100],[121,104],[70,210],[70,100,{move:[157,118]}],[70,100,{extra:true}],[70,100,{cancel:true}]]){
+ assert.equal(gesture(x,y,options),false);selected(0);
+}
+assert.equal(gesture(70,100,{cancelable:false,move:[120,100]}),false);selected(1);
+assert.equal(gesture(230,100,{surface:grid,move:[199,102]}),true);selected(0);
 let initial=touch(160,100);
 event(strip,'touchstart',[initial]);
 assert.equal(event(strip,'touchmove',[touch(113,102)]),true);
@@ -65,11 +68,16 @@ event(strip,'touchcancel',[]);
 event(strip,'touchstart',[initial]);
 assert.equal(event(strip,'touchmove',[touch(158,126)]),false);
 event(strip,'touchcancel',[]);
-assert.equal(gesture(230,100),true);range(0);
-assert.equal(gesture(70,100),true);range(1);assert.match(markup,/<article>2026-12-27<\/article>/);
-assert.equal(gesture(70,100),true);range(1);
-assert.equal(gesture(230,100),true);range(0);
-buttons.next.onclick();range(1);buttons.today.onclick();range(0);buttons.next.onclick();buttons.prev.onclick();range(0);
+gesture(230,100);selected(0);
+for(let day=1;day<14;day++){gesture(70,100,{surface:day%2?grid:strip});selected(day);}
+gesture(70,100);selected(13);
+for(let day=12;day>=0;day--){gesture(230,100,{surface:day%2?grid:strip});selected(day);}
+buttons.next.onclick();selected(7);
+gesture(230,100,{surface:grid});selected(6);
+buttons.today.onclick();selected(0);
+buttons.next.onclick();selected(7);
+buttons.prev.onclick();selected(0);
+c.state.calendar=dates.filter((_,i)=>i!==1);vm.runInContext('renderCalendar()',c);gesture(70,100);selected(0);
 c.adminMobileMedia.matches=false;vm.runInContext('renderCalendar()',c);
 assert.doesNotMatch(markup,/data-c4-page/);
-console.log('Calendar swipe: 18 gesture, button, and desktop scenarios passed.');
+console.log('Calendar swipe: adjacent days, both surfaces, week transitions, limits, missing day, gestures, controls and desktop passed.');
