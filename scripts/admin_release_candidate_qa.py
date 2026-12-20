@@ -492,7 +492,9 @@ def main():
                             expect(page.locator('.c4-calendar')).to_have_attribute('data-c4-page',str(page_index))
                             dates=page.locator('[data-c4-select]').evaluate_all('els=>els.map(e=>e.dataset.c4Select)')
                             assert dates==[iso(d) for d in range(offset,offset+7)], dates
+                        today_button.click()
                         assert_calendar_page(0,0)
+                        expect(selected).to_have_attribute('data-c4-select',iso(0))
                         def swipe_days(dx,dy,surface='.c4-days',end_cancelable=True):
                             return page.locator(surface).evaluate("""(el,[dx,dy,endCancelable])=>{
                                 const tile=el.querySelector('[data-c4-select],.day-card header')||el;
