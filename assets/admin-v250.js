@@ -746,6 +746,33 @@ function calendarSetupSearch(){
   });
   head.append(button);
 }
+function bindCalendarWeekSwipe(strip,onPage){
+  let start=null,vertical=false;
+  strip.style.touchAction='pan-y pinch-zoom';
+  strip.addEventListener('touchstart',event=>{
+    if(event.touches.length!==1){start=null;return;}
+    const {identifier,clientX,clientY}=event.touches[0];
+    start={identifier,clientX,clientY};vertical=false;
+  },{passive:true});
+  strip.addEventListener('touchmove',event=>{
+    if(event.touches.length!==1){start=null;return;}
+    const t=event.touches[0];
+    if(!start||t.identifier!==start.identifier)return;
+    const dx=Math.abs(t.clientX-start.clientX),dy=Math.abs(t.clientY-start.clientY);
+    if(dy>=12&&dy>=dx)vertical=true;
+  },{passive:true});
+  strip.addEventListener('touchcancel',()=>{start=null;},{passive:true});
+  strip.addEventListener('touchend',event=>{
+    const origin=start;start=null;
+    if(!origin||vertical||event.touches.length||event.changedTouches.length!==1||!event.cancelable)return;
+    const t=event.changedTouches[0];
+    if(t.identifier!==origin.identifier)return;
+    const dx=t.clientX-origin.clientX,dy=t.clientY-origin.clientY;
+    if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;
+    event.preventDefault();
+    onPage(dx<0?'next':'prev');
+  },{passive:false});
+}
 function renderCalendar({focus=''}={}){
   const root=$('#view'),calendar=state.calendar;
   if(document.documentElement.dataset.adminUi!=='operations'||!adminMobileMedia.matches||!calendar.length){
@@ -773,6 +800,9 @@ function renderCalendar({focus=''}={}){
     root.querySelector('[data-c4-action="today"]').onclick=()=>showPage(0,'today');
     root.querySelector('[data-c4-action="prev"]').onclick=()=>showPage(0,'prev');
     root.querySelector('[data-c4-action="next"]').onclick=()=>showPage(1,'next');
+    bindCalendarWeekSwipe(root.querySelector('.c4-days'),action=>{
+      if((action==='next'&&calendarPage===0)||(action==='prev'&&calendarPage===1))showPage(action==='next'?1:0);
+    });
     if(focus)(root.querySelector(`[data-c4-action="${focus}"]:not(:disabled)`)||root.querySelector('[data-c4-select][aria-pressed="true"]'))?.focus({preventScroll:true});
     calendarSetupSearch();
   }
