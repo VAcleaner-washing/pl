@@ -8,6 +8,13 @@ import {fileURLToPath} from 'node:url';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 process.chdir(root);
+for(const rel of ['admin/bronuvannia/index.html','admin/bronuvannia.html']){
+ const page=fs.readFileSync(rel,'utf8');
+ const bootstrap=page.indexOf("<style id=\"mobile-shell-first-paint\">@media(max-width:900px){.sidebar,.mobile-nav{display:none}}</style>");
+ assert.ok(bootstrap>=0&&bootstrap<page.indexOf('/assets/admin-v250.css'),'Mobile first-paint guard must precede base CSS in '+rel);
+}
+const recovery=spawnSync(process.execPath,['scripts/test-admin-pwa-style-recovery.cjs'],{encoding:'utf8'});
+assert.equal(recovery.status,0,recovery.stdout+'\n'+recovery.stderr);
 const candidateRoot=path.join(root,'release-candidate-test-results');
 const release=JSON.parse(fs.readFileSync('release.json','utf8'));
 const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');

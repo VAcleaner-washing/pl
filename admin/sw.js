@@ -24,11 +24,22 @@ self.addEventListener('fetch',event=>{
     // Offline requests still fall back to the last successfully fetched asset.
     try{
       const response=await fetch(request,{cache:'no-store'});
+      // A bad response for release-pinned CSS must not poison the cache.
+      const pinnedStyle=isBuildAsset(url)&&url.pathname.endsWith('.css');
+      if(pinnedStyle){
+        const css=r=>r?.headers.get('content-type')?.split(';',1)[0].trim().toLowerCase()==='text/css';
+        if(response.status>=500||(response.ok&&!css(response))){
+          const cached=await readCached(request);
+          if(cached?.ok&&css(cached))return cached;
+          return new Response('Стилі тимчасово недоступні',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+        }
+      }
       if(response?.ok)event.waitUntil(storeResponse(request,response));
       return response;
     }catch{
       const cached=await readCached(request);
-      if(cached)return cached;
+      const pinnedStyle=isBuildAsset(url)&&url.pathname.endsWith('.css');
+      if(cached&&(!pinnedStyle||(cached.ok&&cached.headers.get('content-type')?.split(';',1)[0].trim().toLowerCase()==='text/css')))return cached;
       if(documentRequest){const fallback=await readCached(FALLBACK);if(fallback)return fallback;}
       return new Response('Офлайн',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
     }
