@@ -95,6 +95,13 @@ html[data-admin-ui="operations"] .operations-detail-layout>.detail-top{padding-t
 html[data-admin-ui="operations"] #bookingForm>header{padding-top:calc(14px + var(--pwa-safe-top,0px))!important}
 html[data-admin-ui="operations"] #bookingForm>header .close{top:calc(14px + var(--pwa-safe-top,0px))!important}
 }\n`;
+css+=`\n/* Mobile Upcoming cold start: keep the same toolbar and first-card shape. */
+@media(max-width:900px){
+html[data-admin-ui="operations"] #view .upcoming-loading-shell{gap:10px}
+html[data-admin-ui="operations"] #view .upcoming-loading-day{height:40px;padding:0;display:grid;align-items:center}
+html[data-admin-ui="operations"] #view .upcoming-loading-card{height:230px}
+html[data-admin-ui="operations"] .c3-bar .c3-icon:disabled{opacity:.55;cursor:default}
+}\n`;
 if(/data-admin-lab|\.lab-banner|\.lab-tools|--lab-bar|--admin-ui-bar|\/r4\//.test(css))throw Error('Banner/environment spacing leaked into normal styles');
 
 fs.rmSync(output,{recursive:true,force:true});fs.cpSync(source,output,{recursive:true});
