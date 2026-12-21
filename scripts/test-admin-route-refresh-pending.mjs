@@ -227,6 +227,40 @@ function providerHarness(fetch){
  const time=clock(),calls=[],context={console,AbortController,setTimeout:time.setTimeout,clearTimeout:time.clearTimeout,ENDPOINT:'https://synthetic.invalid/address',APIKEY:'synthetic-key',splitStored:value=>({base:String(value).split(' · ')[0]}),fetch:(url,options)=>{calls.push({url,options});return fetch(url,options,calls.length)}};
  vm.createContext(context);vm.runInContext(provider,context);return{context,time,calls};
 }
+await check('malformed HTTP 200 from municipal address search stops before quote',async()=>{
+ const address='Полтава, Тестова 1';
+ for(const payload of [null,{status:'unexpected'},{suggestions:{}},{suggestions:null}]){
+  const h=providerHarness(async()=>{throw new Error('quote must not run')});
+  const actions=[],adminRequest=async(url,options)=>{actions.push(JSON.parse(options.body).action);return {ok:true,json:async()=>payload}};
+  await assert.rejects(h.context.resolveRouteForAddress(address,{adminRequest,reportErrors:true}),error=>error.code==='delivery_route_unavailable');
+  assert.equal(await h.context.resolveRouteForAddress(address,{adminRequest}),null);
+  assert.deepEqual(actions,['route_search','route_search']);
+  assert.equal(h.calls.length,0);
+ }
+});
+await check('HTTP 200 with HTML or truncated JSON is address-search unavailability',async()=>{
+ const address='Полтава, Тестова 1';
+ for(const body of ['<html>Temporary gateway response</html>','{"suggestions":[']){
+  for(const municipal of [false,true]){
+   const actions=[];
+   const reply=async(_url,opts)=>{actions.push(JSON.parse(opts.body).action);return new Response(body,{status:200})};
+   const h=providerHarness(municipal?async()=>{throw new Error('quote must not run')}:reply);
+   const request=municipal?{adminRequest:reply}:{};
+   await assert.rejects(h.context.resolveRouteForAddress(address,{...request,reportErrors:true}),err=>err.code==='delivery_route_unavailable');
+   assert.equal(await h.context.resolveRouteForAddress(address,request),null);
+   assert.deepEqual(actions,['route_search','route_search']);
+   assert.equal(h.time.pending,0);
+  }
+ }
+});
+await check('valid empty and ambiguous address searches remain no match',async()=>{
+ const first={houseNumber:'1',street:'Тестова',settlement:'Полтава',lat:49,lon:34};
+ for(const suggestions of [[],[first,{...first,lat:49.1}]]){
+  const h=providerHarness(async()=>({ok:true,json:async()=>({suggestions,providerUnavailable:false})}));
+  assert.equal(await h.context.resolveRouteForAddress('Полтава, Тестова 1',{reportErrors:true}),null);
+  assert.deepEqual(h.calls.map(x=>JSON.parse(x.options.body).action),['route_search']);
+ }
+});
 await check('provider network hang is bounded at twelve seconds and aborts request',async()=>{
  const h=providerHarness(()=>new Promise(()=>{})),running=h.context.resolveRouteForAddress('Полтава, Тестова 1',{reportErrors:true});const failure=assert.rejects(running,error=>error.code==='delivery_route_timeout');await flush();await h.time.advance(12000);await failure;
  assert.equal(h.calls.length,1);assert.equal(h.calls[0].options.signal.aborted,true);assert.equal(h.time.pending,0);

@@ -411,7 +411,15 @@ async function historicalRouteRequest(body,{signal,request=fetch}={}){
   const aborted=new Promise((_,reject)=>{rejectAbort=reject}),abort=()=>{rejectAbort(abortError());controller.abort()};
   signal?.addEventListener('abort',abort,{once:true});
   const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{const error=new Error('Сервіс маршруту відповідає надто довго. Спробуйте пізніше.');error.code='delivery_route_timeout';reject(error);controller.abort()},body.municipalFallback?22000:12000)});
-  try{return await Promise.race([Promise.resolve().then(()=>{if(controller.signal.aborted)throw abortError();return request(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','apikey':APIKEY},body:JSON.stringify(body),signal:controller.signal})}).then(async response=>({ok:response.ok,data:response.ok?await response.json():null})),timeout,aborted])}
+  try{return await Promise.race([Promise.resolve().then(()=>{if(controller.signal.aborted)throw abortError();return request(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','apikey':APIKEY},body:JSON.stringify(body),signal:controller.signal})}).then(async response=>{
+    if(!response.ok)return {ok:false,data:null};
+    try{return {ok:true,data:await response.json()}}
+    catch(error){
+      if(body.action==='route_search'&&error?.name==='SyntaxError'&&!controller.signal.aborted)
+        return {ok:false,data:null};
+      throw error;
+    }
+  }),timeout,aborted])}
   finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
 }
 async function resolveRouteForAddress(value,{signal,reportErrors=false,adminRequest}={}){
@@ -422,7 +430,8 @@ async function resolveRouteForAddress(value,{signal,reportErrors=false,adminRequ
     const useMunicipal=typeof adminRequest==='function'&&historicalRouteSettlement(target.settlement)==='полтава';
     const res=await historicalRouteRequest({action:'route_search',q:`${target.settlement}, ${target.street}, ${target.houseNumber}`,...target,...(useMunicipal?{municipalFallback:true}:{})},{signal,request:useMunicipal?adminRequest:undefined});
     if(!res.ok||res.data?.providerUnavailable)throw unavailable();
-    const suggestions=Array.isArray(res.data?.suggestions)?res.data.suggestions:[];
+    if(!Array.isArray(res.data?.suggestions))throw unavailable();
+    const suggestions=res.data.suggestions;
     const exact=suggestions.filter(item=>historicalRouteExact(item,target));
     // Do not pick a neighbouring or ambiguous building. Identical coordinates
     // from multiple result variants are one candidate.
