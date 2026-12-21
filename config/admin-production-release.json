@@ -1,19 +1,34 @@
 {
-  "version": "4.3.116",
-  "build": 4416,
-  "reviewMode": "admin-4416-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "ff949f8e2e028b6b88c45f6d845772b2e78362bf",
+  "version": "4.3.117",
+  "build": 4417,
+  "reviewMode": "admin-4417-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "2afcc7a58a55a7529a265bce7a19f02795c68ff6",
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "2fe251bac62ae56f969a80dddf390933e3fbc0d1fca39a3ffd5483c01dc84194",
-      "reason": "Move one adjacent selected day per mobile swipe, changing the displayed week only at the boundary; preserve controls, vertical scroll, and the 14-day window."
+      "sha256": "cfc8d423a994a3998b754d6170b7297c808586bb1858f626e76a1eed882ba75f",
+      "reason": "Keep the compact Upcoming heading and controls stable while the data loads."
+    },
+    {
+      "path": "assets/admin-operations.css",
+      "sha256": "1835a23a84d0b619283ca7543336485ba6d08cfc99b1baf149fe0a3a0496855b",
+      "reason": "Match the Upcoming loading placeholder to the compact card."
+    },
+    {
+      "path": "admin/sw.js",
+      "sha256": "929dd061d1bef8206c0d12896623659a79b955bd1890b12f0a62572398652342",
+      "reason": "Recover exact-version cached styles when the server temporarily returns invalid content."
+    },
+    {
+      "path": "admin/bronuvannia/index.html",
+      "sha256": "72c224b60e68bc4f457177e85d09d593af35f1ec864794995074a44c6cc8ff57",
+      "reason": "Prevent unstyled mobile navigation at first paint."
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "218852dc1151b4f90586fd2ce6e7d9d56a1b2adda3d2948af9d00470be7ca832",
+  "artifactTreeSha256": "f01555b439b61f4ec22c38a04a40064cafaf7d00397f5cd9eb350d6d77497c06",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "41d32f06b52604aaceb8c4bbb6936b7047f178ea621a8c5a1c596e637e5eb2c4",
+  "reviewArchiveSha256": "10500a7e1ffcb58ccb8c29901b8da7f4fb98c5ef63801b7f79caa19e35feb040",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -72,11 +87,11 @@
     "No new backend changes. Prior 4409 address-v1 production v17 and staging R4 v6 retained, exact accepted source; no data, schema, rates or Edge changes."
   ],
   "generatedBackendVersionStamp": "Only deterministic version/cache stamp; no backend rollout for this UI-only release.",
-  "candidateEvidenceRun": 50634252278,
-  "candidateEvidenceCommit": "ff949f8e2e028b6b88c45f6d845772b2e78362bf",
-  "candidateEvidenceArtifact": 17369990823,
-  "candidateEvidenceOuterSha256": "c41e6415d2dcfb7bf9954d24ef4a78198dae1eb957aac96f1a9098267473ea84",
-  "reviewEvidence": "Independent APPROVE relayed by the owner for exact PR159 head ff949f8e2e028b6b88c45f6d845772b2e78362bf and reviewed tree 218852dc1151b4f90586fd2ce6e7d9d56a1b2adda3d2948af9d00470be7ca832. Review artifact 17369990823; production-pages 17369946161 (outer SHA256 68dc1f59024d5f0e5d622ea1bbfaebfd18519db534034a49c32c17b527eaf17f), 277/277 byte-identical. Reviewer reported 481/481 synthetic scenarios, technical plus scope 9/9, and CAL-001 documentation-only correction. No physical iPhone, native sensor, finance, data, or backend change.",
+  "candidateEvidenceRun": 50760728909,
+  "candidateEvidenceCommit": "2afcc7a58a55a7529a265bce7a19f02795c68ff6",
+  "candidateEvidenceArtifact": 17421130133,
+  "candidateEvidenceOuterSha256": "b687aaf06b7cf34671bb33eb211eab00cf5a7581a347c4b4dac306dff418a08a",
+  "reviewEvidence": "Independent APPROVE relayed by the owner for the exact 4417 production-pages artifact 17421130133 and 277-file tree. Chromium 390/440 verified stable Upcoming, working controls after load, 1440 preserved, CSS recovery 8/8. Physical iPhone not yet checked. This records artifact review, not production authorization.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
