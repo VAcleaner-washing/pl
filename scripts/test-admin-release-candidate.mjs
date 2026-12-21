@@ -110,6 +110,15 @@ check('candidate output matches all recorded artifact hashes',()=>assert.deepEqu
 const repeated=run();assert.equal(repeated.status,0,repeated.stderr||repeated.stdout);
 check('rebuilding identical inputs produces identical served bytes',()=>assert.deepEqual(hashTree(out),manifest.hashes));
 
+check('mobile Upcoming cold-start placeholders keep the native controls gated until data',()=>{
+  const loader=read('assets/admin-v250.js').split('function renderLoading(){')[1]?.split('function renderLoadError(')[0];
+  assert(loader?.includes("state.view==='upcoming'&&html.dataset.adminUi==='operations'&&adminMobileMedia.matches"));
+  assert(loader.includes('upcoming-loading-card')&&loader.includes('aria-label="Завантажуємо найближчі події"'));
+  assert(ui.includes("const loadingUpcoming=inlineUpcoming&&Boolean(root.querySelector('.upcoming-loading-shell'))"));
+  assert(ui.includes('search.disabled=loadingUpcoming;')&&ui.includes('filter.disabled=loadingUpcoming;'));
+  assert(css.includes('.upcoming-loading-card{height:230px}'));
+});
+
 const negative=path.join(candidateRoot,'negative-inputs');
 fs.mkdirSync(negative,{recursive:true});
 try{
