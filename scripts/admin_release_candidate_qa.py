@@ -209,6 +209,25 @@ def main():
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.clock.set_fixed_time(datetime.datetime.fromisoformat(fixture['fixedTime']))
         try:
+            # Use the actual candidate's inline guard and base CSS, outside auth/data.
+            shell = context.new_page()
+            try:
+                markup = (candidate / 'admin/bronuvannia/index.html').read_text()
+                guard = re.search(r'<style id="mobile-shell-first-paint">(.*?)</style>', markup)
+                assert guard, 'Missing mobile boot guard in the served artifact'
+                shell.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
+                                  + '<style>' + guard.group(1) + '</style>'
+                                  + '<body class="admin-shell-ready"><aside class="sidebar">Desktop</aside>'
+                                  + '<nav class="mobile-nav">Mobile</nav></body>')
+                if args.width == 440:
+                    expect(shell.locator('.sidebar')).to_be_hidden()
+                    expect(shell.locator('.mobile-nav')).to_be_hidden()
+                shell.add_style_tag(content=(candidate / 'assets/admin-v250.css').read_text())
+                expect(shell.locator('.mobile-nav' if args.width == 440 else '.sidebar')).to_be_visible()
+                expect(shell.locator('.sidebar' if args.width == 440 else '.mobile-nav')).to_be_hidden()
+                check('Fallback prevents raw mobile navigation and yields to fully styled mobile and desktop shells', True)
+            finally:
+                shell.close()
             page.goto(base + '/admin/bronuvannia/')
             expect(page.locator('#authForm')).to_be_visible()
             expect(page.locator('.lab-banner,.lab-tools')).to_have_count(0)

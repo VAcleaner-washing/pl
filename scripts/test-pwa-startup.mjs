@@ -114,7 +114,7 @@ function swHarness(){
   const handlers={},entries=new Map(),network=[],waiting=[];let offline=false,quota=false;
   const key=request=>new URL(typeof request==='string'?request:request.url,'https://fixture.local').href;
   const cache={match:async request=>entries.get(key(request))?.clone(),put:async(request,response)=>{if(quota)throw new Error('quota');entries.set(key(request),response)},addAll:async()=>{}};
-  const context={URL,Response,console,caches:{open:async()=>cache},self:{location:{origin:'https://fixture.local'},addEventListener:(event,fn)=>{handlers[event]=fn}},fetch:async(request,options)=>{network.push({url:key(request),options});if(offline)throw new TypeError('offline');return new Response('network '+key(request),{status:200})}};
+  const context={URL,Response,console,caches:{open:async()=>cache},self:{location:{origin:'https://fixture.local'},addEventListener:(event,fn)=>{handlers[event]=fn}},fetch:async(request,options)=>{network.push({url:key(request),options});if(offline)throw new TypeError('offline');return new Response('network '+key(request),{status:200,headers:{'content-type':new URL(key(request)).pathname.endsWith('.css')?'text/css':'text/plain'}})}};
   vm.runInNewContext(worker,context);
   return{entries,network,set offline(value){offline=value},set quota(value){quota=value},async request(path,options={}){let response;
     handlers.fetch({request:{url:key(path),method:'GET',...options},respondWith:value=>{response=value},waitUntil:value=>waiting.push(value)});

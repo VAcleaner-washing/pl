@@ -8,6 +8,13 @@ import {fileURLToPath} from 'node:url';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 process.chdir(root);
+for(const rel of ['admin/bronuvannia/index.html','admin/bronuvannia.html']){
+ const page=fs.readFileSync(rel,'utf8');
+ const bootstrap=page.indexOf("<style id=\"mobile-shell-first-paint\">@media(max-width:900px){.sidebar,.mobile-nav{display:none}}</style>");
+ assert.ok(bootstrap>=0&&bootstrap<page.indexOf('/assets/admin-v250.css'),'Mobile first-paint guard must precede base CSS in '+rel);
+}
+const recovery=spawnSync(process.execPath,['scripts/test-admin-pwa-style-recovery.cjs'],{encoding:'utf8'});
+assert.equal(recovery.status,0,recovery.stdout+'\n'+recovery.stderr);
 const candidateRoot=path.join(root,'release-candidate-test-results');
 const release=JSON.parse(fs.readFileSync('release.json','utf8'));
 const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
@@ -109,6 +116,16 @@ check('offline precache includes every added presentation and form asset exactly
 check('candidate output matches all recorded artifact hashes',()=>assert.deepEqual(hashTree(out),manifest.hashes));
 const repeated=run();assert.equal(repeated.status,0,repeated.stderr||repeated.stdout);
 check('rebuilding identical inputs produces identical served bytes',()=>assert.deepEqual(hashTree(out),manifest.hashes));
+
+// Preserve the compact toolbar while data is pending on the mobile cold start.
+check('mobile Upcoming cold-start placeholders keep the native controls gated until data',()=>{
+  const loader=read('assets/admin-v250.js').split('function renderLoading(){')[1]?.split('function renderLoadError(')[0];
+  assert(loader?.includes("state.view==='upcoming'&&html.dataset.adminUi==='operations'&&adminMobileMedia.matches"));
+  assert(loader.includes('upcoming-loading-card')&&loader.includes('aria-label="Завантажуємо найближчі події"'));
+  assert(ui.includes("const loadingUpcoming=inlineUpcoming&&Boolean(root.querySelector('.upcoming-loading-shell'))"));
+  assert(ui.includes('search.disabled=loadingUpcoming;')&&ui.includes('filter.disabled=loadingUpcoming;'));
+  assert(css.includes('.upcoming-loading-card{height:230px}'));
+});
 
 const negative=path.join(candidateRoot,'negative-inputs');
 fs.mkdirSync(negative,{recursive:true});
