@@ -110,6 +110,7 @@ check('candidate output matches all recorded artifact hashes',()=>assert.deepEqu
 const repeated=run();assert.equal(repeated.status,0,repeated.stderr||repeated.stdout);
 check('rebuilding identical inputs produces identical served bytes',()=>assert.deepEqual(hashTree(out),manifest.hashes));
 
+// Preserve the compact toolbar while data is pending on the mobile cold start.
 check('mobile Upcoming cold-start placeholders keep the native controls gated until data',()=>{
   const loader=read('assets/admin-v250.js').split('function renderLoading(){')[1]?.split('function renderLoadError(')[0];
   assert(loader?.includes("state.view==='upcoming'&&html.dataset.adminUi==='operations'&&adminMobileMedia.matches"));
