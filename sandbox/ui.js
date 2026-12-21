@@ -366,7 +366,8 @@ const c3UI=()=>{
  if(!['bookings','upcoming'].includes(view)||!root||!input){if(c3View==='upcoming')c3FiltersOpen=false;html.removeAttribute('data-c3-active');return}
  if(c3View!==view){c3View=view;c3SearchOpen=false;c3FiltersOpen=false}
  const originals=[...root.querySelectorAll(view==='upcoming'?'.upcoming-scope [data-upcoming-scope]':'.booking-toolbar [data-filter]')];
- if(!originals.length&&!input.value.trim()){html.removeAttribute('data-c3-active');return}
+ const loadingUpcoming=inlineUpcoming&&Boolean(root.querySelector('.upcoming-loading-shell'));
+ if(!loadingUpcoming&&!originals.length&&!input.value.trim()){html.removeAttribute('data-c3-active');return}
  if(!c3Bar?.isConnected){
   c3Bar=el('div','c3-bar');const scopes=el('div','c3-scopes');scopes.setAttribute('role','group');scopes.setAttribute('aria-label','Статус');
   const search=c3Icon('Пошук','<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>');
@@ -411,8 +412,8 @@ const c3UI=()=>{
  const selected=originals.find(button=>button.classList.contains('active'))||originals[0];
  const summary=c3Bar.querySelector('.c8-upcoming-summary');
  summary.hidden=!inlineUpcoming;
- if(inlineUpcoming&&selected){
-  const label=text(selected.querySelector('span'))+' · '+text(selected.querySelector('b'));
+ if(inlineUpcoming&&(selected||loadingUpcoming)){
+  const label=loadingUpcoming?'Завантаження…':text(selected.querySelector('span'))+' · '+text(selected.querySelector('b'));
   if(summary.lastElementChild.textContent!==label)summary.lastElementChild.textContent=label;
  }
  const wanted=view==='upcoming'?originals:originals.filter(button=>['all','new_website'].includes(button.dataset.filter));
@@ -453,7 +454,9 @@ const c3UI=()=>{
   c3Bar.toggleAttribute('data-c3-mode-inline',innerWidth>375&&
     Math.ceil(required)+1<=Math.floor(c3Bar.getBoundingClientRect().width));
  }else c3Bar.removeAttribute('data-c3-mode-inline');
- filter.hidden=!originals.length;
+ search.disabled=loadingUpcoming;
+ filter.disabled=loadingUpcoming;
+ filter.hidden=!loadingUpcoming&&!originals.length;
  // Keep a nonempty query visible, including after a route change.
  if(input.value.trim())c3SearchOpen=true;
  row.classList.toggle('c3-search-open',c3SearchOpen);
