@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.120
-**Baseline build:** 4420
+**Baseline version:** 4.3.121
+**Baseline build:** 4421
 **Останнє оновлення:** 2026-12-22
 **Власник логіки:** VAcleaner  
 
@@ -7137,3 +7137,21 @@ Normal Operations на точному candidate запускає `admin_payment_
 
 ### TESTS
 - Actual public handler TS/deploy quote, availability, create, idempotency, Stories, settings auth/activation; isolated PostgreSQL forward & rollback; browser flows across mobile and desktop, static QA and independent exact candidate review.
+
+
+# Change record — v4.3.121 / 4421
+
+### ADDED
+- Візуальна регресія єдиної назви PREMIUM CLEAN на головній, комплектах, у Smart Guide та публічному бронюванні, включно з результатом квізу і зведенням вибору.
+
+### CHANGED
+- Єдина клієнтська назва PREMIUM CLEAN у серверному HTML/RSC, hydrated компонентах і публічних presentation мапах; попередній напис Premium Clean залишається розпізнаваним alias.
+
+### FIXED
+- Різний регістр публічної назви між плитками комплектів, квізом та бронюванням. Клієнтський текст для Telegram і шаблон підтвердження також відображають PREMIUM CLEAN, не змінюючи `product_label` збереженої броні.
+
+### PRESERVED
+- Canonical shared catalog label Premium Clean, код `puzzi_sc2_abir`, admin label «Puzzi + SC 2 + робот», tariffs 1700/1800/2900, ресурси, знижки, застави, схема, історичні бронювання та бізнес-логіка не змінюються. Нова версія frontend; backend deployment/migration не потрібні.
+
+### TESTS
+- Статичні public label/SSR/hydration contracts; synthetic public journey homepage → packages → quiz → booking з mixed-case live catalog fixture, тарифи, PIDBIR5, Stories та payload; independent exact artifact review and hosted CI before separately authorized publication.

@@ -111,7 +111,7 @@ check(versionedFavicons.length===0,'public favicon URLs are stable and unversion
 
 const packageHtml=htmlFor('komplekty');
 const bookingHtml=htmlFor('bronuvannia');
-const publicPackageLabels=['Глибоке очищення диванів і матраців','Дивани + вікна','Дивани + кухня та ванна','Генеральне прибирання','Ідеальні вікна','Premium Clean','HOME RESET'];
+const publicPackageLabels=['Глибоке очищення диванів і матраців','Дивани + вікна','Дивани + кухня та ванна','Генеральне прибирання','Ідеальні вікна','PREMIUM CLEAN','HOME RESET'];
 check((packageHtml.match(/class="package-card package-card-large/g)||[]).length===7,'packages page contains six existing packages and Premium Clean');
 check(publicPackageLabels.every(label=>packageHtml.includes(`>${label}</h2>`)),'packages page exposes all seven canonical client-facing package names');
 check(publicPackageLabels.every(label=>bookingHtml.includes(`<strong>${label}</strong>`)),'booking exposes the same seven canonical client-facing package names');

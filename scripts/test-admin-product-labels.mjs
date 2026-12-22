@@ -23,8 +23,9 @@ for(const token of [
 ]) ok(admin.includes(token),`internal admin surface uses resolved product label: ${token.slice(0,42)}`);
 ok(admin.includes('function analyticsProductIdentity(b)')&&admin.includes('label:adminProductLabel(code,catalog[code].label||raw||code)'),'analytics uses internal product labels');
 // Customer-facing outbound copy intentionally stays understandable/public.
-ok(admin.includes('`Оренда🚀: ${b.product_label}`'),'Telegram customer copy keeps the customer-facing label');
-ok(admin.includes('`Вітаю! Вашу заявку на ${b.product_label} отримано ✅'),'booking confirmation to customer keeps the customer-facing label');
+ok(admin.includes("function customerBookingProductLabel(b){return b.product_code==='puzzi_sc2_abir'?'PREMIUM CLEAN':b.product_label}"),'only Premium Clean outbound display changes; other stored labels preserved');
+ok(admin.includes('`Оренда🚀: ${customerBookingProductLabel(b)}`'),'Telegram customer copy keeps the customer-facing label');
+ok(admin.includes('`Вітаю! Вашу заявку на ${customerBookingProductLabel(b)} отримано ✅'),'booking confirmation to customer keeps the customer-facing label');
 for(const [name,source] of [['reminders',reminders],['peer push',push],['public booking manager push',booking]]){
   ok(source.includes('ADMIN_PRODUCT_LABELS'),`${name} has the internal product map`);
   ok(source.includes('adminProductLabel'),`${name} resolves manager-facing product names`);

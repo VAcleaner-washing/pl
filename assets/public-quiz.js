@@ -16,7 +16,7 @@
     combo:{label:'Дивани + кухня та ванна',desc:'Puzzi + SC 2 · дивани й матраци, кухня, ванна, плитка та шви.'},
     general:{label:'Генеральне прибирання',desc:'Puzzi + SC 2 + Jimmy · текстиль, матраци, кухня, ванна та тверді поверхні.'},
     ideal_windows:{label:'Ідеальні вікна',desc:'SC 2 + робот для вікон · скло, рами, кути, стики та дзеркала.'},
-    puzzi_sc2_abir:{label:'Premium Clean',desc:'Puzzi + SC 2 + робот ABIR · м’які меблі, кухня, ванна та вікна.'},
+    puzzi_sc2_abir:{label:'PREMIUM CLEAN',desc:'Puzzi + SC 2 + робот ABIR · м’які меблі, кухня, ванна та вікна.'},
     elite:{label:'HOME RESET',desc:'Повний комплект для дому: текстиль, кухня, ванна, сухе очищення та вікна.'}
   };
   const EXTRA_LABELS={
@@ -64,7 +64,7 @@
     combo:['Тариф «Комбо»','Комбо · Puzzi + SC 2','Текстиль + кухня та ванна','Дивани + кухня та ванна'],
     general:['Генеральне','Генеральне прибирання'],
     ideal_windows:['Ідеальні вікна','Вікна та гладкі поверхні'],
-    puzzi_sc2_abir:['Premium Clean'],
+    puzzi_sc2_abir:['Premium Clean','PREMIUM CLEAN'],
     elite:['HOME RESET','Весь дім за один вікенд','Весь дім · HOME RESET']
   };
   const EXTRA_TITLES={

@@ -28,7 +28,7 @@ def api(route):
             rate=2900 if full else 1800 if weekend else 1700
             result={'available':True,'remaining':{'puzzi':1,'sc2':1,'abir':1},'estimate':{'baseBeforeDiscount':rate,'baseAmount':rate,'extrasAmount':0,'deliveryAmount':0,'totalAmount':rate,'rentalDays':2 if full else 1,'prepaymentAmount':200,'depositAmount':3000 if full else 2000,'storyGiftEligible':True}}
         elif action=='create':
-            result={'success':True,'bookingCode':'VAC-PREMIUM-FIXTURE','status':'pending'}
+            result={'success':True,'bookingCode':'VAC-PREMIUM-FIXTURE','status':'pending','telegramText':'Вітаю! Створив(ла) заявку VAC-PREMIUM-FIXTURE на Premium Clean. Прошу підтвердити дату.'}
         else:
             return fallback(route)
         return route.fulfill(status=200,content_type='application/json',body=json.dumps(result),headers={'Access-Control-Allow-Origin':route.request.headers.get('origin','*'),'Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info'})
@@ -50,7 +50,7 @@ with static_server(Path(args.root).resolve()) as base,sync_playwright() as p:
             page.goto(base+path,wait_until='networkidle')
             expect(page.locator('html')).to_have_attribute('data-vacleaner-hydrated','1')
             card=page.locator(selector).filter(has=page.locator('a[href*="product=puzzi_sc2_abir"]'))
-            expect(card).to_have_count(1);expect(card).to_contain_text('Premium Clean')
+            expect(card).to_have_count(1);expect(card).to_contain_text('PREMIUM CLEAN')
             assert all(x in normalized_text(card.inner_text()) for x in ['1 700 грн','1 800 грн','2 900 грн'])
             assert 'Jimmy' not in card.inner_text()
             assert page.evaluate('()=>document.documentElement.scrollWidth<=innerWidth+1')
@@ -71,7 +71,7 @@ with static_server(Path(args.root).resolve()) as base,sync_playwright() as p:
         page.locator('.vq-option[data-value="none"]').click();page.locator('.vq-next').click()
         page.locator('.vq-option[data-value="corners"]').click();page.locator('.vq-next').click()
         page.locator('.vq-option[data-value="frames"]').click()
-        expect(page.locator('.vq-result__product h3')).to_have_text('Premium Clean')
+        expect(page.locator('.vq-result__product h3')).to_have_text('PREMIUM CLEAN')
         assert '1 615' in normalized_text(page.locator('.vq-result__rental-price').inner_text())
         expect(page.locator('.vq-book')).to_have_attribute('href',re.compile(r'product=puzzi_sc2_abir'))
         page.screenshot(path=str(out/f'quiz-{width}.png'))
@@ -80,6 +80,8 @@ with static_server(Path(args.root).resolve()) as base,sync_playwright() as p:
         cta=page.locator('.booking-mobile-summary button')
         print('prefill',width,flush=True)
         expect(page.locator('html')).to_have_attribute('data-vacleaner-hydrated','1')
+        expect(page.locator(f'.booking-products button[data-product-code="{product}"] strong')).to_have_text('PREMIUM CLEAN')
+        assert 'Premium Clean' not in page.locator('body').inner_text(), 'mixed-case customer label after Smart Guide transfer'
         if width==390:
             expect(page.locator('.booking-form')).to_have_attribute('data-vx-mobile-stepper-bound','1')
             if not page.locator('#booking-dates.is-vx-active').count():
@@ -124,6 +126,9 @@ with static_server(Path(args.root).resolve()) as base,sync_playwright() as p:
         expect(submit).to_be_enabled()
         submit.click()
         expect(page.locator('.booking-success')).to_contain_text('VAC-PREMIUM-FIXTURE')
+        from urllib.parse import unquote
+        links=page.locator('.booking-success a').evaluate_all('xs=>xs.map(x=>x.href)')
+        assert any('на PREMIUM CLEAN. Прошу' in unquote(link) for link in links), 'customer-ready Telegram message keeps uppercase'
         recorded=[x for x in events if x.get('action')=='create'][-1]
         assert recorded['productCode']==product and recorded['storyGiftChoice']==gift and recorded['promoCode']=='PIDBIR5',recorded
         assert recorded['pickupWindow']=='morning' and recorded['returnWindow']=='evening',recorded

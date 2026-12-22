@@ -38,7 +38,7 @@ def main() -> int:
         check(9500<=height<=12500,f'390px homepage density stays in 9.5–12.5k px band (actual {height}px)')
         check(page.locator('.v21-solution').count()==4,'all four task solutions remain visible')
         packages=page.locator('.v21-package-grid>article')
-        expected_titles=['Глибоке очищення диванів і матраців','Генеральне прибирання','Premium Clean','HOME RESET']
+        expected_titles=['Глибоке очищення диванів і матраців','Генеральне прибирання','PREMIUM CLEAN','HOME RESET']
         check(packages.count()==4 and packages.locator('h3').all_text_contents()==expected_titles and all(packages.nth(i).is_visible() for i in range(4)),'all four named package cards remain visible')
         check(all(packages.nth(i).locator('a[href*="bronuvannia"]').is_visible() for i in range(4)),'all four package booking links remain visible')
         check(page.locator('.v21-review-grid>article').count()==3,'all three process visuals remain available')

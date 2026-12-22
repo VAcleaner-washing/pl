@@ -1,7 +1,7 @@
 {
   "name": "vacleaner-static",
   "private": true,
-  "version": "4.3.120",
+  "version": "4.3.121",
   "scripts": {
     "stamp": "node scripts/stamp-build.mjs",
     "check": "node scripts/check-system-spec.mjs && node scripts/check-build.mjs",
@@ -29,7 +29,7 @@
     "test:operational-health": "node scripts/test-operational-health.mjs",
     "test:analytics": "node scripts/test-analytics-decision.mjs",
     "test:financial-control": "node scripts/test-financial-control.mjs && node scripts/test-acquisition-comment-api.mjs",
-    "test:package-language": "node scripts/test-package-language.mjs",
+    "test:package-language": "node scripts/test-package-language.mjs && node scripts/test-premium-customer-copy.mjs",
     "test:retention": "node scripts/test-retention.mjs",
     "test:public-visual-contract": "node scripts/test-public-visual-contract.mjs",
     "test:smart-guide-logic": "node scripts/test-smart-guide-logic.mjs",
