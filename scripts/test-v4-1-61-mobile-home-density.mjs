@@ -17,7 +17,7 @@ ok('reviews become a large snap carousel instead of three stacked screens',css.i
 ok('mobile footer keeps two useful columns',read('assets/site-v400.css').includes('.home-v21 .v4-footer-grid{grid-template-columns:1fr 1fr!important}'));
 ok('desktop package price rhythm survives',css.includes('.home-v21 .v21-package-grid>article>h3{height:178px;min-height:178px}'));
 ok('homepage keeps all four task solutions',(html.match(/class="v21-solution"/g)||[]).length===4);
-ok('homepage keeps all four packages',(html.match(/<article class="(?:is-featured)?">/g)||[]).length>=4&&html.includes('Глибоке очищення диванів і матраців')&&html.includes('Генеральне прибирання')&&html.includes('Premium Clean')&&html.includes('HOME RESET'));
+ok('homepage keeps all four packages',(html.match(/<article class="(?:is-featured)?">/g)||[]).length>=4&&html.includes('Глибоке очищення диванів і матраців')&&html.includes('Генеральне прибирання')&&html.includes('PREMIUM CLEAN')&&html.includes('HOME RESET'));
 ok('homepage keeps all three process visuals',(html.match(/<div class="v21-review-grid">[\s\S]*?<\/div>/)||[''])[0].includes('review-1.webp')&&html.includes('review-2.webp')&&html.includes('review-3.webp'));
 ok('browser density QA is wired',pkg.scripts['test:home-mobile-density']?.includes('home_mobile_density_qa.py'));
 if(failed)process.exit(1);
