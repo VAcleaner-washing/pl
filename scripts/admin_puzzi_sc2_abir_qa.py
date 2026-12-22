@@ -18,7 +18,8 @@ parser.add_argument('--browser',choices=['chromium','webkit'],default='chromium'
 parser.add_argument('--artifacts',default=os.environ.get('VA_COMBO_QA_ARTIFACTS','admin-combo-test-results'))
 args=parser.parse_args()
 code='puzzi_sc2_abir'
-label='Premium Clean'
+label='Puzzi + SC 2 + робот'
+stored_label='Premium Clean'
 artifacts=Path(args.artifacts)
 artifacts.mkdir(parents=True,exist_ok=True)
 forbidden=[]
@@ -44,7 +45,7 @@ with pages_server(Path(args.root).resolve()) as base, sync_playwright() as p:
         form=page.locator('#bookingForm')
         expect(form).to_be_visible()
         select=form.locator('[name=productCode]')
-        expect(select.locator(f'option[value="{code}"]')).to_have_text('Premium Clean')
+        expect(select.locator(f'option[value="{code}"]')).to_have_text(label)
         select.select_option(code)
         expect(select).to_have_value(code)
         form.locator('[name=startDate]').fill(start)
@@ -76,8 +77,8 @@ with pages_server(Path(args.root).resolve()) as base, sync_playwright() as p:
     # Read-only fixtures of actual confirmed/completed records for both viewports.
     active_id='00000000-0000-4000-8000-0000000000a1'
     done_id='00000000-0000-4000-8000-0000000000a2'
-    rows=[smoke.booking(active_id,'VAC-TRIPLE-ACTIVE','confirmed',1,2,code,label),
-          smoke.booking(done_id,'VAC-TRIPLE-HISTORY','completed',-3,-2,code,label)]
+    rows=[smoke.booking(active_id,'VAC-TRIPLE-ACTIVE','confirmed',1,2,code,stored_label),
+          smoke.booking(done_id,'VAC-TRIPLE-HISTORY','completed',-3,-2,code,stored_label)]
     for row in rows:
         row.update(source='instagram',base_amount=1700,total_amount=1700,deposit_amount=2000,
                    vacleaner_booking_resources=[{'resource_code':r,'quantity':1} for r in ('puzzi','sc2','abir')])
@@ -167,7 +168,7 @@ with pages_server(Path(args.root).resolve()) as base, sync_playwright() as p:
     # The existing return form must offer exactly the same two story gift choices
     # for the new SKU, and choosing either is mutually exclusive.
     story_id='00000000-0000-4000-8000-0000000000a3'
-    story=smoke.booking(story_id,'VAC-TRIPLE-STORY','issued',-1,1,code,label)
+    story=smoke.booking(story_id,'VAC-TRIPLE-STORY','issued',-1,1,code,stored_label)
     story.update(source='instagram',base_amount=1700,total_amount=1700,deposit_amount=2000,deposit_paid=True,
                  vacleaner_booking_resources=[{'resource_code':r,'quantity':1} for r in ('puzzi','sc2','abir')])
     rows.append(story)
