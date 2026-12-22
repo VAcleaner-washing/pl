@@ -1201,12 +1201,12 @@ html.vq-standalone-page .vq-progress__meta{
   .home-v21 .v21-day-grid article time{margin:6px 0;font-size:18px}
 
   .home-v21 .v21-package-grid{gap:12px}
-  .home-v21 .v21-package-grid article{min-height:0;padding:26px 22px}
-  .home-v21 .v21-package-grid h3{margin:28px 0 12px;font-size:clamp(29px,9vw,37px)}
-  .home-v21 .v21-package-grid p{min-height:0;margin:0 0 20px;line-height:1.55}
+  .home-v21 .v21-package-grid article{min-height:0;padding:20px 22px}
+  .home-v21 .v21-package-grid h3{margin:18px 0 12px;font-size:clamp(29px,9vw,37px)}
+  .home-v21 .v21-package-grid p{min-height:0;margin:0 0 12px;line-height:1.55}
   .home-v21 .v21-package-grid>article>b{min-height:0;margin-top:12px;line-height:1.5}
   .home-v21 .v21-package-grid>article>.vx-home-reset-gift{margin:14px 0 18px;padding:9px 10px}
-  .home-v21 .v21-package-grid a[href*="bronuvannia"]{margin-top:22px;padding-top:16px}
+  .home-v21 .v21-package-grid a[href*="bronuvannia"]{margin-top:16px;padding-top:16px}
 
   .home-v21 .v21-reviews{overflow:hidden}
   .home-v21 .v21-review-grid{display:flex;gap:12px;max-width:none;margin-right:-18px;padding-right:18px;padding-bottom:4px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:0;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
