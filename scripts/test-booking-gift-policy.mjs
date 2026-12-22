@@ -11,7 +11,7 @@ const css=fs.readFileSync(path.join(root,'assets/public-experience.css'),'utf8')
 const e2e=fs.readFileSync(path.join(root,'scripts/e2e_smoke.py'),'utf8');
 const checks=[];
 const ok=(name,cond)=>checks.push([name,!!cond]);
-ok('Puzzi chemistry covers Puzzi + ABIR frontend',chunk.includes('["puzzi","puzzi_jimmy","puzzi_abir","combo","general","elite"]'));
+ok('Puzzi chemistry covers Puzzi + ABIR frontend',chunk.includes('["puzzi","puzzi_jimmy","puzzi_abir","combo","general","elite","puzzi_sc2_abir"]'));
 ok('Redundant Puzzi chemistry explainer card is removed from booking UX',!chunk.includes('Хімія для Puzzi · 8 запечатаних порцій')&&!chunk.includes('Не потрібно додавати окремо — цей блок лише пояснює'));
 ok('Puzzi is always Story-eligible in frontend while legacy v5 may still report threshold eligibility',chunk.includes('storyEligible=en||!!K?.storyGiftEligible'));
 ok('Story companion enforces Puzzi always / other rentals 1000 UAH rule',storyBackend.includes('hasPuzzi && baseBeforeDiscount < 1000')&&storyBackend.includes('!hasPuzzi && baseBeforeDiscount >= 1000')); 

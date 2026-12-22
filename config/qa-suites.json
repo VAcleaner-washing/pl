@@ -73,6 +73,7 @@
   "browser": [
     "test:auth-recovery-browser",
     "test:public-hydration",
+    "test:public-premium-browser",
     "test:public-visual-parity",
     "test:analytics-visual",
     "test:growth-visual",

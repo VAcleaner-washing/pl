@@ -7,6 +7,9 @@ const {PGlite}=await import(pathToFileURL(pkg).href);
 const path=process.argv[2]||'supabase/migrations/20261222101550_vacleaner_admin_puzzi_sc2_abir_bundle.sql';
 const migration=fs.readFileSync(path,'utf8');
 const initial=JSON.parse(fs.readFileSync('config/vacleaner.json','utf8')).catalog;
+// Reconstruct pre-4418 canonical input; current shared config includes the public SKU.
+delete initial.products.puzzi_sc2_abir;
+initial.extras.premium_nozzles.requires=initial.extras.premium_nozzles.requires.filter(code=>code!=='puzzi_sc2_abir');
 const oldMigration=fs.readFileSync('supabase/migrations/20260909113000_vacleaner_admin_puzzi_jimmy_abir_bundle.sql','utf8');
 const oldGuard=fs.readFileSync('supabase/migrations/20260909114000_vacleaner_admin_bundle_guards.sql','utf8');
 const three='puzzi_sc2_abir';

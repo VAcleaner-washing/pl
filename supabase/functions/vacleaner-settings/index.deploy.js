@@ -82,45 +82,26 @@ function normDepositRules(v) {
     }
     return out;
 }
-const premiumClean = {
-    label: "Premium Clean",
-    shortLabel: "Premium Clean",
-    category: "Комплект",
-    description: "Миючий Puzzi + пароочисник SC 2 + робот для вікон.",
-    weekday: 1700,
-    weekend: 1800,
-    saturdaySunday: 2900,
-    resources: {
-        puzzi: 1,
-        sc2: 1,
-        abir: 1
-    },
-    depositGroup: "general",
-    imageKeys: [
-        "puzzi",
-        "sc2",
-        "abir"
-    ],
-    adminOnly: true,
-    aliases: [
-        "Premium Clean",
-        "Puzzi + SC 2 + робот",
-        "Puzzi + SC 2 + ABIR"
-    ]
-};
-function normCatalog(v, includeAdmin = false) {
-    if (!v || typeof v !== "object") return defaultCatalog;
+function normCatalog(v, includeAdmin = false, writing = false, publicActive = false) {
     const out = structuredClone(defaultCatalog);
-    if (includeAdmin && v.products?.puzzi_sc2_abir) {
-        const src = v.products.puzzi_sc2_abir;
-        if ([
+    const canonical = out.products.puzzi_sc2_abir;
+    delete out.products.puzzi_sc2_abir;
+    delete out.products.puzzi_jimmy_abir;
+    out.extras.premium_nozzles.requires = (out.extras.premium_nozzles.requires || []).filter((code)=>code !== "puzzi_sc2_abir" && code !== "puzzi_jimmy_abir");
+    const premium = v?.products?.puzzi_sc2_abir;
+    if (premium && (writing || includeAdmin || premium.adminOnly === false)) {
+        if (!canonical || [
             "weekday",
             "weekend",
             "saturdaySunday"
-        ].some((k)=>typeof src[k] !== "number" || !Number.isInteger(src[k]) || num(src[k]) === null)) return null;
-        out.products.puzzi_sc2_abir = structuredClone(premiumClean);
+        ].some((k)=>typeof premium[k] !== "number" || !Number.isInteger(premium[k]) || num(premium[k]) === null)) return null;
+        out.products.puzzi_sc2_abir = {
+            ...canonical,
+            adminOnly: writing ? !publicActive : premium.adminOnly !== false
+        };
         out.extras.premium_nozzles.requires.push("puzzi_sc2_abir");
     }
+    if (!v || typeof v !== "object") return out;
     for (const k of Object.keys(out.products)){
         const src = v.products?.[k];
         if (!src) continue;
@@ -291,7 +272,7 @@ Deno.serve(async (req)=>{
         const normalizedDelivery = normDeliveryPricing(map.delivery_fee) ?? normDeliveryPricing(defaultDeliveryPricing) ?? defaultDeliveryPricing;
         return json({
             slots: normSlots(map.booking_slots) ?? defaultSlots,
-            catalog: catalog ?? defaultCatalog,
+            catalog: catalog ?? normCatalog(null),
             ...requireAdmin ? {
                 settingsScope: "admin"
             } : {},
@@ -333,7 +314,14 @@ Deno.serve(async (req)=>{
         response.slots = slots;
     }
     if (body.catalog !== undefined) {
-        const catalog = normCatalog(body.catalog, true);
+        const { data: persistedRows, error: persistedError } = await db.from("vacleaner_settings").select("key,value").in("key", [
+            "catalog"
+        ]);
+        if (persistedError) return json({
+            error: "settings_read_failed"
+        }, 503);
+        const persistedCatalog = persistedRows?.find((row)=>row.key === "catalog")?.value;
+        const catalog = normCatalog(body.catalog, true, true, persistedCatalog?.products?.puzzi_sc2_abir?.adminOnly === false);
         if (!catalog) return json({
             error: "invalid_catalog"
         }, 400);

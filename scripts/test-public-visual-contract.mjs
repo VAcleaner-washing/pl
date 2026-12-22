@@ -78,7 +78,7 @@ check(quizJs.includes("meta.textContent=q.id==='zones'?'Початок · обе
 check(experienceCss.includes('/* v4.0.38 — Smart Guide progress owns the full header width. */') && /html\.vq-standalone-page \.vq-dialog__header>\.vq-progress\{[^}]*grid-column:2;[^}]*width:100%;[^}]*min-width:0/.test(experienceCss) && /html\.vq-standalone-page \.vq-progress__meta\{[^}]*white-space:nowrap/.test(experienceCss),'Smart Guide progress stays centered, single-line and clear of the close button');
 check(quizJs.includes('function sanitizeState()') && quizJs.includes("if(!hasTextile()){") && quizJs.includes("if(!hasKitchen()){") && quizJs.includes("if(!hasBath()){") && quizJs.includes("if(!hasWindows())state.windowsMode=''"),'quiz clears answers that belong to removed zones');
 check(quizJs.includes("['dry_debris','Пил, шерсть, пилові кліщі чи алергени'") && quizJs.includes("const needJimmy=state.textileProblems.includes('dry_debris')"),'quiz can actually recommend Jimmy for dry textile preparation');
-check(quizJs.includes("['frames','Скло + рами, кути / стики'") && !quizJs.includes("['full','Скло + рами + кути / стики'") && quizJs.includes("product=(needWindowSteam||needJimmy)?'elite':'puzzi_abir'"),'quiz merges duplicate window modes and includes SC 2 when frames or joints are selected');
+check(quizJs.includes("['frames','Скло + рами, кути / стики'") && !quizJs.includes("['full','Скло + рами + кути / стики'") && quizJs.includes("product=needJimmy?'elite':needWindowSteam?'puzzi_sc2_abir':'puzzi_abir'"),'quiz merges duplicate window modes and includes SC 2 when frames or joints are selected');
 check(quizJs.includes("r.productInfo.price-Math.round(r.productInfo.price*.05)") && quizJs.includes('vq-result__rental-price') && !quizJs.includes('vq-result__bonus'),'quiz shows one backend-matching discounted rental price without a duplicate bonus block');
 check(quizJs.includes('class="vq-result-cta" hidden') && experienceCss.includes('.vq-dialog__footer.is-result') && experienceCss.includes('.vq-result-cta .vq-book'),'quiz result keeps total and booking CTA visible in the fixed dialog footer');
 check(htmlFor('bronuvannia').includes('Універсальний плямовивідник для локальної обробки свіжих і змішаних забруднень. Жирні сліди · їжа · косметика · побутові плями.'),'booking uses the final VA SPOT FIX professional explanation');
@@ -111,17 +111,17 @@ check(versionedFavicons.length===0,'public favicon URLs are stable and unversion
 
 const packageHtml=htmlFor('komplekty');
 const bookingHtml=htmlFor('bronuvannia');
-const publicPackageLabels=['Глибоке очищення диванів і матраців','Дивани + вікна','Дивани + кухня та ванна','Генеральне прибирання','Ідеальні вікна','HOME RESET'];
-check((packageHtml.match(/class="package-card package-card-large/g)||[]).length===6,'packages desktop catalogue has a complete 3×2 set with no empty third slot');
-check(publicPackageLabels.every(label=>packageHtml.includes(`>${label}</h2>`)),'packages page exposes all six canonical client-facing package names');
-check(publicPackageLabels.every(label=>bookingHtml.includes(`<strong>${label}</strong>`)),'booking exposes the same six canonical client-facing package names');
+const publicPackageLabels=['Глибоке очищення диванів і матраців','Дивани + вікна','Дивани + кухня та ванна','Генеральне прибирання','Ідеальні вікна','Premium Clean','HOME RESET'];
+check((packageHtml.match(/class="package-card package-card-large/g)||[]).length===7,'packages page contains six existing packages and Premium Clean');
+check(publicPackageLabels.every(label=>packageHtml.includes(`>${label}</h2>`)),'packages page exposes all seven canonical client-facing package names');
+check(publicPackageLabels.every(label=>bookingHtml.includes(`<strong>${label}</strong>`)),'booking exposes the same seven canonical client-facing package names');
 check(bookingHtml.includes('data-product-code="puzzi_jimmy"') && read('_next/static/chunks/146ntlcv_t6~w-v4041.js').includes('\"data-product-code\":n.code'),'booking exposes stable product identity for browser regressions independently from marketing copy');
-check((bookingHtml.match(/class="booking-products"[\s\S]*?<\/div>/)?.[0].match(/<button /g)||[]).length===9,'booking catalogue contains exactly three standalone items plus six packages');
+check((bookingHtml.match(/class="booking-products"[\s\S]*?<\/div>/)?.[0].match(/<button /g)||[]).length===10,'booking catalogue contains exactly three standalone items plus seven packages');
 check(bookingHtml.includes('<strong>Kärcher Puzzi 8/1</strong>')&&bookingHtml.includes('Миючий пилосос · дивани, матраци, килими'),'booking presents Puzzi by model first and task second');
 check(bookingHtml.includes('<strong>Kärcher SC 2</strong>')&&bookingHtml.includes('Очищення парою · кухня, ванна, плитка, шви'),'booking presents SC 2 by model first and task second');
 check(bookingHtml.includes('<strong>Робот для вікон</strong>')&&bookingHtml.includes('Вікна, дзеркала, скляні поверхні'),'booking keeps the window robot copy plain-language');
 check(!bookingHtml.includes('<strong>Комбо</strong>')&&!packageHtml.includes('>Комбо</h2>'),'public catalogue never exposes the legacy “Комбо” name');
-check(experienceJs.includes('function syncPackageCatalog()')&&experienceJs.includes("path!=='/komplekty'"),'soft navigation restores the six-card package catalogue after RSC transitions');
+check(experienceJs.includes('function syncPackageCatalog()')&&experienceJs.includes("path!=='/komplekty'"),'soft navigation restores the package catalogue after RSC transitions');
 check(experienceJs.includes('const PUBLIC_PRODUCT_LABELS={')&&experienceJs.includes('PUBLIC_PRODUCT_LABELS.combo'),'public package titles are canonical before and after async catalog refreshes');
 check(!packageHtml.includes('\\\"article\\\",\\\"Комбо\\\"')&&!read('komplekty/__next._full.txt').includes('[\"$\",\"article\",\"Комбо\",'),'package hydration payload contains no legacy combo reconciliation key');
 check(/@media\(min-width:1200px\)\{[\s\S]*?\.package-page-grid \.package-card-large h2\{min-height:4em\}[\s\S]*?\.package-page-grid \.package-card-large \.package-items\{min-height:36px\}[\s\S]*?\.package-page-grid \.package-card-large \.package-purpose\{min-height:104px\}[\s\S]*?\.package-page-grid \.package-card-large ul\{min-height:123px\}[\s\S]*?\.package-page-grid \.package-card-large \.package-price\{min-height:44px/.test(experienceCss),'desktop package cards reserve shared title/items/purpose/list/price zones for aligned amounts');

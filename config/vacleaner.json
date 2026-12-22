@@ -205,6 +205,32 @@
           "Вікна та гладкі поверхні"
         ]
       },
+      "puzzi_sc2_abir": {
+        "label": "Premium Clean",
+        "shortLabel": "Premium Clean",
+        "category": "Комплект",
+        "description": "Puzzi + SC 2 + робот ABIR · текстиль, кухня, ванна та вікна.",
+        "weekday": 1700,
+        "weekend": 1800,
+        "saturdaySunday": 2900,
+        "resources": {
+          "puzzi": 1,
+          "sc2": 1,
+          "abir": 1
+        },
+        "depositGroup": "general",
+        "imageKeys": [
+          "puzzi",
+          "sc2",
+          "abir"
+        ],
+        "adminOnly": false,
+        "aliases": [
+          "Premium Clean",
+          "Puzzi + SC 2 + робот",
+          "Puzzi + SC 2 + ABIR"
+        ]
+      },
       "elite": {
         "label": "HOME RESET",
         "shortLabel": "HOME RESET",
@@ -244,7 +270,8 @@
           "combo",
           "general",
           "ideal_windows",
-          "elite"
+          "elite",
+          "puzzi_sc2_abir"
         ],
         "aliases": [
           "Насадки «Преміум» до SC 2"

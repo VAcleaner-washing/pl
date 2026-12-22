@@ -48,7 +48,7 @@ quiz.setState({zones:['textile','windows'],textileProblems:['none'],windowsMode:
 check(quiz.result().product==='puzzi_abir','textile plus glass recommends Puzzi + window robot');
 
 quiz.setState({zones:['textile','windows'],textileProblems:['none'],windowsMode:'frames'});
-check(quiz.result().product==='elite','textile plus framed windows includes SC 2 through HOME RESET');
+check(quiz.result().product==='puzzi_sc2_abir','textile plus framed windows recommends Premium Clean without Jimmy');
 
 quiz.setState({zones:['windows'],windowsMode:'frames'});
 check(quiz.result().product==='ideal_windows','framed windows recommend SC 2 + window robot');
@@ -56,6 +56,10 @@ check(quiz.result().product==='ideal_windows','framed windows recommend SC 2 + w
 quiz.setState({zones:['windows'],windowsMode:'glass'});
 check(quiz.result().product==='abir','glass-only windows recommend the robot');
 
+quiz.setState({zones:['textile','kitchen','windows'],textileProblems:['none'],windowsMode:'glass'});
+check(quiz.result().product==='puzzi_sc2_abir','textile, hard surfaces and windows without dry debris recommends Premium Clean');
+quiz.setState({zones:['textile','bathroom','windows'],textileProblems:['dry_debris'],windowsMode:'frames'});
+check(quiz.result().product==='elite','dry debris retains HOME RESET for all three tasks');
 const windowQuestion=quiz.questions().find(question=>question.id==='windowsMode');
 check(windowQuestion.options.length===2&&!windowQuestion.options.some(([value])=>value==='full'),'duplicate framed-window choice is removed');
 

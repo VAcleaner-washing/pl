@@ -15,14 +15,14 @@ const context=vm.createContext({window:{},structuredClone});
 vm.runInContext(coreFile,context);
 const core=context.window.VACLEANER_CORE;
 const before=structuredClone(core.catalog);
-check('shared/public catalog contains no new admin-only SKU',()=>assert.equal(core.products[code],undefined));
+check('shared/public catalog includes Premium Clean and excludes legacy private SKU',()=>{assert.equal(core.products[code]?.adminOnly,false);assert.equal(core.products.puzzi_jimmy_abir,undefined)});
 vm.runInContext(kitLayer,context);
 const item=structuredClone(core.products[code]), catalog=structuredClone(core.catalog);
 check('exact bundle definition and existing deposit tier',()=>{
   assert.equal(item.label,'Premium Clean');
   assert.equal(item.weekday,1700); assert.equal(item.weekend,1800);
   assert.deepEqual(item.resources,{puzzi:1,sc2:1,abir:1});
-  assert.equal(item.depositGroup,'general');assert.equal(item.adminOnly,true);
+  assert.equal(item.depositGroup,'general');assert.equal(item.adminOnly,false);
   assert.deepEqual(item.imageKeys,['puzzi','sc2','abir']);
   assert.equal(item.saturdaySunday,2900);
   assert.deepEqual(structuredClone(core.depositRules.general),{day:2000,weekend:3000});
@@ -31,8 +31,7 @@ check('exact bundle definition and existing deposit tier',()=>{
 });
 check('all existing product and extra data retained; only new kits/compatibility added',()=>{
   const copy=structuredClone(catalog);
-  delete copy.products[code]; delete copy.products.puzzi_jimmy_abir;
-  copy.extras.premium_nozzles.requires=copy.extras.premium_nozzles.requires.filter(x=>x!==code);
+  delete copy.products.puzzi_jimmy_abir;
   assert.deepEqual(copy,before);
 });
 check('browser + backend price parity across tariff boundaries',()=>{
@@ -54,14 +53,11 @@ check('browser + backend price parity across tariff boundaries',()=>{
 });
 const migration=read('supabase/migrations/20261222101550_vacleaner_admin_puzzi_sc2_abir_bundle.sql');
 check('SQL proposal matches frontend product and preserves existing SQL guard',()=>{
-  for(const value of Object.values({label:item.label,description:item.description,code,group:item.depositGroup})) assert.ok(migration.includes("'"+value+"'"));
+  for(const value of Object.values({label:item.label,code,group:item.depositGroup})) assert.ok(migration.includes("'"+value+"'"));
   for(const token of ['"weekday":1700','"weekend":1800','"saturdaySunday":2900',"jsonb_build_object('puzzi', 1, 'sc2', 1, 'abir', 1)","'adminOnly', true","new.source = 'vacleaner_website'","restored is distinct from prior","for update","begin;","commit;"]) assert.ok(migration.includes(token),token);
   assert.ok(!migration.includes('drop trigger'));
 });
-check('no public UI exposure; direct request guard in source and generated deployment',()=>{
-  for(const p of ['bronuvannia/index.html','komplekty/index.html','pidbir/index.html','assets/public-quiz.js','assets/public-catalog.js','config/vacleaner.json'])assert.ok(!read(p).includes(code),p);
-  for(const p of ['supabase/functions/vacleaner-booking-v5/index.ts','supabase/functions/vacleaner-booking-v5/index.deploy.js'])assert.ok(read(p).includes('if (!product || productCode === "'+code+'")'),p);
-});
+check('public surfaces do not expose legacy private bundle',()=>{for(const p of ['bronuvannia/index.html','komplekty/index.html','pidbir/index.html','assets/public-quiz.js','assets/public-catalog.js','config/vacleaner.json'])assert.ok(!read(p).includes('puzzi_jimmy_abir'),p)});
 function testDb(missing){
   const db=database();
   db.tables.vacleaner_settings.push({key:'catalog',value:structuredClone(catalog)});
@@ -196,9 +192,10 @@ for(const path of ['supabase/functions/vacleaner-booking-v5/index.ts','supabase/
   let serve;let source=read(path);
   if(path.endsWith('.ts'))source=stripTypeScriptTypes(source,{mode:'transform'});
   source=source.replace(/^import [\s\S]*?;\r?\n/gm,'');
+  const inactive=structuredClone(catalog);inactive.products[code].adminOnly=true;
   const reads=[], db={
     rpc:async(name)=>{assert.equal(name,'consume_public_endpoint_rate_limit');return{data:true,error:null}},
-    from(name){reads.push(name);assert.equal(name,'vacleaner_settings');return{select(){return this},in(){return Promise.resolve({data:[{key:'catalog',value:structuredClone(catalog)}]})}}}
+    from(name){reads.push(name);assert.equal(name,'vacleaner_settings');return{select(){return this},in(){return Promise.resolve({data:[{key:'catalog',value:structuredClone(inactive)}]})}}}
   };
   vm.runInNewContext(source,{...edgeConfig,structuredClone,crypto,TextEncoder,Request,Response,URL,createClient:()=>db,
     Deno:{env:{get:key=>key==='SUPABASE_URL'?'https://example.invalid':'fixture-only'},serve:fn=>serve=fn},
@@ -216,6 +213,7 @@ for (const ext of ['ts','deploy.js']) {
   const file='supabase/functions/vacleaner-settings/index.'+ext;
   const configModule=await import('../supabase/functions/vacleaner-settings/config.ts');
   let saved=structuredClone(catalog), writes=0, serve;
+  saved.products.puzzi_sc2_abir.adminOnly=true;
   const db={auth:{getUser:async token=>({data:{user:token==='owner'?{id:'owner'}:token==='other'?{id:'other'}:null}})},from(name){
     const q={select(){return q},in(){return q},eq(k,v){q.user=v;return q},maybeSingle(){return Promise.resolve({data:q.user==='owner'?{user_id:'owner'}:null})},
       upsert(rows){writes++; saved=structuredClone(rows.find(r=>r.key==='catalog').value);return Promise.resolve({error:null})},
@@ -233,22 +231,23 @@ for (const ext of ['ts','deploy.js']) {
   for(const [token,status] of [['',401],['untrusted',401],['other',403]]) {
     const r=await call('GET',token,undefined,'?scope=admin');assert.equal(r.status,status);assert.equal(r.body.catalog,undefined);
   }
+  saved.products.puzzi_sc2_abir.adminOnly=false;
   const strictOwner=await call('GET','owner',undefined,'?scope=admin');assert.equal(strictOwner.body.settingsScope,'admin');
   assert.equal(strictOwner.body.catalog.products.puzzi_sc2_abir.saturdaySunday,2900);
   const ownerGet=await call('GET','owner');assert.equal(ownerGet.body.catalog.products.puzzi_sc2_abir.saturdaySunday,2900);
   const changed=structuredClone(ownerGet.body.catalog);
-  Object.assign(changed.products.puzzi_sc2_abir,{weekday:1750,weekend:1850,saturdaySunday:2950,resources:{jimmy:1},adminOnly:false});
+  Object.assign(changed.products.puzzi_sc2_abir,{weekday:1750,weekend:1850,saturdaySunday:2950,resources:{jimmy:1},adminOnly:true});
   assert.equal((await call('POST','other',{catalog:changed})).status,403);assert.equal(writes,0);
   const post=await call('POST','owner',{catalog:changed});assert.equal(post.status,200);assert.equal(writes,1);
   const reread=(await call('GET','owner')).body.catalog;
   const updated=reread.products.puzzi_sc2_abir;
-  assert.deepEqual(updated.resources,{puzzi:1,sc2:1,abir:1}); assert.equal(updated.adminOnly,true);
+  assert.deepEqual(updated.resources,{puzzi:1,sc2:1,abir:1}); assert.equal(updated.adminOnly,false);
   assert.deepEqual([updated.weekday,updated.weekend,updated.saturdaySunday],[1750,1850,2950]);
   const invalid=structuredClone(reread);invalid.products.puzzi_sc2_abir.saturdaySunday=-1;
   assert.equal((await call('POST','owner',{catalog:invalid})).status,400);assert.equal(writes,1);
-  assert.equal((await call('GET','')).body.catalog.products.puzzi_sc2_abir,undefined);
+  assert.equal((await call('GET','')).body.catalog.products.puzzi_sc2_abir.saturdaySunday,2950);
   assert.equal(edgeConfig.rentalBase(updated,'2026-12-26','2026-12-27','morning','evening'),2950);
-  console.log('PASS settings '+ext+' admin auth, editable rates roundtrip, forged metadata removed, invalid prices denied, public catalog unchanged');
+  console.log('PASS settings '+ext+' admin auth, editable rates roundtrip, forged metadata removed, invalid prices denied, public catalog activated');
 }
 
 // Real browser runtime functions, including adminFetch, injected transport only.
