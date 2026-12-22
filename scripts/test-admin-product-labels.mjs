@@ -8,7 +8,7 @@ const push=read('supabase/functions/vacleaner-push/index.ts');
 const booking=read('supabase/functions/vacleaner-booking-v5/index.ts');
 const config=JSON.parse(read('config/vacleaner.json'));
 let passed=0; const ok=(cond,label)=>{if(!cond)throw new Error(`FAIL: ${label}`);passed++};
-const expected={puzzi:'Kärcher Puzzi',puzzi_jimmy:'Puzzi + Jimmy',puzzi_abir:'Puzzi + робот',sc2:'Kärcher SC 2',abir:'Робот ABIR',combo:'Puzzi + SC 2',general:'Puzzi + SC 2 + Jimmy',ideal_windows:'SC 2 + робот',elite:'HOME RESET'};
+const expected={puzzi:'Kärcher Puzzi',puzzi_jimmy:'Puzzi + Jimmy',puzzi_abir:'Puzzi + робот',sc2:'Kärcher SC 2',abir:'Робот ABIR',combo:'Puzzi + SC 2',general:'Puzzi + SC 2 + Jimmy',ideal_windows:'SC 2 + робот',elite:'HOME RESET',puzzi_sc2_abir:'Puzzi + SC 2 + робот'};
 for(const [code,label] of Object.entries(expected))ok(admin.includes(`${code}:'${label}'`)||admin.includes(`${code}:\"${label}\"`),`admin map keeps ${code} -> ${label}`);
 ok(admin.includes("function adminProductLabel(code,fallback='')"),'admin has a single product-label resolver');
 ok(admin.includes('item?.label,item?.shortLabel,...(item?.aliases||[]),ADMIN_PRODUCT_LABELS[candidate]'),'resolver can infer internal names from old/public stored labels');
