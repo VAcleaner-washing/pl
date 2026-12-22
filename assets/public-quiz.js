@@ -16,6 +16,7 @@
     combo:{label:'Дивани + кухня та ванна',desc:'Puzzi + SC 2 · дивани й матраци, кухня, ванна, плитка та шви.'},
     general:{label:'Генеральне прибирання',desc:'Puzzi + SC 2 + Jimmy · текстиль, матраци, кухня, ванна та тверді поверхні.'},
     ideal_windows:{label:'Ідеальні вікна',desc:'SC 2 + робот для вікон · скло, рами, кути, стики та дзеркала.'},
+    puzzi_sc2_abir:{label:'Premium Clean',desc:'Puzzi + SC 2 + робот ABIR · м’які меблі, кухня, ванна та вікна.'},
     elite:{label:'HOME RESET',desc:'Повний комплект для дому: текстиль, кухня, ванна, сухе очищення та вікна.'}
   };
   const EXTRA_LABELS={
@@ -63,6 +64,7 @@
     combo:['Тариф «Комбо»','Комбо · Puzzi + SC 2','Текстиль + кухня та ванна','Дивани + кухня та ванна'],
     general:['Генеральне','Генеральне прибирання'],
     ideal_windows:['Ідеальні вікна','Вікна та гладкі поверхні'],
+    puzzi_sc2_abir:['Premium Clean'],
     elite:['HOME RESET','Весь дім за один вікенд','Весь дім · HOME RESET']
   };
   const EXTRA_TITLES={
@@ -181,10 +183,10 @@
     const needWindowSteam=windows&&state.windowsMode==='frames';
     let product='puzzi';
     const warnings=[];
-    if(text&&hard&&windows)product='elite';
+    if(text&&hard&&windows)product=needJimmy?'elite':'puzzi_sc2_abir';
     else if(text&&hard)product=needJimmy?'general':'combo';
     else if(hard&&windows)product='ideal_windows';
-    else if(text&&windows)product=(needWindowSteam||needJimmy)?'elite':'puzzi_abir';
+    else if(text&&windows)product=needJimmy?'elite':needWindowSteam?'puzzi_sc2_abir':'puzzi_abir';
     else if(text)product=needJimmy?'puzzi_jimmy':'puzzi';
     else if(hard)product='sc2';
     else if(windows)product=state.windowsMode==='glass'?'abir':'ideal_windows';
@@ -234,7 +236,7 @@
 
     if((state.bathSurface==='stone'||state.kitchenScaleSurface==='stone')&&!extras.some(x=>x.code==='eco_clean'))add('eco_clean','Для натурального каменю обираємо м’якший засіб: Eco Clean підходить для регулярного догляду за каменем і мармуром.');
 
-    return {product,productInfo:productInfo(product),extras,warnings,includesPuzzi:['puzzi','puzzi_jimmy','puzzi_abir','combo','general','elite'].includes(product)};
+    return {product,productInfo:productInfo(product),extras,warnings,includesPuzzi:['puzzi','puzzi_jimmy','puzzi_abir','combo','general','puzzi_sc2_abir','elite'].includes(product)};
   }
 
   function escapeHtml(value){return String(value).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));}

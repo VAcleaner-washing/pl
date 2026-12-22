@@ -8,8 +8,8 @@
   const REVIEW_HIGHLIGHT_2='https://www.instagram.com/stories/highlights/18303073276178357/';
   const SETTINGS_API='https://yweluzclearwrazdkahu.supabase.co/functions/v1/vacleaner-settings';
   const FALLBACK_DEPOSIT_RULES={oneUnit:{day:1000,weekend:2000},twoUnits:{day:1500,weekend:3000},general:{day:2000,weekend:3000},elite:{day:3000,weekend:4000}};
-  const FALLBACK_ALIASES={'Kärcher Puzzi':'puzzi','Kärcher Puzzi 8/1':'puzzi','Puzzi + Jimmy':'puzzi_jimmy','Глибоке очищення':'puzzi_jimmy','Глибоке очищення текстилю':'puzzi_jimmy','Глибоке очищення диванів і матраців':'puzzi_jimmy','Puzzi + робот для вікон':'puzzi_abir','Puzzi + робот ABIR':'puzzi_abir','Текстиль + вікна':'puzzi_abir','Дивани + вікна':'puzzi_abir','Kärcher SC 2':'sc2','Kärcher SC 2 Deluxe':'sc2','Робот для вікон':'abir','Робот ABIR':'abir','Комбо':'combo','Тариф «Комбо»':'combo','Комбо · Puzzi + SC 2':'combo','Текстиль + кухня та ванна':'combo','Дивани + кухня та ванна':'combo','Генеральне':'general','Генеральне прибирання':'general','Ідеальні вікна':'ideal_windows','Вікна та гладкі поверхні':'ideal_windows','HOME RESET':'elite','Весь дім за один вікенд':'elite','Весь дім · HOME RESET':'elite'};
-  const PUBLIC_PRODUCT_LABELS={puzzi:'Kärcher Puzzi 8/1',puzzi_jimmy:'Глибоке очищення диванів і матраців',puzzi_abir:'Дивани + вікна',sc2:'Kärcher SC 2',abir:'Робот для вікон',combo:'Дивани + кухня та ванна',general:'Генеральне прибирання',ideal_windows:'Ідеальні вікна',elite:'HOME RESET'};
+  const FALLBACK_ALIASES={'Kärcher Puzzi':'puzzi','Kärcher Puzzi 8/1':'puzzi','Puzzi + Jimmy':'puzzi_jimmy','Глибоке очищення':'puzzi_jimmy','Глибоке очищення текстилю':'puzzi_jimmy','Глибоке очищення диванів і матраців':'puzzi_jimmy','Puzzi + робот для вікон':'puzzi_abir','Puzzi + робот ABIR':'puzzi_abir','Текстиль + вікна':'puzzi_abir','Дивани + вікна':'puzzi_abir','Kärcher SC 2':'sc2','Kärcher SC 2 Deluxe':'sc2','Робот для вікон':'abir','Робот ABIR':'abir','Комбо':'combo','Тариф «Комбо»':'combo','Комбо · Puzzi + SC 2':'combo','Текстиль + кухня та ванна':'combo','Дивани + кухня та ванна':'combo','Генеральне':'general','Генеральне прибирання':'general','Ідеальні вікна':'ideal_windows','Вікна та гладкі поверхні':'ideal_windows','Premium Clean':'puzzi_sc2_abir','HOME RESET':'elite','Весь дім за один вікенд':'elite','Весь дім · HOME RESET':'elite'};
+  const PUBLIC_PRODUCT_LABELS={puzzi:'Kärcher Puzzi 8/1',puzzi_jimmy:'Глибоке очищення диванів і матраців',puzzi_abir:'Дивани + вікна',sc2:'Kärcher SC 2',abir:'Робот для вікон',combo:'Дивани + кухня та ванна',general:'Генеральне прибирання',ideal_windows:'Ідеальні вікна',puzzi_sc2_abir:'Premium Clean',elite:'HOME RESET'};
   const clone=value=>CORE?.clone?CORE.clone(value):JSON.parse(JSON.stringify(value));
   const DEFAULT_DEPOSIT_RULES=clone(CORE?.depositRules||FALLBACK_DEPOSIT_RULES);
   const DEFAULT_DELIVERY_FEE=Number(CORE?.deliveryFee)||250;
@@ -417,6 +417,22 @@
     }
   }
 
+  function syncPremiumCleanPrices(){
+    const item=liveCatalog?.products?.puzzi_sc2_abir;if(!item)return;
+    const money=n=>new Intl.NumberFormat('uk-UA').format(Number(n))+' грн';
+    const homeMoney=n=>money(n).replaceAll(' ',' ');
+    for(const link of document.querySelectorAll('a[href*="product=puzzi_sc2_abir"]')){
+      const card=link.closest('article');if(!card)continue;
+      if(card.closest('.v21-package-grid')){
+        setTextIfChanged(card.querySelector(':scope > strong'),homeMoney(item.weekday));
+        setTextIfChanged(card.querySelector(':scope > b'),`Будні — ${homeMoney(item.weekday)} · вихідний — ${homeMoney(item.weekend)} · субота + неділя — ${homeMoney(item.saturdaySunday)}`);
+      }else if(card.closest('.package-page-grid')){
+        setTextIfChanged(card.querySelector('.package-price strong'),money(item.weekday));
+        setTextIfChanged(card.querySelector('.package-value'),`Будні — ${money(item.weekday)} · вихідний — ${money(item.weekend)} · субота + неділя — ${money(item.saturdaySunday)}`);
+      }
+    }
+  }
+
   function syncPackageCatalog(){
     const path=location.pathname.replace(/\/+$/,'');
     if(path!=='/komplekty'||!liveCatalog?.products)return;
@@ -443,7 +459,7 @@
       setTextIfChanged(card.querySelector('p'),`Ранок ${liveSlots.morningStart}–${liveSlots.morningEnd} · вечір ${liveSlots.eveningStart}–${liveSlots.eveningEnd}. Доступність техніки перевіряється онлайн перед бронюванням.`);
     });
   }
-  async function loadDepositRules(){try{const r=await fetch(SETTINGS_API,{cache:'no-store'}),d=await r.json();if(r.ok){if(d.depositRules)mergeDepositRules(d.depositRules);if(d.deliveryFee!==undefined)setDeliveryFee(d.deliveryFee);if(d.catalog?.products)liveCatalog=d.catalog;const slots=validSlots(d.slots);if(slots)liveSlots=slots;syncBookingCatalog();syncPublicSettings();enhanceDepositSummary();syncDeliveryFee();syncTermsDepositRules()}}catch{}}
+  async function loadDepositRules(){try{const r=await fetch(SETTINGS_API,{cache:'no-store'}),d=await r.json();if(r.ok){if(d.depositRules)mergeDepositRules(d.depositRules);if(d.deliveryFee!==undefined)setDeliveryFee(d.deliveryFee);if(d.catalog?.products)liveCatalog=d.catalog;const slots=validSlots(d.slots);if(slots)liveSlots=slots;syncBookingCatalog();syncPremiumCleanPrices();syncPublicSettings();enhanceDepositSummary();syncDeliveryFee();syncTermsDepositRules()}}catch{}}
   function depositRuleMarkup(group,label){
     const rule=depositRules[group]||DEFAULT_DEPOSIT_RULES[group]||DEFAULT_DEPOSIT_RULES.oneUnit;
     return `<span data-vx-deposit-rule="${group}"><b>${label}</b><em>${formatMoney(rule.day)}</em><small>2+ доби у вікенд · ${formatMoney(rule.weekend)}</small></span>`;
@@ -722,6 +738,7 @@
     replacePublicLabels();
     syncBookingCatalog();
     syncPackageCatalog();
+    syncPremiumCleanPrices();
     syncPublicSettings();
     document.querySelectorAll('a[href="/vidhuky"]').forEach(a=>{if(a.textContent.trim()==='Процес')a.textContent='Відгуки'});
     enhanceReviewLinks();

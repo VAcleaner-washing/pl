@@ -4,7 +4,7 @@
   if(!CORE||!document.querySelector('.booking-products'))return;
   const API='https://yweluzclearwrazdkahu.supabase.co/functions/v1/vacleaner-settings';
   const fmt=n=>new Intl.NumberFormat('uk-UA').format(Number(n||0));
-  const PUBLIC_PRODUCT_LABELS={puzzi:'Kärcher Puzzi 8/1',puzzi_jimmy:'Глибоке очищення диванів і матраців',puzzi_abir:'Дивани + вікна',sc2:'Kärcher SC 2',abir:'Робот для вікон',combo:'Дивани + кухня та ванна',general:'Генеральне прибирання',ideal_windows:'Ідеальні вікна',elite:'HOME RESET'};
+  const PUBLIC_PRODUCT_LABELS={puzzi:'Kärcher Puzzi 8/1',puzzi_jimmy:'Глибоке очищення диванів і матраців',puzzi_abir:'Дивани + вікна',sc2:'Kärcher SC 2',abir:'Робот для вікон',combo:'Дивани + кухня та ванна',general:'Генеральне прибирання',ideal_windows:'Ідеальні вікна',puzzi_sc2_abir:'Premium Clean',elite:'HOME RESET'};
 
   const PUBLIC_EXTRA_PRESENTATION={
     odour_zero:{label:'Odour Zero · 250 мл',detail:'Для загальної нейтралізації запахів і одночасного очищення текстилю та твердих поверхонь.'},

@@ -1,0 +1,161 @@
+"""Public Premium Clean journey against static export, intercepted read/create API only."""
+import argparse,json,os,re
+from datetime import date,timedelta
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+from e2e_smoke import static_server, install_routes, make_api_handler, choose_booking_slot,next_weekend,normalized_text
+
+parser=argparse.ArgumentParser()
+parser.add_argument('--root',default='dist')
+parser.add_argument('--browser',default='chromium',choices=['chromium','webkit'])
+parser.add_argument('--artifacts',default='premium-public-test-results')
+args=parser.parse_args()
+config=json.loads(Path('config/vacleaner.json').read_text())
+product='puzzi_sc2_abir'
+out=Path(args.artifacts);out.mkdir(parents=True,exist_ok=True)
+events=[]
+fallback=make_api_handler(config)
+def api(route):
+    try: body=route.request.post_data_json or {}
+    except Exception: body={}
+    if '/vacleaner-booking-v5' in route.request.url and body.get('productCode')==product:
+        events.append(body)
+        action=body.get('action')
+        if action=='availability':
+            start=date.fromisoformat(body['startDate'])
+            weekend=start.weekday()>=5
+            full=start.weekday()==5 and (date.fromisoformat(body['returnDate'])-start).days==1 and body['pickupWindow']=='morning' and body['returnWindow']=='evening'
+            rate=2900 if full else 1800 if weekend else 1700
+            result={'available':True,'remaining':{'puzzi':1,'sc2':1,'abir':1},'estimate':{'baseBeforeDiscount':rate,'baseAmount':rate,'extrasAmount':0,'deliveryAmount':0,'totalAmount':rate,'rentalDays':2 if full else 1,'prepaymentAmount':200,'depositAmount':3000 if full else 2000,'storyGiftEligible':True}}
+        elif action=='create':
+            result={'success':True,'bookingCode':'VAC-PREMIUM-FIXTURE','status':'pending'}
+        else:
+            return fallback(route)
+        return route.fulfill(status=200,content_type='application/json',body=json.dumps(result),headers={'Access-Control-Allow-Origin':route.request.headers.get('origin','*'),'Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info'})
+    return fallback(route)
+
+with static_server(Path(args.root).resolve()) as base,sync_playwright() as p:
+    opts={'headless':True}
+    if args.browser=='chromium':
+        opts['args']=['--no-sandbox','--disable-dev-shm-usage']
+        if os.getenv('PLAYWRIGHT_CHROMIUM_EXECUTABLE'):opts['executable_path']=os.getenv('PLAYWRIGHT_CHROMIUM_EXECUTABLE')
+    browser=getattr(p,args.browser).launch(**opts)
+    for width in [390,1440]:
+        ctx=browser.new_context(viewport={'width':width,'height':930},service_workers='block',is_mobile=width==390,has_touch=width==390)
+        install_routes(ctx,base,api)
+        page=ctx.new_page();page.set_default_timeout(8000)
+        errors=[]
+        page.on('pageerror',lambda e:errors.append(str(e)))
+        for path,selector in [('/', '.v21-package-grid article'),('/komplekty/','.package-page-grid article')]:
+            page.goto(base+path,wait_until='networkidle')
+            expect(page.locator('html')).to_have_attribute('data-vacleaner-hydrated','1')
+            card=page.locator(selector).filter(has=page.locator('a[href*="product=puzzi_sc2_abir"]'))
+            expect(card).to_have_count(1);expect(card).to_contain_text('Premium Clean')
+            assert all(x in normalized_text(card.inner_text()) for x in ['1 700 грн','1 800 грн','2 900 грн'])
+            assert 'Jimmy' not in card.inner_text()
+            assert page.evaluate('()=>document.documentElement.scrollWidth<=innerWidth+1')
+            assert not errors,errors
+            card.scroll_into_view_if_needed();card.screenshot(path=str(out/f'card-{width}-{path.strip("/") or "home"}.png'))
+        if width==1440:
+            page.goto(base+'/',wait_until='networkidle')
+            link=page.locator('.site-header a[href="/komplekty/"],.site-header a[href="/komplekty"]').filter(visible=True).first
+            expect(link).to_be_visible()
+            link.click()
+            expect(page).to_have_url(re.compile('/komplekty/?$'))
+            expect(page.locator('.package-page-grid article').filter(has=page.locator('a[href*="product=puzzi_sc2_abir"]'))).to_have_count(1)
+            expect(page.locator('.package-page-grid article.package-card-large')).to_have_count(7)
+            print('PASS desktop Home → Комплекти navigation retains seven cards and one Premium',flush=True)
+        page.goto(base+'/pidbir/',wait_until='networkidle')
+        for val in ['textile','kitchen','windows']:page.locator(f'.vq-option[data-value="{val}"]').click()
+        page.locator('.vq-next').click()
+        page.locator('.vq-option[data-value="none"]').click();page.locator('.vq-next').click()
+        page.locator('.vq-option[data-value="corners"]').click();page.locator('.vq-next').click()
+        page.locator('.vq-option[data-value="frames"]').click()
+        expect(page.locator('.vq-result__product h3')).to_have_text('Premium Clean')
+        assert '1 615' in normalized_text(page.locator('.vq-result__rental-price').inner_text())
+        expect(page.locator('.vq-book')).to_have_attribute('href',re.compile(r'product=puzzi_sc2_abir'))
+        page.screenshot(path=str(out/f'quiz-{width}.png'))
+        print('quiz done',width,flush=True);page.locator('.vq-book').click(timeout=8000);print('navigated',page.url,flush=True)
+        expect(page.locator(f'.booking-products button[data-product-code="{product}"]')).to_have_attribute('aria-pressed','true')
+        cta=page.locator('.booking-mobile-summary button')
+        print('prefill',width,flush=True)
+        expect(page.locator('html')).to_have_attribute('data-vacleaner-hydrated','1')
+        if width==390:
+            expect(page.locator('.booking-form')).to_have_attribute('data-vx-mobile-stepper-bound','1')
+            if not page.locator('#booking-dates.is-vx-active').count():
+                expect(cta).to_contain_text('Обрати дату')
+                cta.click()
+            expect(page.locator('#booking-dates.is-vx-active')).to_be_visible()
+        print('dates',width,flush=True)
+        dates=page.locator('.booking-date-grid input[type="date"]')
+        start,finish=next_weekend()
+        def pick_date(index,value):
+            page.locator('.vx-date-trigger').nth(index).click()
+            day=page.locator(f'.vx-calendar-day[data-date="{value}"]')
+            if not day.count():
+                page.locator('.vx-calendar-next').click()
+            expect(day).to_be_visible();day.click()
+            expect(dates.nth(index)).to_have_value(value)
+        pick_date(0,start);choose_booking_slot(page,0,'morning')
+        pick_date(1,finish);choose_booking_slot(page,1,'morning')
+        expect(page.locator('.availability-card')).to_have_class(re.compile('available'));print('availability',width,flush=True)
+        expect(page.locator('.vx-summary-deposit strong')).to_have_text(re.compile(r'2\s000\sгрн'))
+        expect(page.locator('.booking-summary-total strong')).to_have_text(re.compile(r'1\s800\sгрн'))
+        choose_booking_slot(page,1,'evening')
+        expect(page.locator('.vx-summary-deposit strong')).to_have_text(re.compile(r'3\s000\sгрн'))
+        expect(page.locator('.booking-summary-total strong')).to_have_text(re.compile(r'2\s900\sгрн'))
+        assert any(x.get('action')=='availability' and x.get('returnWindow')=='evening' for x in events)
+        if width==390:cta.click()
+        page.locator('.booking-choice-row button',has_text='Самовивіз').click()
+        expect(page.locator('.booking-story-toggle input')).to_be_visible()
+        page.locator('.booking-story-toggle input').check()
+        expect(page.locator('.booking-story-gift')).to_contain_text('50 мл')
+        gift='chemistry2' if width==390 else 'diffuser50'
+        page.locator(f'.booking-gift-options label:has(input[value="{gift}"])').click()
+        expect(page.locator(f'input[name="storyGift"][value="{gift}"]')).to_be_checked()
+        expect(page.locator('.booking-gift-options input:checked')).to_have_count(1)
+        if width==390: cta.click()
+        # User-facing payload verified end to end with synthetic POST only.
+        contact=page.locator('#booking-contact .booking-contact-grid input')
+        contact.nth(0).fill('Тест Premium');contact.nth(1).fill('+380951111111')
+        page.locator('#booking-contact .booking-consent:not(.vx-marketing-consent) > input').check()
+        page.screenshot(path=str(out/f'booking-{width}.png'))
+        submit=cta if width==390 else page.locator('.booking-form button[type="submit"]:visible').first
+        expect(submit).to_be_enabled()
+        submit.click()
+        expect(page.locator('.booking-success')).to_contain_text('VAC-PREMIUM-FIXTURE')
+        recorded=[x for x in events if x.get('action')=='create'][-1]
+        assert recorded['productCode']==product and recorded['storyGiftChoice']==gift and recorded['promoCode']=='PIDBIR5',recorded
+        assert recorded['pickupWindow']=='morning' and recorded['returnWindow']=='evening',recorded
+        print('PASS',width,'home and package cards, quiz discount and prefill, weekend rate/deposit, mutually exclusive Stories choice and synthetic create payload')
+        assert not errors,errors
+        ctx.close()
+    # Live settings override, same persisted catalog source for every public surface.
+    import copy
+    live_config=copy.deepcopy(config)
+    live_config['catalog']['products'][product].update(weekday=1750,weekend=1850,saturdaySunday=2950)
+    live_ctx=browser.new_context(viewport={'width':1440,'height':930},service_workers='block')
+    install_routes(live_ctx,base,make_api_handler(live_config))
+    page=live_ctx.new_page()
+    for path,selector in [('/', '.v21-package-grid article'),('/komplekty/','.package-page-grid article')]:
+        page.goto(base+path,wait_until='networkidle')
+        card=page.locator(selector).filter(has=page.locator('a[href*="product=puzzi_sc2_abir"]'))
+        expect(card).to_contain_text(re.compile(r'1\s750\sгрн'))
+        expect(card).to_contain_text(re.compile(r'1\s850\sгрн'))
+        expect(card).to_contain_text(re.compile(r'2\s950\sгрн'))
+    page.goto(base+'/pidbir/',wait_until='networkidle')
+    for val in ['textile','kitchen','windows']:page.locator(f'.vq-option[data-value="{val}"]').click()
+    page.locator('.vq-next').click()
+    page.locator('.vq-option[data-value="none"]').click();page.locator('.vq-next').click()
+    page.locator('.vq-option[data-value="corners"]').click();page.locator('.vq-next').click()
+    page.locator('.vq-option[data-value="frames"]').click()
+    expect(page.locator('.vq-result__rental-price s')).to_have_text(re.compile(r'1\s750\sгрн'))
+    expect(page.locator('.vq-result__rental-price strong')).to_contain_text(re.compile(r'1\s662\sгрн'))
+    page.locator('.vq-book').click()
+    card=page.locator(f'.booking-products button[data-product-code="{product}"]')
+    expect(card).to_contain_text(re.compile(r'1\s750\sгрн'))
+    expect(card).to_contain_text(re.compile(r'1\s850\sгрн'))
+    expect(card).to_contain_text(re.compile(r'2\s950\sгрн'))
+    print('PASS live edited rates propagate to home, packages, quiz discount and booking card',flush=True)
+    live_ctx.close()
+    browser.close()

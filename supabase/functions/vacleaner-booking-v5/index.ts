@@ -16,7 +16,7 @@ import {
 } from "./config.ts";
 
 const ADMIN_PRODUCT_LABELS: Record<string,string> = {
-  puzzi: "Kärcher Puzzi", puzzi_jimmy: "Puzzi + Jimmy", puzzi_abir: "Puzzi + робот", sc2: "Kärcher SC 2", abir: "Робот ABIR", combo: "Puzzi + SC 2", general: "Puzzi + SC 2 + Jimmy", ideal_windows: "SC 2 + робот", elite: "HOME RESET",
+  puzzi: "Kärcher Puzzi", puzzi_jimmy: "Puzzi + Jimmy", puzzi_abir: "Puzzi + робот", sc2: "Kärcher SC 2", abir: "Робот ABIR", combo: "Puzzi + SC 2", general: "Puzzi + SC 2 + Jimmy", ideal_windows: "SC 2 + робот", puzzi_sc2_abir: "Puzzi + SC 2 + робот", elite: "HOME RESET",
 };
 const adminProductLabel = (code: unknown, fallback: unknown) => ADMIN_PRODUCT_LABELS[String(code ?? "")] || String(fallback ?? "Техніка").trim() || "Техніка";
 
@@ -184,8 +184,8 @@ function selectedExtras(value: unknown, productCode: string, catalog: any) {
     if (!raw || typeof raw !== "object") continue;
     const rawCode = String((raw as any).code || ""), code = rawCode === "premium_sc2" ? "premium_nozzles" : rawCode;
     const quantity = Math.max(0, Math.min(3, Math.floor(Number((raw as any).quantity) || 0)));
-    const item = catalog?.extras?.[code] || defaults.extras?.[code];
-    if (!item || quantity < 1) continue;
+    const item = Object.hasOwn(catalog?.extras || {},code) ? catalog.extras[code] : Object.hasOwn(defaults.extras || {},code) ? defaults.extras[code] : undefined;
+    if (!item || item.active === false || quantity < 1) continue;
     const requires = Array.isArray(item.requires) ? item.requires.map(String) : [];
     if (requires.length && !requires.includes(productCode)) continue;
     const unitPrice = Math.max(0, Number(item.price || 0));
@@ -402,7 +402,14 @@ Deno.serve(async (req: Request) => {
     if (body.action === "loyalty_lookup") return json({ loyalty: { ...loyalty, completedOrders: completed } });
 
     const productCode = cleanText(body.productCode, 40), product = catalog.products?.[productCode];
-    if (!product || productCode === "puzzi_sc2_abir") return json({ error: "invalid_product" }, 400);
+    if (!product || !Object.hasOwn(defaults.products, productCode) || productCode === "puzzi_jimmy_abir" || product.adminOnly === true || (productCode === "puzzi_sc2_abir" && map.catalog?.products?.puzzi_sc2_abir?.adminOnly !== false)) return json({ error: "invalid_product" }, 400);
+    if (productCode === "puzzi_sc2_abir") {
+      const saved = map.catalog.products.puzzi_sc2_abir;
+      if (["weekday","weekend","saturdaySunday"].some(k => typeof saved[k] !== "number" || !Number.isInteger(saved[k]) || saved[k] < 0 || saved[k] > 100000)) return json({ error: "invalid_product" }, 400);
+      Object.assign(product, defaults.products[productCode], { weekday: saved.weekday, weekend: saved.weekend, saturdaySunday: saved.saturdaySunday });
+      const nozzle = catalog.extras?.premium_nozzles;
+      if (nozzle) nozzle.requires = [...new Set([...(defaults.extras.premium_nozzles.requires || []), "puzzi_sc2_abir"])];
+    }
     const startDate = body.startDate, returnDate = body.returnDate, pickupWindow = body.pickupWindow === "evening" ? "evening" : "morning", returnWindow = body.returnWindow === "evening" ? "evening" : "morning";
     if (!isDate(startDate) || !isDate(returnDate)) return json({ error: "invalid_rental_period" }, 400);
     const days = rentalDays(startDate, returnDate, pickupWindow, returnWindow); if (days < 1 || days > 14) return json({ error: "invalid_rental_period" }, 400);
@@ -464,7 +471,7 @@ Deno.serve(async (req: Request) => {
       ...(productCode === "elite" ? [{ code: "home_reset_diffuser_gift", label: `HOME RESET · аромадифузор VA HOME Entry · ${homeResetDiffuserScent.label}`, quantity: 1, unitPrice: 0, amount: 0 }] : []),
     ];
     const discountPercent = discountSource === "promo" && promo?.discountType === "percent" ? Number(promo.discountValue || 0) : ["loyalty", "loyalty_referral"].includes(discountSource) ? loyalty.percent : 0;
-    const extras = { items: [...selected.items, ...chemistry, ...giftItems], delivery: { zone: finalDelivery.zone, quote_required: finalDelivery.quoteRequired, verified: body.deliveryAddressVerified === true, settlement: finalDelivery.settlement, amount: finalDeliveryAmount, pricing_distance_km: finalDelivery.distanceKm, extra_km: finalDelivery.extraKm, route_km: finalRouteKm, distance_source: finalDistanceSource || null }, selected_items: selected.items.map(item => ({ code: item.code, label: item.label, price: item.unitPrice * item.quantity, payment_mode: "upfront" })), selected_items_amount: selected.amount, gifts: { story: storyMention ? { mention: true, eligible: true, choice: storyGiftChoice, scent: storyGiftChoice === "diffuser50" ? storyDiffuserScent : null } : null, home_reset: productCode === "elite" ? { included: true, scent: homeResetDiffuserScent } : null }, loyalty: { ...loyalty, completed_orders: completed }, discount: { source: discountSource, percent: discountPercent, amount: discount, loyalty_amount: promoApplied ? 0 : loyaltyDiscount, referral_reward_amount: referralRewardDiscount, primary_amount: primaryDiscount }, promo: promo?.valid ? { code: promo.code, campaign_id: promo.campaignId || null, campaign_name: promo.campaignName, campaign_type: promo.campaignType, discount_type: promo.discountType, discount_value: promo.discountValue, kind: promo.kind || "campaign", referrer_phone: promo.referrerPhone || null, applied: promoApplied } : null, referral_friend: promoApplied && promo?.kind === "referral_friend" ? { code: promo.code, referrer_phone: promo.referrerPhone, discount_amount: promoDiscount } : null, referral_reward: referralRewardDiscount && referralReward ? { id: referralReward.id, amount: referralRewardDiscount, expires_at: referralReward.expires_at, applied: true } : null, base_before_discount: rawBase };
+    const extras = { items: [...selected.items, ...chemistry, ...giftItems], delivery: { zone: finalDelivery.zone, quote_required: finalDelivery.quoteRequired, verified: body.deliveryAddressVerified === true, settlement: finalDelivery.settlement, amount: finalDeliveryAmount, pricing_distance_km: finalDelivery.distanceKm, extra_km: finalDelivery.extraKm, route_km: finalRouteKm, distance_source: finalDistanceSource || null }, selected_items: selected.items.map(item => ({ code: item.code, label: item.label, price: item.unitPrice * item.quantity, quantity: item.quantity, unitPrice: item.unitPrice, payment_mode: "upfront" })), selected_items_amount: selected.amount, gifts: { story: storyMention ? { mention: true, eligible: true, choice: storyGiftChoice, scent: storyGiftChoice === "diffuser50" ? storyDiffuserScent : null } : null, home_reset: productCode === "elite" ? { included: true, scent: homeResetDiffuserScent } : null }, loyalty: { ...loyalty, completed_orders: completed }, discount: { source: discountSource, percent: discountPercent, amount: discount, loyalty_amount: promoApplied ? 0 : loyaltyDiscount, referral_reward_amount: referralRewardDiscount, primary_amount: primaryDiscount }, promo: promo?.valid ? { code: promo.code, campaign_id: promo.campaignId || null, campaign_name: promo.campaignName, campaign_type: promo.campaignType, discount_type: promo.discountType, discount_value: promo.discountValue, kind: promo.kind || "campaign", referrer_phone: promo.referrerPhone || null, applied: promoApplied } : null, referral_friend: promoApplied && promo?.kind === "referral_friend" ? { code: promo.code, referrer_phone: promo.referrerPhone, discount_amount: promoDiscount } : null, referral_reward: referralRewardDiscount && referralReward ? { id: referralReward.id, amount: referralRewardDiscount, expires_at: referralReward.expires_at, applied: true } : null, base_before_discount: rawBase };
     const suffix = crypto.randomUUID().replaceAll("-", "").slice(0, 5).toUpperCase(), bookingCode = `VAC-${startDate.replaceAll("-", "").slice(2)}-${suffix}`;
     const pickupTime = pickupWindow === "morning" ? slots.morningStart : slots.eveningStart, returnTime = returnWindow === "morning" ? slots.morningEnd : slots.eveningEnd;
     const { data: booking, error } = await db.from("vacleaner_bookings").insert({

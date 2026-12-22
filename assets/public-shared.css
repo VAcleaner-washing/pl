@@ -185,3 +185,22 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .footer-bottom{font-size:11px;line-height:1.5;color:#747874}
 .faq-page-aside small{font-size:12px;line-height:1.45}
 @media (max-width:620px){main .inner-hero.v4-inner-hero{padding:108px 18px 48px}}
+
+/* Seventh package is a deliberate full-width row, not an orphaned grid cell. */
+@media(min-width:621px){.package-page-grid>[data-vx-product="puzzi_sc2_abir"]{grid-column:1/-1}.package-page-grid>[data-vx-product="puzzi_sc2_abir"] h2,.package-page-grid>[data-vx-product="puzzi_sc2_abir"] .package-items,.package-page-grid>[data-vx-product="puzzi_sc2_abir"] .package-purpose,.package-page-grid>[data-vx-product="puzzi_sc2_abir"] ul{min-height:0}}
+
+@media(min-width:901px){
+  .package-page-grid>[data-vx-product="puzzi_sc2_abir"]{
+    display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);
+    grid-template-rows:auto auto auto auto auto;column-gap:clamp(24px,5vw,70px);row-gap:12px;
+    min-height:0;height:auto;align-items:start
+  }
+  .package-page-grid>[data-vx-product="puzzi_sc2_abir"] .package-eyebrow{grid-column:1;grid-row:1;margin:0}
+  .package-page-grid>[data-vx-product="puzzi_sc2_abir"] h2{grid-column:1;grid-row:2;margin:0}
+  .package-page-grid>[data-vx-product="puzzi_sc2_abir"] .package-items{grid-column:1;grid-row:3;margin:0}
+  .package-page-grid>[data-vx-product="puzzi_sc2_abir"] .package-purpose{grid-column:1;grid-row:4;margin:0;max-width:none}
+  .package-page-grid>[data-vx-product="puzzi_sc2_abir"] ul{grid-column:1;grid-row:5;margin:8px 0 0}
+  .package-page-grid>[data-vx-product="puzzi_sc2_abir"] .package-price{grid-column:2;grid-row:2;align-self:center;margin:0}
+  .package-page-grid>[data-vx-product="puzzi_sc2_abir"] .package-value{grid-column:2;grid-row:3/5;align-self:center;margin:0}
+  .package-page-grid>[data-vx-product="puzzi_sc2_abir"] .package-link{grid-column:2;grid-row:5;align-self:end;margin:0}
+}

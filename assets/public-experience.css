@@ -1201,12 +1201,12 @@ html.vq-standalone-page .vq-progress__meta{
   .home-v21 .v21-day-grid article time{margin:6px 0;font-size:18px}
 
   .home-v21 .v21-package-grid{gap:12px}
-  .home-v21 .v21-package-grid article{min-height:0;padding:26px 22px}
-  .home-v21 .v21-package-grid h3{margin:28px 0 12px;font-size:clamp(29px,9vw,37px)}
-  .home-v21 .v21-package-grid p{min-height:0;margin:0 0 20px;line-height:1.55}
+  .home-v21 .v21-package-grid article{min-height:0;padding:20px 22px}
+  .home-v21 .v21-package-grid h3{margin:18px 0 12px;font-size:clamp(29px,9vw,37px)}
+  .home-v21 .v21-package-grid p{min-height:0;margin:0 0 12px;line-height:1.55}
   .home-v21 .v21-package-grid>article>b{min-height:0;margin-top:12px;line-height:1.5}
   .home-v21 .v21-package-grid>article>.vx-home-reset-gift{margin:14px 0 18px;padding:9px 10px}
-  .home-v21 .v21-package-grid a[href*="bronuvannia"]{margin-top:22px;padding-top:16px}
+  .home-v21 .v21-package-grid a[href*="bronuvannia"]{margin-top:16px;padding-top:16px}
 
   .home-v21 .v21-reviews{overflow:hidden}
   .home-v21 .v21-review-grid{display:flex;gap:12px;max-width:none;margin-right:-18px;padding-right:18px;padding-bottom:4px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:0;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -1272,3 +1272,25 @@ html.vq-standalone-page .vq-progress__meta{
   .home-v21 .v21-action-note,.home-v21 .v21-trust-strip p{font-size:12px}
 }
 .booking-chemistry>label small,.booking-extras span small{font-size:12px;line-height:1.48}
+
+/* Seventh package is a deliberate full-width row, not an orphaned grid cell. */
+@media(min-width:621px){.package-page-grid>[data-vx-product="puzzi_sc2_abir"]{grid-column:1/-1}.package-page-grid>[data-vx-product="puzzi_sc2_abir"] h2,.package-page-grid>[data-vx-product="puzzi_sc2_abir"] .package-items,.package-page-grid>[data-vx-product="puzzi_sc2_abir"] .package-purpose,.package-page-grid>[data-vx-product="puzzi_sc2_abir"] ul{min-height:0}}
+
+@media(min-width:901px){
+  .package-page-grid>[data-vx-product="puzzi_sc2_abir"]{
+    display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);
+    grid-template-rows:auto auto auto auto auto;column-gap:clamp(24px,5vw,70px);row-gap:12px;
+    min-height:0;height:auto;align-items:start
+  }
+  .package-page-grid>[data-vx-product="puzzi_sc2_abir"] .package-eyebrow{grid-column:1;grid-row:1;margin:0}
+  .package-page-grid>[data-vx-product="puzzi_sc2_abir"] h2{grid-column:1;grid-row:2;margin:0}
+  .package-page-grid>[data-vx-product="puzzi_sc2_abir"] .package-items{grid-column:1;grid-row:3;margin:0}
+  .package-page-grid>[data-vx-product="puzzi_sc2_abir"] .package-purpose{grid-column:1;grid-row:4;margin:0;max-width:none}
+  .package-page-grid>[data-vx-product="puzzi_sc2_abir"] ul{grid-column:1;grid-row:5;margin:8px 0 0}
+  .package-page-grid>[data-vx-product="puzzi_sc2_abir"] .package-price{grid-column:2;grid-row:2;align-self:center;margin:0}
+  .package-page-grid>[data-vx-product="puzzi_sc2_abir"] .package-value{grid-column:2;grid-row:3/5;align-self:center;margin:0}
+  .package-page-grid>[data-vx-product="puzzi_sc2_abir"] .package-link{grid-column:2;grid-row:5;align-self:end;margin:0}
+}
+
+/* Match the modular home package grid at desktop widths. */
+@media(min-width:901px){.home-v21 .v21-package-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -49,6 +49,7 @@ function apply(){
 
 
 const productCodes=[
+  [/Premium Clean/i,'puzzi_sc2_abir'],
   [/HOME RESET|Весь дім/i,'elite'],[/Генеральне прибирання|Генеральне/i,'general'],[/Вікна та гладкі поверхні|Ідеальні вікна/i,'ideal_windows'],[/Дивани \+ кухня та ванна|Текстиль \+ кухня та ванна|Тариф «Комбо»|Комбо/i,'combo'],[/Глибоке очищення диванів і матраців|Глибоке очищення текстилю|Puzzi \+ Jimmy/i,'puzzi_jimmy'],[/Дивани \+ вікна|Текстиль \+ вікна|Puzzi \+ робот/i,'puzzi_abir'],[/Kärcher SC 2/i,'sc2'],[/Робот для вікон/i,'abir'],[/Kärcher Puzzi/i,'puzzi']
 ];
 function selectedProductCode(){

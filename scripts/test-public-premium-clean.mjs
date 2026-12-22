@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import crypto from 'node:crypto';
+import {stripTypeScriptTypes} from 'node:module';
+import * as config from '../supabase/functions/vacleaner-booking-v5/config.ts';
+import * as referral from '../supabase/functions/vacleaner-booking-v5/referral.ts';
+const sku='puzzi_sc2_abir',privateSku='puzzi_jimmy_abir';
+const fixture=(adminOnly=false)=>{
+ const catalog=structuredClone(config.DEFAULT_CATALOG);
+ catalog.products[sku].adminOnly=adminOnly;
+ // Real DB contains the old admin-only bundle. Even forged public flag cannot expose it.
+ catalog.products[privateSku]={...catalog.products[sku],adminOnly:false,resources:{puzzi:1,jimmy:1,abir:1}};
+ return catalog;
+};
+function database(catalog){
+ const tables={vacleaner_settings:[{key:'catalog',value:catalog}],vacleaner_inventory:['puzzi','sc2','abir','jimmy'].map(resource_code=>({resource_code,capacity:1,active:true})),vacleaner_bookings:[],vacleaner_booking_resources:[],vacleaner_customers:[],vacleaner_referral_rewards:[],vacleaner_referral_codes:[],vacleaner_promo_codes:[],vacleaner_campaigns:[],vacleaner_promo_redemptions:[],vacleaner_push_config:[],vacleaner_push_subscriptions:[],admin_users:[{user_id:'owner'}]};
+ const db={tables,rpc:async(name)=>{assert.equal(name,'consume_public_endpoint_rate_limit');return{data:true,error:null}},auth:{getUser:async token=>({data:{user:token==='owner'?{id:'owner'}:token==='other'?{id:'other'}:null},error:token==='bad'?{}:null})}};
+ db.from=name=>{
+  assert.ok(Object.hasOwn(tables,name),name);
+  let filters=[],op='select',payload,one=false,executed;
+  const q={select(){return q},ilike(k,v){filters.push(r=>String(r[k]||'').toLowerCase()===String(v).toLowerCase());return q},eq(k,v){filters.push(r=>r[k]===v);return q},in(k,v){filters.push(r=>v.includes(r[k]));return q},is(k,v){filters.push(r=>(r[k]??null)===v);return q},gte(){return q},lte(){return q},gt(){return q},order(){return q},limit(){return q},insert(v){payload=v;op='insert';return q},update(v){payload=v;op='update';return q},upsert(v){payload=v;op='upsert';return q},delete(){op='delete';return q},single(){one=true;return q},maybeSingle(){one=true;return q},
+   then(resolve,reject){if(!executed)executed=Promise.resolve().then(()=>{
+    let rows=tables[name].filter(r=>filters.every(f=>f(r)));
+    if(op==='insert'){rows=(Array.isArray(payload)?payload:[payload]).map(v=>({id:crypto.randomUUID(),...structuredClone(v)}));tables[name].push(...rows)}
+    if(op==='update')for(const r of rows)Object.assign(r,structuredClone(payload));
+    if(op==='upsert'){for(const item of payload){const row=tables[name].find(r=>r.key===item.key);if(row)Object.assign(row,structuredClone(item));else tables[name].push(structuredClone(item))}rows=payload}
+    if(op==='delete')tables[name]=tables[name].filter(r=>!rows.includes(r));
+    return {data:structuredClone(one?rows[0]??null:rows),count:rows.length,error:null};
+   });return executed.then(resolve,reject)}
+  };return q;
+ };return db;
+}
+function handler(file,db){
+ let serve,source=fs.readFileSync(file,'utf8');
+ if(file.endsWith('.ts'))source=stripTypeScriptTypes(source,{mode:'transform'});
+ source=source.replace(/^import [\s\S]*?;\r?\n/gm,'');
+ vm.runInNewContext(source,{...config,...referral,structuredClone,crypto,TextEncoder,Request,Response,URL,createClient:()=>db,
+ Deno:{env:{get:key=>['SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY'].includes(key)?'fixture-only':undefined},serve:fn=>serve=fn},fetch:()=>{throw Error('network forbidden')},console});
+ return async(body,{method='POST',token='',scope=''}={})=>{const r=await serve(new Request('https://fixture.invalid/'+scope,{method,headers:{...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},...(method==='POST'?{body:JSON.stringify(body)}:{})}));return{status:r.status,body:await r.json()}};
+}
+const base={action:'availability',productCode:sku,startDate:'2026-12-22',returnDate:'2026-12-23',pickupWindow:'morning',returnWindow:'morning'};
+for(const ext of ['ts','deploy.js']){
+ const file='supabase/functions/vacleaner-booking-v5/index.'+ext;
+ const db=database(fixture()),run=handler(file,db);
+ for(const [startDate,returnDate,returnWindow,price,deposit] of [['2026-12-22','2026-12-23','morning',1700,2000],['2026-12-26','2026-12-27','morning',1800,2000],['2026-12-26','2026-12-27','evening',2900,3000]]){
+  const r=await run({...base,startDate,returnDate,returnWindow});assert.equal(r.status,200,JSON.stringify(r.body));assert.equal(r.body.available,true);assert.equal(r.body.estimate.baseAmount,price);assert.equal(r.body.estimate.depositAmount,deposit);assert.equal(r.body.estimate.prepaymentAmount,200);assert.deepEqual(r.body.remaining,{puzzi:1,sc2:1,abir:1});
+ }
+ for(const key of ['puzzi','sc2','abir']){
+  const item=db.tables.vacleaner_inventory.find(it=>it.resource_code===key);item.capacity=0;
+  const r=await run(base);assert.equal(r.body.available,false);assert.equal(r.body.remaining[key],0);
+  const createBlocked=await run({...base,action:'create'});assert.equal(createBlocked.status,409);
+  item.capacity=1;
+ }
+ console.log('PASS '+ext+' actual public quotes weekday1700/weekend1800/weekend package2900, deposit and three-device indivisible availability');
+ for(const action of ['availability','promo_lookup','create']){
+  let r=await run({...base,action,productCode:privateSku});assert.equal(r.status,400);assert.equal(r.body.error,'invalid_product');
+  db.tables.vacleaner_settings[0].value.products[sku].adminOnly=true;
+  r=await run({...base,action});assert.equal(r.status,400);assert.equal(r.body.error,'invalid_product');
+  db.tables.vacleaner_settings[0].value.products[sku].adminOnly=false;
+ }
+ const create={...base,action:'create',customerName:'Fixture Name',customerPhone:'0501234567',fulfillment:'pickup',privacyAccepted:true,storyMention:true,extras:[{code:'premium_nozzles',quantity:1}]};
+ assert.equal((await run(create)).body.error,'gift_choice_required');
+ for(const choice of ['chemistry2','diffuser50']){
+  const id=crypto.randomUUID();
+  const r=await run({...create,clientRequestId:id,storyGiftChoice:choice,storyDiffuserScent:'signature_relax'});
+  assert.equal(r.status,201,JSON.stringify(r.body));assert.equal(r.body.estimate.baseAmount,1700);assert.equal(r.body.estimate.extrasAmount,200);assert.equal(r.body.estimate.totalAmount,1900);assert.equal(r.body.estimate.storyChemistryFreePortions,choice==='chemistry2'?2:0);
+  const saved=db.tables.vacleaner_bookings.at(-1);assert.equal(saved.total_amount,1900);assert.equal(saved.source,'vacleaner_website');assert.equal(saved.extras.gifts.story.choice,choice);assert.equal(saved.extras.gifts.home_reset,null);
+  const resources=db.tables.vacleaner_booking_resources.filter(x=>x.booking_id===saved.id);assert.deepEqual(resources.map(x=>[x.resource_code,x.quantity]),[['puzzi',1],['sc2',1],['abir',1]]);
+  const retry=await run({...create,clientRequestId:id,storyGiftChoice:choice});assert.equal(retry.status,200);assert.equal(retry.body.idempotent,true);
+ }
+ const saved=db.tables.vacleaner_settings[0].value.products[sku];saved.weekday=1750;saved.resources={jimmy:99};saved.depositGroup='oneUnit';
+ const r=await run(base);assert.equal(r.body.estimate.baseAmount,1750);assert.equal(r.body.estimate.depositAmount,2000);assert.deepEqual(r.body.remaining,{puzzi:1,sc2:1,abir:1});
+ assert.deepEqual(db.tables.vacleaner_bookings.map(x=>x.base_amount),[1700,1700]);
+ console.log('PASS '+ext+' activation gate/private guard, actual pending booking resources/idempotency, exclusive Stories gifts, owner edit affects new quotes only');
+ const quantityDb=database(fixture()),quantityRun=handler(file,quantityDb);
+ const multi=await quantityRun({...create,clientRequestId:crypto.randomUUID(),storyGiftChoice:'chemistry2',extras:[{code:'premium_nozzles',quantity:2},{code:'carp_deta',quantity:3},{code:'__proto__',quantity:1}]});
+ assert.equal(multi.status,201,JSON.stringify(multi.body));assert.equal(multi.body.estimate.extrasAmount,400);assert.equal(multi.body.estimate.totalAmount,2100);
+ const selected=quantityDb.tables.vacleaner_bookings.at(-1).extras.selected_items;
+ assert.equal(selected.length,1);assert.equal(selected[0].code,'premium_nozzles');assert.equal(selected[0].quantity,2);assert.equal(selected[0].unitPrice,200);assert.equal(selected[0].price,400);
+ console.log('PASS '+ext+' public multi-unit selected price snapshot retains quantity and denies inactive/unknown add-ons');
+ const oldDb=database(fixture()),oldRun=handler(file,oldDb);
+ const old=await oldRun({...create,productCode:'puzzi',clientRequestId:crypto.randomUUID(),storyGiftChoice:'chemistry2',extras:[{code:'odour_zero',quantity:2},{code:'carp_deta',quantity:1}]});
+ assert.equal(old.status,201);assert.equal(old.body.estimate.baseAmount,700);assert.equal(old.body.estimate.extrasAmount,500);assert.equal(old.body.estimate.totalAmount,1200);
+ assert.deepEqual(oldDb.tables.vacleaner_bookings[0].extras.selected_items.map(x=>[x.code,x.quantity,x.price]),[['odour_zero',2,500]]);
+ console.log('PASS '+ext+' existing public SKU active extras and pricing unchanged, additive quantity metadata');
+ const quizDb=database(fixture()),quizRun=handler(file,quizDb);
+ quizDb.tables.vacleaner_campaigns.push({id:'quiz-campaign',name:'Підбір рішення · −5%',campaign_type:'quiz',status:'active',discount_type:'percent',discount_value:5,allowed_product_codes:[],allowed_weekdays:[],usage_limit_per_customer:1,usage_limit_total:10000});
+ quizDb.tables.vacleaner_promo_codes.push({id:'quiz-code',campaign_id:'quiz-campaign',active:true,code:'PIDBIR5',usage_limit:10000,customer_phone:null});
+ const priorRpc=quizDb.rpc;quizDb.rpc=async(name,args)=>{if(name==='vacleaner_redeem_promo'){assert.equal(args.p_discount_amount,145);assert.equal(args.p_base_before_discount,2900);quizDb.tables.vacleaner_promo_redemptions.push({promo_code_id:args.p_promo_code_id,campaign_id:args.p_campaign_id,customer_phone:args.p_customer_phone});return{data:true,error:null}}return priorRpc(name,args)};
+ const quizReq={...create,startDate:'2026-12-26',returnDate:'2026-12-27',returnWindow:'evening',promoCode:'PIDBIR5',storyGiftChoice:'chemistry2',extras:[]};
+ const quote=await quizRun({...quizReq,action:'promo_lookup'});assert.equal(quote.status,200);assert.equal(quote.body.estimate.baseBeforeDiscount,2900);assert.equal(quote.body.estimate.baseAmount,2755);assert.equal(quote.body.estimate.promoDiscountAmount,145);assert.equal(quote.body.estimate.depositAmount,3000);
+ const quizCreate=await quizRun({...quizReq,clientRequestId:crypto.randomUUID()});assert.equal(quizCreate.status,201,JSON.stringify(quizCreate.body));assert.equal(quizCreate.body.estimate.totalAmount,2755);assert.equal(quizDb.tables.vacleaner_promo_redemptions.length,1);
+ console.log('PASS '+ext+' quiz PIDBIR5 full-weekend gross2900, discount145, net2755, deposit3000 and redemption');
+
+
+
+ const sd=database(fixture(true)),settings=handler('supabase/functions/vacleaner-settings/index.'+ext,sd);
+ let q=await settings(null,{method:'GET'});assert.equal(q.body.catalog.products[sku],undefined);
+ q=await settings(null,{method:'GET',token:'owner',scope:'?scope=admin'});assert.equal(q.status,200);assert.equal(q.body.settingsScope,'admin');assert.equal(q.body.catalog.products[sku].adminOnly,true);
+ sd.tables.vacleaner_settings[0].value.products[sku].adminOnly=false;
+ for(const token of ['', 'bad','other','owner']){
+  q=await settings(null,{method:'GET',token});assert.equal(q.status,200);assert.equal(q.body.catalog.products[sku].weekday,1700);assert.equal(q.body.catalog.products[sku].adminOnly,false);assert.equal(q.body.catalog.products[privateSku],undefined);
+ }
+ for(const [token,status] of [['',401],['bad',401],['other',403]]){
+  q=await settings(null,{method:'GET',token,scope:'?scope=admin'});assert.equal(q.status,status);
+ }
+ const changed=fixture();Object.assign(changed.products[sku],{weekday:1750,weekend:1850,saturdaySunday:2950,resources:{jimmy:5},adminOnly:true});
+ q=await settings({catalog:changed},{token:'owner'});assert.equal(q.status,200);assert.equal(q.body.catalog.products[sku].adminOnly,false);assert.deepEqual(q.body.catalog.products[sku].resources,{puzzi:1,sc2:1,abir:1});assert.equal(q.body.catalog.products[sku].saturdaySunday,2950);
+ changed.products[sku].weekday=1.5;assert.equal((await settings({catalog:changed},{token:'owner'})).status,400);
+ console.log('PASS '+ext+' public/owner settings activation, strict admin authentication, editable tariff validation, immutable composition');
+}

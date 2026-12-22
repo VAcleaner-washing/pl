@@ -1,44 +1,49 @@
 {
-  "version": "4.3.119",
-  "build": 4419,
-  "reviewMode": "admin-4419-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "7b8d3ddabec78c2f6a54f0871523b112d08646d7",
+  "version": "4.3.120",
+  "build": 4420,
+  "reviewMode": "public-4420-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "1e8a82351dda653cd1ff3bf1ef0f9d162faf3e99",
   "applicationFixes": [
     {
-      "path": "assets/admin-v250.js",
-      "sha256": "1f1044b1d298958652f08a91da263fc4283f4493fbc61952eccc12c0876c1225",
-      "reason": "Admin-only map displays Puzzi + SC 2 + робот; stored and customer names remain Premium Clean."
+      "path": "config/vacleaner.json",
+      "sha256": "d1d79c3d397c6fb5ca7dd459dda02b0902f8a4b4e8e351075f70eaa82e777f7e",
+      "reason": "Public Premium Clean canonical package and shared owner-editable rates."
     },
     {
-      "path": "assets/admin-v250.css",
-      "sha256": "69349108e9d9e244bfee2b1f6857576c72d61923f0dffaf43ad8d60224bc9034",
-      "reason": "Preserved 4418 asset or deterministic 4419 version stamp."
+      "path": "assets/public-experience-runtime.js",
+      "sha256": "b1e560a5ceaa6c8c3129996d2b811bf4f2443ae5e9e2f8fa1c944d8f05219f3f",
+      "reason": "Premium Clean public cards and booking integration."
     },
     {
-      "path": "assets/admin-v4319-triple-kit.js",
-      "sha256": "509019ca52681f0adfe7e52144362329e51dd059c08f16efeef0af7af14c0ecb",
-      "reason": "Preserved 4418 asset or deterministic 4419 version stamp."
+      "path": "assets/public-experience.css",
+      "sha256": "626f12f79b74e8fb63294c1b9dadeec364e638691fe242a9e63d2268c4e81bae",
+      "reason": "Desktop compatibility grid plus narrower mobile package-card vertical spacing."
     },
     {
-      "path": "assets/vacleaner-core.js",
-      "sha256": "88ee5afe585295b7f531622d4fd6d8a80c172a84f197bb40d3c533cba01756ad",
-      "reason": "Preserved 4418 asset or deterministic 4419 version stamp."
+      "path": "assets/public-shared.css",
+      "sha256": "5d99eef1d49b86d4de62869ad99f87556f6252c679cbf0c96c18b30e10d593a5",
+      "reason": "Responsive Premium Clean layout."
     },
     {
-      "path": "admin/sw.js",
-      "sha256": "2d650ef284d7c88d3aea1e3009c5d7c3f88f0a2f82066b4837c2e1b9bee53932",
-      "reason": "Preserved 4418 asset or deterministic 4419 version stamp."
+      "path": "assets/public-quiz.js",
+      "sha256": "cf384d9ebc9410c3df1ad40de380db86db1edc528f9cf040f61bb7a209363236",
+      "reason": "Premium Clean quiz recommendations and existing PIDBIR5."
     },
     {
-      "path": "admin/bronuvannia/index.html",
-      "sha256": "3b87b92900b4f9899760361d6f82adf4d8f7d71f2a0daa3c053913025a09997a",
-      "reason": "Preserved 4418 asset or deterministic 4419 version stamp."
+      "path": "assets/public-booking-slots.js",
+      "sha256": "3c95376a655c5121bbbfb59347e16d5d1c38a317d8409473208801f17421a539",
+      "reason": "Public booking availability and canonical package selection."
+    },
+    {
+      "path": "assets/public-home.css",
+      "sha256": "0b8d162e3becf616da9cf9773816a5de3e166679a9f9ff95b72069e074f4c52e",
+      "reason": "Mobile package cards fit original height guard; desktop unchanged and all booking links preserved."
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "cfffa99613b902c07d1d2bd5bf66640075b996d14b65d63ab712337f7a70f70e",
+  "artifactTreeSha256": "d170717383e2473c17f7ceee228a342808b2de429a42f14c0ce3f6a423f1c8c6",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "d49c95f57911a1df5087089679581cc218257ece1e2eb9b8b160219fd71d5121",
+  "reviewArchiveSha256": "9a6579eef321e1aca5e18c1d318b9985e4dbb597b4505855e886cd5102b7c701",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -93,12 +98,34 @@
     158,
     159,
     161,
-    162
+    162,
+    163
   ],
-  "backendFixes": [],
-  "generatedBackendVersionStamp": "Stamp and formatting only; no backend deployment, migration, data or permission changes.",
-  "candidateEvidenceCommit": "7b8d3ddabec78c2f6a54f0871523b112d08646d7",
-  "reviewEvidence": "Separate independent APPROVE of exact 4419 candidate tree (277/277) with Chromium on actual admin entrypoint. 139 independent focused checks, author static 72/72. Hosted 4418 asset differs from 4419 only by stamps and one admin label map; stored/customer Premium Clean, deposit rules, tariffs, other logic preserved. Full hosted CI and readiness remain mandatory. Physical iPhone not tested. This records artifact review, not release authorization.",
+  "backendFixes": [
+    {
+      "path": "supabase/functions/vacleaner-booking-v5/index.ts",
+      "sha256": "9368aa92fc02a7382a2d7904a1aa643dda23ea1f44f55448d34d48f36222cb5e",
+      "reason": "Public activation gate and canonical three-resource booking with unchanged historical prices."
+    },
+    {
+      "path": "supabase/functions/vacleaner-settings/index.ts",
+      "sha256": "7266846ac1ade9444472e0f06d5141d19ca1840c348e22af2b1710058cd6fdef",
+      "reason": "Shared settings and persisted rates."
+    },
+    {
+      "path": "supabase/migrations/20261222161500_vacleaner_public_premium_clean.sql",
+      "sha256": "cb574d07be18c42e0002efc67bd00be690694f4ed7f3cd517659886ad5ef7c81",
+      "reason": "Activation migration; separate production approval required."
+    },
+    {
+      "path": "supabase/rollbacks/20261222161500_vacleaner_public_premium_clean.sql",
+      "sha256": "1f5afbce197aaba98be627cdb759357cdf03d0e55ced1ec2c21149fa3c855bba",
+      "reason": "Reviewed deactivation rollback; preserves booking history."
+    }
+  ],
+  "generatedBackendVersionStamp": "Public catalog and booking changes: backend SQL migration and Edge rollout are separate owner-authorized actions, not implied by this artifact receipt.",
+  "candidateEvidenceCommit": "1e8a82351dda653cd1ff3bf1ef0f9d162faf3e99",
+  "reviewEvidence": "Owner-delivered independent Codex APPROVE of original 4420 pricing, gifts, quiz, three resources and isolated migration/rollback (original tree b28a7fd15dd1b60f263594de03a8ada01ef7877233f60304d6e04a093418e811), followed by independent APPROVE of exact density source tree b18dd3286e9d26c8e7be1c231dfe981e34d6e9e7 and final 277-file tree d170717383e2473c17f7ceee228a342808b2de429a42f14c0ce3f6a423f1c8c6 on 2026-12-22. Only assets/public-home.css differs from previously approved production artifact; 12/12 static and 10/10 browser density checks, 144px reduction at 390/440 and pixel-identical 901/1280/1440 screenshots; all four booking links unchanged. Full hosted CI remains mandatory; artifact approval is not publication authorization. Physical iPhone not tested.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",

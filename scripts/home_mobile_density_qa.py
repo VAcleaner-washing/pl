@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import argparse, json, threading
+import argparse, json, os, threading
 from contextlib import contextmanager
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -28,7 +28,7 @@ def main() -> int:
     def check(cond: bool,name: str):
         (passed if cond else failed).append(name); print(('PASS' if cond else 'FAIL')+': '+name)
     with server(root) as base, sync_playwright() as p:
-        browser=p.chromium.launch(headless=True)
+        browser=p.chromium.launch(headless=True, executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE") or None)
         page=browser.new_page(viewport={'width':390,'height':844})
         page.route('**/*',lambda route: route.continue_() if route.request.url.startswith(base) else route.abort())
         page.goto(base+'/',wait_until='networkidle')
@@ -37,7 +37,10 @@ def main() -> int:
         check(width<=391,'390px homepage has no horizontal document overflow')
         check(9500<=height<=12500,f'390px homepage density stays in 9.5–12.5k px band (actual {height}px)')
         check(page.locator('.v21-solution').count()==4,'all four task solutions remain visible')
-        check(page.locator('.v21-package-grid>article').count()==3,'all three package cards remain visible')
+        packages=page.locator('.v21-package-grid>article')
+        expected_titles=['Глибоке очищення диванів і матраців','Генеральне прибирання','Premium Clean','HOME RESET']
+        check(packages.count()==4 and packages.locator('h3').all_text_contents()==expected_titles and all(packages.nth(i).is_visible() for i in range(4)),'all four named package cards remain visible')
+        check(all(packages.nth(i).locator('a[href*="bronuvannia"]').is_visible() for i in range(4)),'all four package booking links remain visible')
         check(page.locator('.v21-review-grid>article').count()==3,'all three process visuals remain available')
         review=page.locator('.v21-review-grid')
         check(review.evaluate('el=>el.scrollWidth>el.clientWidth+20'),'process visuals use intentional horizontal snap browsing')

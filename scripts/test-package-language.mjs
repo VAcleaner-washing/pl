@@ -15,6 +15,7 @@ const expected={
   combo:'Дивани + кухня та ванна',
   general:'Генеральне прибирання',
   ideal_windows:'Ідеальні вікна',
+  puzzi_sc2_abir:'Premium Clean',
   elite:'HOME RESET'
 };
 
@@ -69,7 +70,7 @@ for(const [code,alias] of [
 
 const homeHtml=fs.readFileSync('index.html','utf8');
 const homeChunk=fs.readFileSync('_next/static/chunks/01pb0x0z72e41.js','utf8');
-for(const label of ['Глибоке очищення диванів і матраців','Генеральне прибирання','HOME RESET']){
+for(const label of ['Глибоке очищення диванів і матраців','Генеральне прибирання','Premium Clean','HOME RESET']){
   if(!homeHtml.includes(`>${label}</h3>`))failures.push(`home package card missing client-facing title: ${label}`);
   if(!homeChunk.includes(`title:"${label}"`))failures.push(`hydrated home package card missing client-facing title: ${label}`);
 }

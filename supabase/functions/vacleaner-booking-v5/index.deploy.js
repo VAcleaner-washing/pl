@@ -12,6 +12,7 @@ const ADMIN_PRODUCT_LABELS = {
     combo: "Puzzi + SC 2",
     general: "Puzzi + SC 2 + Jimmy",
     ideal_windows: "SC 2 + робот",
+    puzzi_sc2_abir: "Puzzi + SC 2 + робот",
     elite: "HOME RESET"
 };
 const adminProductLabel = (code, fallback)=>ADMIN_PRODUCT_LABELS[String(code ?? "")] || String(fallback ?? "Техніка").trim() || "Техніка";
@@ -347,8 +348,8 @@ function selectedExtras(value, productCode, catalog) {
         if (!raw || typeof raw !== "object") continue;
         const rawCode = String(raw.code || ""), code = rawCode === "premium_sc2" ? "premium_nozzles" : rawCode;
         const quantity = Math.max(0, Math.min(3, Math.floor(Number(raw.quantity) || 0)));
-        const item = catalog?.extras?.[code] || defaults.extras?.[code];
-        if (!item || quantity < 1) continue;
+        const item = Object.hasOwn(catalog?.extras || {}, code) ? catalog.extras[code] : Object.hasOwn(defaults.extras || {}, code) ? defaults.extras[code] : undefined;
+        if (!item || item.active === false || quantity < 1) continue;
         const requires = Array.isArray(item.requires) ? item.requires.map(String) : [];
         if (requires.length && !requires.includes(productCode)) continue;
         const unitPrice = Math.max(0, Number(item.price || 0));
@@ -776,9 +777,31 @@ Deno.serve(async (req)=>{
             }
         });
         const productCode = cleanText(body.productCode, 40), product = catalog.products?.[productCode];
-        if (!product || productCode === "puzzi_sc2_abir") return json({
+        if (!product || !Object.hasOwn(defaults.products, productCode) || productCode === "puzzi_jimmy_abir" || product.adminOnly === true || productCode === "puzzi_sc2_abir" && map.catalog?.products?.puzzi_sc2_abir?.adminOnly !== false) return json({
             error: "invalid_product"
         }, 400);
+        if (productCode === "puzzi_sc2_abir") {
+            const saved = map.catalog.products.puzzi_sc2_abir;
+            if ([
+                "weekday",
+                "weekend",
+                "saturdaySunday"
+            ].some((k)=>typeof saved[k] !== "number" || !Number.isInteger(saved[k]) || saved[k] < 0 || saved[k] > 100000)) return json({
+                error: "invalid_product"
+            }, 400);
+            Object.assign(product, defaults.products[productCode], {
+                weekday: saved.weekday,
+                weekend: saved.weekend,
+                saturdaySunday: saved.saturdaySunday
+            });
+            const nozzle = catalog.extras?.premium_nozzles;
+            if (nozzle) nozzle.requires = [
+                ...new Set([
+                    ...defaults.extras.premium_nozzles.requires || [],
+                    "puzzi_sc2_abir"
+                ])
+            ];
+        }
         const startDate = body.startDate, returnDate = body.returnDate, pickupWindow = body.pickupWindow === "evening" ? "evening" : "morning", returnWindow = body.returnWindow === "evening" ? "evening" : "morning";
         if (!isDate(startDate) || !isDate(returnDate)) return json({
             error: "invalid_rental_period"
@@ -975,6 +998,8 @@ Deno.serve(async (req)=>{
                     code: item.code,
                     label: item.label,
                     price: item.unitPrice * item.quantity,
+                    quantity: item.quantity,
+                    unitPrice: item.unitPrice,
                     payment_mode: "upfront"
                 })),
             selected_items_amount: selected.amount,
