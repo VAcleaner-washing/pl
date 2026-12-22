@@ -776,7 +776,7 @@ Deno.serve(async (req)=>{
             }
         });
         const productCode = cleanText(body.productCode, 40), product = catalog.products?.[productCode];
-        if (!product) return json({
+        if (!product || productCode === "puzzi_sc2_abir") return json({
             error: "invalid_product"
         }, 400);
         const startDate = body.startDate, returnDate = body.returnDate, pickupWindow = body.pickupWindow === "evening" ? "evening" : "morning", returnWindow = body.returnWindow === "evening" ? "evening" : "morning";

@@ -201,6 +201,15 @@ def install_routes(context: BrowserContext, base: str, api_handler) -> None:
     context.route("**/*", route_handler)
 
 
+def admin_catalog_fixture(catalog):
+    import copy
+    value=copy.deepcopy(catalog)
+    value["products"].setdefault("puzzi_sc2_abir",{"label":"Premium Clean","shortLabel":"Premium Clean","category":"Комплект","weekday":1700,"weekend":1800,"saturdaySunday":2900,"resources":{"puzzi":1,"sc2":1,"abir":1},"depositGroup":"general","adminOnly":True,"imageKeys":["puzzi","sc2","abir"]})
+    req=value["extras"]["premium_nozzles"].setdefault("requires",[])
+    if "puzzi_sc2_abir" not in req: req.append("puzzi_sc2_abir")
+    return value
+
+
 def make_api_handler(config: dict[str, Any]):
     catalog = config["catalog"]
     slots = config["slots"]
@@ -224,6 +233,10 @@ def make_api_handler(config: dict[str, Any]):
             }
         elif "/functions/v1/vacleaner-settings" in url:
             body = {"slots": slots, "depositRules": deposit_rules, "catalog": catalog}
+            if "scope=admin" in url:
+                body["settingsScope"] = "admin"
+                body["deliveryPricing"] = config["deliveryPricing"]
+                body["catalog"] = admin_catalog_fixture(catalog)
         elif "/functions/v1/vacleaner-admin-bookings-v3" in url or "/functions/v1/vacleaner-admin-data-v1" in url:
             action = payload.get("action")
             if action == "list":

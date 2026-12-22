@@ -1,7 +1,7 @@
 {
   "name": "vacleaner-static",
   "private": true,
-  "version": "4.3.117",
+  "version": "4.3.118",
   "scripts": {
     "stamp": "node scripts/stamp-build.mjs",
     "check": "node scripts/check-system-spec.mjs && node scripts/check-build.mjs",
@@ -140,6 +140,8 @@
     "test:booking-next-action": "node scripts/test-v4-3-67-booking-next-action-order.mjs",
     "test:booking-next-action-browser": "node scripts/build-admin-release-candidate.mjs && python scripts/admin_booking_next_action_qa.py --root release-candidate-test-results/dist --browser chromium --artifacts booking-queue-qa-results/chromium && python scripts/admin_booking_next_action_qa.py --root release-candidate-test-results/dist --browser webkit --artifacts booking-queue-qa-results/webkit",
     "test:equipment-fleet-browser": "python scripts/admin_equipment_fleet_qa.py --root dist --browser chromium --artifacts equipment-fleet-test-results/chromium",
+    "test:admin-puzzi-sc2-abir": "node scripts/test-admin-puzzi-sc2-abir.mjs",
+    "test:admin-puzzi-sc2-abir-browser": "python scripts/admin_puzzi_sc2_abir_qa.py --root dist",
     "test:qa-fail-fast": "node scripts/test-qa-fail-fast.mjs"
   }
 }

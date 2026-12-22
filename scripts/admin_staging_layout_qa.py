@@ -6,6 +6,7 @@ Run in the existing remote CI browser environment, not a substitute Sites previe
 import argparse,datetime,json,shutil,tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
+from e2e_smoke import admin_catalog_fixture
 from playwright.sync_api import sync_playwright,expect,TimeoutError as PlaywrightTimeout
 from admin_entrypoint_finance_qa import pages_server
 
@@ -53,7 +54,7 @@ def main():
             assert payload.get('email')==('vahome.aroma@gmail.com' if stable else 'manager-a@vacleaner-r4.invalid')
             body={'access_token':'r4-layout-fixture-token','refresh_token':'r4-layout-fixture-refresh',
                   'expires_in':3600,'token_type':'bearer','user':{'id':'00000000-0000-4000-8000-000000000061','email':'manager-a@vacleaner-r4.invalid'}}
-        elif url.path.endswith('/vacleaner-settings'):body=fixture['settings']
+        elif url.path.endswith('/vacleaner-settings'):body={**fixture['settings'], 'settingsScope':'admin','catalog':admin_catalog_fixture(fixture['settings']['catalog'])}
         elif action=='list':body={'bookings':fixture['bookings'],'expenses':[]}
         elif action=='clients':body={'customers':[]}
         elif action=='campaigns':body={'campaigns':[]}

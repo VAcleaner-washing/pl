@@ -402,7 +402,7 @@ Deno.serve(async (req: Request) => {
     if (body.action === "loyalty_lookup") return json({ loyalty: { ...loyalty, completedOrders: completed } });
 
     const productCode = cleanText(body.productCode, 40), product = catalog.products?.[productCode];
-    if (!product) return json({ error: "invalid_product" }, 400);
+    if (!product || productCode === "puzzi_sc2_abir") return json({ error: "invalid_product" }, 400);
     const startDate = body.startDate, returnDate = body.returnDate, pickupWindow = body.pickupWindow === "evening" ? "evening" : "morning", returnWindow = body.returnWindow === "evening" ? "evening" : "morning";
     if (!isDate(startDate) || !isDate(returnDate)) return json({ error: "invalid_rental_period" }, 400);
     const days = rentalDays(startDate, returnDate, pickupWindow, returnWindow); if (days < 1 || days > 14) return json({ error: "invalid_rental_period" }, 400);

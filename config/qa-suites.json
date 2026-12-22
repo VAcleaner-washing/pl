@@ -67,7 +67,8 @@
     "test:route-refresh-pending",
     "test:public-draft-bootstrap",
     "test:equipment-fleet",
-    "test:booking-next-action"
+    "test:booking-next-action",
+    "test:admin-puzzi-sc2-abir"
   ],
   "browser": [
     "test:auth-recovery-browser",
@@ -91,6 +92,7 @@
     "test:admin-route-smoke",
     "test:admin-entrypoint-finance",
     "test:mobile-forms",
+    "test:admin-puzzi-sc2-abir-browser",
     "test:admin-control-consistency",
     "test:pwa-focus",
     "test:pwa",

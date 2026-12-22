@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
+from e2e_smoke import admin_catalog_fixture
 from playwright.sync_api import Browser, Page, expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -156,12 +157,13 @@ def init_script(authenticated: bool = True, standalone: bool = False) -> str:
       window.Notification={{permission:'default',requestPermission:async()=>'default'}};
       window.__bookings={json.dumps(BOOKINGS, ensure_ascii=False)};
       window.__config={json.dumps(config, ensure_ascii=False)};
+      window.__adminCatalog={json.dumps(admin_catalog_fixture(config["catalog"]), ensure_ascii=False)};
       window.__bonusActivated=false;window.__lastCreatePayload=null;
       window.fetch=async(url,options={{}})=>{{
         let payload={{}};try{{payload=options.body?JSON.parse(options.body):{{}}}}catch{{}}
         let body={{}};
         const text=String(url);
-        if(text.includes('vacleaner-settings'))body={{slots:window.__config.slots,depositRules:window.__config.depositRules,catalog:window.__config.catalog,deliveryPricing:window.__config.deliveryPricing,equipmentBaselines:{{puzzi:{{qty:2,unitCost:24000,total:48000}},sc2:{{qty:2,unitCost:6500,total:13000}},jimmy:{{qty:2,unitCost:4500,total:9000}},abir:{{qty:2,unitCost:4500,total:9000}}}}}};
+        if(text.includes('vacleaner-settings'))body={{settingsScope:text.includes('scope=admin')?'admin':undefined,slots:window.__config.slots,depositRules:window.__config.depositRules,catalog:text.includes('scope=admin')?window.__adminCatalog:window.__config.catalog,deliveryPricing:window.__config.deliveryPricing,equipmentBaselines:{{puzzi:{{qty:2,unitCost:24000,total:48000}},sc2:{{qty:2,unitCost:6500,total:13000}},jimmy:{{qty:2,unitCost:4500,total:9000}},abir:{{qty:2,unitCost:4500,total:9000}}}}}};
         else if(text.includes('vacleaner-admin-bookings-v4')||text.includes('vacleaner-admin-bookings-v3')||text.includes('vacleaner-admin-data-v1')){{
           if(payload.action==='list')body={{bookings:window.__bookings}};
           else if(payload.action==='calendar')body={{days:Array.from({{length:14}},(_,i)=>({{date:new Date(Date.now()+i*86400000).toISOString().slice(0,10),resources:{{puzzi:{{label:'Puzzi',capacity:2,morning:2,evening:1}},sc2:{{label:'SC 2',capacity:2,morning:2,evening:2}},jimmy:{{label:'Jimmy',capacity:2,morning:1,evening:2}},abir:{{label:'ABIR',capacity:2,morning:2,evening:2}}}}}}))}};

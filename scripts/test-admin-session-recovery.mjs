@@ -11,7 +11,7 @@ function harness(fetcher,initial={access_token:'old-access',refresh_token:'refre
   const storage=options.storage||{session:initial};
   const calls=[];
   const context={console,Response,Headers,Date,atob,setTimeout,navigator:{onLine:true,locks:options.locks},window:{},SUPABASE:'https://auth.example',KEY:'public-test-key',refreshPromise:null,
-    SETTINGS_API:'https://api.example/settings',DOCUMENT_API:'https://api.example/documents',PUSH_API:'https://api.example/push',
+    catalogReadReady:true, isCompleteAdminCatalog:()=>true, SETTINGS_API:'https://api.example/settings',DOCUMENT_API:'https://api.example/documents',PUSH_API:'https://api.example/push',
     getDeliveryPricing:()=>({local:250}),normalizeDeliveryPricingLocal:v=>v,getEquipmentBaselines:()=>({puzzi:{qty:2,unitCost:0}}),normalizeEquipmentBaselines:v=>v,
     saveCatalogLocal:()=>{},saveSlots:()=>{},saveDepositRulesLocal:()=>{},saveDeliveryPricingLocal:v=>v,saveEquipmentBaselinesLocal:v=>v,
     currentAdminAlias:()=> 'vacleaner',pushDeviceId:()=> 'fixture-device',normalizePhone:phone=>phone,validateDocumentFile:()=>'',documentMime:()=> 'image/jpeg',
@@ -28,9 +28,18 @@ function harness(fetcher,initial={access_token:'old-access',refresh_token:'refre
 const cases=[];
 const test=async(name,run)=>{try{await run();cases.push({name,ok:true});console.log('PASS',name)}catch(error){cases.push({name,ok:false});console.error('FAIL',name,error.message)}};
 
-for(const initial of [null,{access_token:'expired',refresh_token:'refresh-1',expires_at:1}])await test(`public settings GET remains independent of ${initial?'expired':'missing'} session`,async()=>{
-  const api=harness(async(url,options)=>{assert.equal(url,'https://api.example/settings');assert.equal(options.headers?.Authorization,undefined);return json({})},initial);
-  await api.loadGlobalSlots();assert.equal(api.calls.length,1);
+await test('missing admin session never requests public settings',async()=>{
+  const api=harness(async()=>{throw Error('unexpected network')},null);
+  assert.equal(await api.loadGlobalSlots(),false);assert.equal(api.calls.length,0);
+});
+await test('expired admin session is refreshed before explicit protected settings GET',async()=>{
+  const api=harness(async(url,options)=>{
+    if(url.includes('grant_type=refresh_token'))return json({access_token:'new-access',refresh_token:'refresh-2'});
+    assert.equal(url,'https://api.example/settings?scope=admin');
+    assert.equal(options.headers.Authorization,'Bearer new-access');
+    return json({settingsScope:'admin',slots:{},catalog:{},depositRules:{},deliveryPricing:{}});
+  },{access_token:'expired',refresh_token:'refresh-1',expires_at:1});
+  assert.equal(await api.loadGlobalSlots(),true);assert.equal(api.calls.length,2);
 });
 
 await test('late 401 reuses the token already refreshed by a sibling request',async()=>{

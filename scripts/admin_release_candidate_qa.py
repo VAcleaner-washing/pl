@@ -13,6 +13,7 @@ import traceback
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from e2e_smoke import admin_catalog_fixture
 from playwright.sync_api import expect, sync_playwright
 from admin_entrypoint_finance_qa import pages_server
 from admin_purchase_comment_qa import verify_purchase_comment
@@ -117,7 +118,7 @@ def main():
             body = {'id': '00000000-0000-4000-8000-000000000061', 'email': 'fixture-only@invalid.example'}
         elif url.path.endswith('/vacleaner-settings'):
             if req.method == 'GET':
-                body = fixture['settings']
+                body = {**fixture['settings'], 'settingsScope':'admin','catalog':admin_catalog_fixture(fixture['settings']['catalog'])}
             elif isinstance(payload.get('equipmentBaselines'), dict):
                 assert set(payload) == {'equipmentBaselines'}, 'Purchase save must not include unrelated settings'
                 baseline_saves.append(payload['equipmentBaselines'])
