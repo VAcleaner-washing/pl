@@ -27,4 +27,26 @@
   CORE.products[code]=product;
   CORE.catalog.products[code]=product;
   for(const label of [product.label,product.shortLabel,...product.aliases])CORE.productAliases[label]=code;
+
+  // Admin-only editable tariff, synchronized with the catalog migration.
+  const threeCode='puzzi_sc2_abir';
+  const threeProduct={
+    label:'Premium Clean',
+    shortLabel:'Premium Clean',
+    category:'Комплект',
+    description:'Миючий Puzzi + пароочисник SC 2 + робот для вікон.',
+    weekday:1700,
+    weekend:1800,
+    saturdaySunday:2900,
+    resources:{puzzi:1,sc2:1,abir:1},
+    depositGroup:'general',
+    imageKeys:['puzzi','sc2','abir'],
+    adminOnly:true,
+    aliases:['Premium Clean','Puzzi + SC 2 + робот','Puzzi + SC 2 + ABIR']
+  };
+  CORE.products[threeCode]=threeProduct;
+  CORE.catalog.products[threeCode]=threeProduct;
+  for(const label of [threeProduct.label,threeProduct.shortLabel,...threeProduct.aliases])CORE.productAliases[label]=threeCode;
+  const nozzles=CORE.catalog.extras?.premium_nozzles;
+  if(Array.isArray(nozzles?.requires)&&!nozzles.requires.includes(threeCode))nozzles.requires.push(threeCode);
 })();

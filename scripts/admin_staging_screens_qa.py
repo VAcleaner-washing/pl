@@ -14,6 +14,7 @@ import traceback
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from e2e_smoke import admin_catalog_fixture
 from playwright.sync_api import expect, sync_playwright
 from admin_entrypoint_finance_qa import pages_server
 from admin_idle_qa import navigate
@@ -149,7 +150,7 @@ def main():
                     'user': {'id': '00000000-0000-4000-8000-000000000061',
                              'email': 'manager-a@vacleaner-r4.invalid'}}
         elif url.path.endswith('/vacleaner-settings'):
-            body = fixture['settings'] if req.method == 'GET' else {'error': 'service_error'}
+            body = {**fixture['settings'], 'settingsScope':'admin','catalog':admin_catalog_fixture(fixture['settings']['catalog'])} if req.method == 'GET' else {'error': 'service_error'}
             if req.method != 'GET': status = 503
         elif action == 'list': body = {'bookings': current_bookings(), 'expenses': expenses}
         elif action == 'confirm_without_prepayment' and url.path.endswith('/vacleaner-prepayment-waiver-v1'):

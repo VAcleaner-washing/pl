@@ -1,6 +1,7 @@
 """Check the shipped composite field focus and booking steps, with no real APIs."""
 import argparse
 import json
+import os
 import traceback
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -51,6 +52,8 @@ def main():
         options = {'headless': True}
         if args.browser == 'chromium':
             options['args'] = ['--no-sandbox']
+            if os.environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE'):
+                options['executable_path'] = os.environ['PLAYWRIGHT_CHROMIUM_EXECUTABLE']
         browser = getattr(pw, args.browser).launch(**options)
         device = {k: v for k, v in pw.devices['iPhone 17 Pro Max'].items() if k != 'default_browser_type'}
         device.update(viewport={'width': 440, 'height': 956}, timezone_id='Europe/Kyiv', service_workers='block')
@@ -138,11 +141,42 @@ def main():
             save.click()
             expect(save).to_be_enabled()
             assert len(delivery_writes) == 1 and summary.inner_text() == before_summary
-            save.click()
+            # The error notice must remain visible yet be hit-test transparent.
+            # Capture the actual touch on the button, not a programmatic click
+            # or a second attempt delayed until the notice disappears.
+            notice = page.locator('.toast[role=status][aria-live=polite].show').filter(has_text='Не вдалося зберегти налаштування')
+            expect(notice).to_be_visible()
+            save.scroll_into_view_if_needed()
+            hit = save.evaluate("""el=>{
+              const toast=[...document.querySelectorAll('.toast[role=status].show')].find(n=>n.textContent.includes('Не вдалося зберегти налаштування'));
+              if(!toast)return {visible:false};
+              // Browser viewport restoration can place the same button at a
+              // different height. Scroll the real settings panel to reproduce
+              // the overlap seen in WebKit; do not alter either element's CSS.
+              const t=toast.getBoundingClientRect(), before=el.getBoundingClientRect();
+              const main=el.closest('.main');
+              if(main&&(before.bottom<=t.top||before.top>=t.bottom))main.scrollTop+=(before.top+before.height/2)-(t.top+t.height/2);
+              const b=el.getBoundingClientRect(), x=(Math.max(b.left,t.left)+Math.min(b.right,t.right))/2, y=(Math.max(b.top,t.top)+Math.min(b.bottom,t.bottom))/2;
+              const overlap=Math.min(b.right,t.right)>Math.max(b.left,t.left)&&Math.min(b.bottom,t.bottom)>Math.max(b.top,t.top);
+              const computed=getComputedStyle(toast);
+              const hitX=overlap?x:b.left+b.width/2, hitY=overlap?y:b.top+b.height/2;
+              window.__retryTouch=null;
+              el.addEventListener('click',event=>{window.__retryTouch={trusted:event.isTrusted,noticeVisible:toast.isConnected&&toast.classList.contains('show'),target:el.contains(event.target)}},{once:true});
+              return {visible:toast.classList.contains('show'),overlap,x:hitX,y:hitY,pointerEvents:computed.pointerEvents,children:toast.children.length,buttonHit:el.contains(document.elementFromPoint(hitX,hitY))};
+            }""")
+            assert hit['visible'] and hit['children']==0 and hit['overlap'], hit
+            result['retryToastHit']=hit
+            # Tap once in the overlapping region.
+            page.touchscreen.tap(hit['x'], hit['y'])
+            assert hit['pointerEvents']=='none' and hit['buttonHit'], hit
             expect(summary).to_contain_text('325 грн')
             expect(summary).to_contain_text('45 км')
             expect(summary).to_contain_text('Підтверджена тестова база')
             assert len(delivery_writes) == 2 and delivery_writes[1]['local'] == 310
+            touch=page.evaluate('window.__retryTouch')
+            assert touch=={'trusted':True,'noticeVisible':True,'target':True},(hit,touch)
+            result['retryToastHit']=hit
+            checks.append('a visible text-only rejection notice does not intercept the single real retry tap')
             page.locator('[data-settings-tab=rental]').click()
             expect(draft).to_have_value('2345')
             draft.fill(before_draft)

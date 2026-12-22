@@ -39,6 +39,7 @@ function route(url,body,method,next){
  if(path.includes('/auth/v1/'))return ok(session());
  if(path.endsWith('/vacleaner-settings')){
   if(method==='POST')Object.assign(next.settings,body);
+  if(method==='GET'&&url.searchParams.get('scope')==='admin'){const item=window.VACLEANER_CORE?.catalog?.products?.puzzi_sc2_abir;if(item&&!next.settings.catalog.products.puzzi_sc2_abir)next.settings.catalog.products.puzzi_sc2_abir=copy(item);return ok({...next.settings,settingsScope:'admin'})}
   return ok(next.settings);
  }
  if(action==='list')return ok({bookings:next.bookings,expenses:next.expenses});

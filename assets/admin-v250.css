@@ -152,6 +152,7 @@ a{color: inherit;}
 .modal-form footer{position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 12px; padding: 0 28px 28px; background: linear-gradient(180deg,transparent,#0d1316 25%);}
 .modal-form footer .btn{min-height: 52px; padding: 0 22px;}
 .toast{position: fixed; right: 24px; bottom: 24px; z-index: 150; padding: 13px 17px; border: 1px solid var(--line); border-radius: 11px; background: #172026; color: #fff; box-shadow: var(--shadow);}
+.toast[role="status"][aria-live="polite"]{pointer-events:none}
 .auth{min-height: 100vh; display: grid; place-items: center; padding: 24px;}
 .auth-card{width: min(460px,100%); padding: 30px;}
 .auth-brand{display: flex; align-items: center; gap: 14px; margin-bottom: 24px;}

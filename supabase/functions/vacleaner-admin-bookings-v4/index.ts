@@ -215,19 +215,56 @@ function calculateDeposit(productCode: string, startDate: string, returnDate: st
   return Number(isWeekendDeposit(startDate, returnDate, pickupWindow, returnWindow) ? row.weekend : row.day) || 0;
 }
 function canonicalExtraLookup(code: string) { return code === "premium_sc2" ? "premium_nozzles" : code; }
-function normalizeSelectedExtras(value: unknown, productCode: string, catalog: any) {
-  const codes = Array.isArray(value) ? [...new Set(value.map(String))] : [];
-  const items = codes.flatMap(code => {
-    const lookupCode = canonicalExtraLookup(code);
-    const item = catalog?.extras?.[lookupCode] || defaultCatalog.extras?.[lookupCode];
-    if (!item) return [];
-    const requires = Array.isArray(item.requires) ? item.requires.map(String) : [];
-    if (requires.length && !requires.includes(productCode)) return [];
-    return [{ code, label: String(item.label || code), price: Math.max(0, Number(item.price || 0)), payment_mode: "upfront" }];
-  });
-  return { items, amount: items.reduce((sum, item) => sum + item.price, 0) };
+// The saved booking, never client-provided prices, is the authority for unchanged rental terms.
+function sameRentalTerms(existing: any, productCode: string, period: ReturnType<typeof periodFromBody>) {
+  return Boolean(existing && existing.product_code === productCode && existing.start_date === period.startDate && existing.return_date === period.returnDate &&
+    existing.pickup_window === period.pickupWindow && existing.return_window === period.returnWindow);
 }
-function periodFromBody(body: Record<string, any>, slots: SlotConfig) {
+function savedRawRentalBase(existing: any) {
+  const fallback = Math.max(0, Number(existing.base_amount || 0) + Number(existing.extras?.discount?.amount || 0));
+  const raw = Number(existing.extras?.base_before_discount ?? fallback);
+  return Number.isFinite(raw) && raw >= 0 ? raw : (Number.isFinite(fallback) ? fallback : 0);
+}
+function savedSelectedItems(existing: any) {
+  if (Array.isArray(existing?.extras?.selected_items)) return existing.extras.selected_items;
+  const legacy = existing?.extras?.items;
+  if (!Array.isArray(legacy)) return [];
+  return legacy.filter((item: any) => item && !["carpet_chemistry_kit","story_mention_bonus","story_mention_bonus_diffuser_50","home_reset_diffuser_gift"].includes(item.code))
+    .map((item: any) => ({ ...item, price: Math.max(0, Number(item.amount ?? item.price ?? (Number(item.unitPrice || 0) * Number(item.quantity ?? 1))) || 0), payment_mode: "upfront" }));
+}
+function normalizeSelectedExtras(value: unknown, productCode: string, catalog: any, existing: any, removedSavedExtraCodes: unknown) {
+  const prior = savedSelectedItems(existing);
+  const keys = (items: any[]) => new Set(items.filter((code: any) => typeof code === "string").map(canonicalExtraLookup));
+  const priorCodes = keys(prior.map((item: any) => item?.code));
+  const requested = !Array.isArray(value) && existing ? new Set(priorCodes) : keys(Array.isArray(value) ? value : []);
+  const removed = keys(Array.isArray(removedSavedExtraCodes) ? removedSavedExtraCodes : []);
+  const itemFor = (code: string) => Object.hasOwn(catalog?.extras || {}, code) ? catalog.extras[code] : Object.hasOwn(defaultCatalog.extras || {}, code) ? defaultCatalog.extras[code] : undefined;
+  const compatible = (item: any, sku: string) => !Array.isArray(item?.requires) || !item.requires.length || item.requires.includes(sku);
+  const hiddenPreviously = (item: any) => !item || item.active === false || !compatible(item, existing?.product_code);
+  // A legacy UI omitted inactive/unknown/hidden paid items entirely. Retain those
+  // unless an explicit removal accompanies the edit. Retained groups preserve the
+  // original rows (including duplicate records, quantities and total prices).
+  const items = prior.filter((row: any) => {
+    if (!row || typeof row.code !== "string") return true;
+    const key = canonicalExtraLookup(row.code), item = itemFor(key), hidden = hiddenPreviously(item);
+    if (requested.has(key)) return hidden || existing?.product_code === productCode || compatible(item, productCode);
+    return hidden && !removed.has(key);
+  });
+  // A newly selected logical extra is one unit. Alias duplicates are not two charges.
+  const seen = new Set(priorCodes);
+  for (const code of (Array.isArray(value) ? value : [])) {
+    if (typeof code !== "string") continue;
+    const key = canonicalExtraLookup(code);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const item = itemFor(key);
+    if (!item || item.active === false || !compatible(item, productCode)) continue;
+    items.push({ code, label: String(item.label || code), price: Math.max(0, Number(item.price || 0)), payment_mode: "upfront" });
+  }
+  const preserveSnapshot = Boolean(existing && items.length === prior.length && items.every((row: any, index: number) => row === prior[index]));
+  return { items, amount: items.reduce((sum: number, item: any) => sum + Math.max(0, Number(item?.price) || 0), 0), preserveSnapshot };
+}
+function periodFromBody(body: Record<string, any>, slots: SlotConfig, existing?: any) {
   const startDate = dateValue(body.startDate), returnDate = dateValue(body.returnDate);
   const requestedPickupWindow = body.pickupWindow === "evening" ? "evening" : "morning";
   const requestedReturnWindow = body.returnWindow === "evening" ? "evening" : "morning";
@@ -237,8 +274,16 @@ function periodFromBody(body: Record<string, any>, slots: SlotConfig) {
   if (!validTime(pickupTime) || !validTime(returnTime)) throw new Error("invalid_exact_time");
   // Admin accepts any exact clock time. Existing tariff/inventory semantics remain half-day based:
   // from eveningStart (currently 17:30) onward = evening; earlier = morning.
-  const pickupWindow: WindowCode = pickupTime >= slots.eveningStart ? "evening" : "morning";
-  const returnWindow: WindowCode = returnTime >= slots.eveningStart ? "evening" : "morning";
+  // A subsequent global slot-setting change cannot move a saved reservation
+  // into another half-day: preserve each unchanged date/clock independently.
+  const unchangedPickup = Boolean(existing && existing.start_date === startDate &&
+    String(existing.extras?.pickup_time || String(existing.start_at || "").slice(11,16)) === pickupTime &&
+    ["morning","evening"].includes(existing.pickup_window));
+  const unchangedReturn = Boolean(existing && existing.return_date === returnDate &&
+    String(existing.extras?.return_time || String(existing.end_at || "").slice(11,16)) === returnTime &&
+    ["morning","evening"].includes(existing.return_window));
+  const pickupWindow: WindowCode = unchangedPickup ? existing.pickup_window : pickupTime >= slots.eveningStart ? "evening" : "morning";
+  const returnWindow: WindowCode = unchangedReturn ? existing.return_window : returnTime >= slots.eveningStart ? "evening" : "morning";
   const days = rentalDays(startDate, returnDate, pickupWindow, returnWindow);
   if (days < 1 || days > 14) throw new Error("invalid_rental_period");
   return { startDate, returnDate, pickupWindow, returnWindow, pickupTime, returnTime, days };
@@ -680,7 +725,7 @@ Deno.serve(async (request: Request) => {
       if (!["pending", "waiting_payment", "confirmed"].includes(String(booking.status || ""))) return json({ error: "invalid_transition" }, 409);
       const currentExtras = booking.extras && typeof booking.extras === "object" ? booking.extras : {};
       if (!currentExtras?.promo) return json({ booking: safeBooking(booking), detached: false });
-      const rawBase = Math.max(0, Number(currentExtras?.base_before_discount || 0) || (Number(booking.base_amount || 0) + Number(currentExtras?.discount?.amount || 0)));
+      const rawBase = savedRawRentalBase(booking);
       const pricingExtras = { ...currentExtras, promo: null };
       const discount = discountInfo({}, rawBase, pricingExtras);
       const extras = { ...currentExtras, promo: null, discount: { type: discount.type, percent: discount.percent, amount: discount.amount, source: discount.source, reason: discount.source === "manual" ? discount.manualReason : "" }, base_before_discount: rawBase };
@@ -700,7 +745,7 @@ Deno.serve(async (request: Request) => {
       const currentExtras = booking.extras && typeof booking.extras === "object" ? booking.extras : {};
       if (currentExtras?.promo) return json({ error: "booking_promo_already_attached" }, 409);
       const product = catalog.products?.[String(booking.product_code || "")]; if (!product) return json({ error: "invalid_product" }, 400);
-      const rawBase = rentalBase(product, String(booking.start_date || ""), String(booking.return_date || ""), booking.pickup_window === "evening" ? "evening" : "morning", booking.return_window === "evening" ? "evening" : "morning");
+      const rawBase = savedRawRentalBase(booking);
       const promo = await resolvePhonePromo(supabase, { phone: booking.customer_phone, productCode: booking.product_code, startDate: booking.start_date, returnDate: booking.return_date, pickupWindow: booking.pickup_window, returnWindow: booking.return_window, rawBase, includeBlocked: false, excludeBookingId: bookingId });
       if (!promo?.promoCodeId || !promo?.campaignId) return json({ error: "promo_unavailable" }, 409);
       const pricingExtras = { ...currentExtras, promo: promoExtraFromCandidate(promo, true) };
@@ -731,11 +776,12 @@ Deno.serve(async (request: Request) => {
       }
       const productCode = String(body.productCode || ""), product = catalog.products?.[productCode];
       if (!product) return json({ error: "invalid_product" }, 400);
-      const period = periodFromBody(body, slots), bookingId = action === "edit" ? String(body.bookingId || "") : "";
+      const bookingId = action === "edit" ? String(body.bookingId || "") : "";
       if (action === "edit" && !validBookingId(bookingId)) return json({ error: "invalid_booking" }, 400);
-      const av = await availability(supabase, product, period, bookingId); if (!av.available) return json({ error: "inventory_conflict", availability: av }, 409);
       const existing = action === "edit" ? (await supabase.from("vacleaner_bookings").select("*").eq("id", bookingId).single()).data : null;
       if (action === "edit" && !existing) return json({ error: "invalid_booking" }, 404);
+      const period = periodFromBody(body, slots, existing);
+      const av = await availability(supabase, product, period, bookingId); if (!av.available) return json({ error: "inventory_conflict", availability: av }, 409);
       const currentExtras = existing?.extras && typeof existing.extras === "object" ? existing.extras : {};
       const customerName = cleanText(body.customerName, 120), customerPhone = normalizePhone(body.customerPhone);
       const requestedFulfillment = body.fulfillment === "delivery" ? "delivery" : "pickup";
@@ -749,7 +795,9 @@ Deno.serve(async (request: Request) => {
       const fulfillment = deliveryLegs > 0 ? "delivery" : "pickup";
       const address = fulfillment === "delivery" ? cleanText(body.deliveryAddress, 220) : "Полтава, вул. Європейська, 146Е", addressDetail = fulfillment === "delivery" ? cleanText(body.deliveryAddressDetail, 180) : "";
       if (customerName.length < 2 || !customerPhone || (fulfillment === "delivery" && address.length < 8)) return json({ error: "invalid_customer_data" }, 400);
-      const rawBase = rentalBase(product, period.startDate, period.returnDate, period.pickupWindow, period.returnWindow);
+      const unchangedRental = sameRentalTerms(existing, productCode, period);
+      const sameCustomer = Boolean(existing && normalizePhone(existing.customer_phone) === customerPhone);
+      const rawBase = unchangedRental ? savedRawRentalBase(existing) : rentalBase(product, period.startDate, period.returnDate, period.pickupWindow, period.returnWindow);
       let enteredReferral: any = null;
       if (action === "create" && cleanText(body.referralCode, 32)) {
         const { count: completedCount, error: completedError } = await supabase.from("vacleaner_bookings").select("id", { count: "exact", head: true }).eq("customer_phone", customerPhone).eq("status", "completed");
@@ -762,14 +810,31 @@ Deno.serve(async (request: Request) => {
       const rewardCandidate = action === "create" && !enteredReferral ? await availableReferralReward(supabase, customerPhone) : null;
       const promoPricingExtras = autoPromo ? { ...currentExtras, promo: promoExtraFromCandidate(autoPromo, true) } : currentExtras;
       const pricingBody = rewardCandidate ? { ...body, referralRewardAmount: Number(rewardCandidate.amount || 150) } : body;
-      const discount = discountInfo(pricingBody, rawBase, promoPricingExtras), promoApplied = Boolean(autoPromo && discount.primarySource === "promo"), selected = normalizeSelectedExtras(body.selectedExtras, productCode, catalog);
+      const preserveEntitlements = unchangedRental && sameCustomer;
+      const effectivePricingBody = preserveEntitlements ? { ...pricingBody, loyaltyPercent: currentExtras?.loyalty?.percent ?? 0, loyaltyLevel: currentExtras?.loyalty?.level, completedOrders: currentExtras?.loyalty?.completed_orders, referralRewardAmount: currentExtras?.referral_reward?.amount ?? 0 } : pricingBody;
+      const discount = discountInfo(effectivePricingBody, rawBase, promoPricingExtras);
+      const storedDecision = preserveEntitlements ? discountInfo({}, rawBase, currentExtras) : null;
+      const preserveDiscount = Boolean(storedDecision && discount.manualType === storedDecision.manualType && discount.manualValue === storedDecision.manualValue);
+      const rentalAmount = preserveDiscount ? Math.max(0, Number(existing.base_amount) || 0) : discount.baseAmount;
+      const promoApplied = Boolean(autoPromo && discount.primarySource === "promo");
+      const priorSelected = savedSelectedItems(existing);
+      const editedSelection = normalizeSelectedExtras(body.selectedExtras, productCode, catalog, existing, body.removedSavedExtraCodes);
+      const preserveSelected = editedSelection.preserveSnapshot;
+      const priorSelectedAmount = Math.max(0, Number(currentExtras.selected_items_amount ?? priorSelected.reduce((sum: number, item: any) => sum + Math.max(0, Number(item?.price) || 0), 0)) || 0);
+      const selected = preserveSelected ? { items: priorSelected, amount: priorSelectedAmount } : editedSelection;
+      const otherStoredExtras = existing && existing.product_code === productCode ? Math.max(0, Number(existing.extras_amount || 0) - priorSelectedAmount) : 0;
+      const bookingExtrasAmount = preserveSelected && existing.product_code === productCode ? Math.max(0, Number(existing.extras_amount) || 0) : selected.amount + otherStoredExtras;
       const depositSnapshotLocked = Boolean(existing && (currentExtras?.processing?.confirmation_sent === true || ["waiting_payment", "confirmed", "issued", "completed"].includes(String(existing.status || ""))));
       const calculatedDeposit = calculateDeposit(productCode, period.startDate, period.returnDate, period.pickupWindow, period.returnWindow, depositRules, catalog);
-      const depositAmount = depositSnapshotLocked ? Math.max(0, Number(existing?.deposit_amount || calculatedDeposit) || 0) : calculatedDeposit;
+      const depositAmount = (depositSnapshotLocked || unchangedRental) ? Math.max(0, Number(existing?.deposit_amount ?? calculatedDeposit) || 0) : calculatedDeposit;
       const requestedDeliveryOverride = body.deliveryAmountOverride === undefined || body.deliveryAmountOverride === null || body.deliveryAmountOverride === "" ? null : cleanInt(body.deliveryAmountOverride, 100000);
       const autoDelivery = deliveryQuote(fulfillment, address, body.deliveryAddressVerified === true, body.deliveryRouteKm ?? body.deliveryDistanceKm, deliveryPricing);
       const deliveryModeExplicit = body.deliveryOutboundMethod !== undefined || body.deliveryReturnMethod !== undefined;
-      const preserveExistingDelivery = Boolean(existing?.fulfillment === "delivery" && Number(existing.delivery_amount) > 0 && requestedDeliveryOverride === null && !deliveryModeExplicit);
+      const sameDeliveryTerms = Boolean(existing?.fulfillment === "delivery" && fulfillment === "delivery" &&
+        String(existing.fulfillment_address || "").split(" · ")[0].trim() === address &&
+        (savedOutbound || "delivery") === outboundMethod && (savedReturn || "pickup") === returnMethod);
+      const preserveExistingDelivery = Boolean(existing?.fulfillment === "delivery" && requestedDeliveryOverride === null &&
+        (sameDeliveryTerms || (Number(existing.delivery_amount) > 0 && !deliveryModeExplicit)));
       const automaticDeliveryAmount = Math.round((Number(autoDelivery.amount) || 0) * deliveryFactor);
       const deliveryAmount = fulfillment === "delivery"
         ? requestedDeliveryOverride !== null ? requestedDeliveryOverride : preserveExistingDelivery ? Math.max(0, Number(existing.delivery_amount) || 0) : automaticDeliveryAmount
@@ -778,10 +843,10 @@ Deno.serve(async (request: Request) => {
       const processing = requestedProcessing ? { contacted: requestedProcessing.contacted === true, confirmation_sent: requestedProcessing.confirmation_sent === true, documents_required: requestedProcessing.documents_required === true, identity_verified: requestedProcessing.identity_verified === true, customer_kind: ["new", "repeat", "known"].includes(String(requestedProcessing.customer_kind || "")) ? String(requestedProcessing.customer_kind) : "known", updated_at: new Date().toISOString() } : currentExtras?.processing;
       const selectedItems = selected.items;
       const selectedAmount = selected.amount;
-      const extras = { ...currentExtras, pickup_time: period.pickupTime, return_time: period.returnTime, slot_config: slots, ...(processing ? { processing } : {}),
-        discount: { type: discount.type, percent: discount.percent, amount: discount.amount, source: discount.source, primary_source: discount.primarySource, loyalty_amount: discount.loyaltyAmount, referral_reward_amount: discount.referralRewardAmount, reason: discount.primarySource === "manual" ? discount.manualReason : "" },
-        manual_discount: discount.manualType === "none" ? null : { type: discount.manualType, value: discount.manualValue, amount: discount.manualAmount, reason: discount.manualReason },
-        loyalty: { level: String(body.loyaltyLevel || currentExtras?.loyalty?.level || (discount.loyaltyPercent === 10 ? "VIP" : discount.loyaltyPercent === 5 ? "Regular" : "Start")), percent: discount.loyaltyPercent, completed_orders: cleanInt(body.completedOrders ?? currentExtras?.loyalty?.completed_orders, 10000) },
+      const extras = { ...currentExtras, pickup_time: period.pickupTime, return_time: period.returnTime, slot_config: unchangedRental ? (currentExtras.slot_config || slots) : slots, ...(processing ? { processing } : {}),
+        discount: preserveDiscount ? (currentExtras.discount && discount.manualReason !== storedDecision?.manualReason && (currentExtras.discount.primary_source === "manual" || currentExtras.discount.source === "manual") ? { ...currentExtras.discount, reason: discount.manualReason } : currentExtras.discount) : { type: discount.type, percent: discount.percent, amount: discount.amount, source: discount.source, primary_source: discount.primarySource, loyalty_amount: discount.loyaltyAmount, referral_reward_amount: discount.referralRewardAmount, reason: discount.primarySource === "manual" ? discount.manualReason : "" },
+        manual_discount: preserveDiscount && discount.manualReason === storedDecision?.manualReason ? currentExtras.manual_discount : discount.manualType === "none" ? null : { type: discount.manualType, value: discount.manualValue, amount: discount.manualAmount, reason: discount.manualReason },
+        loyalty: preserveEntitlements ? currentExtras.loyalty : { level: String(body.loyaltyLevel || currentExtras?.loyalty?.level || (discount.loyaltyPercent === 10 ? "VIP" : discount.loyaltyPercent === 5 ? "Regular" : "Start")), percent: discount.loyaltyPercent, completed_orders: cleanInt(body.completedOrders ?? currentExtras?.loyalty?.completed_orders, 10000) },
         promo: promoApplied ? { ...promoExtraFromCandidate(autoPromo, true), kind: autoPromo?.kind || "campaign", referrer_phone: autoPromo?.referrerPhone || null } : (currentExtras?.promo || null),
         referral_friend: enteredReferral?.valid ? { code: enteredReferral.code, referrer_phone: enteredReferral.referrerPhone, discount_amount: 100 } : (currentExtras?.referral_friend || null),
         referral_reward: discount.referralRewardAmount > 0 && rewardCandidate ? { id: rewardCandidate.id, amount: discount.referralRewardAmount, expires_at: rewardCandidate.expires_at, applied: true } : (currentExtras?.referral_reward || null),
@@ -791,8 +856,8 @@ Deno.serve(async (request: Request) => {
         product_code: productCode, product_label: product.label || productCode, start_date: period.startDate, return_date: period.returnDate,
         start_at: `${period.startDate}T${period.pickupTime}:00.000Z`, end_at: `${period.returnDate}T${period.returnTime}:00.000Z`, pickup_window: period.pickupWindow, return_window: period.returnWindow, rental_days: period.days,
         fulfillment, fulfillment_address: address, fulfillment_address_detail: addressDetail || null, customer_name: customerName, customer_phone: customerPhone, customer_telegram: cleanText(body.customerTelegram, 80) || null, customer_instagram: cleanText(body.customerInstagram, 80).replace(/^@/, "") || null, preferred_contact: ["phone", "telegram", "instagram"].includes(String(body.preferredContact || "")) ? String(body.preferredContact) : "phone", customer_comment: cleanText(body.customerComment, 800) || null,
-        source: cleanText(body.source, 30) || "instagram", extras, base_amount: discount.baseAmount, extras_amount: selectedAmount, delivery_amount: deliveryAmount, total_amount: discount.baseAmount + selectedAmount + deliveryAmount,
-        prepayment_amount: 200, prepayment_paid: prepaymentPaid, deposit_amount: depositAmount, admin_note: cleanAdminNote(body.adminNote, 800) || null, updated_at: new Date().toISOString(),
+        source: cleanText(body.source, 30) || "instagram", extras, base_amount: rentalAmount, extras_amount: bookingExtrasAmount, delivery_amount: deliveryAmount, total_amount: (existing && rentalAmount === Number(existing.base_amount) && bookingExtrasAmount === Number(existing.extras_amount) && deliveryAmount === Number(existing.delivery_amount)) ? Number(existing.total_amount) : rentalAmount + bookingExtrasAmount + deliveryAmount,
+        prepayment_amount: existing?.prepayment_amount ?? 200, prepayment_paid: prepaymentPaid, deposit_amount: depositAmount, admin_note: cleanAdminNote(body.adminNote, 800) || null, updated_at: new Date().toISOString(),
       };
       let saved: any;
       if (action === "create") {

@@ -49,9 +49,23 @@ function normDepositRules(v: any) {
   }
   return out;
 }
-function normCatalog(v: any) {
+const premiumClean = {
+  label: "Premium Clean", shortLabel: "Premium Clean", category: "Комплект",
+  description: "Миючий Puzzi + пароочисник SC 2 + робот для вікон.",
+  weekday: 1700, weekend: 1800, saturdaySunday: 2900,
+  resources: {puzzi: 1, sc2: 1, abir: 1}, depositGroup: "general",
+  imageKeys: ["puzzi", "sc2", "abir"], adminOnly: true,
+  aliases: ["Premium Clean", "Puzzi + SC 2 + робот", "Puzzi + SC 2 + ABIR"],
+};
+function normCatalog(v: any, includeAdmin = false) {
   if (!v || typeof v !== "object") return defaultCatalog;
   const out = structuredClone(defaultCatalog);
+  if (includeAdmin && v.products?.puzzi_sc2_abir) {
+    const src = v.products.puzzi_sc2_abir;
+    if (["weekday","weekend","saturdaySunday"].some(k => typeof src[k] !== "number" || !Number.isInteger(src[k]) || num(src[k]) === null)) return null;
+    out.products.puzzi_sc2_abir = structuredClone(premiumClean);
+    out.extras.premium_nozzles.requires.push("puzzi_sc2_abir");
+  }
   for (const k of Object.keys(out.products)) {
     const src = v.products?.[k];
     if (!src) continue;
@@ -126,12 +140,31 @@ Deno.serve(async (req) => {
   const db = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
 
   if (req.method === "GET") {
-    const { data } = await db.from("vacleaner_settings").select("key,value").in("key", ["booking_slots", "catalog", "deposit_rules", "delivery_fee", "equipment_baselines"]);
+    const requireAdmin = new URL(req.url).searchParams.get("scope") === "admin";
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+    let includeAdmin = false;
+    if (requireAdmin && !token) return json({ error: "unauthorized" }, 401);
+    if (token) {
+      const { data: userData, error } = await db.auth.getUser(token);
+      if (!error && userData?.user) {
+        const { data: admin, error: adminError } = await db.from("admin_users").select("user_id").eq("user_id", userData.user.id).maybeSingle();
+        if (requireAdmin && adminError) return json({ error: "settings_read_failed" }, 503);
+        includeAdmin = !!admin;
+        if (requireAdmin && !includeAdmin) return json({ error: "forbidden" }, 403);
+      } else if (requireAdmin) return json({ error: "unauthorized" }, 401);
+    }
+    const { data, error: readError } = await db.from("vacleaner_settings").select("key,value").in("key", ["booking_slots", "catalog", "deposit_rules", "delivery_fee", "equipment_baselines"]);
     const map = Object.fromEntries((data ?? []).map((x: any) => [x.key, x.value]));
+    const catalog = normCatalog(map.catalog, includeAdmin);
+    // Explicit admin reads never return defaults or anonymous success if the
+    // protected SKU has not been migrated or the underlying read failed.
+    if (requireAdmin && (readError || !catalog?.products?.puzzi_sc2_abir))
+      return json({ error: "settings_read_failed" }, 503);
     const normalizedDelivery = normDeliveryPricing(map.delivery_fee) ?? normDeliveryPricing(defaultDeliveryPricing) ?? defaultDeliveryPricing;
     return json({
       slots: normSlots(map.booking_slots) ?? defaultSlots,
-      catalog: normCatalog(map.catalog) ?? defaultCatalog,
+      catalog: catalog ?? defaultCatalog,
+      ...(requireAdmin ? { settingsScope: "admin" } : {}),
       depositRules: normDepositRules(map.deposit_rules) ?? defaultDepositRules,
       deliveryPricing: normalizedDelivery,
       deliveryFee: normalizedDelivery.local ?? defaultDeliveryFee,
@@ -158,7 +191,7 @@ Deno.serve(async (req) => {
     response.slots = slots;
   }
   if (body.catalog !== undefined) {
-    const catalog = normCatalog(body.catalog);
+    const catalog = normCatalog(body.catalog, true);
     if (!catalog) return json({ error: "invalid_catalog" }, 400);
     rows.push({ key: "catalog", value: catalog, updated_at: new Date().toISOString() });
     response.catalog = catalog;

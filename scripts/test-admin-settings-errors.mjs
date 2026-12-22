@@ -25,6 +25,7 @@ const modules=[
 ];
 let transport, session, writes, requests;
 const context=vm.createContext({
+  catalogReadReady:true,
   SETTINGS_API:'https://example.invalid/settings',KEY:'public-test-key',
   getSession:()=>session,
   adminFetch:async(url,options)=>{requests.push({url,...options});return transport();},
