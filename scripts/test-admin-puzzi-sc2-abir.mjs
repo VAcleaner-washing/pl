@@ -310,3 +310,117 @@ for (const ext of ['ts','deploy.js']) {
   assert.equal(saved[0].catalog.products.puzzi.weekday,751);
   console.log('PASS browser 401 refresh then unrelated price edit preserves all three Premium Clean rates');
 }
+
+// Catalog changes must never silently alter an existing booking on a non-price edit.
+// Real create/edit handlers, exact TS + deploy JS; --source= also permits R3 negative control.
+for(const variant of variants){
+  const name=variant.split('/').at(-1);
+  const db=testDb(),call=handler(variant,db);
+  const request={...customer,prepaymentPaid:true,selectedExtras:['premium_sc2']};
+  const created=await call(request);assert.equal(created.status,201,JSON.stringify(created.body));
+  const bid=created.body.booking.id,beforeEdit=structuredClone(created.body.booking);
+  assert.equal(beforeEdit.base_amount,1700);assert.equal(beforeEdit.total_amount,1900);
+  const live=db.tables.vacleaner_settings[0].value;
+  Object.assign(live.products[code],{weekday:1750,weekend:1850,saturdaySunday:2950});
+  live.extras.premium_nozzles.price=250;
+  const edit=async patch=>{const r=await call({...request,action:'edit',bookingId:bid,...patch});assert.equal(r.status,200,JSON.stringify(r.body));return r.body.booking};
+  const note=await edit({adminNote:'Тільки внутрішня примітка'});
+  check(name+' existing Premium Clean amount/discount/extra/deposit/prepayment frozen on note-only edit, despite live catalog and CRM loyalty updates',()=>{
+    assert.equal(note.admin_note,'Тільки внутрішня примітка');assert.equal(note.base_amount,1700);assert.equal(note.total_amount,1900);
+    for(const key of ['deposit_amount','prepayment_amount','prepayment_paid','status','extras_amount','delivery_amount'])assert.equal(note[key],beforeEdit[key],key);
+    for(const key of ['base_before_discount','selected_items','discount','loyalty','manual_discount'])assert.deepEqual(note.extras[key],beforeEdit.extras[key],key);
+  });
+  const changedCRM=await edit({adminNote:'Примітка після пошуку клієнта',loyaltyPercent:10,loyaltyLevel:'VIP',completedOrders:99});
+  assert.equal(changedCRM.base_amount,1700);assert.deepEqual(changedCRM.extras.loyalty,beforeEdit.extras.loyalty);
+  const manual=await edit({manualDiscountType:'percent',manualDiscountValue:10,manualDiscountReason:'Домовленість'});
+  check(name+' explicit manual discount applies to booked raw 1700, not new catalog 1750',()=>{
+    assert.equal(manual.base_amount,1530);assert.equal(manual.total_amount,1730);assert.equal(manual.extras.base_before_discount,1700);
+    assert.equal(manual.extras.manual_discount.value,10);
+  });
+  const extras=await edit({selectedExtras:['premium_sc2','odour_zero']});
+  check(name+' explicit extra changes use current tariff for new item only, retaining paid nozzle and rental',()=>{
+    assert.equal(extras.base_amount,1530);assert.equal(extras.extras_amount,450);assert.equal(extras.total_amount,1980);
+  });
+  // Existing financial extras are not part of the selected extras editor.
+  const financeDb=testDb(),financeCall=handler(variant,financeDb);
+  const financeCreated=await financeCall(request);assert.equal(financeCreated.status,201);
+  const financeRow=financeDb.tables.vacleaner_bookings[0];
+  Object.assign(financeRow,{extras_amount:350,total_amount:2050});
+  financeRow.extras.manual_charge={amount:150,reason:'Fixture'};
+  const editedFinance=await financeCall({...request,action:'edit',bookingId:financeRow.id,selectedExtras:['odour_zero']});
+  check(name+' changing selected extras preserves separately saved manual finance charge',()=>{
+    assert.equal(editedFinance.status,200);assert.equal(editedFinance.body.booking.extras_amount,400);assert.equal(editedFinance.body.booking.extras.selected_items_amount,250);
+    assert.equal(editedFinance.body.booking.total_amount,2100);assert.equal(editedFinance.body.booking.extras.manual_charge.amount,150);
+  });
+  const date=await edit({startDate:'2026-12-26',returnDate:'2026-12-27',selectedExtras:[],manualDiscountType:'none'});
+  check(name+' deliberate date change uses live weekend tariff, explicit removed extras/discount and existing reserved deposit',()=>{
+    assert.equal(date.base_amount,1850);assert.equal(date.total_amount,1850);assert.equal(date.deposit_amount,beforeEdit.deposit_amount);
+  });
+  live.products.puzzi.weekday=750;
+  const product=await edit({productCode:'puzzi',selectedExtras:[],manualDiscountType:'none'});
+  check(name+' deliberate product change uses new product catalog, canonical capacity and no stale extra',()=>{
+    assert.equal(product.base_amount,750);assert.equal(product.total_amount,750);assert.deepEqual(product.vacleaner_booking_resources,[{resource_code:'puzzi',quantity:1}]);
+    assert.equal(db.tables.vacleaner_bookings.length,1);
+  });
+  // A direct attach/detach is an explicit discount decision, never a rental tariff reset.
+  const promoDb=testDb(),promoCall=handler(variant,promoDb);
+  const promoCreated=await promoCall({...request,selectedExtras:[]});assert.equal(promoCreated.status,201);
+  const promoBooking=promoCreated.body.booking;
+  promoDb.tables.vacleaner_settings[0].value.products[code].weekday=1750;
+  promoDb.tables.vacleaner_campaigns=[{id:'fixture-campaign',name:'Synthetic 10%',campaign_type:'personal',status:'active',discount_type:'percent',discount_value:10,usage_limit_per_customer:1}];
+  promoDb.tables.vacleaner_promo_codes.push({id:'fixture-code',campaign_id:'fixture-campaign',customer_phone:promoBooking.customer_phone,code:'TEST-10',active:true});
+  promoDb.tables.vacleaner_promo_redemptions=[];
+  const rpc=promoDb.rpc;promoDb.rpc=async(name,args)=>{
+    if(['vacleaner_admin_attach_booking_promo','vacleaner_admin_detach_booking_promo'].includes(name)){
+      const row=promoDb.tables.vacleaner_bookings.find(r=>r.id===args.p_booking_id);
+      Object.assign(row,{base_amount:args.p_base_amount,total_amount:args.p_total_amount,extras:structuredClone(args.p_extras)});
+      return{data:null,error:null};
+    }
+    return rpc(name,args);
+  };
+  const attached=await promoCall({action:'attach_promo',bookingId:promoBooking.id});
+  check(name+' explicit promo attaches to booked 1700 price, never updated catalog',()=>{assert.equal(attached.status,200,JSON.stringify(attached.body));assert.equal(attached.body.booking.base_amount,1530);assert.equal(attached.body.booking.extras.base_before_discount,1700)});
+  const detached=await promoCall({action:'detach_promo',bookingId:promoBooking.id});
+  check(name+' explicit promo detach restores booked 1700 price',()=>{assert.equal(detached.status,200);assert.equal(detached.body.booking.base_amount,1700)});
+  const fresh=await call({...request,clientRequestId:crypto.randomUUID()});
+  assert.equal(fresh.status,201);assert.equal(fresh.body.booking.base_amount,1750);assert.equal(fresh.body.booking.total_amount,2000);
+  // Legacy saved booking, where the original gross snapshot was absent.
+  const classic=testDb(),legacyCall=handler(variant,classic),legacyReq={...request,productCode:'puzzi',selectedExtras:[],manualDiscountType:'fixed',manualDiscountValue:100,manualDiscountReason:'Домовленість'};
+  const legacyCreated=await legacyCall(legacyReq);assert.equal(legacyCreated.status,201);
+  const legacyRow=classic.tables.vacleaner_bookings[0],legacyNet=legacyRow.base_amount;
+  delete legacyRow.extras.base_before_discount;
+  classic.tables.vacleaner_settings[0].value.products.puzzi.weekday=850;
+  const legacy=await legacyCall({...legacyReq,action:'edit',bookingId:legacyRow.id,adminNote:'Legacy note'});
+  check(name+' old single-equipment booking uses saved base plus discount fallback, never live price',()=>{
+    assert.equal(legacy.status,200);assert.equal(legacy.body.booking.base_amount,legacyNet);assert.equal(legacy.body.booking.total_amount,legacyNet);
+    assert.equal(legacy.body.booking.extras.base_before_discount,legacyNet+100);assert.equal(legacy.body.booking.admin_note,'Legacy note');
+  });
+  const sameWindow=await legacyCall({...legacyReq,action:'edit',bookingId:legacyRow.id,pickupTime:'10:00',adminNote:'Змінено час у тому ж слоті'});
+  check(name+' exact time inside same tariff slot keeps booked rate',()=>{assert.equal(sameWindow.status,200);assert.equal(sameWindow.body.booking.base_amount,legacyNet)});
+  const slotDb=testDb(),slotCall=handler(variant,slotDb);
+  const slotReq={...request,pickupTime:'17:00',returnTime:'18:00',selectedExtras:[]};
+  const slotCreated=await slotCall(slotReq);assert.equal(slotCreated.status,201);
+  const slotSaved=slotCreated.body.booking;assert.equal(slotSaved.pickup_window,'morning');
+  slotDb.tables.vacleaner_settings.push({key:'booking_slots',value:{morningStart:'08:00',morningEnd:'10:00',eveningStart:'16:30',eveningEnd:'20:00'}});
+  slotDb.tables.vacleaner_settings[0].value.products[code].weekday=1950;
+  const slotEdit=await slotCall({...slotReq,action:'edit',bookingId:slotSaved.id,adminNote:'Слоти змінилися глобально'});
+  check(name+' unchanged exact clocks survive a global slot boundary update without moving the reservation or rate',()=>{
+    assert.equal(slotEdit.status,200);assert.equal(slotEdit.body.booking.pickup_window,slotSaved.pickup_window);
+    assert.equal(slotEdit.body.booking.return_window,slotSaved.return_window);assert.equal(slotEdit.body.booking.base_amount,slotSaved.base_amount);
+    assert.deepEqual(slotEdit.body.booking.extras.slot_config,slotSaved.extras.slot_config);
+  });
+}
+{
+  const runtime=read('assets/admin-v250.js');
+  const functions=['rawRentalBase','bookingEditTariffWindows','bookingRentalTermsMatch','bookingEditDiscountDecision','storedManualDiscount','discountDecision'].map(name=>runtime.split('\n').find(s=>s.startsWith('function '+name+'(')));
+  const live=structuredClone(catalog);Object.assign(live.products[code],{weekday:1750,weekend:1850});
+  const vmContext=vm.createContext({CORE:core,getCatalog:()=>live,normalizePhone:x=>String(x||'')});
+  vm.runInContext(functions.join('\n')+';globalThis.preview=bookingEditDiscountDecision',vmContext);
+  const row={product_code:code,start_date:'2026-12-22',return_date:'2026-12-23',pickup_window:'morning',return_window:'morning',customer_phone:'+380500000000',base_amount:1700,extras:{base_before_discount:1700,loyalty:{percent:0}}};
+  const preview=(manual,dates=[row.start_date,row.return_date])=>vmContext.preview(row,code,...dates,'morning','morning',row.customer_phone,10,null,manual,0);
+  check('browser edit preview agrees with saved raw/net amount, explicit discount and changed dates',()=>{
+    assert.equal(preview({type:'none',value:0}).baseAmount,1700);
+    assert.equal(preview({type:'percent',value:10}).baseAmount,1530);
+    assert.equal(preview({type:'none',value:0},['2026-12-26','2026-12-27']).baseAmount,1665);
+  });
+}

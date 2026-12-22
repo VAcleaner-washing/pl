@@ -62,6 +62,7 @@ with pages_server(Path(args.root).resolve()) as base, sync_playwright() as p:
         form.locator('[name=customerPhone]').fill('+380501111111')
         next_step.click()
         expect(form.locator('label:has(input[name=selectedExtras][value=premium_sc2])')).to_be_visible()
+        expect(form.locator('[name=selectedExtras][value=carp_deta]')).to_have_count(0)
         next_step.click()
         # Payment screen renders the real calculated base amount, not a fixture price.
         print('PAYMENT',start,smoke.normalized_text(form.locator('[data-mobile-step="4"]').inner_text()))
@@ -81,6 +82,14 @@ with pages_server(Path(args.root).resolve()) as base, sync_playwright() as p:
         row.update(source='instagram',base_amount=1700,total_amount=1700,deposit_amount=2000,
                    vacleaner_booking_resources=[{'resource_code':r,'quantity':1} for r in ('puzzi','sc2','abir')])
     rows[1]['completed_at']=f'{smoke.iso(-2)}T10:00:00Z'
+    # Legacy paid item and a saved active nozzle, both retained in the edit UI.
+    rows[0]['extras'].pop('selected_items',None)
+    rows[0]['extras']['items']=[{'code':'carp_deta','label':'Carp-Deta · збережено','amount':100,'quantity':2,'unitPrice':50},
+                               {'code':'premium_sc2','label':'Насадки · збережено','amount':200,'quantity':1}]
+    rows[0]['extras_amount']=300
+    rows[0]['total_amount']=2000
+    edit_payloads=[]
+
     fallback=readonly_api(config,forbidden)
     settings_saved=[]
     def fixture(route):
@@ -95,6 +104,11 @@ with pages_server(Path(args.root).resolve()) as base, sync_playwright() as p:
             route.fulfill(status=200,content_type='application/json',body=json.dumps({'catalog':settings_saved[-1]}))
         elif '/vacleaner-settings' in r.url and settings_saved:
             route.fulfill(status=200,content_type='application/json',body=json.dumps({'catalog':settings_saved[-1], 'settingsScope':'admin','slots':config['slots'],'depositRules':config['depositRules'],'deliveryPricing':config['deliveryPricing']}))
+        elif '/vacleaner-admin-bookings-v4' in r.url and action=='edit':
+            assert payload['bookingId']==active_id
+            edit_payloads.append(payload)
+            # Synthetic acknowledgement only; actual TS+deploy checks verify persistence.
+            route.fulfill(status=200,content_type='application/json',body=json.dumps({'booking':{**rows[0],'admin_note':payload.get('adminNote')}}))
         elif ('/vacleaner-admin-bookings-v4' in r.url or '/vacleaner-admin-data-v1' in r.url) and action=='list':
             route.fulfill(status=200,content_type='application/json',body=json.dumps({'bookings':rows}))
         else:
@@ -189,6 +203,7 @@ with pages_server(Path(args.root).resolve()) as base, sync_playwright() as p:
     page.screenshot(path=str(artifacts/'catalog.png'))
     print('PASS desktop catalog new editable amounts and ordinary catalog editor still editable')
     weekday.fill('1750');weekend.fill('1850');full_weekend.fill('2950')
+    page.locator('#catalogForm [name=extra_premium_nozzles]').fill('250')
     page.locator('#catalogForm button[type=submit]').click()
     expect(page.locator('#catalogForm')).to_have_count(0)
     assert len(settings_saved)==1,settings_saved
@@ -201,6 +216,55 @@ with pages_server(Path(args.root).resolve()) as base, sync_playwright() as p:
     for key,value in [('weekday','1750'),('weekend','1850'),('ss','2950')]:
         expect(page.locator(f'#catalogForm [name="{code}_{key}"]')).to_have_value(value)
     print('PASS editable price save and reload through synthetic settings API; zero external writes')
+    # Existing booking's preview follows its frozen price after catalog update.
+    page.locator('#catalogForm button[data-close]').first.click()
+    page.locator('.nav [data-view="bookings"]:visible').click()
+    card=page.locator(f'.booking-card[data-id="{active_id}"]')
+    card.locator('.booking-row-head').click()
+    page.locator('.detail').get_by_text('Редагувати',exact=True).first.click()
+    preview=page.locator('#bookingForm [data-discount-preview] strong')
+    expect(preview).to_have_text(re.compile(r'1\s700\sгрн'))
+    hidden=page.locator('#bookingForm [name=selectedExtras][value=carp_deta]')
+    nozzle=page.locator('#bookingForm [name=selectedExtras][value=premium_sc2]')
+    expect(hidden).to_be_checked()
+    expect(hidden.locator('..')).to_be_visible()
+    expect(hidden.locator('..')).to_contain_text('100 грн')
+    expect(hidden.locator('..')).to_contain_text('×2')
+    expect(hidden.locator('..')).to_contain_text('Збережено раніше')
+    expect(nozzle.locator('..')).to_contain_text('200 грн')
+    page.locator('#bookingForm [name=adminNote]').fill('Тільки примітка')
+    expect(preview).to_have_text(re.compile(r'1\s700\sгрн'))
+    page.screenshot(path=str(artifacts/'frozen-price-edit.png'))
+    print('PASS active booking edit preview remains 1700 after raising catalog tariffs; no write')
+    page.locator('#bookingForm button.booking-submit').click()
+    expect(page.locator('#bookingForm')).to_have_count(0)
+    assert len(edit_payloads)==1,edit_payloads
+    assert set(edit_payloads[0]['selectedExtras'])=={'carp_deta','premium_sc2'},edit_payloads
+    assert edit_payloads[0]['removedSavedExtraCodes']==[],edit_payloads
+    print('PASS note-only actual UI submits saved historical code and active nozzle without removal')
+    page.locator('.booking-card[data-id="'+active_id+'"] .booking-row-head').click()
+    page.locator('.detail').get_by_text('Редагувати',exact=True).first.click()
+    page.locator('#bookingForm [name=selectedExtras][value=odour_zero]').check()
+    expect(page.locator('#bookingForm [name=selectedExtras][value=premium_sc2]').locator('..')).to_contain_text('200 грн')
+    expect(page.locator('#bookingForm [name=selectedExtras][value=carp_deta]')).to_be_checked()
+    page.locator('#bookingForm button.booking-submit').click()
+    expect(page.locator('#bookingForm')).to_have_count(0)
+    assert len(edit_payloads)==2,edit_payloads
+    assert set(edit_payloads[1]['selectedExtras'])=={'carp_deta','premium_sc2','odour_zero'},edit_payloads
+    assert edit_payloads[1]['removedSavedExtraCodes']==[],edit_payloads
+    print('PASS actual UI mixed add retains inactive and paid nozzle before explicit removal')
+    page.locator('.booking-card[data-id="'+active_id+'"] .booking-row-head').click()
+    page.locator('.detail').get_by_text('Редагувати',exact=True).first.click()
+    page.locator('#bookingForm [name=selectedExtras][value=carp_deta]').uncheck()
+    page.locator('#bookingForm [name=selectedExtras][value=odour_zero]').check()
+    expect(page.locator('#bookingForm [name=selectedExtras][value=premium_sc2]').locator('..')).to_contain_text('200 грн')
+    page.locator('#bookingForm button.booking-submit').click()
+    expect(page.locator('#bookingForm')).to_have_count(0)
+    assert len(edit_payloads)==3,edit_payloads
+    assert set(edit_payloads[2]['selectedExtras'])=={'premium_sc2','odour_zero'},edit_payloads
+    assert edit_payloads[2]['removedSavedExtraCodes']==['carp_deta'],edit_payloads
+    print('PASS actual UI explicit removal marker, one new item and retained saved nozzle')
+
     page.close()
     context.close()
     browser.close()
