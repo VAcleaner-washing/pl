@@ -1,9 +1,9 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.121
-**Baseline build:** 4421
-**Останнє оновлення:** 2026-12-22
+**Baseline version:** 4.3.122
+**Baseline build:** 4422
+**Останнє оновлення:** 2026-12-23
 **Власник логіки:** VAcleaner  
 
 > Якщо поведінка коду суперечить цьому документу, це вважається regression, доки зміна не була окремо погоджена, внесена сюди та захищена тестом.
@@ -7155,3 +7155,22 @@ Normal Operations на точному candidate запускає `admin_payment_
 
 ### TESTS
 - Статичні public label/SSR/hydration contracts; synthetic public journey homepage → packages → quiz → booking з mixed-case live catalog fixture, тарифи, PIDBIR5, Stories та payload; independent exact artifact review and hosted CI before separately authorized publication.
+
+# Change record — v4.3.122 / 4422
+
+### ADDED
+- Регресія: `npm run test:route-refresh-pending` включає `test-admin-address-municipal.mjs` (17 сценаріїв з імітаторами).
+
+### CHANGED
+- Для безпечного повного запиту з номером будинку в Полтаві або без явно введеного населеного пункту адмінка використовує наявний обмежений адресний пошук з резервом муніципального реєстру. Явні інші населені пункти та неповний пошук лишаються на попередньому шляху.
+- Один запит, не більше 24 секунд очікування клієнтом; ручне оформлення не блокується. Дані клієнта й окремий під’їзд не передаються в резервний пошук.
+
+### FIXED
+- Вибір точного будинку зберігає під’їзд/орієнтир і не замінює адресу сусіднім будинком. За неоднозначності або збою — ручна адреса без вигаданих координат.
+- Оцінювання відповідності вулиці застосовує наявну Unicode-нормалізацію для «вул.»/«вулиця»; тип вулиці, населений пункт і номер будинку перевіряються як раніше.
+
+### PRESERVED
+- Ціни доставки, історичні маршрути, доступи, міграції, дані й бронювання не змінені. Розгортання server-side address Edge і Pages потребує окремого погодження.
+
+### TESTS
+- 17/17 targeted offline checks, including exact lookup, stale response, separate entrance, manual fallback, conflict and overflow. Existing route, index, parser and tariff fixtures; independent exact artifact review. Hosted CI, live provider and physical iPhone verification remain separate.

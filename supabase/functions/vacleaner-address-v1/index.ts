@@ -152,7 +152,10 @@ function normalizeStreet(value: unknown) {
 }
 function normalizeHouse(value: unknown) { return text(value).toLocaleLowerCase("uk-UA").replace(/\s+/g, ""); }
 function streetMatchScore(queryStreet: unknown, itemStreet: unknown) {
-  const q = normalizeStreet(queryStreet), item = normalizeStreet(itemStreet);
+  // Use the same Unicode-aware street identity as exact building matching.
+  // JavaScript word boundaries (\b) are ASCII-based and can leave Ukrainian
+  // type labels such as "вул." / "вулиця" in the scoring tokens.
+  const q = routeStreet(queryStreet).name, item = routeStreet(itemStreet).name;
   if (!q || !item) return 0;
   if (q === item) return 4;
   if (q.includes(item) || item.includes(q)) return 3;
