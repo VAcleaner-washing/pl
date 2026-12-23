@@ -1,34 +1,19 @@
 {
-  "version": "4.3.121",
-  "build": 4421,
-  "reviewMode": "public-4421-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "709cf7d14c41d4004739396bd4b1208233aed9e0",
+  "version": "4.3.122",
+  "build": 4422,
+  "reviewMode": "admin-4422-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "4c603fd73dfb0cc2ffba812e8e57c0b0237b921f",
   "applicationFixes": [
     {
-      "path": "assets/public-experience-runtime.js",
-      "sha256": "bc2e7dca505e8c977f3cf66e5f2f263ebe60a63890fa3bf4f1cb89a723a13129",
-      "reason": "Scoped customer-facing PREMIUM CLEAN display and customer-message casing, no business rule changes."
-    },
-    {
-      "path": "assets/public-quiz.js",
-      "sha256": "b9c080a2bed5e0987c114de61dfc021d4e639606c66e0c665e30804138e1764b",
-      "reason": "Scoped customer-facing PREMIUM CLEAN display and customer-message casing, no business rule changes."
-    },
-    {
-      "path": "assets/admin-v250.js",
-      "sha256": "39706d3d396371901b4b8e68ebfeff54d89d6fbcd3cd447f306c146c5a395c2e",
-      "reason": "Scoped customer-facing PREMIUM CLEAN display and customer-message casing, no business rule changes."
-    },
-    {
-      "path": "_next/static/chunks/146ntlcv_t6~w-v4041.js",
-      "sha256": "4270712548b073014e845620d2bd0e75fda3263e59406ed6889e1959d90ad97d",
-      "reason": "Scoped customer-facing PREMIUM CLEAN display and customer-message casing, no business rule changes."
+      "path": "assets/address-autocomplete.js",
+      "sha256": "bf03ce406f9e5c4fdf716d89b16c02a09ab371d9948de746b6872e63824819c3",
+      "reason": "Use existing bounded address-only municipal lookup for exact eligible admin addresses; preserve pasted entrance details on selection."
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "7d194cbbb7d008991d9e791310f30eb1e8a5afd73cecbb9c9b4ff0568e485572",
+  "artifactTreeSha256": "e32f646d963cd9e9f1ce35dadf5971cbc668e4d430fc77867f6caa83632f3710",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "44406294c01b98e2a44584b6ab9521ad1f03b7810580c0f9d1e804d1060a374b",
+  "reviewArchiveSha256": "c33a3b0ca2db169374edba51c96fba9f98781e6646bf183781ce0ebf9923f4e8",
   "baselineReviewRuns": {
     "production63": 43948184720,
     "production67": 45121509239,
@@ -86,9 +71,11 @@
     162,
     163
   ],
-  "backendFixes": [],
-  "generatedBackendVersionStamp": "4421 is presentation-only; no SQL migration or Edge deployment is required.",
-  "reviewEvidence": "Independent offline reviewer APPROVE of exact 4421 R2 277-file artifact; Chromium customer journey at 390 and 1440 px, four admin customer-copy checks and 302 visual / 12 density checks. Customer-facing PREMIUM CLEAN label across site, quiz, booking and customer communications; internal catalog labels, tariffs, booking resources and promotion semantics unchanged. Hosted CI and separate owner publication approval required. Physical iPhone not tested.",
+  "backendFixes": [
+    "Pending separate owner-authorized release: vacleaner-address-v1 index.ts exact reviewed SHA-256 bfe0fbe17ad50d79d44acea16ed5d851d7c56ad5105557d1aa513c34857ee341. Unicode-aware street identity scoring; no credential, gateway, database or migration changes. Not deployed."
+  ],
+  "generatedBackendVersionStamp": "Unrelated generated config files only receive deterministic version stamps. Only vacleaner-address-v1 code change requires separately authorized Edge rollout and readback.",
+  "reviewEvidence": "Independent offline APPROVE for R2 and exact 4422 production tree, draft CI scope only. Canonical builder reconstructed 4421 277/277 and generated 4422 277/277; independent SHA matches; 191 unchanged, 84 version stamps only, two intended content changes. R2 17/17 new, 58 historical, 22 suburban, 12 parser parity, 128 tariff scenarios, 20 index, route API fixtures all green. R1 negative selection controls reproduced. Physical iPhone and live provider unverified; no live deployment; hosted gates and separate owner permission required. ZIP assembled from verified tree.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",

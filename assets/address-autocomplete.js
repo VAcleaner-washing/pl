@@ -198,10 +198,23 @@ function selectItem(ctx,index){
   const item=ctx.items[index];if(!item)return;
   ctx.abort?.abort();ctx.quoteAbort?.abort();ctx.quoteAbort=null;clearTimeout(ctx.timer);
   ctx.registryAttribution=item.provider==='poltava_municipal_registry';
+  // A pasted address can contain the separate entrance/orientation suffix.
+  // Move it before replacing the address, keeping any independently entered
+  // detail. If the combined value will not fit, keep both fields untouched.
+  const typedDetail=splitStored(ctx.input.value).details;
+  let selectedAddress=item.address;
+  if(ctx.details&&typedDetail){
+    const detail=String(ctx.details.value||'').trim().replace(/\s+/g,' ');
+    const inline=typedDetail.replace(/\s+/g,' ');
+    const combined=[...new Set([detail,inline].filter(Boolean))].join('; ');
+    if(combined.length>120){closeList(ctx);setStatus(ctx,'manual','Уточніть під’їзд або орієнтир в окремому полі — дані не змінено.',false);return}
+    ctx.details.value=combined;
+    selectedAddress=splitStored(item.address).base;
+  }
   ctx.setting=true;
-  setInputValue(ctx.input,item.address);
+  setInputValue(ctx.input,selectedAddress);
   ctx.setting=false;
-  ctx.selected=item.houseNumber?item.address:'';
+  ctx.selected=item.houseNumber?selectedAddress:'';
   if(item.houseNumber){
     clearMeta(ctx.input);
     const manual=Boolean(item.manualAddress||item.approximateCoordinates);
@@ -268,21 +281,28 @@ function addressVariants(raw){
 async function search(ctx){
   const q=String(ctx.input.value||'').trim();
   if(q.length<3){closeList(ctx);setStatus(ctx,'hint','Введіть вулицю й номер будинку — знайдемо адресу та порахуємо доставку.');return}
+  // The existing address-only lookup can also suggest an exact municipal
+  // building to the admin. It is already available to this site's public form;
+  // do not add privileges or send customer/entrance fields to the provider.
+  const parsed=parseDeliveryAddress(q);
+  const adminMunicipal=ctx.mode==='admin'&&parsed.safe&&Boolean(parsed.house)&&(!parsed.settlement||historicalRouteSettlement(parsed.settlement)==='полтава');
+  const addressOnlyLookup=ctx.mode==='public'||adminMunicipal;
+  const lookupQuery=adminMunicipal?[parsed.settlement,parsed.street,parsed.house].filter(Boolean).join(', '):q;
   ctx.abort?.abort();const controller=new AbortController();ctx.abort=controller;
   const owns=()=>ctx.abort===controller&&ctx.input.isConnected&&String(ctx.input.value||'').trim()===q;
   const timer=setTimeout(()=>{
     if(!owns())return;
     controller.abort();ctx.abort=null;closeList(ctx);
     setStatus(ctx,'manual','Пошук адрес тимчасово недоступний. Введіть адресу вручну — менеджер перевірить її до передоплати.',false);
-  },ctx.mode==='public'?24000:12000);
+  },addressOnlyLookup?24000:12000);
   ctx.registryAttribution=false;
   setStatus(ctx,'loading',ctx.mode==='public'&&hasHouseNumber(q)?'Уточнюємо адресу. Можна продовжити з введеною адресою.':'Шукаємо адресу…',false);
   try{
     let data=null,items=[];
-    // The proxy already performs bounded variants. Never multiply the public
-    // search by four slow client-side HTTP calls.
-    for(const candidate of ctx.mode==='public'?[q]:addressVariants(q)){
-      const res=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','apikey':APIKEY},body:JSON.stringify({q:candidate,...(ctx.mode==='public'?{publicLookup:true}:{})}),signal:controller.signal});
+    // The proxy already performs bounded variants. Use one bounded request
+    // on the address-only path in either form.
+    for(const candidate of addressOnlyLookup?[lookupQuery]:addressVariants(q)){
+      const res=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','apikey':APIKEY},body:JSON.stringify({q:candidate,...(addressOnlyLookup?{publicLookup:true}:{})}),signal:controller.signal});
       if(!res.ok)continue;
       data=await res.json();
       if(!owns()||controller.signal.aborted)return;
