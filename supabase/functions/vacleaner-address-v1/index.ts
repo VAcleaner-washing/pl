@@ -253,7 +253,11 @@ const ROUTE_STREET_TYPES: Record<string,string> = {вулиця:"street",вул:
 function routePart(value: unknown) { return text(value).normalize("NFKC").toLocaleLowerCase("uk-UA").replace(/[’'ʼ`]/gu, "").replace(/[^\p{L}\p{N}]+/gu," ").trim(); }
 function routeStreet(value: unknown) {
   const tokens = routePart(value).split(" "), i = tokens.findIndex(token => Object.hasOwn(ROUTE_STREET_TYPES, token));
-  return { type: i < 0 ? "" : ROUTE_STREET_TYPES[tokens.splice(i,1)[0]], name: tokens.join(" ") };
+  const type=i<0?"":ROUTE_STREET_TYPES[tokens.splice(i,1)[0]];
+  const name=tokens.join(" ");
+  // One documented spelling alias only; a general letter substitution could
+  // incorrectly validate an unrelated street or different settlement.
+  return {type,name:name==="гулака артемовского"?"гулака артемовського":name};
 }
 function routeHouse(value: unknown) {
   const aliases: Record<string,string> = {a:"а",c:"с",e:"е",i:"і",o:"о",p:"р",x:"х",b:"в",h:"н",k:"к",m:"м",t:"т"};
@@ -296,12 +300,31 @@ function uniqueExactRoutes(items: any[], street: string, settlement: string, hou
 // distance inference. A missing/ambiguous record is a miss, never a guessed point.
 type LocalAddressRow = [string,string,string,number,number,string];
 const localBuildingsByHouse = new Map<string,LocalAddressRow[]>();
+// Deduplicate street hints from the already shipped public address snapshot.
+// A street-only suggestion is deliberately not a verified building or point.
+const localStreetNames=new Map<string,{settlement:string,street:string,name:string,type:string}>();
 for(const row of localAddressIndex.rows as LocalAddressRow[]){
   const name=routeStreet(row[1]).name,house=routeHouse(row[2]);
   if(!name||!house||!Number.isFinite(row[3])||!Number.isFinite(row[4]))continue;
   const key=JSON.stringify([name,house]);
+  const t=routeStreet(row[1]),town=routeSettlement(row[0]);
+  if(town){
+    const streetKey=JSON.stringify([town,t.name,t.type]);
+    if(!localStreetNames.has(streetKey))localStreetNames.set(streetKey,{settlement:row[0],street:row[1],name:t.name,type:t.type});
+  }
   const group=localBuildingsByHouse.get(key)||[];
   group.push(row);localBuildingsByHouse.set(key,group);
+}
+function localStreetSearch(street:string,settlement:string){
+  const target=routeStreet(street),town=routeSettlement(settlement);
+  if(target.name.length<3||!municipalInputAllowed(street,"1")||!/[\p{L}]{3}/u.test(target.name))return [];
+  const matches=[...localStreetNames.values()].filter(item=>
+    (!town||routeSettlement(item.settlement)===town)&&(!target.type||item.type===target.type)&&
+    (item.name.startsWith(target.name)||(!target.name.includes(" ")&&item.name.split(" ").some(part=>part.startsWith(target.name)))));
+  matches.sort((a,b)=>Number(b.name===target.name)-Number(a.name===target.name)||
+    Number(routeSettlement(b.settlement)==="полтава")-Number(routeSettlement(a.settlement)==="полтава")||
+    a.street.localeCompare(b.street,"uk")||a.settlement.localeCompare(b.settlement,"uk"));
+  return matches.slice(0,8).map(item=>({label:`${item.street} · ${item.settlement}`,address:`${item.settlement}, ${item.street} `,meta:"Вулиця · додайте номер будинку",street:item.street,houseNumber:"",settlement:item.settlement,areaType:isPoltavaSettlement(item.settlement)?"city":"outside",lat:null,lon:null,distanceKm:null,provider:"osm_local_street_index"}));
 }
 function localBuildingSearch(street:string,settlement:string,house:string,allowExplicitCity=false){
   const target=routeStreet(street),targetHouse=routeHouse(house),town=routeSettlement(settlement);
@@ -363,7 +386,8 @@ async function municipalHistoricalSearch(street: string, house: string, publicLo
     url.searchParams.set("limit","20");
     // The registry labels are "Полтава, street, house". Use a type-free query,
     // but retain the original typed street for strict response matching.
-    url.searchParams.set("key",`Полтава, ${street.replace(/^(?:вулиця|вул\.?|улица|ул\.?|провулок|пров\.?|проспект|просп\.?|бульвар|бул\.?|площа|майдан|шосе|набережна|узвіз|алея)\s+/iu, "")}${house?`, ${routeHouse(house)}`:""}`);
+    const registryStreet=routeStreet(street).name==="гулака артемовського"?"Гулака-Артемовського":street.replace(/^(?:вулиця|вул\.?|улица|ул\.?|провулок|пров\.?|проспект|просп\.?|бульвар|бул\.?|площа|майдан|шосе|набережна|узвіз|алея)\s+/iu, "");
+    url.searchParams.set("key",`Полтава, ${registryStreet}${house?`, ${routeHouse(house)}`:""}`);
     const response=await fetch(url,{signal:controller.signal,redirect:"error",headers:{Accept:"application/json",Referer:"https://mbk.rada-poltava.gov.ua/"}});
     if(!response.ok)throw new Error("registry_unavailable");
     const payload=await response.json();
@@ -486,6 +510,10 @@ Deno.serve(async (req: Request) => {
 
   const publicLookup=body?.publicLookup===true&&req.method==="POST"&&ALLOWED_ORIGINS.has(req.headers.get("origin")||"");
   const intent=parseHouseQuery(q);
+  if(intent.safe&&!intent.houseNumber){
+    const streets=localStreetSearch(intent.street,intent.settlement);
+    if(streets.length)return json(req,{suggestions:streets,provider:"OpenStreetMap / local street index",quoteProvider:"OSRM",addressSearchRadiusKm:ADDRESS_SEARCH_RADIUS_KM,providerDegraded:false});
+  }
   if(intent.safe&&intent.houseNumber){
     const indexed=localBuildingSearch(intent.street,intent.settlement,intent.houseNumber);
     if(indexed.suggestions.length||indexed.ambiguous){

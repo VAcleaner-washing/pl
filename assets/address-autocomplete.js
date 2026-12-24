@@ -316,7 +316,7 @@ async function search(ctx){
     if(document.activeElement!==ctx.input){closeList(ctx);validate(ctx,true);return}
     ctx.registryAttribution=items.some(item=>item.provider==='poltava_municipal_registry');
     renderList(ctx,items);
-    setStatus(ctx,'hint',items.some(item=>item.houseNumber&&!item.manualAddress&&!item.approximateCoordinates)?'Оберіть адресу зі списку — так маршрут відкриється точно.':'Можна продовжити з введеною адресою. Менеджер уточнить її до передоплати.');
+    setStatus(ctx,'hint',items.some(item=>item.houseNumber&&!item.manualAddress&&!item.approximateCoordinates)?'Оберіть адресу зі списку — так маршрут відкриється точно.':!parsed.house&&items.some(item=>!item.houseNumber)?'Оберіть вулицю зі списку, потім введіть номер будинку.':'Можна продовжити з введеною адресою. Менеджер уточнить її до передоплати.');
   }catch(err){
     if(!owns()||err?.name==='AbortError')return;
     closeList(ctx);setStatus(ctx,'manual','Введіть адресу вручну — менеджер перевірить її до передоплати.',false);
@@ -402,7 +402,9 @@ function historicalRouteStreet(value){
   const types={вулиця:'street',вул:'street',улица:'street',ул:'street',провулок:'lane',пров:'lane',переулок:'lane',пер:'lane',проспект:'avenue',просп:'avenue',бульвар:'boulevard',бул:'boulevard',площа:'square',майдан:'square',шосе:'highway',набережна:'embankment',узвіз:'descent',алея:'alley'};
   const tokens=String(value||'').toLocaleLowerCase('uk-UA').replace(/[’'ʼ`]/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(/\s+/);
   const index=tokens.findIndex(token=>Object.hasOwn(types,token)),type=index<0?'':types[tokens.splice(index,1)[0]];
-  return {name:tokens.join(' '),type};
+  // Keep the exact street spelling alias aligned with the address proxy.
+  const name=tokens.join(' ');
+  return {name:name==='гулака артемовского'?'гулака артемовського':name,type};
 }
 function historicalRouteHouse(value){
   const aliases={a:'а',c:'с',e:'е',i:'і',o:'о',p:'р',x:'х',b:'в',h:'н',k:'к',m:'м',t:'т'};

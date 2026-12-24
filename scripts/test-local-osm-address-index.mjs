@@ -56,4 +56,11 @@ const choices=await f.send({q:'Тестова 1',publicLookup:true});
 assert.deepEqual(new Set(choices.suggestions.map(x=>x.settlement)),new Set(['Щербані','Полтава']));assert.equal(f.calls(),0);count++;
 const suffix=await f.send({q:'Розсошенці, Тестова 7a',publicLookup:true});
 assert.equal(suffix.suggestions.length,1);assert.equal(suffix.suggestions[0].houseNumber,'7А');assert.equal(f.calls(),0);count++;
+// Verify against the shipped public index, without querying a house or provider.
+const streetOnly=harness();
+const hints=await streetOnly.send({q:'Гулака',publicLookup:true});
+assert.deepEqual(new Set(hints.suggestions.map(x=>x.street)),new Set(['вулиця Гулака-Артемовського','провулок Гулака-Артемовського']));
+assert(hints.suggestions.every(x=>!x.houseNumber&&x.lat===null&&x.lon===null&&x.distanceKm===null));
+assert.equal(streetOnly.calls(),0);count++;
+console.log('PASS actual public snapshot street prefix: city street and lane, no provider requests');
 console.log(count+'/'+count+' index tests passed');
