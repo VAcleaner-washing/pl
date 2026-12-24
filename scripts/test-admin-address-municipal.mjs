@@ -9,7 +9,7 @@ const js=fs.readFileSync(root+'/assets/address-autocomplete.js','utf8');
 const ts=stripTypeScriptTypes(fs.readFileSync(root+'/supabase/functions/vacleaner-address-v1/index.ts','utf8').replace(/^import[^\n]+\n/gm,''),{mode:'transform'});
 const take=(source,a,b)=>{const start=source.indexOf(a),end=source.indexOf(b,start);assert(start>=0&&end>start);return source.slice(start,end)};
 let handler,registry=[],photon=[],offline=false,providerCalls=[];
-vm.runInNewContext(ts,{localAddressIndex:{rows:[['Полтава','вулиця Прикладна','25',49.58,34.55,'fixture'],['Полтава','провулок Прикладна','27',49.58,34.55,'fixture2']],radiusKm:20},Deno:{env:{get:()=> 'fixture'},serve:fn=>{handler=fn}},createClient:()=>{throw Error('unexpected auth/db call')},Request,Response,URL,AbortController,setTimeout,clearTimeout,console,fetch:async url=>{
+vm.runInNewContext(ts,{localAddressIndex:{rows:[['Полтава','вулиця Прикладна','25',49.58,34.55,'fixture'],['Полтава','провулок Прикладна','27',49.58,34.55,'fixture2'],['Полтава','вулиця Гулака-Артемовського','9101',49.58,34.55,'fixture3'],['Полтава','провулок Гулака-Артемовського','9102',49.58,34.55,'fixture4'],['Розсошенці','вулиця Гулака-Контрольна','9103',49.55,34.51,'fixture5']],radiusKm:20},Deno:{env:{get:()=> 'fixture'},serve:fn=>{handler=fn}},createClient:()=>{throw Error('unexpected auth/db call')},Request,Response,URL,AbortController,setTimeout,clearTimeout,console,fetch:async url=>{
  const u=new URL(url);providerCalls.push(u);
  if(u.hostname==='mbk.rada-poltava.gov.ua')return offline?Response.json({}, {status:503}):Response.json({data:registry});
  if(u.hostname==='photon.komoot.io')return Response.json({features:photon});
@@ -65,8 +65,29 @@ await check('explicit suburb uses existing path and no municipal lookup',async()
 await check('bare exact suburban result preserves settlement, no city fallback',async()=>{
  photon=[feature('Розсошенці')];const a=await run('вул. Прикладна 30');assert(a.rendered.some(x=>x.settlement==='Розсошенці'&&!x.manualAddress));assert.equal(registryCalls().length,0);
 });
-await check('street-only admin remains on old bounded behavior',async()=>{
- const a=await run('Прикладна');assert(a.requests.every(x=>!x.publicLookup));assert.equal(registryCalls().length,0);assert.equal(a.timers[0].ms,12000);
+await check('street-only admin returns local typed street choices, no coordinates or provider calls',async()=>{
+ const a=await run('Прикладна');
+ assert(a.requests.every(x=>!x.publicLookup));assert.equal(providerCalls.length,0);assert.equal(a.timers[0].ms,12000);
+ assert.equal(a.rendered.length,2);assert(a.rendered.every(x=>!x.houseNumber&&x.lat===null&&x.lon===null&&x.distanceKm===null));
+});
+await check('partial street name offers city street and lane, no house or coordinates',async()=>{
+ const a=await run('Гулака');
+ assert.equal(providerCalls.length,0);
+ assert.deepEqual(new Set(a.rendered.map(x=>x.street)),new Set(['вулиця Гулака-Артемовського','провулок Гулака-Артемовського','вулиця Гулака-Контрольна']));
+ assert(a.rendered.every(x=>!x.houseNumber&&x.lat===null&&x.lon===null&&x.distanceKm===null));
+ assert(a.rendered.every(x=>x.label.includes(x.settlement)));
+ assert.equal(a.status.at(-1).message,'Оберіть вулицю зі списку, потім введіть номер будинку.');
+});
+await check('street prefix in specific settlement and type excludes other options',async()=>{
+ const a=await run('Полтава, пров. Гулака');
+ assert.equal(a.rendered.length,1);assert.equal(a.rendered[0].street,'провулок Гулака-Артемовського');assert.equal(a.rendered[0].settlement,'Полтава');
+ assert.equal(providerCalls.length,0);
+});
+await check('unknown prefix falls through existing provider',async()=>{
+ await run('НевідомаКонтрольна');assert(providerCalls.length>0);
+});
+await check('private embedded fields are never turned into street hints',async()=>{
+ const a=await run('Гулака, під’їзд 2');assert.equal(a.rendered.filter(x=>!x.houseNumber).length,0);assert.equal(providerCalls.length,0);
 });
 await check('embedded private details do not trigger municipal lookup',async()=>{
  const a=await run('вул. Прикладна 30, під’їзд 2');assert(a.requests.every(x=>!x.publicLookup));assert.equal(providerCalls.length,0);
@@ -109,5 +130,48 @@ await check('manual row retains pasted detail once and does not verify or quote'
 await check('overflow keeps original address and existing detail intact without starting quote',async()=>{
  const q='вул. Прикладна 30 · під’їзд 2',detail='а'.repeat(120);
  const a=choose(q,detail,verified);assert.equal(a.input.value,q);assert.equal(a.details.value,detail);assert.equal(a.quotes.length,0);assert.equal(a.statuses.at(-1).type,'manual');
+});
+// Synthetic house number: tests the documented street spelling, not a customer's address.
+const aliasHouse='9100';
+const aliasStreet='вулиця Гулака-Артемовського';
+const typedAlias='Гулака Артемовского';
+await check('Russian street-name alias: canonical municipal query and exact verified building',async()=>{
+ registry=[addr(aliasStreet,aliasHouse)];
+ const a=await run(typedAlias+' '+aliasHouse);
+ assert.equal(a.requests.length,1);
+ assert.equal(registryCalls().length,1);
+ assert.equal(registryCalls()[0].searchParams.get('key'),'Полтава, Гулака-Артемовського, '+aliasHouse);
+ assert.equal(a.rendered.length,1);
+ assert.equal(a.rendered[0].houseNumber,aliasHouse);
+ assert.equal(a.rendered[0].street,aliasStreet);
+ assert.equal(a.rendered[0].manualAddress,undefined);
+});
+await check('Russian alias never verifies a different house, type or similarly named street',async()=>{
+ registry=[addr(aliasStreet,'9101'),addr('провулок Гулака-Артемовського',aliasHouse),addr('вулиця Артемовського',aliasHouse)];
+ const a=await run('ул. '+typedAlias+' '+aliasHouse);
+ assert(a.rendered[0].manualAddress);
+ assert.equal(a.rendered[0].lat,null);
+});
+await check('untyped Russian alias with distinct street/lane points remains manual',async()=>{
+ registry=[addr(aliasStreet,aliasHouse),addr('провулок Гулака-Артемовського',aliasHouse,34.551,49.581)];
+ const a=await run(typedAlias+' '+aliasHouse);
+ assert(a.rendered[0].manualAddress);assert.equal(a.rendered[0].lat,null);
+});
+await check('Russian alias with primary exact building needs no registry',async()=>{
+ photon=[feature('Полтава',aliasStreet,aliasHouse)];
+ const a=await run('ул. '+typedAlias+' '+aliasHouse);
+ assert(a.rendered.some(x=>x.houseNumber===aliasHouse&&!x.manualAddress));
+ assert.equal(registryCalls().length,0);
+});
+await check('unrelated similar street does not become alias',async()=>{
+ registry=[addr(aliasStreet,aliasHouse)];
+ const a=await run('Артемовского '+aliasHouse);
+ assert(a.rendered[0].manualAddress);assert.equal(a.rendered[0].lat,null);
+});
+await check('selecting street prefix clears prior verified metadata and never starts quote',async()=>{
+ const result=choose('Гулака','',{address:'Полтава, вулиця Гулака-Артемовського ',street:aliasStreet,settlement:'Полтава',houseNumber:'',lat:null,lon:null,distanceKm:null,provider:'osm_local_street_index'});
+ assert.equal(result.input.value,'Полтава, вулиця Гулака-Артемовського ');
+ assert.equal(result.input.dataset.vacAddressSelected,undefined);
+ assert.equal(result.quotes.length,0);assert.equal(result.ctx.selected,'');
 });
 console.log(count+'/'+(count+failed)+' passed');if(failed)process.exitCode=1;

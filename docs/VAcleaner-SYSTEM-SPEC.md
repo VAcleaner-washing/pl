@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.122
-**Baseline build:** 4422
+**Baseline version:** 4.3.123
+**Baseline build:** 4423
 **Останнє оновлення:** 2026-12-23
 **Власник логіки:** VAcleaner  
 
@@ -7174,3 +7174,20 @@ Normal Operations на точному candidate запускає `admin_payment_
 
 ### TESTS
 - 17/17 targeted offline checks, including exact lookup, stale response, separate entrance, manual fallback, conflict and overflow. Existing route, index, parser and tariff fixtures; independent exact artifact review. Hosted CI, live provider and physical iPhone verification remain separate.
+
+# Change record — v4.3.123 / 4423
+
+### ADDED
+- Регресії для часткової назви вулиці, підказок типів вулиця/провулок і точного альтернативного написання.
+
+### CHANGED
+- Адмінка пропонує вулиці за початком назви та просить ввести номер будинку після вибору.
+
+### FIXED
+- Пошук за «Гулака» та альтернативним написанням повної назви; підказки без номера не видаються за точну адресу.
+
+### PRESERVED
+- Без змін тарифів, бронювань, права доступу, схеми БД чи міграцій.
+
+### TESTS
+- Незалежне офлайн APPROVE точного R2: 29/29 цільових, 21/21 індекс, 22/22 передмістя, 128 тарифних випадків. Повна CI та перевірка живого релізу окремо.
