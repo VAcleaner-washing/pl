@@ -41,11 +41,13 @@ def pages_server(root):
         thread.join(timeout=5)
 
 
-def fixtures():
+def fixtures(*, include_actual_delivery=False):
     puzzi = smoke.booking('00000000-0000-4000-8000-000000000081', 'VAC-ROUTE-PUZZI', 'issued', 0, 1)
     puzzi.update(base_amount=800, total_amount=800)
     combo = smoke.booking('00000000-0000-4000-8000-000000000082', 'VAC-ROUTE-COMBO', 'issued', 0, 1, 'combo', 'Puzzi + SC 2')
     combo.update(base_amount=1200, total_amount=1200, prepayment_amount=0, prepayment_paid=False, deposit_amount=1400)
+    if not include_actual_delivery:
+        return [puzzi, combo]
     actual = smoke.booking('00000000-0000-4000-8000-000000000083', 'VAC-ROUTE-ACTUAL', 'issued', 0, 1)
     # This delivery scenario belongs to a different synthetic customer.
     # Preserve the original two-booking client history in mobile_forms_qa.
@@ -56,8 +58,8 @@ def fixtures():
     return [puzzi, combo, actual]
 
 
-def api_handler(config):
-    bookings = fixtures()
+def api_handler(config, *, include_actual_delivery=False):
+    bookings = fixtures(include_actual_delivery=include_actual_delivery)
     smoke.BOOKINGS = bookings
     fallback = smoke.make_api_handler(config)
 
@@ -187,7 +189,7 @@ def main():
                 label = f'{width}-route-{number}'
                 context = browser.new_context(viewport={'width': width, 'height': 1000}, service_workers='block')
                 context.add_init_script(smoke.session_script())
-                smoke.install_routes(context, base, api_handler(config))
+                smoke.install_routes(context, base, api_handler(config, include_actual_delivery=True))
                 page = context.new_page()
                 errors = []
                 page.on('pageerror', lambda error: errors.append(str(error)))

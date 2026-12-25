@@ -18,8 +18,8 @@ from modal_keyboard_qa import KEYBOARD_FIXTURE, expense_keyboard
 from admin_entrypoint_finance_qa import exercise as finance_exercise, fixtures, pages_server
 
 
-def readonly_api(config, forbidden):
-    bookings = fixtures()
+def readonly_api(config, forbidden, *, include_actual_delivery=False):
+    bookings = fixtures(include_actual_delivery=include_actual_delivery)
     for row in bookings:
         if row['customer_phone'] == '+380951111111':
             row.update(customer_name='Тестова Олександра Олександрівна', customer_telegram='@test_client')
@@ -226,7 +226,7 @@ def main():
                 context.add_init_script(smoke.session_script())
                 if mode == 'standalone':
                     context.add_init_script("Object.defineProperty(navigator,'standalone',{get:()=>true})")
-                smoke.install_routes(context, base, readonly_api(config, forbidden))
+                smoke.install_routes(context, base, readonly_api(config, forbidden, include_actual_delivery=True))
                 page = context.new_page()
                 errors = []
                 page.on('pageerror', lambda error: errors.append(str(error)))
