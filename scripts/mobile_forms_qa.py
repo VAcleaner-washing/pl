@@ -21,7 +21,8 @@ from admin_entrypoint_finance_qa import exercise as finance_exercise, fixtures, 
 def readonly_api(config, forbidden):
     bookings = fixtures()
     for row in bookings:
-        row.update(customer_name='Тестова Олександра Олександрівна', customer_telegram='@test_client')
+        if row['customer_phone'] == '+380951111111':
+            row.update(customer_name='Тестова Олександра Олександрівна', customer_telegram='@test_client')
     smoke.BOOKINGS = bookings
     fallback = smoke.make_api_handler(config)
     client = {'phone': '+380951111111', 'name': bookings[0]['customer_name'],
@@ -128,7 +129,12 @@ def client_card(page, checks, label, width):
     form = page.locator('#clientEditor')
     expect(form).to_be_visible()
     checks.check(form.locator('h2').inner_text() == 'Тестова Олександра Олександрівна', label+': long client name preserved')
-    checks.check(form.locator('.client-rental-history article').count() == 2, label+': full rental history preserved')
+    history = form.locator('.client-rental-history article')
+    history_ids = history.locator('[data-client-booking]').evaluate_all('els=>els.map(el=>el.dataset.clientBooking).sort()')
+    checks.check(history.count() == 2 and history_ids == [
+        '00000000-0000-4000-8000-000000000081',
+        '00000000-0000-4000-8000-000000000082',
+    ], label+': full rental history preserved for the selected client only')
     values = form.locator('.client-editor-summary strong').all_text_contents()
     checks.check(values[0] == '0' and smoke.normalized_text(values[1]) == '0 грн', label+': completed-only client statistics preserved')
     if width <= 900:

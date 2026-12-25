@@ -47,7 +47,11 @@ def fixtures():
     combo = smoke.booking('00000000-0000-4000-8000-000000000082', 'VAC-ROUTE-COMBO', 'issued', 0, 1, 'combo', 'Puzzi + SC 2')
     combo.update(base_amount=1200, total_amount=1200, prepayment_amount=0, prepayment_paid=False, deposit_amount=1400)
     actual = smoke.booking('00000000-0000-4000-8000-000000000083', 'VAC-ROUTE-ACTUAL', 'issued', 0, 1)
-    actual.update(fulfillment='delivery', delivery_amount=250, total_amount=950)
+    # This delivery scenario belongs to a different synthetic customer.
+    # Preserve the original two-booking client history in mobile_forms_qa.
+    actual.update(fulfillment='delivery', delivery_amount=250, total_amount=950,
+                  customer_phone='+380951111112', customer_name='Тестовий клієнт доставки',
+                  customer_telegram='@test_delivery_client')
     actual['extras']['delivery'] = {'outbound_method':'delivery','return_method':'pickup','legs':2,'factor':1,'round_trip_amount':250,'amount':250,'trip_multiplier':4,'zone':'local'}
     return [puzzi, combo, actual]
 
