@@ -91,3 +91,40 @@ export function settlementConfirmation(body, finance) {
   }
   return { ok: true, error: "", legacy: false, refundPaid, duePaid };
 }
+
+// Actual delivery at rental close. Keep the agreed historical price, not today's tariff.
+export function returnDeliveryPlan(booking) {
+  const d=booking?.extras?.delivery||{}, a=d.actual;
+  const bool=(v)=>typeof v==="boolean";
+  const whole=(v)=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=0&&v<=100000;
+  if(a&&a.planned&&bool(a.outbound)&&bool(a.return)&&bool(a.planned.outbound)&&bool(a.planned.return)&&whole(a.planned.amount)&&(a.full_amount===null||whole(a.full_amount))){
+    return {outbound:a.outbound,return:a.return,planned:a.planned,fullAmount:a.full_amount};
+  }
+  const plannedOutbound=d.outbound_method==="delivery"?true:d.outbound_method==="pickup"?false:booking?.fulfillment==="delivery";
+  const plannedReturn=d.return_method==="pickup"?true:d.return_method==="return_to_location"?false:booking?.fulfillment==="delivery";
+  const legs=Number(plannedOutbound)+Number(plannedReturn);
+  const amount=whole(Number(booking?.delivery_amount??0))?Number(booking?.delivery_amount??0):0;
+  const roundTrip=Number(d.round_trip_amount);
+  let fullAmount=null;
+  if(legs&&d.quote_required!==true){
+    if(legs===2)fullAmount=amount;
+    else if(whole(roundTrip)&&Math.round(roundTrip/2)===amount)fullAmount=roundTrip;
+    else if(whole(amount*2))fullAmount=amount*2;
+  }
+  return {outbound:plannedOutbound,return:plannedReturn,planned:{outbound:plannedOutbound,return:plannedReturn,amount,fulfillment:booking?.fulfillment==="delivery"?"delivery":"pickup",zone:typeof d.zone==="string"?d.zone:"snapshot"},fullAmount};
+}
+/** @returns {{ok:false,error:string}|{ok:true,amount:number,legs:number,fullAmount:number|null,actual:{outbound:boolean,return:boolean,amount:number,full_amount:number|null,planned:any}}} */
+export function returnDeliveryQuote(booking,outbound,back,enteredFullAmount) {
+  const plan=returnDeliveryPlan(booking);
+  if(typeof outbound!=="boolean"||typeof back!=="boolean")return {ok:false,error:"invalid_actual_delivery"};
+  const legs=Number(outbound)+Number(back);
+  let full=plan.fullAmount;
+  if(full===null&&legs){
+    if(typeof enteredFullAmount!=="number"||!Number.isSafeInteger(enteredFullAmount)||enteredFullAmount<=0||enteredFullAmount>100000)return {ok:false,error:"actual_delivery_tariff_required"};
+    full=enteredFullAmount;
+  }
+  // Explicit input is only accepted when an agreed historical tariff is missing.
+  if(plan.fullAmount!==null&&enteredFullAmount!==undefined&&enteredFullAmount!==null&&enteredFullAmount!==plan.fullAmount)return {ok:false,error:"actual_delivery_tariff_mismatch"};
+  const amount=legs?Math.round(full*legs/2):0;
+  return {ok:true,amount,legs,fullAmount:full,actual:{outbound,return:back,amount,full_amount:full,planned:plan.planned}};
+}

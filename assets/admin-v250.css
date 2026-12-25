@@ -7477,3 +7477,21 @@ html.keyboard-open #layer .modal .admin-screen-back{top:10px}
 .payment-confirm-body #paymentConfirmStatus:not([hidden]){color:#f2ce8f;text-align:left}
 .payment-confirm-form>footer{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:8px;padding:12px 16px 16px;min-height:0;box-shadow:none}
 .payment-confirm-form>footer .btn{font-size:13px;min-height:44px;width:100%;padding-inline:8px}
+
+/* 4424: actual delivery is an input in factual data, not a discount. */
+.finance-form .actual-delivery-control{grid-column:1/-1;min-width:0;padding:12px 0;border-bottom:1px solid var(--border,#283237)}
+.actual-delivery-head{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#e9edef;font-size:14px}
+.actual-delivery-head strong:last-child{color:#edbd64;white-space:nowrap}
+.actual-delivery-planned{display:block;margin:5px 0 10px;color:#9ba5a9;font-size:11px;line-height:1.4}
+.actual-delivery-legs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.actual-delivery-leg{display:flex;align-items:center;gap:8px;min-width:0;padding:10px 8px;border:1px solid #2a3438;border-radius:12px;background:#10171a;cursor:pointer;min-height:58px}
+.actual-delivery-leg.selected,.actual-delivery-leg:has(input:checked){border-color:#c79b4c;background:#252319}
+.actual-delivery-leg input{flex:none;inline-size:20px;block-size:20px;margin:0;accent-color:#efbd64}
+.actual-delivery-leg span{min-width:0;display:flex;flex-direction:column;gap:4px}
+.actual-delivery-leg small{font-size:9px;color:#9ba5a9;line-height:1.25}
+.actual-delivery-leg b{font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.actual-delivery-leg.selected b{color:#eac16c}
+.actual-delivery-control>.field-help{display:block;margin-top:8px;font-size:11px;line-height:1.4}
+.actual-delivery-tariff{margin-top:10px}
+.actual-delivery-tariff[hidden]{display:none}
+@media(max-width:355px){.actual-delivery-leg{gap:6px;padding:8px 6px}.actual-delivery-leg input{inline-size:18px;block-size:18px}.actual-delivery-leg small{font-size:8.5px}}

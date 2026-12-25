@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {settlementConfirmation, settlementFromBooking, selectedExtrasAmount} from '../supabase/functions/vacleaner-admin-bookings-v3/settlement.mjs';
 import {discountInfo} from '../supabase/functions/vacleaner-admin-bookings-v3/pricing.mjs';
 
@@ -88,3 +89,11 @@ const cappedFixed=discountInfo({manualDiscountType:'fixed',manualDiscountValue:5
 assert.equal(cappedFixed.amount,700); assert.equal(cappedFixed.baseAmount,0);
 
 console.log('Finance tests passed: selected extras are charged immediately.');
+
+// Browser quote functions must match the exact backend implementation.
+{
+  const source=fs.readFileSync('assets/admin-v250.js','utf8');
+  const backend=fs.readFileSync('supabase/functions/vacleaner-admin-bookings-v4/settlement.mjs','utf8');
+  const extract=s=>s.slice(s.indexOf('// Actual delivery at rental close.'), s.indexOf('function openFinance(')>-1?s.indexOf('function openFinance('):s.length).trim().replace(/^export /gm,'');
+  assert.equal(extract(source),extract(backend));
+}
