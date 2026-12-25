@@ -1866,8 +1866,13 @@ Deno.serve(async (request)=>{
             const depositAmount = cleanInt(body.depositAmount ?? current.deposit_amount, 100000), depositPaid = body.depositPaid === true || current.deposit_paid === true;
             const currentExtras = current.extras && typeof current.extras === "object" ? current.extras : {};
             const actualProvided = Object.prototype.hasOwnProperty.call(body, "actualDeliveryOutbound") || Object.prototype.hasOwnProperty.call(body, "actualDeliveryReturn") || Object.prototype.hasOwnProperty.call(body, "actualDeliveryRoundTripAmount");
-            if (actualProvided && (current.status !== "issued" || current.deposit_returned === true)) return json({
+            const hasActualDelivery = Boolean(currentExtras.delivery?.actual && typeof currentExtras.delivery.actual === "object");
+            if ((actualProvided || hasActualDelivery) && (current.status !== "issued" || current.deposit_returned === true)) return json({
                 error: "invalid_actual_delivery_status"
+            }, 409);
+            const hasFinanceRevision = Object.prototype.hasOwnProperty.call(body, "expectedBookingUpdatedAt");
+            if ((actualProvided || hasActualDelivery || hasFinanceRevision) && (typeof current.updated_at !== "string" || !Number.isFinite(Date.parse(current.updated_at)) || body.expectedBookingUpdatedAt !== current.updated_at)) return json({
+                error: "booking_edit_conflict"
             }, 409);
             const actualQuote = actualProvided ? returnDeliveryQuote(current, body.actualDeliveryOutbound, body.actualDeliveryReturn, body.actualDeliveryRoundTripAmount) : null;
             if (actualQuote && !actualQuote.ok) return json({
@@ -1923,7 +1928,7 @@ Deno.serve(async (request)=>{
                 };
             }) : [];
             const discount = discountInfo(body, rawBase, currentExtras);
-            if (currentExtras?.referral_reward?.id && discount.referralRewardAmount <= 0) await releaseClaimedReferralReward(supabase, bookingId);
+            const shouldReleaseReferral = Boolean(currentExtras?.referral_reward?.id && discount.referralRewardAmount <= 0);
             const discountedExtras = {
                 ...currentExtras,
                 ...revisedDelivery ? {
@@ -1967,7 +1972,7 @@ Deno.serve(async (request)=>{
                     }
                 }
             };
-            const finance = settlementFromBooking(calculationInput, catalog, defaultCatalog), now = new Date().toISOString();
+            const finance = settlementFromBooking(calculationInput, catalog, defaultCatalog), now = new Date(Math.max(Date.now(), (Date.parse(current.updated_at || "") || 0) + 1)).toISOString();
             const extras = {
                 ...discountedExtras,
                 gifts: {
@@ -2018,18 +2023,15 @@ Deno.serve(async (request)=>{
                 issue_payment_paid_at: null,
                 updated_at: now
             }).eq("id", bookingId);
-            if (actualProvided) {
-                financeWrite = financeWrite.eq("status", "issued");
-                if (current.updated_at) financeWrite = financeWrite.eq("updated_at", current.updated_at);
-            }
+            financeWrite = financeWrite.eq("status", current.status);
+            financeWrite = current.updated_at == null ? financeWrite.is("updated_at", null) : financeWrite.eq("updated_at", current.updated_at);
+            if (typeof current.deposit_returned === "boolean") financeWrite = financeWrite.eq("deposit_returned", current.deposit_returned);
             const { data, error } = await financeWrite.select("*").maybeSingle();
-            if (actualProvided && !data && (!error || error.code === "PGRST116")) return json({
+            if (!data && (!error || error.code === "PGRST116")) return json({
                 error: "booking_edit_conflict"
             }, 409);
             if (error) throw error;
-            if (!data) return json({
-                error: "invalid_booking"
-            }, 404);
+            if (shouldReleaseReferral) await releaseClaimedReferralReward(supabase, bookingId);
             await tagAudit(supabase, bookingId, userData.user.id, "edge:save_finance", actionStartedAt);
             return json({
                 booking: data,
@@ -2061,11 +2063,22 @@ Deno.serve(async (request)=>{
                 finance
             }, 409);
             const amountsConfirmed = Object.prototype.hasOwnProperty.call(body, "expectedRefundAmount") || Object.prototype.hasOwnProperty.call(body, "expectedDueAmount");
-            if (amountsConfirmed && (body.expectedRefundAmount !== finance.refundAmount || body.expectedDueAmount !== finance.dueAmount)) return json({
+            const currentExtras = current.extras && typeof current.extras === "object" ? current.extras : {};
+            const hasActualDelivery = Boolean(currentExtras.delivery?.actual && typeof currentExtras.delivery.actual === "object");
+            const revisionConfirmed = Object.prototype.hasOwnProperty.call(body, "expectedFinanceUpdatedAt");
+            if ((hasActualDelivery || amountsConfirmed) && (body.expectedRefundAmount !== finance.refundAmount || body.expectedDueAmount !== finance.dueAmount)) return json({
                 error: "settlement_mismatch",
                 finance
             }, 409);
-            const now = new Date().toISOString(), currentExtras = current.extras && typeof current.extras === "object" ? current.extras : {};
+            if ((hasActualDelivery || revisionConfirmed) && (typeof current.updated_at !== "string" || !Number.isFinite(Date.parse(current.updated_at)) || body.expectedFinanceUpdatedAt !== current.updated_at)) return json({
+                error: "settlement_mismatch",
+                finance
+            }, 409);
+            if (hasActualDelivery && (current.status !== "issued" || current.deposit_returned === true)) return json({
+                error: "invalid_transition",
+                finance
+            }, 409);
+            const now = new Date(Math.max(Date.now(), (Date.parse(current.updated_at || "") || 0) + 1)).toISOString();
             const allocation = equipmentRevenueAllocationSnapshot(current, catalog, now);
             const extras = {
                 ...currentExtras,
@@ -2102,7 +2115,9 @@ Deno.serve(async (request)=>{
                 hold_expires_at: null,
                 updated_at: now
             }).eq("id", bookingId);
-            if (amountsConfirmed && current.updated_at) settlementWrite = settlementWrite.eq("updated_at", current.updated_at);
+            settlementWrite = settlementWrite.eq("status", current.status);
+            settlementWrite = current.updated_at == null ? settlementWrite.is("updated_at", null) : settlementWrite.eq("updated_at", current.updated_at);
+            if (typeof current.deposit_returned === "boolean") settlementWrite = settlementWrite.eq("deposit_returned", current.deposit_returned);
             const { data, error } = await settlementWrite.select("*").maybeSingle();
             if (!data && (!error || error.code === "PGRST116")) return json({
                 error: "settlement_mismatch",

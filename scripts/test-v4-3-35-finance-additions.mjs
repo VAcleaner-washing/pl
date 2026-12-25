@@ -29,11 +29,13 @@ assert.equal(settlementFromBooking({...booking,extras:{chemistry:{used_packets:1
 const admin=fs.readFileSync('assets/admin-v250.js','utf8');
 const edge=fs.readFileSync('supabase/functions/vacleaner-admin-bookings-v4/index.ts','utf8');
 const deploy=fs.readFileSync('supabase/functions/vacleaner-admin-bookings-v4/index.deploy.js','utf8');
-assert.match(admin,/manualChargeAmount:chargeValue\(\)/,'frontend submits the finance charge');
+assert.match(admin,/charge=chargeValue\(\)/,'snapshot reads the finance charge');
+assert.match(admin,/manualChargeAmount:charge/,'frozen request submits the finance charge');
+assert.match(admin,/invoke\(draft\.payload\)/,'frontend sends the frozen finance request');
 assert.match(admin,/manualChargeReason:chargeReason\(\)/,'frontend submits a reason');
 assert.match(admin,/Math\.min\(100,packetValue\(\)\+Number/,'packet stepper allows more than eight');
-assert.match(admin,/manualCharge:chargeValue\(\)/,'live preview includes positive fee');
-assert.match(admin,/box\.innerHTML=live\(b,\{[^}]*manualCharge:chargeValue\(\)\}\)/,'unsaved positive fee must update visible live summary, not just hidden calculation');
+assert.match(admin,/manualCharge:charge\}/,'snapshot calculation includes positive fee');
+assert.match(admin,/box\.innerHTML=live\(b,\{[^}]*manualCharge:draft\.charge\}\)/,'unsaved positive fee must update visible live summary from the same snapshot');
 for(const [name,code] of [['source',edge],['deploy',deploy]]){
  assert.match(code,/manual_charge\s*:\s*manualChargeAmount\s*\?/,name+' must persist an explicit charge');
  assert.match(code,/manual_charge_reason_required/,name+' must require a reason');

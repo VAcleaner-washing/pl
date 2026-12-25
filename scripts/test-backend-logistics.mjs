@@ -129,7 +129,7 @@ for(const file of variants){
     const db=database(),call=handler(file,db),created=await call({...input,action:'create'}),saved=db.tables.vacleaner_bookings[0];
     Object.assign(saved,{status:'issued',deposit_paid:true,deposit_amount:1000,prepayment_paid:true,prepayment_amount:200});
     const req={action:'save_finance',bookingId:created.body.booking.id,usedPackets:0,storyMention:false,actualDeliveryOutbound:outbound,actualDeliveryReturn:back};
-    const result=await call(req);assert.equal(result.status,200,JSON.stringify(result.body));
+    const result=await call({...req,expectedBookingUpdatedAt:saved.updated_at});assert.equal(result.status,200,JSON.stringify(result.body));
     assert.equal(result.body.booking.delivery_amount,amount);assert.equal(result.body.booking.total_amount,700+amount);
     assert.equal(result.body.finance.refundAmount,refund);assert.equal(result.body.booking.deposit_amount,1000);
     assert.equal(result.body.booking.extras.delivery.actual.planned.amount,250);
@@ -137,11 +137,11 @@ for(const file of variants){
     assert.equal(result.body.booking.extras.delivery.actual.planned.return,true);
     assert.equal(result.body.booking.extras.delivery.trip_multiplier,(Number(outbound)+Number(back))*2);
     assert.equal(result.body.booking.fulfillment,amount?'delivery':'pickup');
-    const repeat=await call(req);assert.equal(repeat.status,200,JSON.stringify(repeat.body));assert.equal(repeat.body.booking.delivery_amount,amount);
+    const repeat=await call({...req,expectedBookingUpdatedAt:saved.updated_at});assert.equal(repeat.status,200,JSON.stringify(repeat.body));assert.equal(repeat.body.booking.delivery_amount,amount);
     const reload=await call({action:'list'});assert.equal(reload.body.bookings[0].delivery_amount,amount);
-    const reset=await call({...req,actualDeliveryOutbound:true,actualDeliveryReturn:true});assert.equal(reset.body.booking.delivery_amount,250,'retry uses original quote');
-    const bad=await call({...req,actualDeliveryOutbound:'false'});assert.equal(bad.status,400);
-    const tampered=await call({...req,actualDeliveryRoundTripAmount:1});assert.equal(tampered.status,400);
+    const reset=await call({...req,expectedBookingUpdatedAt:saved.updated_at,actualDeliveryOutbound:true,actualDeliveryReturn:true});assert.equal(reset.body.booking.delivery_amount,250,'retry uses original quote');
+    const bad=await call({...req,expectedBookingUpdatedAt:saved.updated_at,actualDeliveryOutbound:'false'});assert.equal(bad.status,400);
+    const tampered=await call({...req,expectedBookingUpdatedAt:saved.updated_at,actualDeliveryRoundTripAmount:1});assert.equal(tampered.status,400);
     saved.status='completed';const prior=JSON.stringify(saved);const denied=await call(req);assert.equal(denied.status,409);assert.equal(JSON.stringify(saved),prior);
     checks++;
   }
@@ -150,9 +150,9 @@ for(const file of variants){
     const db=database(),call=handler(file,db),created=await call({...input,action:'create',fulfillment:'pickup',deliveryOutboundMethod:'pickup',deliveryReturnMethod:'return_to_location'}),saved=db.tables.vacleaner_bookings[0];
     saved.status='issued';saved.deposit_paid=true;saved.deposit_amount=1000;saved.prepayment_paid=true;
     const req={action:'save_finance',bookingId:created.body.booking.id,usedPackets:0,storyMention:false,actualDeliveryOutbound:false,actualDeliveryReturn:false};
-    let r=await call(req);assert.equal(r.status,200,JSON.stringify(r.body));assert.equal(r.body.booking.delivery_amount,0);
-    r=await call({...req,actualDeliveryOutbound:true});assert.equal(r.status,400);assert.equal(r.body.error,'actual_delivery_tariff_required');
-    r=await call({...req,actualDeliveryOutbound:true,actualDeliveryRoundTripAmount:350});assert.equal(r.status,200,JSON.stringify(r.body));assert.equal(r.body.booking.delivery_amount,175);
+    let r=await call({...req,expectedBookingUpdatedAt:saved.updated_at});assert.equal(r.status,200,JSON.stringify(r.body));assert.equal(r.body.booking.delivery_amount,0);
+    r=await call({...req,expectedBookingUpdatedAt:saved.updated_at,actualDeliveryOutbound:true});assert.equal(r.status,400);assert.equal(r.body.error,'actual_delivery_tariff_required');
+    r=await call({...req,expectedBookingUpdatedAt:saved.updated_at,actualDeliveryOutbound:true,actualDeliveryRoundTripAmount:350});assert.equal(r.status,200,JSON.stringify(r.body));assert.equal(r.body.booking.delivery_amount,175);
     checks++;
   }
   // Existing custom one-way charge is a final amount; no second halving.
@@ -160,20 +160,54 @@ for(const file of variants){
     const db=database(),call=handler(file,db),created=await call({...input,action:'create',deliveryOutboundMethod:'pickup',deliveryReturnMethod:'pickup',deliveryAmountOverride:175}),saved=db.tables.vacleaner_bookings[0];
     saved.status='issued';saved.deposit_paid=true;saved.deposit_amount=1000;saved.prepayment_paid=true;
     const req={action:'save_finance',bookingId:created.body.booking.id,usedPackets:0,storyMention:false,actualDeliveryOutbound:false,actualDeliveryReturn:true};
-    const r=await call(req);assert.equal(r.status,200,JSON.stringify(r.body));assert.equal(r.body.booking.delivery_amount,175);
+    const r=await call({...req,expectedBookingUpdatedAt:saved.updated_at});assert.equal(r.status,200,JSON.stringify(r.body));assert.equal(r.body.booking.delivery_amount,175);
     checks++;
   }
   // A stale client confirmation cannot close a differently calculated settlement.
   {
     const db=database(),call=handler(file,db),created=await call({...input,action:'create'}),saved=db.tables.vacleaner_bookings[0];
     Object.assign(saved,{status:'issued',deposit_paid:true,deposit_amount:1000,prepayment_paid:true,prepayment_amount:200});
-    const r=await call({action:'save_finance',bookingId:created.body.booking.id,usedPackets:0,storyMention:false,actualDeliveryOutbound:true,actualDeliveryReturn:false});
+    const r=await call({action:'save_finance',bookingId:created.body.booking.id,usedPackets:0,storyMention:false,actualDeliveryOutbound:true,actualDeliveryReturn:false,expectedBookingUpdatedAt:saved.updated_at});
     assert.equal(r.status,200);assert.equal(r.body.finance.refundAmount,375);
     const before=JSON.stringify(saved);
-    const stale=await call({action:'save_deposit_return',bookingId:saved.id,returned:true,settlementConfirmed:true,refundPaid:true,duePaid:false,expectedRefundAmount:250,expectedDueAmount:0});
+    const stale=await call({action:'save_deposit_return',bookingId:saved.id,returned:true,settlementConfirmed:true,refundPaid:true,duePaid:false,expectedRefundAmount:250,expectedDueAmount:0,expectedFinanceUpdatedAt:saved.updated_at});
     assert.equal(stale.status,409);assert.equal(stale.body.error,'settlement_mismatch');assert.equal(JSON.stringify(saved),before);
-    const final=await call({action:'save_deposit_return',bookingId:saved.id,returned:true,settlementConfirmed:true,refundPaid:true,duePaid:false,expectedRefundAmount:375,expectedDueAmount:0});
+    const close={action:'save_deposit_return',bookingId:saved.id,returned:true,settlementConfirmed:true,refundPaid:true,duePaid:false};
+    for(const legacy of [close,{...close,expectedRefundAmount:375,expectedDueAmount:0},{...close,expectedRefundAmount:375,expectedDueAmount:0,expectedFinanceUpdatedAt:'2020-01-01T00:00:00.000Z'}]){
+      const rejected=await call(legacy);assert.equal(rejected.status,409);assert.equal(JSON.stringify(saved),before,'unbound or stale close cannot mutate');
+    }
+    const staleRevision=saved.updated_at;
+    const switched=await call({action:'save_finance',bookingId:saved.id,usedPackets:0,storyMention:false,actualDeliveryOutbound:false,actualDeliveryReturn:true,expectedBookingUpdatedAt:staleRevision});
+    assert.equal(switched.status,200);assert.equal(switched.body.finance.refundAmount,375);assert.notEqual(saved.updated_at,staleRevision);
+    const sameAmountStale=await call({...close,expectedRefundAmount:375,expectedDueAmount:0,expectedFinanceUpdatedAt:staleRevision});
+    assert.equal(sameAmountStale.status,409,'same refund but different actual direction requires new revision');
+    const currentClose={...close,expectedRefundAmount:375,expectedDueAmount:0,expectedFinanceUpdatedAt:saved.updated_at};
+    db.beforeBookingUpdate(row=>{row.updated_at=new Date(Date.parse(row.updated_at)+10).toISOString();row.admin_note='competing finance update'});
+    const lost=await call(currentClose);assert.equal(lost.status,409);assert.equal(saved.status,'issued');assert.equal(saved.extras.settlement.completed,false);
+    const final=await call({...currentClose,expectedFinanceUpdatedAt:saved.updated_at});
     assert.equal(final.status,200,JSON.stringify(final.body));assert.equal(final.body.booking.status,'completed');assert.equal(final.body.booking.extras.settlement.refund_amount,375);assert.equal(final.body.booking.delivery_amount,125);checks++;
+  }
+  // Simulate an ordinary legacy finance write that read the prior booking
+  // immediately before another manager committed adjusted actual delivery.
+  {
+    const db=database(),call=handler(file,db),created=await call({...input,action:'create'}),saved=db.tables.vacleaner_bookings[0];
+    Object.assign(saved,{status:'issued',deposit_paid:true,deposit_amount:1000,prepayment_paid:true,prepayment_amount:200});
+    const legacy={action:'save_finance',bookingId:saved.id,usedPackets:0,storyMention:false};
+    const now=saved.updated_at;
+    db.beforeBookingUpdate(row=>{row.delivery_amount=125;row.total_amount=825;row.extras.delivery={...row.extras.delivery,actual:{outbound:true,return:false,amount:125,full_amount:250}};row.updated_at=new Date(Date.parse(now)+10).toISOString()});
+    let r=await call(legacy);assert.equal(r.status,409);assert.equal(saved.delivery_amount,125);assert.equal(saved.total_amount,825);assert.equal(saved.extras.delivery.actual.outbound,true);
+    r=await call(legacy);assert.equal(r.status,409,'cached finance cannot edit an adjusted delivery record without its revision');checks++;
+  }
+  // A losing actual-delivery update may not release an unrelated claimed referral reward.
+  {
+    const db=database(),call=handler(file,db),created=await call({...input,action:'create'}),saved=db.tables.vacleaner_bookings[0];
+    Object.assign(saved,{status:'issued',deposit_paid:true,deposit_amount:1000,prepayment_paid:true,prepayment_amount:200});
+    const reward={id:'reward-1',status:'used',used_booking_id:saved.id,expires_at:'2099-01-01T00:00:00Z'};
+    db.tables.vacleaner_referral_rewards.push(reward);saved.extras.referral_reward={id:reward.id,amount:150};
+    const prior=structuredClone(reward);
+    db.beforeBookingUpdate(row=>{row.updated_at=new Date(Date.parse(row.updated_at)+10).toISOString();row.admin_note='winner'});
+    const r=await call({action:'save_finance',bookingId:saved.id,expectedBookingUpdatedAt:saved.updated_at,actualDeliveryOutbound:true,actualDeliveryReturn:false,usedPackets:0,manualDiscountType:'fixed',manualDiscountValue:500,manualDiscountReason:'Тест'});
+    assert.equal(r.status,409);assert.deepEqual(reward,prior);assert.equal(saved.admin_note,'winner');checks++;
   }
   console.log(`PASS ${file}: ${checks} actual-delivery HTTP/persistence scenarios`);
 }

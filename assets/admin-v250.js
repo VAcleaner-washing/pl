@@ -2086,6 +2086,14 @@ function returnDeliveryQuote(booking,outbound,back,enteredFullAmount) {
 }
 
 function openFinance(b,complete){
+const closedActual=b.extras?.delivery?.actual;
+if(!complete&&b.status==='completed'&&closedActual&&b.deposit_returned===true){
+  const settled=b.extras?.settlement,storedAmount=value=>typeof value==='number'&&Number.isFinite(value)?money(value):'—';
+  // Completed actual-delivery rentals are immutable in this workflow. Use
+  // the saved receipt rather than recomputing a historical amount.
+  modal(`<div class="modal-form finance-form" id="financeForm" data-finance-readonly="true"><header><div><small>${h(b.booking_code)}</small><h2>Розрахунок завершено</h2></div><button class="close" type="button" data-close>×</button></header><section class="modal-section"><h3>Фактична доставка</h3><p>Доставили: ${closedActual.outbound===true?'Так':'Ні'} · Забрали: ${closedActual.return===true?'Так':'Ні'}</p><div class="finance-flow-summary"><section class="finance-flow-group"><div><span>Доставка</span><strong>${storedAmount(b.delivery_amount)}</strong></div><div><span>Отримано</span><strong>${storedAmount(settled?.received_amount)}</strong></div><div><span>Витрати</span><strong>${storedAmount(settled?.expenses_amount)}</strong></div><div><span>Повернуто клієнту</span><strong>${storedAmount(settled?.refund_amount)}</strong></div><div><span>Доплата клієнта</span><strong>${storedAmount(settled?.due_amount)}</strong></div></section></div><p>Збережений розрахунок. Редагування недоступне.</p></section><footer><button class="btn" type="button" data-close>Закрити</button></footer></div>`);
+  return;
+}
 const f=calc(b),storyPolicy=returnStoryGiftPolicy(b),storyState=returnStoryGiftState(b,storyPolicy),savedDeposit=Math.max(0,Number(b.deposit_amount||depositFor(b.product_code,b.start_date,b.return_date,b.pickup_window||'morning',b.return_window||'evening'))||0),usedValue=f.used>0?String(f.used):'',manualChargeInitial=b.extras?.manual_charge||{},manualInitial=storedManualDiscount(b),loyaltyPercent=Number(b.extras?.loyalty?.percent||0),promo=b.extras?.promo||null,currentDiscountSource=b.extras?.discount?.source||'';
 const depositLocked=f.depositPaid===true;
 const depositControl=depositLocked?`<div class="finance-saved-payment deposit-saved"><div><small>Залоговий платіж, зафіксований при видачі</small><strong>${money(savedDeposit)}</strong></div><span>✓ Отримано</span><input name="depositAmount" type="hidden" value="${savedDeposit}"></div>`:`<label class="field"><span>Фактично отриманий залоговий платіж</span><div class="issue-money-control compact"><i>₴</i><input name="depositAmount" type="text" inputmode="numeric" value="${savedDeposit||''}" placeholder="0" autocomplete="off" required><em>грн</em></div><small class="field-help warning">Для старої оренди вкажіть суму, яку фактично передав клієнт.</small></label><label class="switch deposit-correction"><input name="depositWasPaid" type="checkbox"><span><b>Залоговий платіж був отриманий при видачі</b><small>Позначте, якщо платіж фактично був, але не зберігся в системі.</small></span></label>`;
@@ -2105,12 +2113,90 @@ const storyChoiceValue=()=>{if(!storyMentionValue())return'';if(storyPolicy.mode
 const storyChemistryActive=()=>storyMentionValue()&&storyChoiceValue()==='chemistry2'&&isPuzzi(b);
 const syncStoryUi=()=>{const active=storyMentionValue(),options=form.querySelector('[data-return-story-options]'),fixed=form.querySelector('[data-return-story-fixed]');if(options){options.classList.toggle('disabled',!active);options.querySelectorAll('input').forEach(input=>input.disabled=!active);options.querySelectorAll('label').forEach(label=>label.classList.toggle('selected',active&&label.querySelector('input')?.checked))}if(fixed)fixed.classList.toggle('active',active)};
 let discountController=null;const decisionFor=manual=>discountDecision(rawRentalBase(b),loyaltyPercent,promo,currentDiscountSource,manual),currentDecision=()=>decisionFor(discountController?.current?.()||manualInitial);
-const redraw=()=>{syncActualDelivery();syncStoryUi();const paid=depositWasPaid(),decision=currentDecision(),story=storyChemistryActive(),result=calc(b,{baseAmount:decision.baseAmount,deliveryAmount:actualAmount(),depositAmount:depositValue(),depositPaid:paid,used:packetValue(),story,depositReturned:form.settlementCompleted?.checked===true,manualCharge:chargeValue()});box.innerHTML=live(b,{baseAmount:decision.baseAmount,deliveryAmount:actualAmount(),depositAmount:depositValue(),depositPaid:paid,used:packetValue(),story,depositReturned:form.settlementCompleted?.checked===true,complete,manualCharge:chargeValue()});const headline=form.querySelector('#settlementHeadline'),label=form.querySelector('#settlementCheckLabel'),hint=form.querySelector('#settlementCheckHint');if(headline)headline.textContent=result.refund?`${complete?'Повернути клієнту':'До повернення клієнту'} ${money(result.refund)}`:result.due?`${complete?'Доплата від клієнта':'До доплати клієнтом'} ${money(result.due)}`:`${complete?'Фінальний':'Попередній'} баланс 0 грн`;if(label)label.textContent=result.refund?`Клієнту повернуто ${money(result.refund)}`:result.due?`Клієнт доплатив ${money(result.due)}`:'Фінальний розрахунок закрито';if(hint)hint.textContent=`Отримано ${money(result.received)} · з них залоговий платіж ${money(result.depositPaid?result.securityDeposit:0)} · витрати ${money(result.expenses)}`};
+let confirmedSignature=null,submittingFinance=false;
+const financeDraft=()=>{
+  const deposit=depositValue(),paid=depositWasPaid(),manual=discountController?.current?.()||manualInitial,decision=decisionFor(manual),story=storyChemistryActive(),quote=actualQuote(),delivery=quote?.ok?quote.amount:Number(b.delivery_amount||0),used=packetValue(),charge=chargeValue();
+  const payload={action:'save_finance',bookingId:b.id,...(b.updated_at?{expectedBookingUpdatedAt:b.updated_at}:{}),...actualPayload(),depositAmount:deposit,depositPaid:paid,usedPackets:used,storyMention:storyMentionValue(),storyGiftChoice:storyChoiceValue(),manualDiscountType:manual.type,manualDiscountValue:manual.value,manualDiscountReason:manual.reason,manualChargeAmount:charge,manualChargeReason:chargeReason()};
+  const result=calc(b,{baseAmount:decision.baseAmount,deliveryAmount:delivery,depositAmount:deposit,depositPaid:paid,used,story,manualCharge:charge});
+  const signature=JSON.stringify([payload,delivery,quote?.ok===true,quote?.fullAmount??null,result.refund,result.due,result.received,result.expenses]);
+  return Object.freeze({payload:Object.freeze(payload),result:Object.freeze(result),quote,delivery,signature,deposit,paid,used,story,charge,base:decision.baseAmount});
+};
+const redraw=()=>{syncActualDelivery();syncStoryUi();const draft=financeDraft(),result=draft.result;
+  if(form.settlementCompleted?.checked&&confirmedSignature!==draft.signature){form.settlementCompleted.checked=false;confirmedSignature=null}
+  box.innerHTML=live(b,{baseAmount:draft.base,deliveryAmount:draft.delivery,depositAmount:draft.deposit,depositPaid:draft.paid,used:draft.used,story:draft.story,depositReturned:form.settlementCompleted?.checked===true,complete,manualCharge:draft.charge});
+  const headline=form.querySelector('#settlementHeadline'),label=form.querySelector('#settlementCheckLabel'),hint=form.querySelector('#settlementCheckHint');
+  if(headline)headline.textContent=result.refund?`${complete?'Повернути клієнту':'До повернення клієнту'} ${money(result.refund)}`:result.due?`${complete?'Доплата від клієнта':'До доплати клієнтом'} ${money(result.due)}`:`${complete?'Фінальний':'Попередній'} баланс 0 грн`;
+  if(label)label.textContent=result.refund?`Клієнту повернуто ${money(result.refund)}`:result.due?`Клієнт доплатив ${money(result.due)}`:'Фінальний розрахунок закрито';
+  if(hint)hint.textContent=`Отримано ${money(result.received)} · з них залоговий платіж ${money(result.depositPaid?result.securityDeposit:0)} · витрати ${money(result.expenses)}`;
+};
 discountController=bindDiscountEditor(form,decisionFor,()=>redraw());
 if(form.depositAmount&&!depositLocked){form.depositAmount.addEventListener('focus',()=>{if(form.depositAmount.value==='0')form.depositAmount.value='';form.depositAmount.select()});form.depositAmount.addEventListener('input',()=>{digits(form.depositAmount);redraw()})}
 if(form.used){form.used.addEventListener('focus',()=>{if(form.used.value==='0')form.used.value='';form.used.select()});form.used.addEventListener('input',()=>{digits(form.used);redraw()});form.querySelectorAll('[data-packet-step]').forEach(btn=>btn.onclick=()=>{form.used.value=String(Math.max(0,Math.min(100,packetValue()+Number(btn.dataset.packetStep||0))));if(form.used.value==='0')form.used.value='';redraw()})}
-form.actualDeliveryOutbound?.addEventListener('change',redraw);form.actualDeliveryReturn?.addEventListener('change',redraw);form.actualDeliveryRoundTripAmount?.addEventListener('input',redraw);form.manualChargeAmount?.addEventListener('input',redraw);form.manualChargeReason?.addEventListener('input',redraw);form.storyMention?.addEventListener('change',redraw);form.querySelectorAll('input[name="storyGiftChoice"]').forEach(input=>input.addEventListener('change',redraw));form.depositWasPaid?.addEventListener('change',redraw);form.settlementCompleted?.addEventListener('change',redraw);redraw();
-form.onsubmit=async e=>{e.preventDefault();if(showActualDelivery&&!actualQuote()?.ok)return toast('Вкажіть узгоджений тариф доставки');if(!manualDiscountValid(discountController))return;if(chargeValue()>0&&!chargeReason())return toast('Вкажіть причину донарахування');const btn=form.querySelector('[type=submit]'),deposit=depositValue(),paid=depositWasPaid(),manual=discountController?.current?.()||manualInitial,decision=decisionFor(manual),story=storyChemistryActive(),result=calc(b,{baseAmount:decision.baseAmount,deliveryAmount:actualAmount(),depositAmount:deposit,depositPaid:paid,used:packetValue(),story,manualCharge:chargeValue()});if(deposit<=0)return toast('Вкажіть фактично отриману суму залогового платежу');if(!paid)return toast('Підтвердіть, що залог був отриманий');if(complete&&!form.settlementCompleted?.checked)return toast(result.refund?`Підтвердіть повернення ${money(result.refund)} клієнту`:result.due?`Підтвердіть доплату ${money(result.due)} клієнтом`:'Підтвердіть завершення розрахунку');btn.disabled=true;try{const saved=await invoke({action:'save_finance',bookingId:b.id,...actualPayload(),depositAmount:deposit,depositPaid:paid,usedPackets:packetValue(),storyMention:storyMentionValue(),storyGiftChoice:storyChoiceValue(),manualDiscountType:manual.type,manualDiscountValue:manual.value,manualDiscountReason:manual.reason,manualChargeAmount:chargeValue(),manualChargeReason:chargeReason()});applySavedBooking(saved.booking);let committedBooking=saved.booking,finalFinance=saved.finance||{refundAmount:Number(result.refund||0),dueAmount:Number(result.due||0)};if(complete){if(Number(finalFinance.refundAmount||0)!==Number(result.refund||0)||Number(finalFinance.dueAmount||0)!==Number(result.due||0)||showActualDelivery&&Number(saved.booking?.delivery_amount)!==actualAmount()){closeLayer();await loadAfterMutation(committedBooking);render();toast('Розрахунок змінився. Перевірте суми та повторно підтвердіть повернення.');return}try{const settled=await invoke({action:'save_deposit_return',bookingId:b.id,returned:true,settlementConfirmed:true,expectedRefundAmount:Number(result.refund||0),expectedDueAmount:Number(result.due||0),refundPaid:Number(finalFinance.refundAmount||0)>0,duePaid:Number(finalFinance.dueAmount||0)>0});finalFinance=settled.finance||finalFinance;committedBooking=settled.booking||committedBooking;applySavedBooking(settled.booking)}catch(error){const fresh=await invokeData({action:'list'}).catch(()=>null);const authoritative=fresh?.bookings?.find(row=>row.id===b.id);if(authoritative)applySavedBooking(authoritative);if(authoritative?.status==='completed'){closeLayer();await loadAfterMutation(authoritative);render();toast('Оренду вже завершено · дані перевірено','success');return}form.dataset.financeSaved='1';if(!form.querySelector('[data-settlement-recovery]')){const notice=document.createElement('aside');notice.className='admin-state-notice';notice.dataset.settlementRecovery='1';notice.setAttribute('role','status');notice.textContent='Розрахунок збережено. Завершення ще не підтверджено. Після перевірки повторіть підтвердження повернення.'+(error?.message?' Причина: '+error.message:'');form.querySelector('header')?.insertAdjacentElement('afterend',notice)}toast('Розрахунок збережено. Завершення оренди не підтверджено — перевірте дані перед повтором.');btn.disabled=false;return}}closeLayer();await loadAfterMutation(committedBooking);render();const refund=Number(finalFinance.refundAmount||0),due=Number(finalFinance.dueAmount||0);toast(complete?(refund?`Оренду закрито · повернуто ${money(refund)}`:due?`Оренду закрито · доплату ${money(due)} отримано`:'Оренду закрито · баланс 0 грн'):'Розрахунок збережено')}catch(err){btn.disabled=false;toast(err.message)}}}
+form.actualDeliveryOutbound?.addEventListener('change',redraw);form.actualDeliveryReturn?.addEventListener('change',redraw);form.actualDeliveryRoundTripAmount?.addEventListener('input',redraw);form.manualChargeAmount?.addEventListener('input',redraw);form.manualChargeReason?.addEventListener('input',redraw);form.storyMention?.addEventListener('change',redraw);form.querySelectorAll('input[name="storyGiftChoice"]').forEach(input=>input.addEventListener('change',redraw));form.depositWasPaid?.addEventListener('change',redraw);form.settlementCompleted?.addEventListener('change',()=>{const draft=financeDraft();confirmedSignature=form.settlementCompleted.checked&&(!showActualDelivery||draft.quote?.ok)?draft.signature:null;redraw()});redraw();
+
+const sameAmount=(value,expected)=>typeof value==='number'&&Number.isFinite(value)&&value===Number(expected);
+const bookingMatchesDraft=(booking,draft,settled)=>{
+  if(!booking||booking.id!==draft.payload.bookingId||!sameAmount(booking.delivery_amount,draft.delivery)||!sameAmount(booking.total_amount,draft.result.expenses)||!sameAmount(booking.deposit_amount,draft.deposit))return false;
+  const settlement=booking.extras?.settlement;
+  if(!settlement||settlement.completed!==settled||!sameAmount(settlement.refund_amount,draft.result.refund)||!sameAmount(settlement.due_amount,draft.result.due))return false;
+  if(settled&&(booking.status!=='completed'||booking.deposit_returned!==true||settlement.refund_paid!==(draft.result.refund>0)||settlement.due_paid!==(draft.result.due>0)))return false;
+  if(!settled&&(booking.status!=='issued'||booking.deposit_returned===true||typeof booking.updated_at!=='string'||!Number.isFinite(Date.parse(booking.updated_at))))return false;
+  if(showActualDelivery){
+    const actual=booking.extras?.delivery?.actual,q=draft.quote;
+    if(!q?.ok||!actual||actual.outbound!==q.actual.outbound||actual.return!==q.actual.return||!sameAmount(actual.amount,q.amount)||actual.full_amount!==q.fullAmount)return false;
+  }
+  return true;
+};
+const financeMatchesDraft=(finance,draft)=>Boolean(finance&&sameAmount(finance.refundAmount,draft.result.refund)&&sameAmount(finance.dueAmount,draft.result.due));
+const finalMessage=draft=>draft.result.refund?`Оренду закрито · повернуто ${money(draft.result.refund)}`:draft.result.due?`Оренду закрито · доплату ${money(draft.result.due)} отримано`:'Оренду закрито · баланс 0 грн';
+const reconcileSettlement=async(draft,error)=>{
+  // Read only after an ambiguous write; never replay the write automatically.
+  const fresh=await invokeData({action:'list'}).catch(()=>null),authoritative=fresh?.bookings?.find(row=>row.id===draft.payload.bookingId),wasOpen=form.isConnected;
+  if(authoritative)applySavedBooking(authoritative);
+  if(wasOpen)closeLayer();
+  await loadAfterMutation(authoritative||null);render();
+  if(bookingMatchesDraft(authoritative,draft,true)){toast(finalMessage(draft),'success');return}
+  if(wasOpen&&authoritative?.status==='issued'&&authoritative.deposit_returned!==true){
+    // Reopen only with the freshly read booking, and a new unchecked box.
+    openFinance(authoritative,true);
+    const refreshed=$('#financeForm'),notice=document.createElement('aside');
+    notice.className='admin-state-notice';notice.dataset.settlementRecovery='1';notice.setAttribute('role','status');
+    notice.textContent='Завершення не підтверджено. Перевірте актуальні суми та фактичну доставку і підтвердіть розрахунок заново.'+(error?.message?' Причина: '+error.message:'');
+    refreshed?.querySelector('header')?.insertAdjacentElement('afterend',notice);
+  }
+  toast(authoritative?.status==='completed'?'Оренда завершена, але суми або доставка не збігаються з підтвердженням. Перевірте дані.':'Завершення не підтверджено. Перевірте актуальні дані перед повтором.');
+};
+form.onsubmit=async e=>{
+  e.preventDefault();if(submittingFinance)return;
+  const draft=financeDraft(),result=draft.result;
+  if(showActualDelivery&&!draft.quote?.ok)return toast('Вкажіть узгоджений тариф доставки');
+  if(!manualDiscountValid(discountController))return;
+  if(draft.charge>0&&!draft.payload.manualChargeReason)return toast('Вкажіть причину донарахування');
+  if(draft.deposit<=0)return toast('Вкажіть фактично отриману суму залогового платежу');
+  if(!draft.paid)return toast('Підтвердіть, що залог був отриманий');
+  if(complete&&!form.settlementCompleted?.checked)return toast(result.refund?`Підтвердіть повернення ${money(result.refund)} клієнту`:result.due?`Підтвердіть доплату ${money(result.due)} клієнтом`:'Підтвердіть завершення розрахунку');
+  if(complete&&confirmedSignature!==draft.signature){form.settlementCompleted.checked=false;confirmedSignature=null;redraw();return toast('Суми змінилися. Підтвердіть розрахунок заново.')}
+  submittingFinance=true;
+  const unlocked=[...form.querySelectorAll('input,textarea,select,button')].filter(control=>!control.disabled);
+  unlocked.forEach(control=>control.disabled=true);
+  try{
+    const saved=await invoke(draft.payload);
+    if(saved.booking)applySavedBooking(saved.booking);
+    if(!complete){closeLayer();await loadAfterMutation(saved.booking);render();toast('Розрахунок збережено');return}
+    if(!financeMatchesDraft(saved.finance,draft)||!bookingMatchesDraft(saved.booking,draft,false)){
+      await reconcileSettlement(draft,new Error('Суми або версія збереженого розрахунку змінилися.'));return
+    }
+    const finalFinance=saved.finance;
+    const settled=await invoke({action:'save_deposit_return',bookingId:draft.payload.bookingId,returned:true,settlementConfirmed:true,expectedFinanceUpdatedAt:saved.booking.updated_at,expectedRefundAmount:Number(result.refund||0),expectedDueAmount:Number(result.due||0),refundPaid:Number(finalFinance.refundAmount||0)>0,duePaid:Number(finalFinance.dueAmount||0)>0});
+    if(!financeMatchesDraft(settled.finance,draft)||!bookingMatchesDraft(settled.booking,draft,true)){
+      await reconcileSettlement(draft,new Error('Відповідь завершення не відповідає підтвердженим даним.'));return
+    }
+    applySavedBooking(settled.booking);closeLayer();await loadAfterMutation(settled.booking);render();toast(finalMessage(draft),'success')
+  }catch(error){
+    if(complete){await reconcileSettlement(draft,error);return}
+    unlocked.forEach(control=>{if(control.isConnected)control.disabled=false});submittingFinance=false;toast(error.message)
+  }
+}}
 
 function openBookingForm(b=null,prefill={}){
 const slots=getSlots(),prefillCustomer=prefill.customer||null,prefillStart=String(prefill.startDate||''),prefillReturn=prefillStart?new Date(new Date(prefillStart+'T12:00:00').getTime()+86400000).toISOString().slice(0,10):'',depositLocked=depositSnapshotLocked(b),savedDeposit=b?Math.max(0,Number(b.deposit_amount??depositFor(b.product_code,b.start_date,b.return_date,b.pickup_window||'morning',b.return_window||'evening'))||0):0;

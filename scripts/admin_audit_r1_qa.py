@@ -114,13 +114,21 @@ def main():
                     elif action=='save_finance':
                         flags['finance']+=1
                         row=next(row for row in api.bookings if row['id']==payload['bookingId'])
+                        assert payload.get('expectedBookingUpdatedAt')==row.get('updated_at')
+                        assert payload.get('actualDeliveryOutbound') is False and payload.get('actualDeliveryReturn') is False
+                        row['updated_at']=str(row['updated_at']).split('.')[0]+f'.{flags["finance"]:03d}Z' if '.' in str(row['updated_at']) else f'2026-12-25T00:00:0{flags["finance"]}.000Z'
+                        row.setdefault('extras',{})['delivery']={'actual':{'outbound':False,'return':False,'amount':0,'full_amount':None,'planned':{'outbound':False,'return':False,'amount':0,'fulfillment':'pickup','zone':'pickup'}},'amount':0,'outbound_method':'pickup','return_method':'return_to_location','legs':0}
+                        row['extras']['settlement']={'received_amount':1200,'expenses_amount':700,'refund_amount':500,'due_amount':0,'completed':False}
                         body={'booking':row,'finance':{'refundAmount':500,'dueAmount':0}}
                     elif action=='save_deposit_return':
                         flags['settlements']+=1
+                        row=next(row for row in api.bookings if row['id']==payload['bookingId'])
+                        assert payload.get('expectedFinanceUpdatedAt')==row.get('updated_at')
+                        assert payload.get('expectedRefundAmount')==500 and payload.get('expectedDueAmount')==0
                         if flags['settlements']==1:body={'error':'service_error'};status=503
                         else:
-                            row=next(row for row in api.bookings if row['id']==payload['bookingId'])
                             row.update(status='completed',deposit_returned=True)
+                            row['extras']['settlement'].update(completed=True,refund_paid=True,due_paid=False)
                             flags['read_fail']=True
                             body={'booking':row,'finance':{'refundAmount':500,'dueAmount':0}}
                     elif action=='status':body={'attachedPromo':None,'availablePromo':None}
@@ -235,6 +243,11 @@ def main():
                 expect(form.locator('[data-settlement-recovery]')).to_be_visible()
                 checks.screenshot(page,f'{width}-partial-settlement.png')
                 checks.check(flags['finance']==1 and flags['settlements']==1,f'{width}: partial settlement remains explicit without automatic replay')
+                expect(form.locator('[name="settlementCompleted"]')).not_to_be_checked()
+                form.locator('[type="submit"]').click()
+                expect(form.locator('[data-settlement-recovery]')).to_be_visible()
+                checks.check(flags['finance']==1 and flags['settlements']==1,f'{width}: unconfirmed retry sends no writes')
+                form.locator('[name="settlementCompleted"]').check()
                 form.locator('[type="submit"]').click()
                 expect(page.locator('#financeForm')).not_to_be_attached()
                 expect(page.locator('#mutationReadNotice')).to_be_visible()
@@ -244,9 +257,17 @@ def main():
                     page.locator('.native-search-options').click()
                     page.locator('.native-v2-sheet-action').filter(has_text='Повернені').click()
                 else:page.locator('.booking-toolbar [data-filter="completed"]').click()
-                expect(page.locator('.booking-card[data-id="00000000-0000-4000-8000-000000000005"]')).to_contain_text('Повернена')
+                closed_card=page.locator('.booking-card[data-id="00000000-0000-4000-8000-000000000005"]')
+                expect(closed_card).to_contain_text('Повернена')
                 flags['read_fail']=False;page.locator('#mutationReadNotice button').click()
                 expect(page.locator('#mutationReadNotice')).not_to_be_attached()
+                closed_card.locator('[data-action="finance"]').click()
+                receipt=page.locator('#financeForm[data-finance-readonly="true"]')
+                expect(receipt).to_be_visible()
+                expect(receipt.locator('[type="submit"],input')).to_have_count(0)
+                expect(receipt).to_contain_text('500 грн')
+                receipt.locator('footer [data-close]').click()
+                checks.check(flags['finance']==2 and flags['settlements']==2,f'{width}: completed actual receipt is read-only')
                 phase='repeated-modal-listener-disposal'
                 active_listeners=lambda:page.evaluate('window.__auditListeners.filter(row=>!row.signal?.aborted).length')
                 before=active_listeners()
