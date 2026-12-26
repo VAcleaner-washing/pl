@@ -1,28 +1,28 @@
 {
-  "version": "4.3.125",
-  "build": 4425,
-  "reviewMode": "admin-4425-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "2bba8f914919d05720e336333fad6bc10df479cc",
-  "reviewedCandidateCommit": "2120200e2a5394a63668df20103b9ce3c4f2c306",
-  "reviewedCandidateTree": "0308894e563a8d3d97de4265d8c0065ba16c1ed1",
-  "candidatePullRequest": 169,
+  "version": "4.3.126",
+  "build": 4426,
+  "reviewMode": "admin-4426-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "6a51336d423af50241e666e38df5c4c79dac7c27",
+  "reviewedCandidateCommit": "0914dc90c72e7241b2f6a4f3c4d14e4ac4a54c3e",
+  "reviewedCandidateTree": "b2dfae0cf18ea17f94cb3bb4ad35630891a9e0c4",
+  "candidatePullRequest": 170,
   "applicationFixes": [
     {
       "path": "assets/admin-v430.css",
-      "sha256": "48ec6ce4fb4598c02d9006957d3b75422d9204229dd0fd3c21bfbbdbea5d931f",
-      "reason": "Compact standalone portrait More menu without hiding overflow; preserve accessible scrolling on smaller viewports."
+      "sha256": "9a30915a8c743192d8ec4765bbae89d06aec8841644b1bc4951b4ea586902bc9",
+      "reason": "Premium standalone More menu: two-column six-action grid, full-width settings and compact profile/update, logout and readable 12px version footer; existing handlers, permissions and small-screen scroll remain."
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "5db5201eaf78d2a7e572b81352b54deda4d96e9262d3d935c1783a641b341fb1",
+  "artifactTreeSha256": "a3ff1e03d6906b6aea2a9ca38c1a183f79511eac3b4084c43b26ef2143f4a157",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "6e21431848823e9b3e8bbd28e250090468ff93ffa02d822b439656a3ef1cf19a",
+  "reviewArchiveSha256": "66e67c18f0b18504877bace25629b3c3eeb9fe1239a14d74fb2670752a86bec5",
   "artifactEvidence": {
-    "workflowRun": 51923189585,
-    "productionPagesArtifactId": 17901914233,
-    "productionPagesZipSha256": "a5de15c198aa291e054179101bb189e61760699a4c97a69054b37d2297573489",
-    "reviewEvidenceArtifactId": 17902621878,
-    "reviewEvidenceZipSha256": "62cc04566b8f9e14acfce28d7c631ac3decdafea1b85e38da4c9227def6ae6a2",
+    "workflowRun": 51947606867,
+    "productionPagesArtifactId": 17912046190,
+    "productionPagesZipSha256": "01857fe57ea090aa5a7dac41d42ad60e60d9a6cf9bc58be1e7e774b8edd01dc0",
+    "reviewEvidenceArtifactId": 17912390238,
+    "reviewEvidenceZipSha256": "bca60a58e96264b17b55b9219f14f1025eab3dda8dea9d95edd077e192776e79",
     "codexSourceReview": null
   },
   "releaseGatePolicy": "Independent approval covers the exact candidate tree. Full Static, Browser, WebKit, four Operations and Release readiness gates remain mandatory on final source; main deployment and separate live readback are required.",
@@ -87,8 +87,8 @@
       "sha256": "b8cbf8c99cf2d121cc335ae7e09d36024d0de00b1317b38736d092b737a0450c"
     }
   ],
-  "generatedBackendVersionStamp": "Only deterministic 4425 stamps changed; bookings-v4 Edge entry bodies unchanged from live 4424. No backend rollout or migration is part of this CSS-only release; separate approval and live readback required for any later backend change.",
-  "reviewEvidence": "Independent exact artifact review APPROVE: 277/277 identical across CI production TAR, review candidate ZIP, manifest and independently built normal candidate. Eight functional CI jobs and scope gate PASS. At standalone 440x956 Chromium and WebKit More overflow=0; at 320x568 scrolling retained and logout reachable, targets >=44px. Readiness failed only because prior 4424 receipt remained. Exact receipt-only change does not imply final green CI, physical iPhone QA, merge, or deployment. No new Codex source review requested.",
+  "generatedBackendVersionStamp": "Only deterministic 4426 stamps changed; bookings-v4 Edge entry bodies unchanged from live 4425. No backend rollout or migration is part of this CSS-only release; separate approval and live readback required for any later backend change.",
+  "reviewEvidence": "Independent exact artifact review APPROVE: 277/277 identical across CI production TAR, review candidate ZIP, manifest and independently built normal candidate. Original Pages run 51947606867: classification, static, Browser aggregate, WebKit/mobile forms, Chromium 440/1440 and WebKit 1440 PASS; WebKit 440 Operations failed during legacy 4346-to-4426 worker activation and Release readiness failed (prior 4425 receipt); deployment skipped. Isolated instrumented WebKit diagnosis 51955206708: 23/23 PASS, activation race observed but prior timeout not reproduced; not original artifact evidence. Final isolated original uninstrumented WebKit 440 PWA acceptance run 51956990227, job 160641450798: 56/56 PASS, including readable 12px footer online/offline/updated, full 4346-to-4426-to-4346 rollback, Auth and draft preservation, original 277/277 and immutable 4346 270/270 reverified before and after, no external requests or production writes. It is focused exact-artifact evidence, not a replacement for full CI or a retroactive change to its failed status. Exact receipt-only change does not imply final green CI, physical iPhone QA, merge or deployment. No Codex source review requested for this candidate.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
