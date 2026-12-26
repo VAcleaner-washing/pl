@@ -1,51 +1,154 @@
-name: R4 render comparison diagnostic
+name: VAcleaner 4426 exact original WebKit 440 PWA acceptance only
 on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
+concurrency:
+  group: acceptance-4426-webkit-original
+  cancel-in-progress: false
 jobs:
-  comparison:
-    name: WebKit capture / ${{ matrix.product.name }}
+  diagnosis:
+    name: Exact original WebKit 440 PWA acceptance only
     runs-on: ubuntu-24.04
+    timeout-minutes: 8
     container:
-      image: mcr.microsoft.com/playwright/python:v1.61.0-noble@sha256:a9731514f24121d1dcd25d58d0a38146646d290a5998fd80d3e533e7b5e21c69
+      image: mcr.microsoft.com/playwright/python:v1.65.1-noble@sha256:0ab41a37431309d72b7a26f40ef1fdb464a62740196b2143965a2f59dc090409
       options: --ipc=host
-    strategy:
-      fail-fast: false
-      matrix:
-        product:
-          - name: baseline59
-            sha: 2996a04d5c91c46f4edeb7fa891b82532a55f702
-          - name: candidate60-first
-            sha: 4be5c7b1eba89941a4990cbffdee9a2986d1ef3b
     steps:
-      - uses: actions/checkout@v4
+      - name: Enforce isolated dispatch and no retry
+        run: |
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_REF" = refs/heads/diagnostic/4426-webkit-original
+          test "$GITHUB_RUN_ATTEMPT" = 1
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.product.sha }}
-          path: comparison-product
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact parent and one-workflow-only scope
+        run: |
+          test "$(git -c safe.directory="$PWD" rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -c safe.directory="$PWD" rev-parse HEAD^)" = 0914dc90c72e7241b2f6a4f3c4d14e4ac4a54c3e
+          test "$(git -c safe.directory="$PWD" diff --name-only HEAD^ HEAD | sort)" = "$(printf '%s\n' .github/workflows/admin-r4-render-diagnostic.yml | sort)"
+      - uses: actions/checkout@v4
+        with:
+          ref: 15bf61dc4da4cf63405a25887353e6ec7178dce8
+          path: stable-reference-test-results/source
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install the client for the pinned official browser image
-        run: python -m pip install --disable-pip-version-check -r requirements-ci.txt
-      - name: Build the pinned product independently of the common diagnostic harness
-        working-directory: comparison-product
+      - name: Install exactly the official pinned browser client
         run: |
-          npm run build
-          npm run build:staging-ui
-      - name: Mount the exact comparison artifact
+          python -m pip install --disable-pip-version-check -r requirements-ci.txt
+          python -m playwright --version
+          python - <<'CHECK'
+          from importlib.metadata import version
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          assert version('playwright') == '1.65.1'
+          with sync_playwright() as p:
+              exe = Path(p.webkit.executable_path)
+              assert exe.is_file(), f'Missing pinned executable {exe}'
+          print('PINNED CLIENT + WEBKIT EXECUTABLE PASS')
+          CHECK
+      - name: Verify and build immutable 4346 without changing source identity
+        working-directory: stable-reference-test-results/source
         run: |
-          mkdir -p staging-ui-test-results
-          cp -a comparison-product/staging-ui-test-results/dist staging-ui-test-results/dist
-      - name: Run three controlled capture sequences without retrying a failure
+          test "$(git -c safe.directory="$PWD" rev-parse HEAD)" = 15bf61dc4da4cf63405a25887353e6ec7178dce8
+          npm run stamp
+          node scripts/build-pages.mjs
+      - name: Verify exact existing artifact identity, revocation and digest
         env:
-          DEBUG: pw:browser
-        run: python scripts/admin_staging_screens_qa.py --browser webkit --width 1440 --phase sections --repeat 3 --artifacts staging-ui-test-results/render-${{ matrix.product.name }}
-      - name: Preserve all diagnostic runs, traces and resource samples
-        if: always()
-        uses: actions/upload-artifact@v4
+          GH_READ_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import json, os, urllib.request
+          url='https://api.github.com/repos/VAcleaner-washing/pl/actions/artifacts/17912046190'
+          req=urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_READ_TOKEN'],'Accept':'application/vnd.github+json','User-Agent':'VAcleaner-readonly-diagnostic'})
+          with urllib.request.urlopen(req,timeout=20) as response:
+              a=json.load(response)
+          assert a['id']==17912046190 and a['name']=='production-pages' and a['expired'] is False
+          assert a['workflow_run']['id']==51947606867
+          assert a['workflow_run']['head_sha']=='0914dc90c72e7241b2f6a4f3c4d14e4ac4a54c3e'
+          assert a['digest']=='sha256:01857fe57ea090aa5a7dac41d42ad60e60d9a6cf9bc58be1e7e774b8edd01dc0'
+          print('EXACT EXISTING ARTIFACT METADATA PASS')
+          PY
+      - uses: actions/download-artifact@v4
         with:
-          name: r4-render-${{ matrix.product.name }}
-          path: staging-ui-test-results/render-${{ matrix.product.name }}
-          retention-days: 14
+          name: production-pages
+          path: diagnostic-input
+          run-id: 51947606867
+          github-token: ${{ github.token }}
+      - name: Validate archive entries and extract original artifact (never instrumented)
+        run: |
+          python - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import tarfile
+          origin = Path('diagnostic-input/artifact.tar')
+          seen = set()
+          with tarfile.open(origin) as archive:
+              for m in archive.getmembers():
+                  raw = m.name.removeprefix('./')
+                  path = PurePosixPath(raw)
+                  if raw in ('', '.'):
+                      assert m.isdir()
+                      continue
+                  assert raw not in seen and not path.is_absolute() and '..' not in path.parts
+                  assert '\\' not in raw and (m.isdir() or m.isfile())
+                  seen.add(raw)
+          print('SAFE EXACT ARCHIVE ENTRIES PASS')
+          PY
+          test ! -e release-candidate-test-results/dist
+          mkdir -p release-candidate-test-results/dist
+          tar -xf diagnostic-input/artifact.tar -C release-candidate-test-results/dist
+      - name: Verify immutable original content before and after browser
+        run: |
+          cat > /tmp/va4426-verify-original.py <<'PY'
+          import sys, hashlib, json
+          from pathlib import Path
+          sys.path.insert(0, str(Path('scripts').resolve()))
+          import pwa_cache_qa as qa
+          candidate = Path('release-candidate-test-results/dist')
+          stable = Path('stable-reference-test-results/source/dist')
+          h = hashlib.sha256()
+          files = sorted((p for p in candidate.rglob('*') if p.is_file()), key=lambda p:p.relative_to(candidate).as_posix())
+          assert len(files) == 277 and not any(p.is_symlink() for p in candidate.rglob('*'))
+          for p in files:
+              h.update(p.relative_to(candidate).as_posix().encode() + b'\0' + p.read_bytes() + b'\0')
+          assert h.hexdigest() == 'a3ff1e03d6906b6aea2a9ca38c1a183f79511eac3b4084c43b26ef2143f4a157'
+          assert hashlib.sha256((candidate/'admin/sw.js').read_bytes()).hexdigest() == '6c5a47f06507351ba634a5f97baa23acd378b03d521ac16663d393ff32044d78'
+          assert hashlib.sha256((candidate/'assets/admin-v430.css').read_bytes()).hexdigest() == '9a30915a8c743192d8ec4765bbae89d06aec8841644b1bc4951b4ea586902bc9'
+          assert json.loads((candidate/'release.json').read_text())['build'] == 4426
+          assert hashlib.sha256(Path('docs/stable-4346-manifest.json').read_bytes()).hexdigest() == '05c1095d9c513f07c9265ebe7fcce9cf13bbb6dc36664f33797e0126684ed3fd'
+          assert qa.verify_stable_tree(stable) == {'commit':'15bf61dc4da4cf63405a25887353e6ec7178dce8','files':270,'allFileHashesMatch':True}
+          print('IMMUTABLE ORIGINALS VERIFIED 277/277 + 270/270')
+          PY
+          python /tmp/va4426-verify-original.py
+      - name: Run the exact complete original WebKit 440 PWA acceptance command once
+        env:
+          PYTHONUNBUFFERED: '1'
+        run: |
+          python scripts/pwa_cache_qa.py --root release-candidate-test-results/dist --browser webkit --width 440 --artifacts operations-test-results/webkit-pwa --stable-root stable-reference-test-results/source/dist
+      - name: Preserve exact receipt in logs and recheck unchanged originals
+        if: ${{ always() }}
+        run: |
+          python /tmp/va4426-verify-original.py
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          directory=Path('operations-test-results/webkit-pwa')
+          receipt=directory/'result.json'
+          assert receipt.is_file(), 'No completed original QA receipt'
+          result=json.loads(receipt.read_text())
+          print('EXACT_ORIGINAL_RECEIPT',json.dumps(result))
+          for name in ('440-46-candidate-46-reloads.json','440-46-candidate-46-workers.json'):
+              p=directory/name
+              if p.is_file():
+                  print('EXACT_ORIGINAL_TRACE',name,p.read_text())
+          assert result['browser']=='webkit' and result['widths']==[440]
+          assert result['passed']==56 and not result['failed'] and result['productionWrites']==0
+          assert result['stableArtifact']=={'commit':'15bf61dc4da4cf63405a25887353e6ec7178dce8','files':270,'allFileHashesMatch':True}
+          print('EXACT PWA ACCEPTANCE PASS 56/56 (focused evidence, not release authorization)')
+          PY
+      # Original source/tests/artifacts unchanged. No uploads, AI, deployment or retries.
