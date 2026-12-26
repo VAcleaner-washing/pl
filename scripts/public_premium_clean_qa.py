@@ -93,10 +93,18 @@ with static_server(Path(args.root).resolve()) as base,sync_playwright() as p:
         start,finish=next_weekend()
         def pick_date(index,value):
             page.locator('.vx-date-trigger').nth(index).click()
-            day=page.locator(f'.vx-calendar-day[data-date="{value}"]')
+            # A 42-cell month grid includes disabled dates from adjacent months.
+            # Their presence must not be mistaken for a selectable date (e.g.
+            # Saturday 2 January in the December 2026 grid).
+            day=page.locator(f'.vx-calendar-day:not(.is-outside)[data-date="{value}"]')
             if not day.count():
-                page.locator('.vx-calendar-next').click()
-            expect(day).to_be_visible();day.click()
+                next_month=page.locator('.vx-calendar-next')
+                expect(next_month).to_be_enabled()
+                next_month.click()
+            expect(day).to_have_count(1)
+            expect(day).to_be_visible()
+            expect(day).to_be_enabled()
+            day.click()
             expect(dates.nth(index)).to_have_value(value)
         pick_date(0,start);choose_booking_slot(page,0,'morning')
         pick_date(1,finish);choose_booking_slot(page,1,'morning')
