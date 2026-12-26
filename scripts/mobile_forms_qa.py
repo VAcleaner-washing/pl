@@ -254,6 +254,17 @@ def more_screen_layout(page, checks, label, width, height, mode):
         menu.locator('.mobile-more-logout').scroll_into_view_if_needed()
         checks.check(menu.locator('.mobile-more-logout').evaluate("""el=>{const r=el.getBoundingClientRect(),b=el.closest('.mobile-more-menu').getBoundingClientRect();return r.top>=b.top-1&&r.bottom<=b.bottom+1}"""),
                      f'{label}: logout remains reachable, no clipping')
+    # Match the existing production worker QA's minimum readable footer size,
+    # and prove the version is reachable above fixed navigation on small screens.
+    version_item = menu.locator('.pwa-app-version')
+    expect(version_item).to_have_count(1)
+    version_item.scroll_into_view_if_needed()
+    expect(version_item).to_be_visible()
+    footer = version_item.evaluate("""el=>{const r=el.getBoundingClientRect(),nav=document.querySelector('.mobile-nav').getBoundingClientRect(),menu=el.closest('.mobile-more-menu').getBoundingClientRect();
+      return {font:parseFloat(getComputedStyle(el).fontSize),
+        clear:r.x>=0&&r.right<=innerWidth+1&&r.top>=menu.top-1&&r.bottom<=menu.bottom+1&&r.bottom<=nav.top+1};}""")
+    checks.check(footer['font']>=12 and footer['clear'],
+                 f'{label}: More version readable (>=12px) and clear of navigation {footer}')
     page.keyboard.press('Escape')
     expect(menu).not_to_be_attached()
     page.evaluate("""prior=>prior.forEach(([k,v])=>v?document.documentElement.style.setProperty(k,v):document.documentElement.style.removeProperty(k))""",prior)
