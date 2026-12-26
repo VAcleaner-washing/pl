@@ -202,7 +202,7 @@ def check_c2_header(page, checks, label, width):
 def more_screen_layout(page, checks, label, width, height, mode):
     # Only the classic production PWA screen. Simulate the physical phone safe
     # areas explicitly; WebKit/Chromium cannot attest the real iOS inset.
-    if mode != 'standalone' or (width, height) not in ((440,956),(320,568)):
+    if mode != 'standalone' or (width, height) not in ((440,956),(390,664),(320,568)):
         return
     if page.locator('html').get_attribute('data-admin-ui') == 'operations':
         return
@@ -224,6 +224,27 @@ def more_screen_layout(page, checks, label, width, height, mode):
          logout:logout.bottom<=b.bottom+1,nav:nav.height>=44,
          targets:[...e.querySelectorAll('[data-more-view]')].every(el=>el.getBoundingClientRect().height>=44),
          flex:getComputedStyle(e).overflowY};}""")
+    # Approved premium 2×3 tiles and full-width settings row. Geometry must
+    # be checked on the real menu, not a frozen prototype or hardcoded screenshot.
+    grid = menu.evaluate("""e=>{
+      const all=[...e.querySelectorAll('[data-more-view]')];
+      const rects=all.map(el=>el.getBoundingClientRect()), g=e.querySelector('.mobile-more-grid').getBoundingClientRect();
+      const profile=e.querySelector('.native-profile-card').getBoundingClientRect(),
+        refresh=e.querySelector('.native-data-refresh').getBoundingClientRect();
+      const ids=all.map(el=>el.dataset.moreView);
+      const paired=[0,2,4].every(i=>Math.abs(rects[i].top-rects[i+1].top)<=1 &&
+        rects[i].right<=rects[i+1].left+1 && rects[i].width>100 && rects[i+1].width>100 &&
+        (i===0 || rects[i].top>=rects[i-2].bottom-1));
+      return {ids,paired,settings:Math.abs(rects[6].left-g.left)<=1 && Math.abs(rects[6].right-g.right)<=1 &&
+        rects[6].top>=rects[5].bottom-1,joined:Math.abs(profile.bottom-refresh.top)<=1,
+        horizontal:e.scrollWidth-e.clientWidth,
+        visible:all.every(el=>{const text=el.querySelector('span');return text && text.scrollWidth<=text.clientWidth+1;}),
+        refresh:refresh.height>=44};
+    }""")
+    checks.check(grid['ids']==['equipment','clients','campaigns','finances','analytics','chemistry','settings'] and
+                 grid['paired'] and grid['settings'] and grid['joined'] and grid['horizontal']<=1 and
+                 grid['visible'] and grid['refresh'],
+                 f'{label}: premium More layout, all original targets and no horizontal overflow {grid}')
     if width==440:
         checks.check(geometry['overflow']<=1 and geometry['version'] and geometry['logout'] and geometry['targets'] and geometry['nav'],
                      f'{label}: physical-size More fits without scrolling {geometry}')

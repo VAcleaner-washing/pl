@@ -4429,3 +4429,196 @@ html.native-v28 .finance-form .finance-manual-charge-row strong{color:#efc16b}
   html.native-test.pwa-standalone .mobile-more-menu .mobile-more-grid button{min-height:52px;padding-block:6px}
   html.native-test.pwa-standalone .mobile-more-menu .mobile-more-logout{min-height:48px;margin-top:10px}
 }
+
+/* VAcleaner More: approved premium grid; existing menu DOM, actions and
+   positioning stay unchanged. Scope strictly to native mobile More. */
+@media(max-width:900px){
+  html.native-test #mobileMoreMenu{
+    background:#0a1013;
+    padding-inline:max(16px,var(--pwa-safe-left)) max(16px,var(--pwa-safe-right));
+    overflow-x:hidden;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  html.native-test #mobileMoreMenu .native-more-title{
+    margin:0 0 16px 2px;
+    font-size:29px;
+    line-height:1.1;
+  }
+  html.native-test #mobileMoreMenu .native-more-title::after{
+    content:'Керування VAcleaner';
+    display:block;
+    margin-top:5px;
+    color:#a1abad;
+    font-size:12px;
+    font-weight:450;
+    line-height:1.3;
+    letter-spacing:normal;
+  }
+
+  /* Visually join profile and existing refresh button without nesting actions. */
+  html.native-test #mobileMoreMenu .native-profile-card{
+    grid-template-columns:39px minmax(0,1fr);
+    gap:10px;
+    min-height:62px;
+    margin:0;
+    padding:10px 12px;
+    border:1px solid #303a3c;
+    border-bottom:0;
+    border-radius:20px 20px 0 0;
+    background:#1a2326;
+  }
+  html.native-test #mobileMoreMenu .native-profile-card i{
+    width:39px;height:39px;
+    font-size:14px;
+    font-weight:650;
+    background:#141b1e;
+    letter-spacing:.06em;
+  }
+  html.native-test #mobileMoreMenu .native-profile-card b{font-size:15px;font-weight:680}
+  html.native-test #mobileMoreMenu .native-profile-card small{font-size:11px;color:#a6b0b1}
+  html.native-test #mobileMoreMenu .native-data-refresh{
+    grid-template-columns:30px minmax(0,1fr) 18px!important;
+    min-height:50px!important;
+    margin:0 0 17px!important;
+    padding:8px 12px!important;
+    gap:10px!important;
+    border:1px solid #303a3c!important;
+    border-radius:0 0 20px 20px!important;
+    background:#1a2326!important;
+  }
+  html.native-test #mobileMoreMenu .native-data-refresh::after{
+    content:'›';
+    color:#a1abad;
+    justify-self:end;
+    font-size:24px;
+    line-height:1;
+  }
+  html.native-test #mobileMoreMenu .native-data-refresh>i{
+    width:30px!important;height:30px!important;
+    border-radius:9px!important;
+  }
+  html.native-test #mobileMoreMenu .native-data-refresh small{color:#a3adaf!important}
+
+  html.native-test #mobileMoreMenu .mobile-more-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+    border:0;
+    border-radius:0;
+    background:transparent;
+    overflow:visible;
+  }
+  html.native-test #mobileMoreMenu .mobile-more-grid::before{
+    content:'РОЗДІЛИ';
+    grid-column:1/-1;
+    margin:0 2px 2px;
+    color:#a1abad;
+    font-size:10px;
+    font-weight:700;
+    line-height:14px;
+    letter-spacing:.1em;
+  }
+  html.native-test #mobileMoreMenu .mobile-more-grid button{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 18px;
+    grid-template-rows:30px 1fr;
+    gap:8px 4px;
+    align-content:start;
+    align-items:start;
+    justify-items:start;
+    min-width:0;
+    min-height:96px;
+    height:auto;
+    padding:11px 12px;
+    border:1px solid #303a3c;
+    border-radius:16px;
+    background:linear-gradient(145deg,#1c2528,#131b1e);
+    color:#f0f1ef;
+    font-size:14px;
+    font-weight:650;
+    text-align:left;
+  }
+  html.native-test #mobileMoreMenu .mobile-more-grid button.active{
+    border-color:#a9864b;
+    background:linear-gradient(145deg,#302b21,#1a2224);
+    color:#edc77c;
+  }
+  html.native-test #mobileMoreMenu .mobile-more-grid button:focus-visible,
+  html.native-test #mobileMoreMenu .native-data-refresh:focus-visible,
+  html.native-test #mobileMoreMenu .mobile-more-logout:focus-visible{
+    outline:2px solid #e5b55d;
+    outline-offset:-3px;
+  }
+  html.native-test #mobileMoreMenu .mobile-more-grid button svg{
+    grid-column:1;
+    grid-row:1;
+    box-sizing:border-box;
+    width:30px;
+    height:30px;
+    padding:6px;
+    border-radius:9px;
+    background:#292e27;
+    color:#e5b55d;
+    align-self:center;
+  }
+  html.native-test #mobileMoreMenu .mobile-more-grid button::after{
+    grid-column:2;
+    grid-row:1;
+    justify-self:end;
+    align-self:center;
+    font-size:24px;
+    color:#939da0;
+    line-height:1;
+  }
+  html.native-test #mobileMoreMenu .mobile-more-grid button span{
+    grid-column:1/-1;
+    grid-row:2;
+    min-width:0;
+    max-width:100%;
+    line-height:1.2;
+    gap:3px;
+    overflow-wrap:anywhere;
+  }
+  html.native-test #mobileMoreMenu .mobile-more-grid button span small{
+    font-size:11px;
+    line-height:1.25;
+    color:#a3adaf;
+    font-weight:450;
+    white-space:normal;
+  }
+  html.native-test #mobileMoreMenu .mobile-more-grid button[data-more-view="settings"]{
+    grid-column:1/-1;
+    grid-template-columns:30px minmax(0,1fr) 18px;
+    grid-template-rows:auto;
+    gap:10px;
+    align-items:center;
+    min-height:56px;
+    padding:10px 12px;
+  }
+  html.native-test #mobileMoreMenu .mobile-more-grid button[data-more-view="settings"] span{
+    grid-column:2;
+    grid-row:1;
+  }
+  html.native-test #mobileMoreMenu .mobile-more-grid button[data-more-view="settings"]::after{
+    grid-column:3;
+  }
+  html.native-test #mobileMoreMenu .mobile-more-logout{
+    min-height:44px;
+    margin-top:13px;
+    border:1px solid #543535;
+    border-radius:14px;
+    background:#241719;
+    color:#ee9b95;
+    font-size:13px;
+    font-weight:600;
+  }
+  html.native-test #mobileMoreMenu .pwa-app-version{
+    margin-top:14px;
+    color:#a1abad;
+    font-size:11px;
+  }
+}
+@media(max-width:355px){
+  html.native-test #mobileMoreMenu .mobile-more-grid button{padding:10px}
+  html.native-test #mobileMoreMenu .mobile-more-grid button span small{font-size:10.5px}
+}
