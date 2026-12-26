@@ -4401,3 +4401,31 @@ html.native-v28 .finance-form .finance-manual-charge-row strong{color:#efc16b}
   .booking-more-sheet-icon svg{width:18px;height:18px}
   .booking-more-sheet .danger .booking-more-sheet-icon{color:#ff9e98;background:rgba(255,158,152,.10)}
 }
+
+/* More: keep installed phone navigation fully visible when vertical space is
+   sufficient. Do not hide overflow; smaller screens retain reachable scrolling. */
+@media (max-width:900px) and (orientation:portrait){
+  html.native-test.pwa-standalone .mobile-more-menu{
+    padding-bottom:12px;
+  }
+  html.native-test.pwa-standalone .mobile-more-menu .native-more-title{
+    margin-bottom:16px;
+  }
+  html.native-test.pwa-standalone .mobile-more-menu .mobile-more-grid button{
+    min-height:60px;
+    padding-block:7px;
+  }
+  html.native-test.pwa-standalone .mobile-more-menu .mobile-more-logout{
+    margin-top:12px;
+  }
+}
+@media (max-width:900px) and (orientation:portrait) and (max-height:900px){
+  html.native-test.pwa-standalone .mobile-more-menu{
+    padding-top:calc(14px + var(--pwa-safe-top));
+    padding-bottom:10px;
+  }
+  html.native-test.pwa-standalone .mobile-more-menu .native-more-title{margin-bottom:12px}
+  html.native-test.pwa-standalone .mobile-more-menu .native-profile-card{min-height:72px;margin-bottom:10px}
+  html.native-test.pwa-standalone .mobile-more-menu .mobile-more-grid button{min-height:52px;padding-block:6px}
+  html.native-test.pwa-standalone .mobile-more-menu .mobile-more-logout{min-height:48px;margin-top:10px}
+}
