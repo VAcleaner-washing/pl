@@ -1,23 +1,29 @@
 {
-  "version": "4.3.123",
-  "build": 4423,
-  "reviewMode": "admin-4423-R2-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "c15e14f5e2677c118eb60aee772dc3ecee293400",
+  "version": "4.3.124",
+  "build": 4424,
+  "reviewMode": "admin-4424-R6-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "39ed369a5bed5b353a84538391635224bfd2906e",
+  "reviewedCandidateCommit": "c27392c946e08f23a519ffcdfd05f3b5bf057c31",
+  "reviewedCandidateTree": "211d1b68647f8417f370489697fbe6e43b95f73d",
+  "candidatePullRequest": 168,
   "applicationFixes": [
     {
-      "path": "assets/address-autocomplete.js",
-      "sha256": "6d969a08b4d164b4cc3d6e7f202feef0294694a8a1faf71656439d8f7bf8823e",
-      "reason": "Offer bounded street-prefix suggestions and exact spelling aliases without speculative house coordinates."
+      "path": "assets/admin-v250.js",
+      "sha256": "ff66fda0cc58cd59551fc5d61694d115d8a16e8662aebec303ece94d216aa21c",
+      "reason": "Actual pickup/return delivery directions and explicit fresh settlement confirmation; require exact saved settlement and revision before completion."
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "62f4312450b12a679825dc064f838778c5322e43d70f7da65df812a58a4b7cfa",
+  "artifactTreeSha256": "6f5d36d23f379a253c41669ea415073863144cabd16a51b5846f2403c00c847e",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "5535b50aadb1eaee3d94f7b757a7c48284d00ed6bdf364c153d1bad2d6f8735d",
-  "baselineReviewRuns": {
-    "production63": 43948184720,
-    "production67": 45121509239,
-    "production68": 45192405992
+  "reviewArchiveSha256": "8808e796ac35d4d76704fa464f03a77995e3de1c6d70648ee6201a85e9f8fff5",
+  "artifactEvidence": {
+    "workflowRun": 51911167289,
+    "productionPagesArtifactId": 17897629830,
+    "productionPagesZipSha256": "260818cd41e4fb311fbc039d771c1d461c4dd32c3927ef65ed0ec7551173cc7f",
+    "reviewEvidenceArtifactId": 17898127262,
+    "reviewEvidenceZipSha256": "2c7711410918522772a3998d056995ccc295a665f57ea23e94dd8316a6757a66",
+    "codexSourceReview": "https://github.com/VAcleaner-washing/pl/pull/168#issuecomment-8086936300"
   },
   "releaseGatePolicy": "Independent approval covers the exact candidate tree. Full Static, Browser, WebKit, four Operations and Release readiness gates remain mandatory on final source; main deployment and separate live readback are required.",
   "privateLabOrR4OriginInstallation": "prohibited",
@@ -72,10 +78,17 @@
     163
   ],
   "backendFixes": [
-    "vacleaner-address-v1 index.ts exact reviewed SHA-256 30e08e32ff628b697e6af19e5501ab833203f1129cb50978aa3793fe2db7fb26. Pending owner-approved rollout only after green exact CI. No DB, access or migration changes."
+    {
+      "path": "supabase/functions/vacleaner-admin-bookings-v4/index.ts",
+      "sha256": "020ddca0b45507eb896c0f738bd281f8098b14601d8d3b450b750c6df6356588"
+    },
+    {
+      "path": "supabase/functions/vacleaner-admin-bookings-v4/index.deploy.js",
+      "sha256": "b8cbf8c99cf2d121cc335ae7e09d36024d0de00b1317b38736d092b737a0450c"
+    }
   ],
-  "generatedBackendVersionStamp": "Unrelated generated config files only receive deterministic version stamps. Only vacleaner-address-v1 code change requires separately authorized Edge rollout and readback.",
-  "reviewEvidence": "Prior R2 source independent APPROVE 29/29 targeted, 21/21 index, 22/22 suburban, 128 tariff parity. Separate exact 4423 artifact independent APPROVE: 277 files; 191 unchanged, 84 build/version stamp changes, substantive address-autocomplete.js and release.json only. Independent clean patch application and 27/27 municipal, 21/21 index and suburban regression reproduced. All four reviewed R2 source hashes matched. Full hosted green CI and live verification required; physical iPhone and live provider unverified.",
+  "generatedBackendVersionStamp": "The reviewed bookings-v4 Edge code requires separately authorized rollout before Pages, with exact live readback. No migrations or auth changes. Roll back to the previous compatible 4423 Edge and Pages artifact if necessary; preserve customer data.",
+  "reviewEvidence": "Exact R6 Codex source review completed with no major findings. Independent exact production/review archive acceptance APPROVE: 277/277 identical file bytes across both hosted archives, manifest, and independently reproduced local normal candidate; paths, ZIP CRC, duplicate/symlink safety and SHA-256 verified. R6 CI static, canonical Browser/PWA, WebKit and all four operations lanes PASS; roadmap scope PASS. R6 readiness alone blocked by previous release receipt. This receipt does not imply final green CI, physical iPhone QA, live Edge verification, merge or deployment.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",

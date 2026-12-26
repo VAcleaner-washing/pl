@@ -41,7 +41,7 @@ for(const file of walk(target))if(/\.(?:js|html|css|json|webmanifest)$/.test(fil
 const pure=(rel,names)=>`(()=>{${read(rel).replace(/export function /g,'function ')};return {${names.join(',')}}})()`;
 const bootstrap=`window.VA_LAB_CONFIG=${JSON.stringify(JSON.parse(read('config/vacleaner.json')))};\n`+
  `window.VA_LAB_PRICING=${pure('supabase/functions/vacleaner-admin-bookings-v4/pricing.mjs',['discountInfo'])};\n`+
- `window.VA_LAB_SETTLEMENT=${pure('supabase/functions/vacleaner-admin-bookings-v4/settlement.mjs',['settlementFromBooking','settlementConfirmation'])};\n`+read('sandbox/adapter.js');
+ `window.VA_LAB_SETTLEMENT=${pure('supabase/functions/vacleaner-admin-bookings-v4/settlement.mjs',['settlementFromBooking','settlementConfirmation','returnDeliveryQuote'])};\n`+read('sandbox/adapter.js');
 fs.writeFileSync(path.join(target,'assets/admin-lab-bootstrap.js'),bootstrap);
 fs.copyFileSync(path.join(root,'sandbox/ui.js'),path.join(target,'assets/admin-lab-ui.js'));
 fs.copyFileSync(path.join(root,'sandbox/ui.css'),path.join(target,'assets/admin-lab.css'));

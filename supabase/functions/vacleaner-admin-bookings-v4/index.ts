@@ -12,7 +12,7 @@ import {
   isWeekendDeposit,
   slotIndex,
 } from "./config.ts";
-import { productUsesPuzzi, settlementConfirmation, settlementFromBooking } from "./settlement.mjs";
+import { productUsesPuzzi, settlementConfirmation, settlementFromBooking, returnDeliveryQuote } from "./settlement.mjs";
 import { discountInfo } from "./pricing.mjs";
 import { availableReferralReward, claimReferralReward, completeReferralForBooking, ensureReferralCode, expireReferralRewards, registerReferralUse, releaseClaimedReferralReward, releaseReferralForCancelledBooking, validateFriendReferral } from "./referral.ts";
 
@@ -975,6 +975,22 @@ Deno.serve(async (request: Request) => {
       const packetLimit = productUsesPuzzi(String(current.product_code || ""), catalog, defaultCatalog) ? 100 : 0, usedPackets = cleanInt(body.usedPackets, packetLimit);
       const depositAmount = cleanInt(body.depositAmount ?? current.deposit_amount, 100000), depositPaid = body.depositPaid === true || current.deposit_paid === true;
       const currentExtras = current.extras && typeof current.extras === "object" ? current.extras : {};
+      const actualProvided = Object.prototype.hasOwnProperty.call(body, "actualDeliveryOutbound") || Object.prototype.hasOwnProperty.call(body, "actualDeliveryReturn") || Object.prototype.hasOwnProperty.call(body, "actualDeliveryRoundTripAmount");
+      const hasActualDelivery = Boolean(currentExtras.delivery?.actual && typeof currentExtras.delivery.actual === "object");
+      if ((actualProvided || hasActualDelivery) && (current.status !== "issued" || current.deposit_returned === true)) return json({ error: "invalid_actual_delivery_status" }, 409);
+      const hasFinanceRevision = Object.prototype.hasOwnProperty.call(body, "expectedBookingUpdatedAt");
+      if ((actualProvided || hasActualDelivery || hasFinanceRevision) && (typeof current.updated_at !== "string" || !Number.isFinite(Date.parse(current.updated_at)) || body.expectedBookingUpdatedAt !== current.updated_at)) return json({ error: "booking_edit_conflict" }, 409);
+      const actualQuote = actualProvided ? returnDeliveryQuote(current, body.actualDeliveryOutbound, body.actualDeliveryReturn, body.actualDeliveryRoundTripAmount) : null;
+      if (actualQuote && !actualQuote.ok) return json({ error: actualQuote.error }, 400);
+      const revisedDeliveryAmount = actualQuote?.ok ? actualQuote.amount : current.delivery_amount;
+      const revisedDelivery = actualQuote?.ok ? {
+        ...currentExtras.delivery, amount: actualQuote.amount, round_trip_amount: actualQuote.fullAmount,
+        outbound_method: actualQuote.actual.outbound ? "delivery" : "pickup",
+        return_method: actualQuote.actual.return ? "pickup" : "return_to_location",
+        legs: actualQuote.legs, factor: actualQuote.legs / 2, trip_multiplier: actualQuote.legs * 2,
+        zone: actualQuote.legs ? (actualQuote.actual.planned.zone === "pickup" ? "manual" : actualQuote.actual.planned.zone || "snapshot") : "pickup",
+        quote_required: false, actual: actualQuote.actual,
+      } : null;
       const chargeProvided = Object.prototype.hasOwnProperty.call(body, "manualChargeAmount");
       const manualChargeAmount = cleanInt(chargeProvided ? body.manualChargeAmount : currentExtras?.manual_charge?.amount, 100000);
       const manualChargeReason = cleanText(chargeProvided ? body.manualChargeReason : currentExtras?.manual_charge?.reason, 160);
@@ -1000,16 +1016,25 @@ Deno.serve(async (request: Request) => {
         return { ...rest, payment_mode: "upfront" };
       }) : [];
       const discount = discountInfo(body, rawBase, currentExtras);
-      if (currentExtras?.referral_reward?.id && discount.referralRewardAmount <= 0) await releaseClaimedReferralReward(supabase, bookingId);
-      const discountedExtras = { ...currentExtras, selected_items: selectedItems, manual_charge: manualChargeAmount ? { amount: manualChargeAmount, reason: manualChargeReason } : null,
+      const shouldReleaseReferral = Boolean(currentExtras?.referral_reward?.id && discount.referralRewardAmount <= 0);
+      const discountedExtras = { ...currentExtras, ...(revisedDelivery ? { delivery: revisedDelivery } : {}), selected_items: selectedItems, manual_charge: manualChargeAmount ? { amount: manualChargeAmount, reason: manualChargeReason } : null,
         referral_reward: discount.referralRewardAmount > 0 ? currentExtras?.referral_reward : null,
         discount: { type: discount.type, percent: discount.percent, amount: discount.amount, source: discount.source, primary_source: discount.primarySource, loyalty_amount: discount.loyaltyAmount, referral_reward_amount: discount.referralRewardAmount, reason: discount.primarySource === "manual" ? discount.manualReason : "" },
         manual_discount: discount.manualType === "none" ? null : { type: discount.manualType, value: discount.manualValue, amount: discount.manualAmount, reason: discount.manualReason },
         base_before_discount: rawBase };
-      const calculationInput = { ...current, base_amount: discount.baseAmount, deposit_amount: depositAmount, deposit_paid: depositPaid, extras: { ...discountedExtras, chemistry: { used_packets: usedPackets, story_mention: storyMention } } };
-      const finance = settlementFromBooking(calculationInput, catalog, defaultCatalog), now = new Date().toISOString();
+      const calculationInput = { ...current, delivery_amount: revisedDeliveryAmount, base_amount: discount.baseAmount, deposit_amount: depositAmount, deposit_paid: depositPaid, extras: { ...discountedExtras, chemistry: { used_packets: usedPackets, story_mention: storyMention } } };
+      const finance = settlementFromBooking(calculationInput, catalog, defaultCatalog), now = new Date(Math.max(Date.now(), (Date.parse(current.updated_at || "") || 0) + 1)).toISOString();
       const extras = { ...discountedExtras, gifts: { ...(currentExtras.gifts || {}), story: actualStoryMention ? { mention: true, eligible: true, choice: storyGiftChoice, scent: storyGiftChoice === "diffuser50" ? (currentStory?.scent || null) : null } : null }, chemistry: { used_packets: finance.usedPackets, story_mention: finance.storyMention, free_packets: finance.freePackets, paid_packets: finance.paidPackets, price_per_packet: finance.packetPrice, amount: finance.chemistryAmount }, settlement: { ...(currentExtras.settlement || {}), model: "prepayment_plus_deposit", prepayment_amount: finance.prepaymentAmount, deposit_amount: finance.depositPaid ? finance.securityDeposit : 0, received_amount: finance.receivedAmount, expenses_amount: finance.totalAmount, refund_amount: finance.refundAmount, due_amount: finance.dueAmount, completed: false, completed_at: null, calculated_at: now } };
-      const { data, error } = await supabase.from("vacleaner_bookings").update({ extras, base_amount: discount.baseAmount, extras_amount: finance.totalExtras, total_amount: finance.totalAmount, deposit_amount: depositAmount, deposit_paid: depositPaid, deposit_paid_at: depositPaid ? (current.deposit_paid_at || now) : null, issue_payment_amount: 0, issue_payment_paid: false, issue_payment_paid_at: null, updated_at: now }).eq("id", bookingId).select("*").single(); if (error) throw error;
+      let financeWrite = supabase.from("vacleaner_bookings").update({ extras, ...(actualQuote?.ok ? { delivery_amount: revisedDeliveryAmount, fulfillment: actualQuote.legs ? "delivery" : "pickup" } : {}), base_amount: discount.baseAmount, extras_amount: finance.totalExtras, total_amount: finance.totalAmount, deposit_amount: depositAmount, deposit_paid: depositPaid, deposit_paid_at: depositPaid ? (current.deposit_paid_at || now) : null, issue_payment_amount: 0, issue_payment_paid: false, issue_payment_paid_at: null, updated_at: now }).eq("id", bookingId);
+      financeWrite = financeWrite.eq("status", current.status);
+      financeWrite = current.updated_at == null ? financeWrite.is("updated_at", null) : financeWrite.eq("updated_at", current.updated_at);
+      if (typeof current.deposit_returned === "boolean") financeWrite = financeWrite.eq("deposit_returned", current.deposit_returned);
+      const { data, error } = await financeWrite.select("*").maybeSingle();
+      if (!data && (!error || error.code === "PGRST116")) return json({ error: "booking_edit_conflict" }, 409);
+      if (error) throw error;
+      // A losing CAS must never release a referral claim. Perform the side
+      // effect only after the guarded booking update actually succeeds.
+      if (shouldReleaseReferral) await releaseClaimedReferralReward(supabase, bookingId);
       await tagAudit(supabase, bookingId, userData.user.id, "edge:save_finance", actionStartedAt); return json({ booking: data, finance });
     }
 
@@ -1019,10 +1044,26 @@ Deno.serve(async (request: Request) => {
       if (current.deposit_paid !== true) return json({ error: "deposit_not_received" }, 409);
       if (!["confirmed", "issued", "completed"].includes(String(current.status || ""))) return json({ error: "invalid_transition" }, 409);
       const finance = settlementFromBooking(current, catalog, defaultCatalog), confirmation = settlementConfirmation(body, finance); if (!confirmation.ok) return json({ error: confirmation.error, finance }, 409);
-      const now = new Date().toISOString(), currentExtras = current.extras && typeof current.extras === "object" ? current.extras : {};
+      const amountsConfirmed = Object.prototype.hasOwnProperty.call(body, "expectedRefundAmount") || Object.prototype.hasOwnProperty.call(body, "expectedDueAmount");
+      const currentExtras = current.extras && typeof current.extras === "object" ? current.extras : {};
+      const hasActualDelivery = Boolean(currentExtras.delivery?.actual && typeof currentExtras.delivery.actual === "object");
+      const revisionConfirmed = Object.prototype.hasOwnProperty.call(body, "expectedFinanceUpdatedAt");
+      // Legacy clients may still close ordinary bookings, but a booking using
+      // the new actual-delivery flow must bind both exact sums and the saved
+      // finance revision. A stale or omitted revision cannot close it.
+      if ((hasActualDelivery || amountsConfirmed) && (body.expectedRefundAmount !== finance.refundAmount || body.expectedDueAmount !== finance.dueAmount)) return json({ error: "settlement_mismatch", finance }, 409);
+      if ((hasActualDelivery || revisionConfirmed) && (typeof current.updated_at !== "string" || !Number.isFinite(Date.parse(current.updated_at)) || body.expectedFinanceUpdatedAt !== current.updated_at)) return json({ error: "settlement_mismatch", finance }, 409);
+      if (hasActualDelivery && (current.status !== "issued" || current.deposit_returned === true)) return json({ error: "invalid_transition", finance }, 409);
+      const now = new Date(Math.max(Date.now(), (Date.parse(current.updated_at || "") || 0) + 1)).toISOString();
       const allocation = equipmentRevenueAllocationSnapshot(current, catalog, now);
       const extras = { ...currentExtras, ...(allocation ? { equipment_revenue_allocation: allocation } : {}), settlement: { ...(currentExtras.settlement || {}), model: "prepayment_plus_deposit", prepayment_amount: finance.prepaymentAmount, deposit_amount: finance.depositPaid ? finance.securityDeposit : 0, received_amount: finance.receivedAmount, expenses_amount: finance.totalAmount, refund_amount: finance.refundAmount, due_amount: finance.dueAmount, refund_paid: finance.refundAmount > 0 ? confirmation.refundPaid : false, due_paid: finance.dueAmount > 0 ? confirmation.duePaid : false, completed: true, completed_at: now, calculated_at: now } };
-      const { data, error } = await supabase.from("vacleaner_bookings").update({ extras, extras_amount: finance.totalExtras, total_amount: finance.totalAmount, deposit_returned: true, deposit_returned_at: now, return_payment_amount: finance.dueAmount, return_payment_paid: finance.dueAmount > 0 ? confirmation.duePaid : false, return_payment_paid_at: finance.dueAmount > 0 && confirmation.duePaid ? now : null, status: "completed", completed_at: current.completed_at || now, hold_expires_at: null, updated_at: now }).eq("id", bookingId).select("*").single(); if (error) throw error;
+      let settlementWrite = supabase.from("vacleaner_bookings").update({ extras, extras_amount: finance.totalExtras, total_amount: finance.totalAmount, deposit_returned: true, deposit_returned_at: now, return_payment_amount: finance.dueAmount, return_payment_paid: finance.dueAmount > 0 ? confirmation.duePaid : false, return_payment_paid_at: finance.dueAmount > 0 && confirmation.duePaid ? now : null, status: "completed", completed_at: current.completed_at || now, hold_expires_at: null, updated_at: now }).eq("id", bookingId);
+      settlementWrite = settlementWrite.eq("status", current.status);
+      settlementWrite = current.updated_at == null ? settlementWrite.is("updated_at", null) : settlementWrite.eq("updated_at", current.updated_at);
+      if (typeof current.deposit_returned === "boolean") settlementWrite = settlementWrite.eq("deposit_returned", current.deposit_returned);
+      const { data, error } = await settlementWrite.select("*").maybeSingle();
+      if (!data && (!error || error.code === "PGRST116")) return json({ error: "settlement_mismatch", finance }, 409);
+      if (error) throw error;
       await tagAudit(supabase, bookingId, userData.user.id, "edge:save_deposit_return", actionStartedAt);
       await completeReferralForBooking(supabase, data);
       if (current.status !== "completed") await notifyPeerAdmin(request, supabaseUrl, bookingId, "completed", body);

@@ -26,8 +26,8 @@ function database(){
     vacleaner_booking_audit:[],vacleaner_referral_codes:[],vacleaner_referral_uses:[],vacleaner_referral_rewards:[],vacleaner_promo_codes:[],
   };
   const reservations=[];
-  let conflict=false,beforeEdit=null;
-  const db={tables,reservations,setConflict:value=>{conflict=value},beforeEdit:fn=>{beforeEdit=fn},auth:{getUser:async token=>({data:{user:token==='test-manager'?{id}:null},error:null})}};
+  let conflict=false,beforeEdit=null,beforeBookingUpdate=null;
+  const db={tables,reservations,setConflict:value=>{conflict=value},beforeEdit:fn=>{beforeEdit=fn},beforeBookingUpdate:fn=>{beforeBookingUpdate=fn},auth:{getUser:async token=>({data:{user:token==='test-manager'?{id}:null},error:null})}};
   db.from=table=>{
     assert.ok(Object.hasOwn(tables,table),`unexpected table ${table}`);
     let op='select',payload,one=false,filters=[],executed;
@@ -41,6 +41,7 @@ function database(){
       single(){one=true;return q},maybeSingle(){one=true;return q},
       then(resolve,reject){
         if(!executed)executed=Promise.resolve().then(()=>{
+          if(op==='update'&&table==='vacleaner_bookings'&&beforeBookingUpdate){const hook=beforeBookingUpdate;beforeBookingUpdate=null;hook(tables[table][0]);}
           let rows=tables[table].filter(r=>filters.every(f=>f(r)));
           if(op==='insert'){const row={id:crypto.randomUUID(),...structuredClone(payload)};tables[table].push(row);rows=[row]}
           if(op==='update'){for(const row of rows)Object.assign(row,structuredClone(payload))}

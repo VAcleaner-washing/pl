@@ -18,6 +18,10 @@ try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');db=saved?.schema==
 function persist(next){localStorage.setItem(KEY,JSON.stringify(next));db=next}
 persist(db);
 const finance=b=>window.VA_LAB_SETTLEMENT.settlementFromBooking(b,db.settings.catalog,config.catalog);
+const has=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
+const nextRevision=row=>new Date(Math.max(Date.now(),(Date.parse(row.updated_at||'')||0)+1)).toISOString();
+const revisionMatches=(row,expected)=>typeof row.updated_at==='string'&&Number.isFinite(Date.parse(row.updated_at))&&row.updated_at===expected;
+const settlementReceipt=(f,revision,completed,confirmation=null)=>({model:'prepayment_plus_deposit',prepayment_amount:f.prepaymentAmount,deposit_amount:f.depositPaid?f.securityDeposit:0,received_amount:f.receivedAmount,expenses_amount:f.totalAmount,refund_amount:f.refundAmount,due_amount:f.dueAmount,completed,completed_at:completed?revision:null,calculated_at:revision,...(completed?{refund_paid:f.refundAmount>0&&confirmation.refundPaid,due_paid:f.dueAmount>0&&confirmation.duePaid}:{})});
 const failure=(message,status=409)=>({status,body:{error:message}});
 const ok=body=>({status:200,body});
 function price(row,body){
@@ -84,7 +88,7 @@ function route(url,body,method,next){
   if(!days||days>14)return failure('invalid_dates');
   if(!String(body.customerName||'').trim()||!/^\+380\d{9}$/.test(body.customerPhone))return failure('invalid_customer_data');
   const current=row||{id:body.clientRequestId||crypto.randomUUID(),client_request_id:body.clientRequestId,booking_code:`LAB-${String(next.bookings.length+1).padStart(3,'0')}`,status:'pending',created_at:now(),deposit_paid:false,deposit_returned:false,prepayment_amount:200,extras:{chemistry:{used_packets:0,story_mention:false}}};
-  Object.assign(current,{product_code:body.productCode,product_label:product.label,start_date:body.startDate,return_date:body.returnDate,pickup_window:body.pickupWindow,return_window:body.returnWindow,rental_days:days,customer_name:body.customerName,customer_phone:body.customerPhone,customer_telegram:body.customerTelegram,customer_instagram:body.customerInstagram,customer_comment:body.customerComment,source:body.source||'instagram',admin_note:body.adminNote||'',fulfillment:body.fulfillment||'pickup',fulfillment_address:body.deliveryAddress||'Полтава · тестова адреса',prepayment_paid:body.prepaymentPaid===true||current.prepayment_paid===true,delivery_amount:body.fulfillment==='delivery'?Math.max(0,Number(body.deliveryAmountOverride)||config.deliveryFee):0,updated_at:now(),vacleaner_booking_resources:Object.entries(product.resources||{}).map(([resource_code,quantity])=>({resource_code,quantity}))});
+  Object.assign(current,{product_code:body.productCode,product_label:product.label,start_date:body.startDate,return_date:body.returnDate,pickup_window:body.pickupWindow,return_window:body.returnWindow,rental_days:days,customer_name:body.customerName,customer_phone:body.customerPhone,customer_telegram:body.customerTelegram,customer_instagram:body.customerInstagram,customer_comment:body.customerComment,source:body.source||'instagram',admin_note:body.adminNote||'',fulfillment:body.fulfillment||'pickup',fulfillment_address:body.deliveryAddress||'Полтава · тестова адреса',prepayment_paid:body.prepaymentPaid===true||current.prepayment_paid===true,delivery_amount:body.fulfillment==='delivery'?Math.max(0,Number(body.deliveryAmountOverride)||config.deliveryFee):0,updated_at:nextRevision(current),vacleaner_booking_resources:Object.entries(product.resources||{}).map(([resource_code,quantity])=>({resource_code,quantity}))});
   current.start_at=body.startDate+'T'+(body.pickupTime||'08:00')+':00.000Z';current.end_at=body.returnDate+'T'+(body.returnTime||'10:00')+':00.000Z';
   const core=window.VACLEANER_CORE,group=core.depositGroup(body.productCode),rules=next.settings.depositRules[group]||next.settings.depositRules.oneUnit;
   if(!row||!['waiting_payment','confirmed','issued','completed'].includes(row.status))current.deposit_amount=rules[core.isWeekendDeposit(body.startDate,body.returnDate,body.pickupWindow,body.returnWindow)?'weekend':'day'];
@@ -96,7 +100,7 @@ function route(url,body,method,next){
  if(path.includes('extend-rental')){
   if(!row||row.status!=='issued')return failure('extension_only_for_issued');
   if(body.returnDate+'T'+body.returnTime<=row.return_date+'T'+row.extras.return_time)return failure('invalid_extension');
-  const prior=row.base_amount;row.return_date=body.returnDate;row.return_window=body.returnWindow;row.extras.return_time=body.returnTime;row.end_at=body.returnDate+'T'+body.returnTime+':00.000Z';row.rental_days=window.VACLEANER_CORE.rentalDays(row.start_date,row.return_date,row.pickup_window,row.return_window);price(row,{});
+  const prior=row.base_amount;row.return_date=body.returnDate;row.return_window=body.returnWindow;row.extras.return_time=body.returnTime;row.end_at=body.returnDate+'T'+body.returnTime+':00.000Z';row.rental_days=window.VACLEANER_CORE.rentalDays(row.start_date,row.return_date,row.pickup_window,row.return_window);price(row,{});row.updated_at=nextRevision(row);
   return ok({booking:row,extension:{addedRentalAmount:row.base_amount-prior}});
  }
  if(action==='update'){
@@ -106,10 +110,16 @@ function route(url,body,method,next){
   if(body.status==='confirmed'&&!row.prepayment_paid&&!row.extras?.prepayment_waiver?.confirmed&&!(row.status==='waiting_payment'&&body.prepaymentPaid===true))return failure('prepayment_not_confirmed');
   if(body.status==='confirmed'&&row.status==='waiting_payment'&&body.prepaymentPaid===true){row.prepayment_paid=true;row.prepayment_amount=200;row.prepayment_paid_at=row.prepayment_paid_at||now();row.confirmed_at=row.confirmed_at||now();row.hold_expires_at=null;}
   if(body.status==='issued'&&!row.deposit_paid)return failure('deposit_not_confirmed');
-  row.status=body.status;row.admin_note=body.adminNote||row.admin_note;row.updated_at=now();return ok({booking:row});
+  row.status=body.status;row.admin_note=body.adminNote||row.admin_note;row.updated_at=nextRevision(row);return ok({booking:row});
  }
  if(action==='save_finance'){
   if(!row)return failure('invalid_booking',404);
+  const actualProvided=['actualDeliveryOutbound','actualDeliveryReturn','actualDeliveryRoundTripAmount'].some(k=>has(body,k));
+  const hasActual=Boolean(row.extras.delivery?.actual&&typeof row.extras.delivery.actual==='object');
+  if((actualProvided||hasActual)&&(row.status!=='issued'||row.deposit_returned===true))return failure('invalid_actual_delivery_status');
+  if((actualProvided||hasActual||has(body,'expectedBookingUpdatedAt'))&&!revisionMatches(row,body.expectedBookingUpdatedAt))return failure('booking_edit_conflict');
+  const quote=actualProvided?window.VA_LAB_SETTLEMENT.returnDeliveryQuote(row,body.actualDeliveryOutbound,body.actualDeliveryReturn,body.actualDeliveryRoundTripAmount):null;
+  if(quote&&!quote.ok)return failure(quote.error,400);
   if(Number(body.manualChargeAmount)>0&&!String(body.manualChargeReason||'').trim())return failure('manual_charge_reason_required');
   row.deposit_amount=Math.max(0,Math.min(100000,Number(body.depositAmount??row.deposit_amount)||0));row.deposit_paid=body.depositPaid===true||row.deposit_paid===true;
   const hasPuzzi=Number(next.settings.catalog.products[row.product_code]?.resources?.puzzi)>0,raw=row.extras.base_before_discount??row.base_amount,eligible=hasPuzzi||raw>=1000;
@@ -118,12 +128,22 @@ function route(url,body,method,next){
   row.extras.gifts={...row.extras.gifts,story:choice?{mention:true,eligible:true,choice}:null};
   row.extras.manual_charge=Number(body.manualChargeAmount)>0?{amount:Number(body.manualChargeAmount),reason:body.manualChargeReason}:null;
   const discount=window.VA_LAB_PRICING.discountInfo(body,raw,row.extras);row.base_amount=discount.baseAmount;row.extras.discount={...discount,primary_source:discount.primarySource};row.extras.manual_discount=discount.manualType==='none'?null:{type:discount.manualType,value:discount.manualValue,reason:discount.manualReason};
-  const f=finance(row);row.total_amount=f.totalAmount;row.extras_amount=f.totalExtras;row.extras.settlement={model:'prepayment_plus_deposit',completed:false};return ok({booking:row,finance:f});
+  if(quote){
+   row.delivery_amount=quote.amount;row.fulfillment=quote.legs?'delivery':'pickup';
+   row.extras.delivery={...row.extras.delivery,amount:quote.amount,round_trip_amount:quote.fullAmount,outbound_method:quote.actual.outbound?'delivery':'pickup',return_method:quote.actual.return?'pickup':'return_to_location',legs:quote.legs,factor:quote.legs/2,trip_multiplier:quote.legs*2,zone:quote.legs?(quote.actual.planned.zone==='pickup'?'manual':quote.actual.planned.zone||'snapshot'):'pickup',quote_required:false,actual:quote.actual};
+  }
+  const f=finance(row),revision=nextRevision(row);row.total_amount=f.totalAmount;row.extras_amount=f.totalExtras;row.updated_at=revision;row.extras.settlement=settlementReceipt(f,revision,false);return ok({booking:row,finance:f});
  }
  if(action==='save_deposit_return'){
   if(!row||row.status!=='issued')return failure('settlement_only_for_issued');
+  if(row.deposit_paid!==true)return failure('deposit_not_received');
+  if(row.deposit_returned===true)return failure('invalid_transition');
   const f=finance(row),confirmation=window.VA_LAB_SETTLEMENT.settlementConfirmation(body,f);if(!confirmation.ok)return failure(confirmation.error);
-  row.deposit_returned=true;row.status='completed';row.completed_at=now();row.extras.settlement={model:'prepayment_plus_deposit',received_amount:f.receivedAmount,expenses_amount:f.totalAmount,refund_amount:f.refundAmount,due_amount:f.dueAmount,refund_paid:confirmation.refundPaid,due_paid:confirmation.duePaid,completed:true,completed_at:now()};return ok({booking:row,finance:f});
+  const hasActual=Boolean(row.extras.delivery?.actual&&typeof row.extras.delivery.actual==='object');
+  if((hasActual||has(body,'expectedRefundAmount')||has(body,'expectedDueAmount'))&&(body.expectedRefundAmount!==f.refundAmount||body.expectedDueAmount!==f.dueAmount))return failure('settlement_mismatch');
+  if((hasActual||has(body,'expectedFinanceUpdatedAt'))&&!revisionMatches(row,body.expectedFinanceUpdatedAt))return failure('settlement_mismatch');
+  const revision=nextRevision(row);
+  row.total_amount=f.totalAmount;row.extras_amount=f.totalExtras;row.deposit_returned=true;row.deposit_returned_at=revision;row.status='completed';row.completed_at=revision;row.updated_at=revision;row.extras.settlement=settlementReceipt(f,revision,true,confirmation);return ok({booking:row,finance:f});
  }
  return failure('LAB: ця дія ще не симулюється. Дані не змінено.');
 }

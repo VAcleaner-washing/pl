@@ -398,6 +398,11 @@ def main():
             form.locator('[name="settlementCompleted"]').check();form.locator('[type="submit"]').click();expect(form).not_to_be_attached()
             page.reload();page.wait_for_selector('.upcoming-row,.booking-card')
             checks.check(page.evaluate("VA_LAB.getState().bookings.find(b=>b.id==='00000000-0000-4000-8000-000000000005').status")== 'completed',f'{width}: issue and settlement persist after reload')
+            receipt=page.evaluate("VA_LAB.getState().bookings.find(b=>b.id==='00000000-0000-4000-8000-000000000005')")
+            actual=receipt['extras']['delivery']['actual'];settlement=receipt['extras']['settlement']
+            checks.check(actual['outbound'] is False and actual['return'] is False and actual['amount']==0 and receipt['delivery_amount']==0,f'{width}: pickup actual directions and amount persist')
+            checks.check(settlement['completed'] is True and settlement['refund_amount']==max(0,settlement['received_amount']-settlement['expenses_amount']) and settlement['due_amount']==max(0,settlement['expenses_amount']-settlement['received_amount']) and settlement['calculated_at']==receipt['updated_at'],f'{width}: exact final receipt and revision persist')
+
             check_lab_notification_gate(page,checks,width)
             context.close()
         # Worker cache and browser-local data survive a short connection loss.
