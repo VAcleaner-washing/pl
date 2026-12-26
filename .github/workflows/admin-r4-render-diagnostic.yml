@@ -1,51 +1,78 @@
-name: R4 render comparison diagnostic
+name: One isolated VAcleaner 4426 WebKit lifecycle diagnosis
 on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
+concurrency:
+  group: diagnostic-4426-webkit-lifecycle
+  cancel-in-progress: false
 jobs:
-  comparison:
-    name: WebKit capture / ${{ matrix.product.name }}
+  diagnosis:
+    name: WebKit 440 one legacy migration (diagnosis only)
     runs-on: ubuntu-24.04
+    timeout-minutes: 8
     container:
       image: mcr.microsoft.com/playwright/python:v1.61.0-noble@sha256:a9731514f24121d1dcd25d58d0a38146646d290a5998fd80d3e533e7b5e21c69
       options: --ipc=host
-    strategy:
-      fail-fast: false
-      matrix:
-        product:
-          - name: baseline59
-            sha: 2996a04d5c91c46f4edeb7fa891b82532a55f702
-          - name: candidate60-first
-            sha: 4be5c7b1eba89941a4990cbffdee9a2986d1ef3b
     steps:
-      - uses: actions/checkout@v4
+      - name: Enforce isolated dispatch and no retry
+        run: |
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_REF" = refs/heads/diagnostic/4426-webkit-lifecycle
+          test "$GITHUB_RUN_ATTEMPT" = 1
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.product.sha }}
-          path: comparison-product
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact parent and diagnostics-only scope
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 0914dc90c72e7241b2f6a4f3c4d14e4ac4a54c3e
+          test "$(git diff --name-only HEAD^ HEAD | sort)" = "$(printf '%s\n' .github/workflows/admin-r4-render-diagnostic.yml scripts/diagnose_webkit_4426.py | sort)"
+      - uses: actions/checkout@v4
+        with:
+          ref: 15bf61dc4da4cf63405a25887353e6ec7178dce8
+          path: stable-reference-test-results/source
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install the client for the pinned official browser image
-        run: python -m pip install --disable-pip-version-check -r requirements-ci.txt
-      - name: Build the pinned product independently of the common diagnostic harness
-        working-directory: comparison-product
+      - name: Install exactly the official pinned browser client
         run: |
-          npm run build
-          npm run build:staging-ui
-      - name: Mount the exact comparison artifact
+          python -m pip install --disable-pip-version-check -r requirements-ci.txt
+          python -m playwright --version
+      - name: Verify and build immutable 4346 without changing source identity
+        working-directory: stable-reference-test-results/source
         run: |
-          mkdir -p staging-ui-test-results
-          cp -a comparison-product/staging-ui-test-results/dist staging-ui-test-results/dist
-      - name: Run three controlled capture sequences without retrying a failure
+          test "$(git rev-parse HEAD)" = 15bf61dc4da4cf63405a25887353e6ec7178dce8
+          npm run stamp
+          node scripts/build-pages.mjs
+      - name: Verify exact existing artifact identity, revocation and digest
         env:
-          DEBUG: pw:browser
-        run: python scripts/admin_staging_screens_qa.py --browser webkit --width 1440 --phase sections --repeat 3 --artifacts staging-ui-test-results/render-${{ matrix.product.name }}
-      - name: Preserve all diagnostic runs, traces and resource samples
-        if: always()
-        uses: actions/upload-artifact@v4
+          GH_READ_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import json, os, urllib.request
+          url='https://api.github.com/repos/VAcleaner-washing/pl/actions/artifacts/17912046190'
+          req=urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_READ_TOKEN'],'Accept':'application/vnd.github+json','User-Agent':'VAcleaner-readonly-diagnostic'})
+          with urllib.request.urlopen(req,timeout=20) as response:
+              a=json.load(response)
+          assert a['id']==17912046190 and a['name']=='production-pages' and a['expired'] is False
+          assert a['workflow_run']['id']==51947606867
+          assert a['workflow_run']['head_sha']=='0914dc90c72e7241b2f6a4f3c4d14e4ac4a54c3e'
+          assert a['digest']=='sha256:01857fe57ea090aa5a7dac41d42ad60e60d9a6cf9bc58be1e7e774b8edd01dc0'
+          print('EXACT EXISTING ARTIFACT METADATA PASS')
+          PY
+      - uses: actions/download-artifact@v4
         with:
-          name: r4-render-${{ matrix.product.name }}
-          path: staging-ui-test-results/render-${{ matrix.product.name }}
-          retention-days: 14
+          name: production-pages
+          path: diagnostic-input
+          run-id: 51947606867
+          github-token: ${{ github.token }}
+      - name: One local isolated WebKit migration diagnostic
+        env:
+          PYTHONUNBUFFERED: '1'
+        run: |
+          python scripts/diagnose_webkit_4426.py --artifact-tar diagnostic-input/artifact.tar --stable-root stable-reference-test-results/source/dist --scratch diagnostic-work
+      # No upload-artifact, pages permission, deployment, AI or fallback/retry.
