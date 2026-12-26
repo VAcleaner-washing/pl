@@ -1,29 +1,29 @@
 {
-  "version": "4.3.124",
-  "build": 4424,
-  "reviewMode": "admin-4424-R6-independent-exact-artifact-review",
-  "baselineApplicationSourceCommit": "39ed369a5bed5b353a84538391635224bfd2906e",
-  "reviewedCandidateCommit": "c27392c946e08f23a519ffcdfd05f3b5bf057c31",
-  "reviewedCandidateTree": "211d1b68647f8417f370489697fbe6e43b95f73d",
-  "candidatePullRequest": 168,
+  "version": "4.3.125",
+  "build": 4425,
+  "reviewMode": "admin-4425-independent-exact-artifact-review",
+  "baselineApplicationSourceCommit": "2bba8f914919d05720e336333fad6bc10df479cc",
+  "reviewedCandidateCommit": "2120200e2a5394a63668df20103b9ce3c4f2c306",
+  "reviewedCandidateTree": "0308894e563a8d3d97de4265d8c0065ba16c1ed1",
+  "candidatePullRequest": 169,
   "applicationFixes": [
     {
-      "path": "assets/admin-v250.js",
-      "sha256": "ff66fda0cc58cd59551fc5d61694d115d8a16e8662aebec303ece94d216aa21c",
-      "reason": "Actual pickup/return delivery directions and explicit fresh settlement confirmation; require exact saved settlement and revision before completion."
+      "path": "assets/admin-v430.css",
+      "sha256": "48ec6ce4fb4598c02d9006957d3b75422d9204229dd0fd3c21bfbbdbea5d931f",
+      "reason": "Compact standalone portrait More menu without hiding overflow; preserve accessible scrolling on smaller viewports."
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "6f5d36d23f379a253c41669ea415073863144cabd16a51b5846f2403c00c847e",
+  "artifactTreeSha256": "5db5201eaf78d2a7e572b81352b54deda4d96e9262d3d935c1783a641b341fb1",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "8808e796ac35d4d76704fa464f03a77995e3de1c6d70648ee6201a85e9f8fff5",
+  "reviewArchiveSha256": "6e21431848823e9b3e8bbd28e250090468ff93ffa02d822b439656a3ef1cf19a",
   "artifactEvidence": {
-    "workflowRun": 51911167289,
-    "productionPagesArtifactId": 17897629830,
-    "productionPagesZipSha256": "260818cd41e4fb311fbc039d771c1d461c4dd32c3927ef65ed0ec7551173cc7f",
-    "reviewEvidenceArtifactId": 17898127262,
-    "reviewEvidenceZipSha256": "2c7711410918522772a3998d056995ccc295a665f57ea23e94dd8316a6757a66",
-    "codexSourceReview": "https://github.com/VAcleaner-washing/pl/pull/168#issuecomment-8086936300"
+    "workflowRun": 51923189585,
+    "productionPagesArtifactId": 17901914233,
+    "productionPagesZipSha256": "a5de15c198aa291e054179101bb189e61760699a4c97a69054b37d2297573489",
+    "reviewEvidenceArtifactId": 17902621878,
+    "reviewEvidenceZipSha256": "62cc04566b8f9e14acfce28d7c631ac3decdafea1b85e38da4c9227def6ae6a2",
+    "codexSourceReview": null
   },
   "releaseGatePolicy": "Independent approval covers the exact candidate tree. Full Static, Browser, WebKit, four Operations and Release readiness gates remain mandatory on final source; main deployment and separate live readback are required.",
   "privateLabOrR4OriginInstallation": "prohibited",
@@ -87,8 +87,8 @@
       "sha256": "b8cbf8c99cf2d121cc335ae7e09d36024d0de00b1317b38736d092b737a0450c"
     }
   ],
-  "generatedBackendVersionStamp": "The reviewed bookings-v4 Edge code requires separately authorized rollout before Pages, with exact live readback. No migrations or auth changes. Roll back to the previous compatible 4423 Edge and Pages artifact if necessary; preserve customer data.",
-  "reviewEvidence": "Exact R6 Codex source review completed with no major findings. Independent exact production/review archive acceptance APPROVE: 277/277 identical file bytes across both hosted archives, manifest, and independently reproduced local normal candidate; paths, ZIP CRC, duplicate/symlink safety and SHA-256 verified. R6 CI static, canonical Browser/PWA, WebKit and all four operations lanes PASS; roadmap scope PASS. R6 readiness alone blocked by previous release receipt. This receipt does not imply final green CI, physical iPhone QA, live Edge verification, merge or deployment.",
+  "generatedBackendVersionStamp": "Only deterministic 4425 stamps changed; bookings-v4 Edge entry bodies unchanged from live 4424. No backend rollout or migration is part of this CSS-only release; separate approval and live readback required for any later backend change.",
+  "reviewEvidence": "Independent exact artifact review APPROVE: 277/277 identical across CI production TAR, review candidate ZIP, manifest and independently built normal candidate. Eight functional CI jobs and scope gate PASS. At standalone 440x956 Chromium and WebKit More overflow=0; at 320x568 scrolling retained and logout reachable, targets >=44px. Readiness failed only because prior 4424 receipt remained. Exact receipt-only change does not imply final green CI, physical iPhone QA, merge, or deployment. No new Codex source review requested.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",

@@ -199,6 +199,45 @@ def check_c2_header(page, checks, label, width):
     idle.navigate(page, 'bookings')
 
 
+def more_screen_layout(page, checks, label, width, height, mode):
+    # Only the classic production PWA screen. Simulate the physical phone safe
+    # areas explicitly; WebKit/Chromium cannot attest the real iOS inset.
+    if mode != 'standalone' or (width, height) not in ((440,956),(320,568)):
+        return
+    if page.locator('html').get_attribute('data-admin-ui') == 'operations':
+        return
+    prior = page.evaluate("""() => ['--pwa-safe-top','--pwa-safe-bottom'].map(k =>
+        [k,document.documentElement.style.getPropertyValue(k)])""")
+    page.evaluate("""([t,b])=>{document.documentElement.style.setProperty('--pwa-safe-top',t+'px');
+        document.documentElement.style.setProperty('--pwa-safe-bottom',b+'px')}""",
+        [62,34] if width==440 else [20,0])
+    page.locator('.mobile-nav .more-nav:visible').click()
+    menu = page.locator('.mobile-more-menu')
+    expect(menu).to_be_visible()
+    expect(menu.locator('[data-more-view]')).to_have_count(7)
+    page.wait_for_timeout(150)
+    geometry = menu.evaluate("""e=>{const b=e.getBoundingClientRect(),
+       version=e.querySelector('.pwa-app-version').getBoundingClientRect(),
+       logout=e.querySelector('.mobile-more-logout').getBoundingClientRect(),
+       nav=document.querySelector('.mobile-nav').getBoundingClientRect();
+       return {overflow:e.scrollHeight-e.clientHeight,version:version.bottom<=b.bottom+1,
+         logout:logout.bottom<=b.bottom+1,nav:nav.height>=44,
+         targets:[...e.querySelectorAll('[data-more-view]')].every(el=>el.getBoundingClientRect().height>=44),
+         flex:getComputedStyle(e).overflowY};}""")
+    if width==440:
+        checks.check(geometry['overflow']<=1 and geometry['version'] and geometry['logout'] and geometry['targets'] and geometry['nav'],
+                     f'{label}: physical-size More fits without scrolling {geometry}')
+    else:
+        checks.check(geometry['flex'] in ('auto','scroll') and geometry['targets'],
+                     f'{label}: compact viewport retains accessible scrolling {geometry}')
+        menu.locator('.mobile-more-logout').scroll_into_view_if_needed()
+        checks.check(menu.locator('.mobile-more-logout').evaluate("""el=>{const r=el.getBoundingClientRect(),b=el.closest('.mobile-more-menu').getBoundingClientRect();return r.top>=b.top-1&&r.bottom<=b.bottom+1}"""),
+                     f'{label}: logout remains reachable, no clipping')
+    page.keyboard.press('Escape')
+    expect(menu).not_to_be_attached()
+    page.evaluate("""prior=>prior.forEach(([k,v])=>v?document.documentElement.style.setProperty(k,v):document.documentElement.style.removeProperty(k))""",prior)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--root', default='dist')
@@ -241,6 +280,7 @@ def main():
                             bookings_tab.click()
                         page.locator('#labListMode [data-compact="false"]').click()
                         expect(page.locator('#labListMode [data-compact="false"]')).to_have_attribute('aria-pressed', 'true')
+                    more_screen_layout(page, checks, label, width, height, mode)
                     finance_exercise(page, checks, label)
                     booking_form(page, checks, label)
                     client_card(page, checks, label, width)
