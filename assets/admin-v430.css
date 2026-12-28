@@ -4622,3 +4622,36 @@ html.native-v28 .finance-form .finance-manual-charge-row strong{color:#efc16b}
   html.native-test #mobileMoreMenu .mobile-more-grid button{padding:10px}
   html.native-test #mobileMoreMenu .mobile-more-grid button span small{font-size:10.5px}
 }
+
+/* More: restore the approved tall-phone proportions without changing the
+   menu actions, actual iOS safe area, or fixed bottom navigation. */
+@media(max-width:900px){
+  html.native-test #mobileMoreMenu .mobile-more-grid::before{
+    background:linear-gradient(#303a3c,#303a3c) right center / calc(100% - 85px) 1px no-repeat;
+  }
+}
+@media(min-width:400px) and (max-width:900px) and (min-height:900px) and (orientation:portrait){
+  html.native-test.pwa-standalone #mobileMoreMenu{
+    padding-top:calc(6px + var(--pwa-safe-top));
+    padding-inline:max(18px,var(--pwa-safe-left)) max(18px,var(--pwa-safe-right));
+  }
+  html.native-test #mobileMoreMenu .native-more-title{font-size:32px;margin-bottom:14px}
+  html.native-test #mobileMoreMenu .native-more-title::after{font-size:13px}
+  html.native-test #mobileMoreMenu .native-profile-card{min-height:68px;grid-template-columns:43px minmax(0,1fr);gap:12px}
+  html.native-test #mobileMoreMenu .native-profile-card i{width:43px;height:43px;font-size:15px}
+  html.native-test #mobileMoreMenu .native-profile-card b{font-size:16px}
+  html.native-test #mobileMoreMenu .native-profile-card small{font-size:12px}
+  html.native-test #mobileMoreMenu .native-data-refresh{min-height:53px!important;grid-template-columns:34px minmax(0,1fr) 18px!important}
+  html.native-test #mobileMoreMenu .native-data-refresh>i{width:34px!important;height:34px!important}
+  html.native-test #mobileMoreMenu .native-data-refresh b{font-size:14px!important}
+  html.native-test #mobileMoreMenu .native-data-refresh small{font-size:11.5px!important}
+  html.native-test #mobileMoreMenu .mobile-more-grid{gap:10px 8px}
+  html.native-test #mobileMoreMenu .mobile-more-grid::before{font-size:11px}
+  html.native-test #mobileMoreMenu .mobile-more-grid button{min-height:110px;grid-template-rows:30px 1fr;padding:10px 13px;font-size:15.5px;gap:7px 4px}
+  html.native-test #mobileMoreMenu .mobile-more-grid button svg{width:32px;height:32px}
+  html.native-test #mobileMoreMenu .mobile-more-grid button span small{font-size:11.5px;line-height:1.25;max-width:148px}
+  html.native-test #mobileMoreMenu .mobile-more-grid button[data-more-view="settings"]{min-height:63px;grid-template-columns:34px minmax(0,1fr) 18px;grid-template-rows:auto;padding:10px 13px}
+  html.native-test #mobileMoreMenu .mobile-more-grid button[data-more-view="settings"] span small{max-width:none}
+  html.native-test #mobileMoreMenu .mobile-more-logout{min-height:50px;margin-top:15px;font-size:14px}
+  html.native-test #mobileMoreMenu .pwa-app-version{margin-top:16px}
+}
