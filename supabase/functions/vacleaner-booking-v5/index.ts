@@ -13,6 +13,8 @@ import {
   rentalBase,
   paidDayMoments,
   slotIndex,
+  exactClock,
+  peakReservedExact,
 } from "./config.ts";
 
 const ADMIN_PRODUCT_LABELS: Record<string,string> = {
@@ -266,29 +268,23 @@ function slotMoment(slot: number) {
     window: slot % 2 === 0 ? "morning" : "evening",
   };
 }
-async function availability(db: any, product: any, startDate: string, returnDate: string, pickupWindow: string, returnWindow: string) {
+async function availability(db: any, product: any, startDate: string, returnDate: string, pickupWindow: string, returnWindow: string, slots: ReturnType<typeof normalizeSlots>) {
   const codes = Object.keys(product?.resources || {}), requestStart = slotIndex(startDate, pickupWindow), requestEnd = slotIndex(returnDate, returnWindow);
   if (!codes.length || !Number.isFinite(requestStart) || !Number.isFinite(requestEnd) || requestEnd <= requestStart) return { available: false, remaining: {}, nextAvailable: null };
   const [{ data: inventory, error: ie }, { data: bookings, error: be }] = await Promise.all([
     db.from("vacleaner_inventory").select("resource_code,capacity").in("resource_code", codes).eq("active", true),
-    db.from("vacleaner_bookings").select("id,status,hold_expires_at,start_date,return_date,pickup_window,return_window,vacleaner_booking_resources(resource_code,quantity)").in("status", ["waiting_payment", "confirmed", "issued"]),
+    db.from("vacleaner_bookings").select("id,status,hold_expires_at,start_date,return_date,start_at,end_at,pickup_window,return_window,vacleaner_booking_resources(resource_code,quantity)").in("status", ["waiting_payment", "confirmed", "issued"]),
   ]);
   if (ie || be) throw ie ?? be;
   const active = (bookings || []).filter(activeBooking);
   const measure = (startSlot: number, endSlot: number) => {
     const remaining: Record<string, number> = {}; let available = true;
+    const first = slotMoment(startSlot), last = slotMoment(endSlot);
+    const start = exactClock(first.date, first.window === "morning" ? slots.morningStart : slots.eveningStart);
+    const end = exactClock(last.date, last.window === "morning" ? slots.morningEnd : slots.eveningEnd);
     for (const code of codes) {
-      const capacity = Number(inventory?.find((row: any) => row.resource_code === code)?.capacity || 0); let minimum = capacity;
-      for (let slot = startSlot; slot < endSlot; slot += 1) {
-        let reserved = 0;
-        for (const row of active) {
-          const start = slotIndex(row.start_date, row.pickup_window || "morning"), end = slotIndex(row.return_date, row.return_window || "evening");
-          if (!(start <= slot && slot < end)) continue;
-          const resource = row.vacleaner_booking_resources?.find((item: any) => item.resource_code === code);
-          reserved += Number(resource?.quantity || 0);
-        }
-        minimum = Math.min(minimum, Math.max(0, capacity - reserved));
-      }
+      const capacity = Number(inventory?.find((row: any) => row.resource_code === code)?.capacity || 0);
+      const minimum = Math.max(0, capacity - peakReservedExact(active, code, start, end, slots));
       remaining[code] = minimum;
       if (minimum < Number(product.resources?.[code] || 0)) available = false;
     }
@@ -413,7 +409,7 @@ Deno.serve(async (req: Request) => {
     const startDate = body.startDate, returnDate = body.returnDate, pickupWindow = body.pickupWindow === "evening" ? "evening" : "morning", returnWindow = body.returnWindow === "evening" ? "evening" : "morning";
     if (!isDate(startDate) || !isDate(returnDate)) return json({ error: "invalid_rental_period" }, 400);
     const days = rentalDays(startDate, returnDate, pickupWindow, returnWindow); if (days < 1 || days > 14) return json({ error: "invalid_rental_period" }, 400);
-    const av = await availability(db, product, startDate, returnDate, pickupWindow, returnWindow);
+    const av = await availability(db, product, startDate, returnDate, pickupWindow, returnWindow, slots);
     const selected = selectedExtras(body.extras, productCode, catalog), rawBase = rentalBase(product, startDate, returnDate, pickupWindow, returnWindow);
     const hasPuzzi = Boolean(product.resources?.puzzi);
     const storyGiftEligible = rawBase >= 1000;

@@ -10,7 +10,9 @@ import {
   rentalBase,
   paidDayMoments,
   isWeekendDeposit,
-  slotIndex,
+  exactClock,
+  peakReservedExact,
+  exactSlotBounds,
 } from "./config.ts";
 import { productUsesPuzzi, settlementConfirmation, settlementFromBooking } from "./settlement.mjs";
 import { discountInfo } from "./pricing.mjs";
@@ -167,15 +169,15 @@ function isActiveBooking(row: Record<string, any>) {
   if (["confirmed", "issued"].includes(String(row.status))) return true;
   return row.status === "waiting_payment" && row.hold_expires_at && new Date(row.hold_expires_at).getTime() > Date.now();
 }
-async function availability(supabase: ReturnType<typeof createClient>, product: any, period: ReturnType<typeof periodFromBody>, excludeId = "") {
+async function availability(supabase: ReturnType<typeof createClient>, product: any, period: ReturnType<typeof periodFromBody>, slots: SlotConfig, excludeId = "") {
   const codes = Object.keys(product?.resources || {});
   if (!codes.length) return { available: false, remaining: {} };
-  const requestStart = slotIndex(period.startDate, period.pickupWindow), requestEnd = slotIndex(period.returnDate, period.returnWindow);
+  const requestStart = exactClock(period.startDate, period.pickupTime), requestEnd = exactClock(period.returnDate, period.returnTime);
   if (!Number.isFinite(requestStart) || !Number.isFinite(requestEnd) || requestEnd <= requestStart) return { available: false, remaining: {} };
   const [{ data: inventory, error: inventoryError }, { data: bookings, error: bookingsError }] = await Promise.all([
     supabase.from("vacleaner_inventory").select("resource_code,capacity").in("resource_code", codes).eq("active", true),
     supabase.from("vacleaner_bookings")
-      .select("id,status,hold_expires_at,start_date,return_date,pickup_window,return_window,vacleaner_booking_resources(resource_code,quantity)")
+      .select("id,status,hold_expires_at,start_date,return_date,start_at,end_at,pickup_window,return_window,vacleaner_booking_resources(resource_code,quantity)")
       .in("status", ["waiting_payment", "confirmed", "issued"]),
   ]);
   if (inventoryError || bookingsError) throw inventoryError ?? bookingsError;
@@ -184,17 +186,7 @@ async function availability(supabase: ReturnType<typeof createClient>, product: 
   let available = true;
   for (const code of codes) {
     const capacity = Number(inventory?.find((row: any) => row.resource_code === code)?.capacity || 0);
-    let minimum = capacity;
-    for (let slot = requestStart; slot < requestEnd; slot += 1) {
-      let reserved = 0;
-      for (const row of active as any[]) {
-        const start = slotIndex(row.start_date, row.pickup_window || "morning"), end = slotIndex(row.return_date, row.return_window || "evening");
-        if (!(start <= slot && slot < end)) continue;
-        const resource = row.vacleaner_booking_resources?.find((item: any) => item.resource_code === code);
-        reserved += Number(resource?.quantity || 0);
-      }
-      minimum = Math.min(minimum, Math.max(0, capacity - reserved));
-    }
+    const minimum = Math.max(0, capacity - peakReservedExact(active, code, requestStart, requestEnd, slots));
     remaining[code] = minimum;
     if (minimum < Number(product.resources?.[code] || 0)) available = false;
   }
@@ -412,7 +404,7 @@ Deno.serve(async (request: Request) => {
       const from = dateValue(body.from) || new Date().toISOString().slice(0, 10), requestedDays = Math.max(7, Math.min(31, cleanInt(body.days, 31) || 14));
       const [{ data: inventory, error: ie }, { data: bookings, error: be }] = await Promise.all([
         supabase.from("vacleaner_inventory").select("resource_code,label,capacity").eq("active", true).order("resource_code"),
-        supabase.from("vacleaner_bookings").select("id,status,hold_expires_at,start_date,return_date,pickup_window,return_window,vacleaner_booking_resources(resource_code,quantity)").in("status", ["waiting_payment", "confirmed", "issued"]),
+        supabase.from("vacleaner_bookings").select("id,status,hold_expires_at,start_date,return_date,start_at,end_at,pickup_window,return_window,vacleaner_booking_resources(resource_code,quantity)").in("status", ["waiting_payment", "confirmed", "issued"]),
       ]);
       if (ie || be) throw ie ?? be;
       const active = (bookings || []).filter((row: any) => isActiveBooking(row));
@@ -421,12 +413,10 @@ Deno.serve(async (request: Request) => {
         const date = new Date(base + index * 86400000).toISOString().slice(0, 10), resources: Record<string, any> = {};
         for (const item of inventory || []) {
           const capacity = Number(item.capacity || 0);
-          const countAt = (window: WindowCode) => active.reduce((sum: number, booking: any) => {
-            const at = slotIndex(date, window), startN = slotIndex(booking.start_date, booking.pickup_window || "morning"), endN = slotIndex(booking.return_date, booking.return_window || "evening");
-            if (!(startN <= at && at < endN)) return sum;
-            const row = booking.vacleaner_booking_resources?.find((r: any) => r.resource_code === item.resource_code);
-            return sum + Number(row?.quantity || 0);
-          }, 0);
+          const countAt = (window: WindowCode) => {
+            const [start, end] = exactSlotBounds(date, window, slots);
+            return peakReservedExact(active, item.resource_code, start, end, slots);
+          };
           resources[item.resource_code] = { label: item.label, capacity, morning: Math.max(0, capacity - countAt("morning")), evening: Math.max(0, capacity - countAt("evening")) };
         }
         return { date, resources };
@@ -596,7 +586,7 @@ Deno.serve(async (request: Request) => {
       if (!product) return json({ error: "invalid_product" }, 400);
       const period = periodFromBody(body, slots), bookingId = action === "edit" ? String(body.bookingId || "") : "";
       if (action === "edit" && !validBookingId(bookingId)) return json({ error: "invalid_booking" }, 400);
-      const av = await availability(supabase, product, period, bookingId); if (!av.available) return json({ error: "inventory_conflict", availability: av }, 409);
+      const av = await availability(supabase, product, period, slots, bookingId); if (!av.available) return json({ error: "inventory_conflict", availability: av }, 409);
       const customerName = cleanText(body.customerName, 120), customerPhone = normalizePhone(body.customerPhone), fulfillment = body.fulfillment === "delivery" ? "delivery" : "pickup";
       const address = fulfillment === "delivery" ? cleanText(body.deliveryAddress, 220) : "Полтава, вул. Європейська, 146Е";
       if (customerName.length < 2 || !customerPhone || (fulfillment === "delivery" && address.length < 8)) return json({ error: "invalid_customer_data" }, 400);

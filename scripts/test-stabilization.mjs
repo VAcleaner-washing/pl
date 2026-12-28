@@ -18,6 +18,7 @@ const bookingEdge=read('supabase/functions/vacleaner-booking-v5/index.ts');
 const settingsEdge=read('supabase/functions/vacleaner-settings/index.ts');
 const pricing=read('supabase/functions/vacleaner-admin-bookings-v3/pricing.mjs');
 const migration=read('supabase/migrations/20260807110000_vacleaner_slot_reservation_authority.sql');
+const exactMigration=read('supabase/migrations/20261228130212_vacleaner_exact_time_availability.sql');
 const e2e=read('scripts/e2e_smoke.py');
 const pwaQa=read('scripts/pwa_visual_qa.py');
 let passed=0;
@@ -30,7 +31,7 @@ for(const token of ['isWeekendTariffMoment','paidDayMoments','isWeekendDeposit',
 for(const [name,text] of [['admin',adminEdge],['public booking',bookingEdge]]){
   has(text,'rentalBase',`${name} uses shared rental tariff`);
   has(text,'isWeekendDeposit',`${name} uses shared deposit rule`);
-  has(text,'slotIndex',`${name} uses shared half-day slots`);
+  has(text,'peakReservedExact',`${name} uses shared exact-time capacity`);
 }
 lacks(adminEdge,'/functions/v1/vacleaner-admin-bookings-v2','admin v3 never delegates to v2');
 lacks(adminEdge,'action === "correct_status"','status correction lives only in the dedicated Edge');
@@ -58,6 +59,9 @@ has(migration,'v_reserved + v_resource.quantity > v_capacity','capacity enforced
 has(migration,"if p_target_status <> 'pending' then",'pending requests never reserve inventory');
 has(migration,"p_target_status = 'waiting_payment' and p_hold_expires_at is null",'waiting-payment reservations require a hold expiry');
 has(migration,"return public.vacleaner_apply_reservation(",'confirmation reuses reservation authority');
+has(exactMigration,"pg_advisory_xact_lock(pg_catalog.hashtext('vacleaner-slot-reservation-v1'))",'exact capacity retains authority lock');
+has(exactMigration,'b.start_at < p_end_at and b.end_at > p_start_at','exact-time overlap remains half-open');
+has(exactMigration,'v_reserved + v_resource.quantity > v_capacity','exact simultaneous demand enforces capacity');
 has(adminEdge,'nextStatus === \"confirmed\" ? [\"pending\", \"waiting_payment\", \"confirmed\"] : [\"pending\", \"waiting_payment\"]','confirmed bookings cannot downgrade to waiting payment');
 has(adminEdge,'if (![\"pending\", \"waiting_payment\", \"confirmed\"].includes(String(existing.status || \"\")))','editing is limited to pre-issue states');
 

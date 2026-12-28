@@ -43,6 +43,18 @@ const base={action:'availability',productCode:sku,startDate:'2026-12-22',returnD
 for(const ext of ['ts','deploy.js']){
  const file='supabase/functions/vacleaner-booking-v5/index.'+ext;
  const db=database(fixture()),run=handler(file,db);
+ const exactDb=database(fixture()),exactRun=handler(file,exactDb);
+ exactDb.tables.vacleaner_bookings.push({id:'exact-fixture',status:'waiting_payment',hold_expires_at:'2099-01-01T00:00:00Z',start_date:'2026-12-28',return_date:'2026-12-29',start_at:'2026-12-28T16:00:00Z',end_at:'2026-12-29T16:00:00Z',pickup_window:'morning',return_window:'morning',vacleaner_booking_resources:[{resource_code:'puzzi',quantity:1}]});
+ const nextMorning={...base,productCode:'puzzi',startDate:'2026-12-29',returnDate:'2026-12-30'};
+ let exactResult=await exactRun(nextMorning);
+ assert.equal(exactResult.status,200);assert.equal(exactResult.body.available,false);assert.equal(exactResult.body.remaining.puzzi,0);
+ assert.equal((await exactRun({...nextMorning,action:'create'})).status,409);
+ exactResult=await exactRun({...nextMorning,pickupWindow:'evening',returnWindow:'evening'});
+ assert.equal(exactResult.status,200);assert.equal(exactResult.body.available,true);
+ exactDb.tables.vacleaner_bookings[0].hold_expires_at='2000-01-01T00:00:00Z';
+ assert.equal((await exactRun(nextMorning)).body.available,true);
+ console.log('PASS '+ext+' public exact morning blocked, evening available, expired hold released');
+
  for(const [startDate,returnDate,returnWindow,price,deposit] of [['2026-12-22','2026-12-23','morning',1700,2000],['2026-12-26','2026-12-27','morning',1800,2000],['2026-12-26','2026-12-27','evening',2900,3000]]){
   const r=await run({...base,startDate,returnDate,returnWindow});assert.equal(r.status,200,JSON.stringify(r.body));assert.equal(r.body.available,true);assert.equal(r.body.estimate.baseAmount,price);assert.equal(r.body.estimate.depositAmount,deposit);assert.equal(r.body.estimate.prepaymentAmount,200);assert.deepEqual(r.body.remaining,{puzzi:1,sc2:1,abir:1});
  }
