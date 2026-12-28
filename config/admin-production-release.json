@@ -1,29 +1,24 @@
 {
-  "version": "4.3.128",
-  "build": 4428,
-  "reviewMode": "admin-4428-independent-local-exact-artifact-and-source-review",
-  "baselineApplicationSourceCommit": "032e6ba0400f8c6c21499860d3d568c06873bdba",
-  "reviewedCandidateCommit": "a546cfb38a57e98e8af77537ed91958c27ee3268",
-  "reviewedCandidateTree": "9c4b9a1d5cc0b0202af13b1d08e74441df547f54",
+  "version": "4.3.129",
+  "build": 4429,
+  "reviewMode": "admin-4429-independent-local-exact-artifact-and-source-review",
+  "baselineApplicationSourceCommit": "c212b4bf7f42bba9c80b44364cb3d14974cd81f8",
+  "reviewedCandidateCommit": "1827eda46f96cd006c5927732ba57c40b2ba73a2",
+  "reviewedCandidateTree": "b9338648a50cda673155e6893b76044e4a302bcf",
   "candidatePullRequest": null,
   "applicationFixes": [
     {
-      "path": "assets/admin-v250.js",
-      "sha256": "f93631693d6a6509ba9372b284d6974710730065fb6d1e3e447b6c316d947097",
-      "reason": "Shared payment modal, factual processing/identity restoration and profile race state"
-    },
-    {
-      "path": "assets/admin-v4319-prepayment-waiver.js",
-      "sha256": "9343abb22503f168e36f6158eb7282721c32d6782d0bd052751b2b5204abdea6",
-      "reason": "Explicit Save/Confirm uses same waiver route and in-flight guard"
+      "path": "assets/admin-v430.css",
+      "sha256": "9a30915a8c743192d8ec4765bbae89d06aec8841644b1bc4951b4ea586902bc9",
+      "reason": "Exact prior approved premium More menu CSS #170; preserve 4427 and 4428 logic"
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "2b3219231e79732b4fbac71870c6b74057085769d830ce17ca809e49bc92feb6",
+  "artifactTreeSha256": "5135e3c969fc93bd04493f49f8639576f0d64a6dc2ef1b91fcf754a476eb0b77",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "0918d3da00924e5c2aaf45dfe1f381afb508a8006fbad23511eea5a975c03ce0",
+  "reviewArchiveSha256": "9ad6fee1773dc4eff8cc70f5de22408d4edfea1661594c96e9b3224f26c72288",
   "artifactEvidence": {
-    "provenance": "Deterministic local reviewed candidate archive; no hosted CI or production archive for 4428 yet",
+    "provenance": "Deterministic local reviewed candidate; no hosted CI or production archive for 4429 yet",
     "workflowRun": null,
     "productionPagesArtifactId": null,
     "productionPagesZipSha256": null,
@@ -31,14 +26,14 @@
     "reviewEvidenceZipSha256": null,
     "codexSourceReview": null,
     "independentSourceReview": {
-      "method": "Separate independent review of local exact source and artifact, not external Codex Review",
+      "method": "Separate independent local reviewer, not external Codex Review",
       "verdict": "APPROVE",
-      "reviewedCandidateCommit": "a546cfb38a57e98e8af77537ed91958c27ee3268",
-      "reviewedCandidateTree": "9c4b9a1d5cc0b0202af13b1d08e74441df547f54",
-      "reviewedChanges": "Prior R2 review findings fixed; final delta test-only legacy assertions. Independently verified 277/277 artifact files and exact source/ZIP."
+      "reviewedCandidateCommit": "1827eda46f96cd006c5927732ba57c40b2ba73a2",
+      "reviewedCandidateTree": "b9338648a50cda673155e6893b76044e4a302bcf",
+      "reviewedChanges": "Exact CSS #170, 277/277 ZIP, version-only JS/Edge and actual Operations geometry; 4427/4428 logic preserved."
     }
   },
-  "releaseGatePolicy": "Independent approval covers the exact candidate tree. Full Static, Browser, WebKit, four Operations and Release readiness gates remain mandatory on final source; main deployment and separate live readback are required. Receipt is not a final gate PASS or publication approval by itself.",
+  "releaseGatePolicy": "Independent approval of exact candidate tree; all required hosted PR and main CI, readiness, deployment, and live readback remain mandatory.",
   "privateLabOrR4OriginInstallation": "prohibited",
   "preservedProductDecision": "Two-finger pinch zoom remains blocked as explicitly required by the owner.",
   "integratedPullRequests": [
@@ -88,11 +83,13 @@
     159,
     161,
     162,
-    163
+    163,
+    171,
+    172
   ],
   "backendFixes": [],
-  "generatedBackendVersionStamp": "Deterministic config/version stamps only. No backend migration or Edge deploy part of 4428 UI-only release. Existing waiver endpoint and 4427 exact SQL unchanged.",
-  "reviewEvidence": "Independent local source APPROVE (final test-only delta 31 metadata +23 pending-documents checks), ZIP and 277 exact served bytes verified. Local synthetic 42 waiver browser, 19 profile, 4 rehydrate, 3 common-route, 2 pay-modal routes, 48 issue guards, 17 isolated SQL, 20 artifact checks. No hosted CI, final gate, physical iPhone or production deployment yet. Existing 4427 release already verified. Receipt constitutes local independent candidate approval only; two required hosted CI gates and owner publication approval remain.",
+  "generatedBackendVersionStamp": "Deterministic version stamps only; no migration or Edge deploy.",
+  "reviewEvidence": "Independent exact local GO: approved CSS, archive integrity and 277/277 artifact files, actual Operations screenshot geometry on 320/390/440; local More 28/28 and waiver 42/42 and profile 19/19. No hosted CI or live approval yet; physical iPhone pending.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
