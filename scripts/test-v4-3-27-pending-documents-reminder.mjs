@@ -17,7 +17,7 @@ ok(admin.includes("if(!state.contacted){toast('Позначте, що з клі�
 ok(admin.includes("if(!state.confirmationSent){toast('Позначте, що умови клієнту надіслано');return false}"), 'processing still requires sent terms');
 ok(admin.includes("if(requirePayment&&!state.prepaymentPaid){toast('Підтвердіть отримання 200 грн');return false}"), 'booking confirmation still requires 200 грн prepayment');
 ok(!admin.includes("if(state.documentsRequired&&state.fd.get('identityVerified')")&&!admin.includes("if(state.documentsRequired&&state.doc.length<4)"), 'document completion is not part of the confirmation blocker');
-ok(admin.includes("identity_verified:state.documentsRequired?(state.fd.get('identityVerified')==='on'&&state.doc.length>=4):true"), 'new-client document metadata becomes verified only with checkbox plus number');
+ok(admin.includes("identity_verified:state.fd.get('identityVerified')==='on'&&state.doc.length>=4"), 'document metadata becomes verified only with actual checkbox plus document number');
 ok(admin.includes('class="booking-document-warning"'), 'booking card exposes pending-document reminder');
 ok(admin.includes('class="upcoming-doc-warning"'), 'upcoming issue row exposes pending-document reminder');
 ok(admin.includes('class="issue-document-warning"'), 'issue modal exposes pending-document reminder');

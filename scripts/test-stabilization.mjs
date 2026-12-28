@@ -185,8 +185,8 @@ has(pwaQa,"redundant 'Крок 1 з 4' strip is not rendered between blocks",'bo
 has(admin,'id=\"saveProcess\"','processing modal has a separate save action');
 has(admin,"status:'waiting_payment'",'saving initial processing moves a new request into waiting-for-payment');
 has(admin,"status:'confirmed'",'confirmation remains a separate explicit transition');
-has(admin,"processNote.includes('З клієнтом зв’язались')",'saved client-contact state is restored from the server-side booking note');
-has(admin,"processNote.includes('Умови оренди та сума залогового платежу надіслані')",'saved conditions-sent state is restored from the server-side booking note');
+has(admin,"resolve('contacted','З клієнтом зв’язались')",'saved client-contact state is restored from the server-side booking note');
+has(admin,"resolve('confirmation_sent','Умови оренди та сума залогового платежу надіслані')",'saved conditions-sent state is restored from the server-side booking note');
 has(admin,'function utilizationFor(bounds)','analytics calculates utilization from occupied half-day slots');
 has(admin,'function repeatMetrics(bounds)','analytics distinguishes new and repeat completed rentals');
 const reporting=vm.createContext({Date,Intl});

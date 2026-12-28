@@ -166,4 +166,27 @@ for each row execute function public.fixture_reject_equipment_event();
 await assert.rejects(setUnit('repair'),/fixture_event_rejected/);
 assert.deepEqual(await fleetState(),writeBefore);
 console.log('PASS event failure rolls back unit status, inventory capacity and timestamps atomically');
+
+// Exercise deployed waiver RPC against the exact updated reservation authority.
+// Only synthetic rows; no customer data or connected database.
+await db.exec(fs.readFileSync('supabase/migrations/20260909104500_vacleaner_prepayment_waiver.sql','utf8'));
+await clear();
+await db.exec("update public.vacleaner_inventory set capacity=1 where resource_code='puzzi'");
+const waiverExtras={processing:{contacted:true,confirmation_sent:true,documents_required:false,identity_verified:true,customer_kind:'known'},prepayment_waiver:{active:true,reason:'same_day_or_agreement'}};
+const waive=n=>db.query('select (public.vacleaner_confirm_without_prepayment_v1($1,$2::jsonb)).*',[id(n),JSON.stringify(waiverExtras)]);
+const checkWaived=async n=>{
+ const q=await db.query('select status,prepayment_paid,prepayment_amount,prepayment_paid_at,hold_expires_at,extras from public.vacleaner_bookings where id=$1',[id(n)]);
+ const b=q.rows[0];assert.equal(b.status,'confirmed');assert.equal(b.prepayment_paid,false);assert.equal(b.prepayment_amount,0);assert.equal(b.prepayment_paid_at,null);assert.equal(b.hold_expires_at,null);assert.equal(b.extras.processing.contacted,true);assert.equal(b.extras.processing.confirmation_sent,true);assert.equal(b.extras.prepayment_waiver.active,true);
+};
+await row(1,ts('2026-12-28','16:00'),ts('2026-12-29','16:00'),'waiting_payment','2000-01-01T00:00:00Z');
+await row(2,ts('2026-12-29','16:00'),ts('2026-12-30','16:00'),'confirmed');
+await waive(1);await checkWaived(1);await waive(1);await checkWaived(1);
+console.log('PASS actual expired-hold waiver reacquires exact handoff capacity, persists factual checklist, confirms unpaid/0, and retries idempotently');
+await clear();
+await row(1,ts('2026-12-28','16:00'),ts('2026-12-29','16:00'),'waiting_payment','2000-01-01T00:00:00Z');
+await row(2,ts('2026-12-29','08:00'),ts('2026-12-30','08:00'),'confirmed');
+const beforeWaive=(await db.query('select status,prepayment_paid,prepayment_amount,hold_expires_at,extras from public.vacleaner_bookings where id=$1',[id(1)])).rows[0];
+await assert.rejects(waive(1),/inventory_conflict/);
+assert.deepEqual((await db.query('select status,prepayment_paid,prepayment_amount,hold_expires_at,extras from public.vacleaner_bookings where id=$1',[id(1)])).rows[0],beforeWaive);
+console.log('PASS actual waiver cannot confirm expired hold conflicting with new booking; original state unchanged');
 } finally {await db.close()}
