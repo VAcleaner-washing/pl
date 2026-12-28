@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.129
-**Baseline build:** 4429
+**Baseline version:** 4.3.130
+**Baseline build:** 4430
 **Останнє оновлення:** 2026-12-28
 **Власник логіки:** VAcleaner  
 
@@ -7281,3 +7281,21 @@ Normal Operations на точному candidate запускає `admin_payment_
 
 ### TESTS
 - Геометрія реального меню на 320/390/440 та regression 4428; повні обов’язкові CI і release readiness перед публікацією.
+
+
+# Change record — v4.3.130 / 4430
+
+### ADDED
+- Прямі перевірки фізично погоджених пропорцій меню: висота плиток 105–115px, налаштувань 60–66px, відступи та проміжок під версією 35–65px на tall-phone 440×956, без кліпінгу.
+
+### CHANGED
+- Лише CSS «Ще»: лінія біля РОЗДІЛИ та більші плитки, відступи і типографіка на високому портретному екрані. Системні safe area та реальна навігація не змінені.
+
+### FIXED
+- Прибрано надмірний порожній простір під версією, який був на фізичному iPhone у 4429.
+
+### PRESERVED
+- Всі існуючі обробники, менші екрани, 4427/4428, тарифи, бронювання і активний серверний backend.
+
+### TESTS
+- Actual Operations emulation at 320/390/440, exact approved reference comparison; required CI before publishing.

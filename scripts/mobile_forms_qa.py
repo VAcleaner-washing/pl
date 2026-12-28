@@ -237,15 +237,22 @@ def more_screen_layout(page, checks, label, width, height, mode):
         rects[6].top>=rects[5].bottom-1,joined:Math.abs(profile.bottom-refresh.top)<=1,
         horizontal:e.scrollWidth-e.clientWidth,
         visible:all.every(el=>{const text=el.querySelector('span');return text && text.scrollWidth<=text.clientWidth+1;}),
-        refresh:refresh.height>=44};
+        refresh:refresh.height>=44,divider:getComputedStyle(e.querySelector('.mobile-more-grid'),'::before').backgroundImage!=='none',
+        tileHeights:rects.slice(0,6).map(r=>r.height),settingsHeight:rects[6].height,
+        tileGap:rects[2].top-rects[0].bottom,
+        verticalContent:all.every(el=>{const t=el.querySelector('span').getBoundingClientRect(),r=el.getBoundingClientRect();return t.bottom<=r.bottom+1;}),
+        footerGap:document.querySelector('.mobile-nav').getBoundingClientRect().top-e.querySelector('.pwa-app-version').getBoundingClientRect().bottom};
     }""")
     checks.check(grid['ids']==['equipment','clients','campaigns','finances','analytics','chemistry','settings'] and
                  grid['paired'] and grid['settings'] and grid['joined'] and grid['horizontal']<=1 and
-                 grid['visible'] and grid['refresh'],
+                 grid['visible'] and grid['refresh'] and grid['divider'] and grid['verticalContent'],
                  f'{label}: premium More layout, all original targets and no horizontal overflow {grid}')
     if width==440:
         checks.check(geometry['overflow']<=1 and geometry['version'] and geometry['logout'] and geometry['targets'] and geometry['nav'],
                      f'{label}: physical-size More fits without scrolling {geometry}')
+        checks.check(all(105<=h<=115 for h in grid['tileHeights']) and 60<=grid['settingsHeight']<=66 and
+                     8<=grid['tileGap']<=12 and 35<=grid['footerGap']<=65,
+                     f'{label}: approved tall-phone visual proportions (tile, settings, gap, footer) {grid}')
     else:
         checks.check(geometry['flex'] in ('auto','scroll') and geometry['targets'],
                      f'{label}: compact viewport retains accessible scrolling {geometry}')
