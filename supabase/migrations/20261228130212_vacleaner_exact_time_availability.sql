@@ -194,7 +194,10 @@ begin
     ) then raise exception 'equipment_reserved_overlap:%:invalid_period',v_unit.resource_code; end if;
     with active as (
       select greatest(b.start_at,v_now_exact) as starts,
-        case when b.status='issued' then greatest(b.end_at,v_now_exact+interval '1 second')
+        -- An overdue, still-issued unit has no verified return time. For
+        -- capacity reduction only, reserve it until completion instead of
+        -- inventing a near-term handoff. Non-overdue bookings keep exact ends.
+        case when b.status='issued' and b.end_at<=v_now_exact then 'infinity'::timestamptz
              else b.end_at end as ends,
         br.quantity as quantity
       from public.vacleaner_booking_resources br

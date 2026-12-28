@@ -90,4 +90,80 @@ await assert.rejects(db.query("select public.vacleaner_admin_set_equipment_unit_
 console.log('PASS equipment capacity reduction rejects exact concurrent demand');
 assert.equal((await db.query("select capacity from public.vacleaner_inventory where resource_code='puzzi'")).rows[0].capacity,2);
 console.log('PASS failed capacity reduction leaves inventory unchanged');
+const setUnit=status=>db.query('select public.vacleaner_admin_set_equipment_unit_status($1,$2,$3,$4) as result',[id(101),status,'fixture',id(100)]);
+const fleetState=async()=>({
+  unit:(await db.query('select status,note,updated_at from public.vacleaner_equipment_units where id=$1',[id(101)])).rows[0],
+  inventory:(await db.query("select capacity,updated_at from public.vacleaner_inventory where resource_code='puzzi'")).rows[0],
+  events:(await db.query('select count(*)::integer as count from public.vacleaner_equipment_unit_events where unit_id=$1',[id(101)])).rows[0].count,
+});
+const businessNow=Number((await db.query("select extract(epoch from ((now() at time zone 'Europe/Kyiv') at time zone 'UTC'))*1000 as ms")).rows[0].ms);
+const at=minutes=>new Date(businessNow+minutes*60000).toISOString();
+
+await clear();
+await row(1,at(-1440),at(-60),'issued');
+await row(2,at(1),at(1441),'confirmed');
+const beforeOverdue=await fleetState();
+await assert.rejects(setUnit('repair'),/equipment_reserved_overlap:puzzi:2/);
+assert.deepEqual(await fleetState(),beforeOverdue);
+console.log('PASS overdue issued plus imminent confirmed booking blocks repair atomically');
+
+await db.query("update public.vacleaner_bookings set status='completed' where id=$1",[id(1)]);
+const afterReturn=(await setUnit('repair')).rows[0].result;
+assert.equal(afterReturn.changed,true);
+assert.equal(afterReturn.capacity,1);
+const returnedState=await fleetState();
+assert.equal(returnedState.unit.status,'repair');
+assert.equal(returnedState.inventory.capacity,1);
+assert.equal(returnedState.events,beforeOverdue.events+1);
+console.log('PASS completed return releases overdue repair guard and writes one event');
+await setUnit('ready');
+
+await clear();
+await row(1,at(-1440),at(-60),'issued');
+const spareBefore=await fleetState();
+const spare=(await setUnit('repair')).rows[0].result;
+assert.equal(spare.capacity,1);
+assert.equal((await fleetState()).events,spareBefore.events+1);
+console.log('PASS overdue issued alone permits repair when remaining capacity covers demand');
+await setUnit('ready');
+
+await clear();
+await row(1,at(-60),at(60),'issued');
+await row(2,at(60),at(1440),'confirmed');
+const handoff=(await setUnit('repair')).rows[0].result;
+assert.equal(handoff.capacity,1);
+console.log('PASS scheduled exact issued/confirmed handoff permits repair without concurrent demand');
+await setUnit('ready');
+
+await clear();
+await row(1,at(-1440),at(-60),'issued');
+await row(2,at(1440),at(2880),'confirmed');
+const futureBefore=await fleetState();
+await assert.rejects(setUnit('retired'),/equipment_reserved_overlap:puzzi:2/);
+assert.deepEqual(await fleetState(),futureBefore);
+console.log('PASS overdue issued remains reserved for later capacity reduction until actual return');
+
+await clear();
+await row(1,at(-1440),at(-60),'issued');
+await row(2,at(1),at(1441),'waiting_payment','2099-01-01T00:00:00Z');
+const heldBefore=await fleetState();
+await assert.rejects(setUnit('repair'),/equipment_reserved_overlap:puzzi:2/);
+assert.deepEqual(await fleetState(),heldBefore);
+await db.query("update public.vacleaner_bookings set hold_expires_at='2000-01-01T00:00:00Z' where id=$1",[id(2)]);
+assert.equal((await setUnit('repair')).rows[0].result.capacity,1);
+console.log('PASS active hold blocks unsafe repair; expired hold releases it');
+await setUnit('ready');
+
+await clear();
+const writeBefore=await fleetState();
+await db.exec(`
+create function public.fixture_reject_equipment_event() returns trigger language plpgsql as $$
+begin raise exception 'fixture_event_rejected'; end;
+$$;
+create trigger fixture_reject_equipment_event before insert on public.vacleaner_equipment_unit_events
+for each row execute function public.fixture_reject_equipment_event();
+`);
+await assert.rejects(setUnit('repair'),/fixture_event_rejected/);
+assert.deepEqual(await fleetState(),writeBefore);
+console.log('PASS event failure rolls back unit status, inventory capacity and timestamps atomically');
 } finally {await db.close()}
