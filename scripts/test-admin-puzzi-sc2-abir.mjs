@@ -67,6 +67,13 @@ function testDb(missing){
 const customer={...input,productCode:code,action:'create',source:'instagram',startDate:'2026-12-22',returnDate:'2026-12-23',pickupTime:'09:00',returnTime:'09:00',fulfillment:'pickup',deliveryOutboundMethod:'pickup',deliveryReturnMethod:'return_to_location',clientRequestId:requestId};
 for(const variant of variants){
   const label=variant.split('/').at(-1);
+  {
+    const db=testDb(),call=handler(variant,db);
+    db.tables.vacleaner_bookings.push({id:'exact-fixture',status:'confirmed',start_date:'2026-12-28',return_date:'2026-12-29',start_at:'2026-12-28T16:00:00Z',end_at:'2026-12-29T16:00:00Z',pickup_window:'morning',return_window:'morning',vacleaner_booking_resources:[{resource_code:'puzzi',quantity:1}]});
+    const cal=await call({action:'calendar',from:'2026-12-29',days:7});
+    check(label+' exact admin morning one remaining, evening two remaining',()=>{assert.equal(cal.status,200);assert.equal(cal.body.days[0].resources.puzzi.morning,1);assert.equal(cal.body.days[0].resources.puzzi.evening,2);});
+  }
+
   for(const [startDate,returnDate,returnTime,base,deposit,nozzles] of [
     ['2026-12-22','2026-12-23','09:00',1700,2000,true],
     ['2026-12-26','2026-12-27','09:00',1800,2000,false],
@@ -109,11 +116,11 @@ for(const variant of variants){
       assert.equal(cal.status,200);
       const r=cal.body.days[0].resources;
       for(const x of ['puzzi','sc2','abir'])assert.equal(r[x].morning,1,x);
-      assert.equal(r.jimmy.morning,2);assert.equal(cal.body.days[1].resources.abir.morning,2);
+      assert.equal(r.jimmy.morning,2);assert.equal(cal.body.days[1].resources.abir.morning,1);
     });
     const admin=read('assets/admin-v250.js');
     const recalc=admin.slice(admin.indexOf('function recalcCalendarSlots('),admin.indexOf('\n',admin.indexOf('function recalcCalendarSlots(')));
-    const browserCal=vm.runInNewContext(recalc+'; recalcCalendarSlots',{})(
+    const browserCal=vm.runInNewContext(recalc+'; recalcCalendarSlots',{CORE:core,getSlots:()=>core.slots})(
       [{date:'2026-12-26',resources:Object.fromEntries(['puzzi','sc2','abir','jimmy'].map(x=>[x,{capacity:2}]))}],db.tables.vacleaner_bookings
     )[0].resources;
     check(label+' client calendar readback subtracts the same three units',()=>{
