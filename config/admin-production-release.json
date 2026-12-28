@@ -1,46 +1,41 @@
 {
-  "version": "4.3.127",
-  "build": 4427,
-  "reviewMode": "admin-4427-independent-exact-artifact-and-source-review",
-  "baselineApplicationSourceCommit": "6a51336d423af50241e666e38df5c4c79dac7c27",
-  "reviewedCandidateCommit": "9650bf6133e681c11907cb14376f3c202f7f0e20",
-  "reviewedCandidateTree": "518c156b3e4cf68aae79abb656209fc2e99ecaf7",
-  "candidatePullRequest": 171,
+  "version": "4.3.128",
+  "build": 4428,
+  "reviewMode": "admin-4428-independent-local-exact-artifact-and-source-review",
+  "baselineApplicationSourceCommit": "032e6ba0400f8c6c21499860d3d568c06873bdba",
+  "reviewedCandidateCommit": "a546cfb38a57e98e8af77537ed91958c27ee3268",
+  "reviewedCandidateTree": "9c4b9a1d5cc0b0202af13b1d08e74441df547f54",
+  "candidatePullRequest": null,
   "applicationFixes": [
     {
-      "path": "config/exact-availability.mjs",
-      "sha256": "cfec093cafa876875c4087166d26383f97d17e8d4b39f6810a895c3f76f2c1ea",
-      "reason": "Exact wall-clock half-open intervals and peak concurrent reservation demand."
-    },
-    {
       "path": "assets/admin-v250.js",
-      "sha256": "926770220d5caaf9b400b3f5794258c687209703e6bec0d5cafdfac457ea0b97",
-      "reason": "Calculate morning and evening occupied capacity from exact booking timestamps."
+      "sha256": "f93631693d6a6509ba9372b284d6974710730065fb6d1e3e447b6c316d947097",
+      "reason": "Shared payment modal, factual processing/identity restoration and profile race state"
     },
     {
-      "path": "assets/vacleaner-core.js",
-      "sha256": "5ba6b442b9e76f15827f2c2b6eab95d33330ac4a93c1e6a69f9ba65553523ca1",
-      "reason": "Generated shared exact-capacity implementation, unchanged pricing/tariffs."
+      "path": "assets/admin-v4319-prepayment-waiver.js",
+      "sha256": "9343abb22503f168e36f6158eb7282721c32d6782d0bd052751b2b5204abdea6",
+      "reason": "Explicit Save/Confirm uses same waiver route and in-flight guard"
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "ad83cf62917850ea580fed5a86a1bd999697dfef5589c3922f834b5f6607e0c6",
+  "artifactTreeSha256": "2b3219231e79732b4fbac71870c6b74057085769d830ce17ca809e49bc92feb6",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "5d8b66e6f8e246e7ea88e0a447d58e90f496666e47e82bd084ce3c323fcba0a7",
+  "reviewArchiveSha256": "0918d3da00924e5c2aaf45dfe1f381afb508a8006fbad23511eea5a975c03ce0",
   "artifactEvidence": {
-    "workflowRun": 52314906024,
-    "scopeWorkflowRun": 52314905956,
-    "productionPagesArtifactId": 18057193507,
-    "productionPagesZipSha256": "8143937d70808143ab1ad2dc9f79f0ddd25adcce38c7810798a7df384047ca3a",
-    "reviewEvidenceArtifactId": 18057807555,
-    "reviewEvidenceZipSha256": "a089d78585fc37177e3d8a59e105152e3f369f2a566bb4517757c9a75067db84",
+    "provenance": "Deterministic local reviewed candidate archive; no hosted CI or production archive for 4428 yet",
+    "workflowRun": null,
+    "productionPagesArtifactId": null,
+    "productionPagesZipSha256": null,
+    "reviewEvidenceArtifactId": null,
+    "reviewEvidenceZipSha256": null,
     "codexSourceReview": null,
     "independentSourceReview": {
-      "method": "Separate independent reviewer in Dot; not the external Codex review service",
+      "method": "Separate independent review of local exact source and artifact, not external Codex Review",
       "verdict": "APPROVE",
-      "reviewedCandidateCommit": "9650bf6133e681c11907cb14376f3c202f7f0e20",
-      "reviewedCandidateTree": "518c156b3e4cf68aae79abb656209fc2e99ecaf7",
-      "reviewedChanges": "R3 targeted re-review of prior R2 full source review, P2 closed; exact PGlite regression 15/15 independently repeated."
+      "reviewedCandidateCommit": "a546cfb38a57e98e8af77537ed91958c27ee3268",
+      "reviewedCandidateTree": "9c4b9a1d5cc0b0202af13b1d08e74441df547f54",
+      "reviewedChanges": "Prior R2 review findings fixed; final delta test-only legacy assertions. Independently verified 277/277 artifact files and exact source/ZIP."
     }
   },
   "releaseGatePolicy": "Independent approval covers the exact candidate tree. Full Static, Browser, WebKit, four Operations and Release readiness gates remain mandatory on final source; main deployment and separate live readback are required. Receipt is not a final gate PASS or publication approval by itself.",
@@ -95,46 +90,9 @@
     162,
     163
   ],
-  "backendFixes": [
-    {
-      "path": "supabase/functions/vacleaner-admin-bookings-v4/index.ts",
-      "sha256": "fd7ea9045acb6c2790a2376f7f4c9413dc2c8192a2a157d5d3ab93aa120bb44f"
-    },
-    {
-      "path": "supabase/functions/vacleaner-admin-bookings-v4/index.deploy.js",
-      "sha256": "cb75af8677efa71c8823084cee6bce82b0d0827c31fd1664d4a35ba422214fa3"
-    },
-    {
-      "path": "supabase/functions/vacleaner-admin-bookings-v4/config.ts",
-      "sha256": "31e21e5b80fea149348924697121357b10af818c0fbcd01fc7a67f7ac0f9f506"
-    },
-    {
-      "path": "supabase/functions/vacleaner-admin-bookings-v4/config.deploy.js",
-      "sha256": "940cb32b2ff471d753d93f7cf6a1cfe166c727c94231c17db9b779af42fa4d37"
-    },
-    {
-      "path": "supabase/functions/vacleaner-booking-v5/index.ts",
-      "sha256": "f60b18e83c8e81bc0aa914a01216341e71dd9415565a94c54386b95fd73b216c"
-    },
-    {
-      "path": "supabase/functions/vacleaner-booking-v5/index.deploy.js",
-      "sha256": "35593e74114e123aea04d35b05e14ec2efb0427926a77a2a65cf662b939a306f"
-    },
-    {
-      "path": "supabase/functions/vacleaner-booking-v5/config.ts",
-      "sha256": "31e21e5b80fea149348924697121357b10af818c0fbcd01fc7a67f7ac0f9f506"
-    },
-    {
-      "path": "supabase/functions/vacleaner-booking-v5/config.deploy.js",
-      "sha256": "940cb32b2ff471d753d93f7cf6a1cfe166c727c94231c17db9b779af42fa4d37"
-    },
-    {
-      "path": "supabase/migrations/20261228130212_vacleaner_exact_time_availability.sql",
-      "sha256": "882e0cf4bc9c14416b0ad99ef2fee292e3b63933e814d7e93da99baf8c7f1e6e"
-    }
-  ],
-  "generatedBackendVersionStamp": "Exact-time logic changes in active admin v4 and public v5 and locked SQL migration. Legacy admin v3 repository compatibility change is not a production rollout target (rollback-only; live drift). Other Edge config stamps alone do not require deployment. No pricing/catalog changes.",
-  "reviewEvidence": "R3 independent source review APPROVE after R2 full source review and targeted P2 closure. Exact review archive and CI production TAR independently compared: 277/277 files byte-identical, all CRCs and SHA256 match. Functional CI 8/8 and scope PASS; pinned Chromium/WebKit 440 each 358/358 incl return morning busy, evening free, following day free; update rollback 56/56 each. Hosted and independent isolated PostgreSQL 15/15, exact half-open handoff, overdue-issued guard, active/expired holds, event failure atomic rollback. Readiness failed solely because old 4425 release receipt remained. No external Codex review claimed; no physical iPhone or live concurrency test.",
+  "backendFixes": [],
+  "generatedBackendVersionStamp": "Deterministic config/version stamps only. No backend migration or Edge deploy part of 4428 UI-only release. Existing waiver endpoint and 4427 exact SQL unchanged.",
+  "reviewEvidence": "Independent local source APPROVE (final test-only delta 31 metadata +23 pending-documents checks), ZIP and 277 exact served bytes verified. Local synthetic 42 waiver browser, 19 profile, 4 rehydrate, 3 common-route, 2 pay-modal routes, 48 issue guards, 17 isolated SQL, 20 artifact checks. No hosted CI, final gate, physical iPhone or production deployment yet. Existing 4427 release already verified. Receipt constitutes local independent candidate approval only; two required hosted CI gates and owner publication approval remain.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",

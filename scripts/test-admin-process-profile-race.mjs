@@ -17,7 +17,7 @@ function harness(){
     addEventListener(type,fn){if(!this.listeners.has(type))this.listeners.set(type,[]);this.listeners.get(type).push(fn);}
     focus(){}
   }
-  const form={dataset:{},isConnected:true,listeners:new Map(),
+  const form={dataset:{},isConnected:true,listeners:new Map(),querySelector:()=>null,dispatchEvent:()=>true,
     addEventListener(type,fn){if(!this.listeners.has(type))this.listeners.set(type,[]);this.listeners.get(type).push(fn);}};
   for(const [name,value] of [['customerName','Original booking name'],['customerPhone','+380000006001'],['customerAddress',''],['documentType','Паспорт'],['documentNumber',''],['confirmationMessage','']])form[name]=new Field(name,value);
   for(const name of ['identityVerified','contacted','confirmationSent','prepaymentPaid'])form[name]=new Field(name,'on',false);
@@ -32,7 +32,7 @@ function harness(){
     get(name){return this.values.get(name)??null;}
   }
   const booking={id:'00000000-0000-4000-8000-000000006101',booking_code:'R61-SYNTHETIC-PROFILE',status:'waiting_payment',customer_name:'Original booking name',customer_phone:'+380000006001',deposit_amount:1000,product_code:'puzzi',start_date:'2031-08-04',return_date:'2031-08-05',fulfillment:'pickup',extras:{}};
-  const context=vm.createContext({console,FormData,
+  const context=vm.createContext({console,FormData,CustomEvent:class{},
     $:selector=>nodes[selector]??null,h:value=>String(value??''),
     clientFromBooking:()=>({phone:booking.customer_phone,preferredContact:'phone'}),processMetaFromNote:()=>null,
     modal:html=>markup.push(html),money:n=>`${n} грн`,depositFor:()=>1000,
@@ -43,7 +43,7 @@ function harness(){
     bookingCustomerComment:()=>'',bookingAccessDetail:()=>'',storedManualDiscount:()=>({type:'none',value:0,reason:''}),getSelectedExtras:()=>[],
     closeLayer:()=>{form.isConnected=false;},loadAfterMutation:()=>Promise.resolve(),render:()=>{},toast:text=>toasts.push(text),
   });
-  vm.runInContext(extract('normalizePhone')+'\n'+extract('openProcessBooking'),context);
+  vm.runInContext(extract('normalizePhone')+'\n'+extract('bookingProcessingChecks')+'\n'+extract('openProcessBooking'),context);
   context.openProcessBooking(booking);
   function change(name,value,type='input'){
     const field=form[name];assert(field,name);
@@ -73,7 +73,7 @@ for(const [name,value,type] of [['customerName','Manual name','input'],['custome
     if(name!=='customerName')assert.equal(h.form.customerName.value,profile.name);
     if(name!=='documentNumber')assert.equal(h.form.documentNumber.value,profile.documentNumber);
     assert.match(h.nodes['#documentProfileState'].innerHTML,/Ваші ручні зміни збережено/);
-    assert.doesNotMatch(h.nodes['#documentProfileState'].innerHTML,/Номер підтягнуто автоматично/);
+    assert.doesNotMatch(h.nodes['#documentProfileState'].innerHTML,/Номер підтягнуто автоматично/);if(['customerName','documentType','documentNumber'].includes(name)){assert.equal(h.form.identityVerified.checked,false);assert.equal(h.form.dataset.documentsRequired,'1')}
   });
 }
 await check('manually cleared name/document remain empty and are not refilled silently',async()=>{
@@ -117,6 +117,11 @@ await check('lookup rejection keeps manual input and a visible manual-recovery s
   const h=harness();h.change('documentNumber','MANUAL-ON-ERROR');await h.reject();
   assert.equal(h.form.documentNumber.value,'MANUAL-ON-ERROR');assert.equal(h.form.dataset.documentsRequired,'1');assert.match(h.nodes['#documentProfileState'].textContent,/Дані можна внести вручну/);
 });
+await check('stored document without explicit verified timestamp never restores verification',async()=>{const h=harness();await h.resolve({...profile,documentVerifiedAt:null});assert.equal(h.form.identityVerified.checked,false)});
+await check('repeat customer without stored document never fabricates verification',async()=>{const h=harness();await h.resolve({...profile,documentVerifiedAt:null,documentNumber:'',hasDocument:false});assert.equal(h.form.identityVerified.checked,false);assert.equal(h.form.dataset.documentsRequired,'0')});
+await check('changing name, document number or type after verified profile clears it and requires new verification',async()=>{for(const [name,v] of [['customerName','Changed Name'],['documentNumber','CHANGED-1'],['documentType','Паспорт']]){const h=harness();await h.resolve(profile);assert.equal(h.form.identityVerified.checked,true);h.change(name,v);assert.equal(h.form.identityVerified.checked,false);assert.equal(h.form.dataset.documentsRequired,'1')}});
+await check('new identity explicitly verified after editing stays checked and persists',async()=>{const h=harness();await h.resolve(null);h.change('documentNumber','NEW-VERIFIED-42');h.change('identityVerified',true,'change');h.change('contacted',true,'change');h.change('confirmationSent',true,'change');await h.nodes['#saveProcess'].onclick();const saved=h.requests.find(r=>r.action==='edit');assert.equal(saved.identityVerified,true);assert.equal(saved.processing.identity_verified,true);assert.equal(saved.documentNumber,'NEW-VERIFIED-42')});
+await check('exempt repeat customer saves factual unchecked identity, never fabricates verification',async()=>{const h=harness();await h.resolve({...profile,documentVerifiedAt:null,documentNumber:'',hasDocument:false});h.change('contacted',true,'change');h.change('confirmationSent',true,'change');await h.nodes['#saveProcess'].onclick();const saved=h.requests.find(r=>r.action==='edit');assert.equal(saved.identityVerified,false);assert.equal(saved.processing.identity_verified,false);assert.equal(saved.processing.documents_required,false)});
 const report={runtime:runtimePath,passed:results.filter(row=>row.passed).length,failed:results.filter(row=>!row.passed).length,checks:results};
 if(option('--output'))fs.writeFileSync(option('--output'),JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify({passed:report.passed,failed:report.failed}));

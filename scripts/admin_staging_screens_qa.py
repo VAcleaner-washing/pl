@@ -563,8 +563,8 @@ def main():
             expect(form.locator(f'[name={name}]')).to_have_value(value)
         expect(form.locator('[name=documentType]')).to_have_value('Водійське посвідчення')
         expect(form.locator('[name=identityVerified]')).not_to_be_checked()
-        expect(form).to_have_attribute('data-documents-required', '0')
-        check('late process profile preserves all five manually edited fields including unchecked identity', True)
+        expect(form).to_have_attribute('data-documents-required', '1')
+        check('late process profile preserves manually edited identity fields and requires renewed verification', True)
         close(page, form, discard=True)
 
         form = open_pending()

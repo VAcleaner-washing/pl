@@ -1,10 +1,11 @@
 from pathlib import Path
 import json
+import os
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / 'dist'
-ASSETS = DIST / 'assets' if (DIST / 'assets' / 'admin-v4319-prepayment-waiver.js').exists() else ROOT / 'assets'
+ASSETS = ROOT / 'assets' if os.environ.get('VA_WAIVER_LOCAL_SOURCE') == '1' else (DIST / 'assets' if (DIST / 'assets' / 'admin-v4319-prepayment-waiver.js').exists() else ROOT / 'assets')
 OUT = ROOT / 'pwa-test-results'
 OUT.mkdir(exist_ok=True)
 css = (ASSETS / 'admin-v250.css').read_text(encoding='utf-8')
@@ -42,7 +43,7 @@ def check(ok,label):
     checks.append((bool(ok),label)); print(('PASS' if ok else 'FAIL')+': '+label)
 
 with sync_playwright() as p:
-    browser=p.chromium.launch(headless=True)
+    browser=p.chromium.launch(headless=True, **({'executable_path':os.environ['PLAYWRIGHT_CHROMIUM_EXECUTABLE']} if os.environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE') else {}))
     for width,height in ((390,844),(932,430)):
         page=browser.new_page(viewport={'width':width,'height':height})
         requests=[]
@@ -50,6 +51,7 @@ with sync_playwright() as p:
         page.set_content(html,wait_until='load')
         # This QA never submits the backend action, so it must not depend on localStorage.
         # page.set_content() uses an opaque origin in Chromium where localStorage can be blocked.
+        page.evaluate('''() => { const form=document.querySelector('#processForm'); window.calls=[];window.VACLEANER_CONFIRM_WITHOUT_PREPAYMENT=async payload=>{window.calls.push(payload);throw Object.assign(new Error('inventory_conflict'),{code:'inventory_conflict'})};document.querySelector('#saveProcess').onclick=()=>window.calls.push({legacySave:true});form.onsubmit=e=>{e.preventDefault();window.calls.push({legacySubmit:true})}; }''')
         page.add_script_tag(content=js)
         page.wait_for_timeout(80)
 
@@ -62,6 +64,10 @@ with sync_playwright() as p:
         check('день у день' in label.inner_text().lower(),f'{width}: waiver reason is clear to manager')
         check(confirm.is_disabled(),f'{width}: confirm starts guarded')
 
+        waiver.check(); page.wait_for_timeout(20)
+        check(confirm.is_disabled() and save.is_disabled(),f'{width}: missing factual contact and terms block waiver')
+        check('зв’язались' in page.locator('.prepayment-waiver-status').inner_text(),f'{width}: visible reason identifies missing contact')
+        waiver.uncheck(); page.wait_for_timeout(20)
         page.locator('input[name="contacted"]').check()
         page.locator('input[name="confirmationSent"]').check()
         page.wait_for_timeout(20)
@@ -75,14 +81,31 @@ with sync_playwright() as p:
         check(not paid.is_checked(),f'{width}: waiver explicitly clears paid checkbox')
         check(not confirm.is_disabled(),f'{width}: explicit waiver unlocks confirmation')
         check('без 200 грн' in confirm.inner_text().lower(),f'{width}: primary action names the exception')
-        check(save.is_disabled(),f'{width}: waiver cannot be silently saved as waiting-payment')
+        check(not save.is_disabled() and 'Зберегти й підтвердити без 200 грн' in save.inner_text(),f'{width}: Save explicitly confirms waiver instead of silently saving draft')
+        page.evaluate('''() => {const f=document.querySelector('#processForm'); f.querySelector('#confirmProcess').disabled=true;f.dispatchEvent(new CustomEvent('vacleaner:process-state'))}''')
+        check(not confirm.is_disabled(),f'{width}: asynchronous profile state cannot disable valid waiver')
+        save.click();page.wait_for_timeout(40)
+        calls=page.evaluate('window.calls')
+        check(len(calls)==1 and calls[0]['action']=='confirm_without_prepayment' and calls[0]['contacted'] and calls[0]['confirmationSent'] and 'prepaymentPaid' not in calls[0],f'{width}: Save calls dedicated waiver once, never fake paid')
+        check('техніка вже зайнята' in page.locator('.prepayment-waiver-status').inner_text() and not save.is_disabled(),f'{width}: capacity rejection remains visible and retry enabled')
+        paid.check();page.wait_for_timeout(30);save.click();page.wait_for_timeout(30)
+        check(page.evaluate('window.calls').count({'legacySave':True})==1,f'{width}: ordinary paid Save remains legacy route')
+        waiver.check();page.wait_for_timeout(20)
+        page.evaluate('''()=>{window.VACLEANER_CONFIRM_WITHOUT_PREPAYMENT=payload=>{window.calls.push(payload);return new Promise((resolve,reject)=>{window.rejectWaiver=reject})}}''')
+        save.click();page.wait_for_timeout(30)
+        check(waiver.is_disabled() and paid.is_disabled() and confirm.is_disabled() and save.is_disabled(),f'{width}: in-flight waiver locks both routes')
+        page.evaluate('''()=>{const f=document.querySelector('#processForm');f.elements.prepaymentWaived.checked=false;f.onsubmit(new Event('submit',{cancelable:true}));document.querySelector('#saveProcess').onclick(new Event('click',{cancelable:true}));f.elements.prepaymentWaived.checked=true;window.rejectWaiver(Object.assign(new Error('inventory_conflict'),{code:'inventory_conflict'}))}''')
+        page.wait_for_timeout(30)
+        calls=page.evaluate('window.calls')
+        check(sum(1 for c in calls if c.get('action')=='confirm_without_prepayment')==2 and sum(1 for c in calls if c.get('legacySave'))==1 and not any(c.get('legacySubmit') for c in calls),f'{width}: duplicate or route switch cannot submit legacy payment while waiver pending')
+        check(not paid.is_disabled() and not waiver.is_disabled(),f'{width}: rejected waiver restores controls')
         check(label.evaluate("el => el.classList.contains('is-active')"),f'{width}: waiver has visible active state')
 
         # Ensure the waiver layer remains inside the modal width in portrait and iPhone landscape.
         box=label.bounding_box()
         check(box and box['x'] >= -1 and box['x']+box['width'] <= width+1,f'{width}: waiver control has no horizontal clipping')
 
-        # Do not submit here: production backend is intentionally not required for branch browser QA.
+        # Only injected synthetic endpoint and legacy handlers are invoked; no live requests.
         page.screenshot(path=str(OUT/f'admin-prepayment-waiver-v4319-{width}.png'),full_page=False)
         page.close()
     browser.close()

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 
 const html=fs.readFileSync('admin/bronuvannia/index.html','utf8');
 const ui=fs.readFileSync('assets/admin-v4319-prepayment-waiver.js','utf8');
@@ -10,7 +11,7 @@ const settlement=fs.readFileSync('supabase/functions/vacleaner-admin-bookings-v4
 assert.match(html,/admin-v4319-prepayment-waiver\.js\?v=\d+/,'admin loads the v4.3.19 waiver layer with source or stamped release namespace');
 assert.match(ui,/Без передоплати · день у день \/ за домовленістю/,'manager sees an explicit waiver choice');
 assert.match(ui,/paid\.checked\|\|waiver\.checked/,'confirmation accepts either paid prepayment or an explicit waiver');
-assert.match(ui,/if\(!waiver\.checked\)return legacySubmit/,'normal paid confirmation keeps the existing workflow');
+assert.match(ui,/if\(submitting\)\{e\.preventDefault\(\);return\}if\(!waiver\.checked\)return legacySubmit/,'normal paid confirmation keeps the existing workflow');
 assert.match(ui,/paid\.checked=false/,'waiver never fakes the 200 UAH paid checkbox');
 assert.match(ui,/confirm_without_prepayment/,'waiver uses the dedicated backend action');
 assert.doesNotMatch(ui,/prepaymentPaid\s*:\s*true/,'waiver UI never submits a fake paid prepayment');
@@ -35,3 +36,18 @@ assert.match(migration,/grant execute .* to service_role/i,'waiver RPC remains s
 assert.match(settlement,/current\?\.prepayment_paid === true \? Math\.max\(0, Number\(current\?\.prepayment_amount \|\| 200\)\) : 0/,'settlement counts 0 when prepayment_paid is false');
 
 console.log('v4.3.19 prepayment waiver regression guard passed');
+
+const admin=fs.readFileSync('assets/admin-v250.js','utf8');
+const source=['processMetaFromNote','bookingProcessingChecks'].map(name=>admin.match(new RegExp('^function '+name+'\\(.*$','m'))?.[0]).join('\n');
+const checks=vm.runInNewContext("const PROCESS_MARKER_PREFIX='[[VAC_PROCESS:';"+source+"\nbookingProcessingChecks",{});
+const actual=v=>JSON.parse(JSON.stringify(checks(v)));
+assert.deepEqual(actual({status:'waiting_payment'}),{contacted:false,confirmation_sent:false},'waiting payment alone never fabricates earlier contact/terms');
+assert.deepEqual(actual({extras:{processing:{contacted:true,confirmation_sent:true}}}),{contacted:true,confirmation_sent:true},'saved factual flags restore');
+assert.deepEqual(actual({admin_note:'[[VAC_PROCESS:1|1|0|1|known]]'}),{contacted:true,confirmation_sent:true},'legacy marker restores');
+assert.deepEqual(actual({extras:{processing:{contacted:false,confirmation_sent:true}},admin_note:'[[VAC_PROCESS:1|0|0|1|known]]'}),{contacted:false,confirmation_sent:true},'new saved booleans override stale legacy marker');
+console.log('4/4 factual processing rehydration checks PASS');
+
+assert.match(admin,/function upcomingRow\(e\).*?waiting_payment'\?'confirm':'issue'/s,'upcoming waiting-payment shares confirm action');
+assert.match(admin,/function handleAction\(b,a\).*?a==='confirm'&&b.status==='waiting_payment'\)return openPaymentConfirmation\(b\)/s,'all common waiting-payment confirm actions use same modal');
+assert.match(admin,/waiverBtn.onclick=\(\)=>\{if\(!busy&&!checking\)openProcessBooking\(b\)\}/,'payment modal separate waiver action opens processing only');
+console.log('3/3 common entry-point route checks PASS');
