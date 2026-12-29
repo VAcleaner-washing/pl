@@ -4661,3 +4661,54 @@ html.native-v28 .finance-form .finance-manual-charge-row strong{color:#efc16b}
   html.native-test #mobileMoreMenu .mobile-more-logout{min-height:50px;margin-top:15px;font-size:14px}
   html.native-test #mobileMoreMenu .pwa-app-version{margin-top:16px}
 }
+
+/* Completed immutable receipt and single-currency fixed discount input. */
+.manual-discount-editor .discount-fixed-row>label>div{grid-template-columns:minmax(0,1fr) auto}
+.manual-discount-editor .discount-fixed-row input[data-discount-fixed],.manual-discount-editor .discount-fixed-row input[data-discount-fixed]:focus,.manual-discount-editor .discount-fixed-row input[data-discount-fixed]:focus-visible{appearance:none;-webkit-appearance:none;outline:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;background:transparent!important;padding:0 13px;min-width:0;height:48px;font-size:16px}
+.modal-card:has(.completed-receipt){max-width:560px}
+.finance-form.completed-receipt{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;min-height:0;overflow:hidden}
+.completed-receipt .receipt-scroll{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:12px 16px 16px;box-sizing:border-box}
+.completed-receipt .receipt-group{flex:none;min-width:0;border:1px solid rgba(255,255,255,.1);border-radius:15px;padding:13px;background:#10191e}
+.completed-receipt .receipt-group h3{margin:0 0 8px;color:#f1e8d8;font-size:15px;font-weight:650}
+.completed-receipt .receipt-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;min-height:28px;font-size:13px}
+.completed-receipt .receipt-row span{color:#b9c0c3;min-width:0;overflow-wrap:anywhere}
+.completed-receipt .receipt-row strong{color:#f5f2eb;text-align:right;font-variant-numeric:tabular-nums;font-weight:650}
+.completed-receipt .receipt-total{padding-top:7px;margin-top:4px;border-top:1px solid rgba(255,255,255,.1);font-size:15px}
+.completed-receipt .receipt-total strong{color:#eac184}
+.completed-receipt .receipt-component{padding-left:10px;font-size:12px;min-height:24px}
+.completed-receipt .receipt-component span,.completed-receipt .receipt-component strong{color:#9fa9ad;font-weight:450}
+.completed-receipt .receipt-directions,.completed-receipt .receipt-confirm{margin:0 0 4px;color:#a6b0b4;font-size:11px;line-height:1.4}
+.completed-receipt .receipt-result{border-color:rgba(214,164,95,.32)}
+.finance-form.completed-receipt>footer{display:grid!important;grid-template-columns:minmax(0,1fr)!important;padding:9px 16px calc(9px + var(--pwa-safe-bottom,0px))}
+.finance-form.completed-receipt>footer .btn{width:100%;min-width:0;min-height:48px}
+@media(max-width:900px){.modal-card:has(.completed-receipt){max-width:none}}
+
+/* Preserve the actual Operations shell while the immutable receipt owns its
+   three tracks and single close action (generic finance has two actions). */
+html .manual-discount-editor .discount-fixed-row>label>div:focus-within{border-color:#c79b4c!important;box-shadow:0 0 0 3px rgba(214,164,95,.1)!important}
+html.native-test #financeForm.completed-receipt{display:grid!important;grid-template-rows:auto minmax(0,1fr) minmax(calc(67px + var(--pwa-safe-bottom,0px)),auto)!important;grid-template-columns:minmax(0,1fr)!important;min-height:0!important;overflow:hidden!important}
+html.native-test #financeForm.completed-receipt>header{grid-column:1!important;grid-row:1!important}
+html.native-test #financeForm.completed-receipt>.receipt-scroll{grid-column:1!important;grid-row:2!important;min-height:0!important;max-height:none!important;overflow-y:auto!important}
+html.native-test #financeForm.completed-receipt>footer{grid-column:1!important;grid-row:3!important;position:relative!important;inset:auto!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important;min-height:0!important;height:auto!important;box-sizing:border-box!important;padding:9px 16px calc(9px + var(--pwa-safe-bottom,0px))!important}
+html.native-test #financeForm.completed-receipt>footer .btn{grid-column:1/-1!important;width:100%!important;min-width:0!important;height:48px!important;min-height:48px!important;padding:0 16px!important;font-size:14px!important}
+
+/* Finance edit actions retain the normal touch size even when an external
+   iOS status bar changes viewport geometry; reserve safe area in padding. */
+@media(max-width:900px){
+  html.native-test #financeForm:not(.completed-receipt)>footer{padding:10px 12px calc(10px + var(--pwa-safe-bottom,0px))!important;min-height:calc(75px + var(--pwa-safe-bottom,0px))!important;grid-template-rows:auto!important}
+  html.native-test #financeForm:not(.completed-receipt)>footer .btn{height:54px!important;min-height:54px!important;align-self:center!important}
+}
+
+
+/* Final receipt outcome uses saved amount AND saved payment confirmation. */
+.completed-receipt .receipt-result .receipt-outcome{min-height:38px;margin-top:4px;padding:7px 8px;border-radius:10px}
+.completed-receipt .receipt-result .receipt-outcome span{font-weight:650}
+.completed-receipt .receipt-result .receipt-outcome strong{font-size:18px;line-height:1.15}
+.completed-receipt .receipt-result .receipt-refund-paid{background:#102b24}
+.completed-receipt .receipt-result .receipt-refund-paid span,.completed-receipt .receipt-result .receipt-refund-paid strong{color:#83d7aa}
+.completed-receipt .receipt-result .receipt-refund-paid strong,.completed-receipt .receipt-result .receipt-due strong{font-size:23px}
+.completed-receipt .receipt-result .receipt-due{background:#2c2416}
+.completed-receipt .receipt-result .receipt-due span,.completed-receipt .receipt-result .receipt-due strong{color:#eac184}
+.completed-receipt .receipt-result .receipt-outcome-neutral{background:#131d21}
+.completed-receipt .receipt-result .receipt-outcome-neutral strong{color:#c0c7c9;font-size:16px}
+.completed-receipt .receipt-result .receipt-confirm{padding:0 8px;margin:3px 0 6px}
