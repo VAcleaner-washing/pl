@@ -4853,6 +4853,7 @@ html.pwa-update-transition .mobile-nav{visibility:hidden;opacity:0;pointer-event
 .campaign-list-head{font-size:11px}
 .campaign-more-menu button{font-size:12.5px}
 .campaign-code-field small{font-size:11.5px;line-height:1.4}
+.campaign-codes-modal > .campaign-code-list{align-content:start}
 .campaign-code-list code{font-size:13.5px}
 .campaign-code-list span{font-size:12.5px}
 
