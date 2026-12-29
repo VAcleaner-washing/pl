@@ -202,13 +202,13 @@ def check_c2_header(page, checks, label, width):
 def more_screen_layout(page, checks, label, width, height, mode):
     # The classic and actual production operations PWA share this More DOM. Simulate the physical phone safe
     # areas explicitly; WebKit/Chromium cannot attest the real iOS inset.
-    if mode != 'standalone' or (width, height) not in ((440,956),(390,664),(320,568)):
+    if mode != 'standalone' or (width, height) not in ((440,956),(440,894),(390,664),(320,568)):
         return
     prior = page.evaluate("""() => ['--pwa-safe-top','--pwa-safe-bottom'].map(k =>
         [k,document.documentElement.style.getPropertyValue(k)])""")
     page.evaluate("""([t,b])=>{document.documentElement.style.setProperty('--pwa-safe-top',t+'px');
         document.documentElement.style.setProperty('--pwa-safe-bottom',b+'px')}""",
-        [62,34] if width==440 else [20,0])
+        ([0,34] if height==894 else [62,34]) if width==440 else [20,0])
     page.locator('.mobile-nav .more-nav:visible').click()
     menu = page.locator('.mobile-more-menu')
     expect(menu).to_be_visible()
@@ -318,6 +318,15 @@ def main():
                         page.locator('#labListMode [data-compact="false"]').click()
                         expect(page.locator('#labListMode [data-compact="false"]')).to_have_attribute('aria-pressed', 'true')
                     more_screen_layout(page, checks, label, width, height, mode)
+                    if mode == 'standalone' and (width,height) == (440,956):
+                        # iOS black status-bar occupies screen space outside the
+                        # installed webview. The same 440x956 physical screen can
+                        # expose a 440x894 CSS viewport with safe-top zero.
+                        page.set_viewport_size({'width':440,'height':894})
+                        try:
+                            more_screen_layout(page, checks, label+'-black-status-webview',440,894,mode)
+                        finally:
+                            page.set_viewport_size({'width':width,'height':height})
                     finance_exercise(page, checks, label)
                     booking_form(page, checks, label)
                     client_card(page, checks, label, width)

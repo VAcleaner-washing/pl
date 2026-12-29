@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.130
-**Baseline build:** 4430
+**Baseline version:** 4.3.131
+**Baseline build:** 4431
 **Останнє оновлення:** 2026-12-28
 **Власник логіки:** VAcleaner  
 
@@ -7299,3 +7299,21 @@ Normal Operations на точному candidate запускає `admin_payment_
 
 ### TESTS
 - Actual Operations emulation at 320/390/440, exact approved reference comparison; required CI before publishing.
+
+
+# Change record — v4.3.131 / 4431
+
+### ADDED
+- Регресія реальної геометрії More на 440×894 CSS webview із зовнішнім статус-баром 62px і safe-top=0 поряд із попереднім 440×956, в обох браузерних режимах справжнього production Operations артефакту.
+
+### CHANGED
+- Високий макет залежить від фактичного content box фіксованого меню, не від media height усього екрана. Пропорції 4430 збережені.
+
+### FIXED
+- Відтворено фізичний iPhone 4430: при CSS viewport 440×894 min-height:900 блокував корекцію; новий container query працює на обох viewport, із запасом для компактних.
+
+### PRESERVED
+- Системна safe area, навігація та всі обробники, 4427/4428, тарифи, бронювання й серверний backend.
+
+### TESTS
+- Actual Operations emulation including reduced status-bar layout, compact viewports and approved proportional checks. Physical device verification remains pending.
