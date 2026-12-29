@@ -7335,3 +7335,6 @@ Normal Operations на точному candidate запускає `admin_payment_
 
 ### TESTS
 - Actual Operations synthetic receipt/legacy/discount screenshots and geometry checks; CI candidate only.
+
+### 4432 · compact completed receipt detail (R2 candidate)
+- Render the stored discount source and reason, selected item labels and prices, chemistry quantity/rate and saved amount, and actual delivery on the immutable completed receipt. Missing or inconsistent breakdown preserves authoritative totals; unknown amounts are never derived. Escape saved text. Compact layout remains scrollable on narrow screens; final outcome and close stay accessible. No settlement logic, API, or historical booking changes.

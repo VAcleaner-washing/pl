@@ -4712,3 +4712,13 @@ html.native-test #financeForm.completed-receipt>footer .btn{grid-column:1/-1!imp
 .completed-receipt .receipt-result .receipt-outcome-neutral{background:#131d21}
 .completed-receipt .receipt-result .receipt-outcome-neutral strong{color:#c0c7c9;font-size:16px}
 .completed-receipt .receipt-result .receipt-confirm{padding:0 8px;margin:3px 0 6px}
+
+/* Compact customer-facing saved receipt: no font scaling below 12px. */
+.completed-receipt.receipt-customer .receipt-scroll{gap:9px;padding-block:10px 12px}
+.completed-receipt.receipt-customer .receipt-group{padding:12px}
+.completed-receipt.receipt-customer .receipt-group h3{margin-bottom:5px}
+.completed-receipt.receipt-customer .receipt-row{min-height:25px}
+.completed-receipt.receipt-customer .receipt-detail{margin:0 0 4px;color:#c1b9a9;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.completed-receipt.receipt-customer .receipt-discount strong{color:#eac184}
+.completed-receipt.receipt-customer .receipt-extra-item span{font-size:13px}
+.completed-receipt.receipt-customer .receipt-confirm{margin-bottom:3px}

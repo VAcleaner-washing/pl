@@ -14,13 +14,19 @@ def run(root, browser_name, width, out):
     config=json.loads((smoke.PROJECT_ROOT/'config/vacleaner.json').read_text())
     b=smoke.booking('00000000-0000-4000-8000-000000000081','VAC-QA-RECEIPT','completed',-1,0)
     b.update(customer_name='Синтетичний клієнт',customer_phone='+380000000001',customer_telegram='',customer_comment='',fulfillment_address='',fulfillment='delivery',base_amount=600,extras_amount=150,delivery_amount=250,total_amount=1000,completed_at=b['end_at'])
-    b['extras']={'base_before_discount':700,'discount':{'amount':100},'delivery':{'actual':{'outbound':True,'return':False}},'selected_items_amount':50,'chemistry':{'amount':50},'manual_charge':{'amount':50},'settlement':{'prepayment_amount':200,'deposit_amount':1000,'received_amount':1200,'expenses_amount':1000,'refund_amount':200,'due_amount':0,'refund_paid':True,'due_paid':False,'completed':True}}
+    b['extras']={'base_before_discount':700,'discount':{'amount':100,'primary_source':'manual','reason':'<b>Тестове коригування</b>'},'delivery':{'actual':{'outbound':True,'return':False}},'selected_items_amount':50,'selected_items':[{'label':'<i>Тестова насадка</i>','price':50}],'chemistry':{'amount':50,'paid_packets':1,'price_per_packet':50},'manual_charge':{'amount':50,'reason':'Тестове донарахування'},'settlement':{'prepayment_amount':200,'deposit_amount':1000,'received_amount':1200,'expenses_amount':1000,'refund_amount':200,'due_amount':0,'refund_paid':True,'due_paid':False,'completed':True}}
     legacy=smoke.booking('00000000-0000-4000-8000-000000000083','VAC-QA-LEGACY','completed',-2,-1)
     legacy.update(customer_name='Синтетичний клієнт legacy',customer_phone='+380000000002',customer_telegram='',customer_comment='',fulfillment_address='',fulfillment='delivery',completed_at=legacy['end_at'])
     legacy['extras']={'delivery':{'actual':{}},'settlement':{'due_amount':17,'due_paid':False}}
     i=smoke.booking('00000000-0000-4000-8000-000000000082','VAC-QA-ISSUED','issued',0,1)
     i.update(customer_name='Синтетичний клієнт',customer_phone='+380000000003',customer_telegram='',customer_comment='',fulfillment_address='')
-    forms.fixtures=lambda **kwargs:[b,legacy,i]
+    promo=smoke.booking('00000000-0000-4000-8000-000000000084','VAC-QA-PROMO','completed',-2,-1)
+    promo.update(customer_name='',customer_phone='',customer_telegram='',customer_comment='',fulfillment_address='',fulfillment='pickup',base_amount=600,extras_amount=90,delivery_amount=0,completed_at=promo['end_at'])
+    promo['extras']={'base_before_discount':700,'discount':{'source':'promo','amount':100},'promo':{'campaign_name':'Тестова акція'},'delivery':{'actual':{'outbound':False,'return':False}},'selected_items_amount':60,'selected_items':[{'label':'Тестова позиція','price':55}],'chemistry':{'amount':30},'manual_charge':None,'settlement':{'prepayment_amount':200,'deposit_amount':1000,'received_amount':1200,'expenses_amount':690,'refund_amount':510,'due_amount':0,'refund_paid':False,'due_paid':False}}
+    aggregate=smoke.booking('00000000-0000-4000-8000-000000000085','VAC-QA-AGGREGATE','completed',-3,-2)
+    aggregate.update(customer_name='',customer_phone='',customer_telegram='',customer_comment='',fulfillment_address='',fulfillment='pickup',base_amount=600,extras_amount=100,delivery_amount=0,completed_at=aggregate['end_at'])
+    aggregate['extras']={'base_before_discount':700,'discount':{'source':'loyalty','amount':100},'delivery':{'actual':{'outbound':False,'return':False}},'selected_items_amount':60,'selected_items':[{'label':'Тестова позиція','price':60}],'chemistry':{'amount':30},'manual_charge':None,'settlement':{'prepayment_amount':200,'deposit_amount':1000,'received_amount':1200,'expenses_amount':700,'refund_amount':500,'due_amount':0,'refund_paid':True,'due_paid':False}}
+    forms.fixtures=lambda **kwargs:[b,legacy,promo,aggregate,i]
     sizes=[(320,568),(390,664),(440,894)] if width==440 else [(1440,900)]
     with pages_server(root) as base,sync_playwright() as p:
         opts={'headless':True}
@@ -29,7 +35,7 @@ def run(root, browser_name, width, out):
         if executable: opts['executable_path']=executable
         browser=getattr(p,browser_name).launch(**opts)
         for w,h in sizes:
-            for kind,booking in [('receipt',b),('legacy',legacy),('discount',i),('discount-close',i)]:
+            for kind,booking in [('receipt',b),('legacy',legacy),('promo',promo),('aggregate',aggregate),('discount',i),('discount-close',i)]:
                 label=f'{browser_name}-{w}x{h}-{kind}'
                 profile={'viewport':{'width':w,'height':h},'service_workers':'block'}
                 if w<=900:
@@ -79,15 +85,26 @@ def run(root, browser_name, width, out):
                         expect(form.locator('input,select,textarea,[type=submit]')).to_have_count(0)
                         rows={smoke.normalized_text(row.locator('span').inner_text()):smoke.normalized_text(row.locator('strong').inner_text()) for row in form.locator('.receipt-row').all()}
                         if kind=='receipt':
-                            expected={'Передоплата':'200 грн','Залоговий платіж':'1 000 грн','Всього отримано':'1 200 грн','Оренда до знижки':'700 грн','Знижка':'100 грн','Оренда після знижки':'600 грн','Доставка':'250 грн','Додатково всього':'150 грн','у т.ч. додаткові позиції':'50 грн','у т.ч. хімія':'50 грн','у т.ч. донарахування':'50 грн','Загальна вартість':'1 000 грн','Повернуто клієнту':'200 грн','Доплата клієнта':'0 грн'}
+                            expected={'Передоплата':'200 грн','Залоговий платіж':'1 000 грн','Всього отримано':'1 200 грн','Оренда до знижки':'700 грн','Коригування оренди':'−100 грн','Оренда після знижки':'600 грн','Доставка':'250 грн','<i>Тестова насадка</i>':'50 грн','Хімія · 1 × 50 грн':'50 грн','Донарахування':'50 грн','Загальна вартість':'1 000 грн','Повернуто клієнту':'200 грн','Доплата клієнта':'0 грн'}
                             checks.check(rows==expected,label+': authoritative amounts exact '+repr(rows))
                             expect(form.locator('.receipt-directions')).to_contain_text('Доставили: Так · Забрали: Ні')
                             expect(form.locator('.receipt-confirm').first).to_have_text('Повернення: Підтверджено')
                             expect(form.locator('.receipt-confirm').last).to_have_text('Доплата: Не потрібно')
                             expect(form.locator('.receipt-refund-paid strong')).to_have_text('200 грн')
                             expect(form.locator('.receipt-outcome-neutral strong')).to_have_text('0 грн')
+                            expect(form.locator('.receipt-detail').first).to_have_text('<b>Тестове коригування</b>')
+                            expect(form.locator('.receipt-detail b,.receipt-extra-item i')).to_have_count(0)
+                        elif kind=='promo':
+                            checks.check(rows['Знижка за промокодом']=='−100 грн' and rows['Самовивіз']=='0 грн' and rows['Додатково всього']=='90 грн' and rows['Додаткові позиції']=='60 грн' and rows['Тестова позиція']=='55 грн' and rows['Хімія']=='30 грн',label+': saved source and mismatch retained '+repr(rows))
+                            expect(form.locator('.receipt-detail').first).to_have_text('Тестова акція')
+                            expect(form.locator('.receipt-refund-paid')).to_have_count(0)
+                            expect(form.locator('.receipt-detail').last).to_have_text('Збережена деталізація неповна')
+                            expect(form.locator('.receipt-confirm').first).to_have_text('Повернення: Не підтверджено')
+                        elif kind=='aggregate':
+                            checks.check(rows['Знижка за лояльність']=='−100 грн' and rows['Додатково всього']=='100 грн' and rows['Тестова позиція']=='60 грн' and rows['Хімія']=='30 грн',label+': independent aggregate mismatch preserves authoritative value '+repr(rows))
+                            expect(form.locator('.receipt-detail').last).to_have_text('Збережена деталізація неповна')
                         else:
-                            checks.check(rows['Передоплата']==rows['Залоговий платіж']==rows['Всього отримано']==rows['Оренда до знижки']==rows['Знижка']==rows['Повернення клієнту']=='Немає даних' and rows['Доплата клієнта']=='17 грн',label+': absent legacy snapshot fields remain unavailable '+repr(rows))
+                            checks.check(rows['Передоплата']==rows['Залоговий платіж']==rows['Всього отримано']==rows['Оренда до знижки']==rows['Знижка на оренду']==rows['Повернення клієнту']=='Немає даних' and rows['Доплата клієнта']=='17 грн',label+': absent legacy snapshot fields remain unavailable '+repr(rows))
                             expect(form.locator('.receipt-directions')).to_have_text('Доставили: Немає даних · Забрали: Немає даних')
                             expect(form.locator('.receipt-confirm').last).to_have_text('Доплата: Не підтверджено')
                             expect(form.locator('.receipt-refund-paid')).to_have_count(0)
@@ -98,7 +115,9 @@ def run(root, browser_name, width, out):
                         checks.check(geom['height']>=48 and geom['width']>=geom['footerWidth']-48 and geom['clear'],label+': 48px full-width visible close '+repr(geom))
                         checks.check(smoke.no_horizontal_overflow(page),label+': no horizontal overflow')
                         checks.screenshot(page,label+'-top.png')
-                        scroll=form.locator('.receipt-scroll');scroll.evaluate('el=>el.scrollTop=el.scrollHeight')
+                        scroll=form.locator('.receipt-scroll')
+                        if w==440 and kind=='receipt': checks.check(scroll.evaluate('el=>el.scrollHeight<=el.clientHeight+1'),label+': one-screen completed receipt')
+                        scroll.evaluate('el=>el.scrollTop=el.scrollHeight')
                         end=form.locator('.receipt-confirm').last
                         checks.check(end.evaluate("""el=>{const r=el.getBoundingClientRect(),p=el.closest('.receipt-scroll').getBoundingClientRect();return r.bottom<=p.bottom+1&&r.top>=p.top-1}"""),label+': final amount and status reachable')
                         checks.screenshot(page,label+'-bottom.png')
