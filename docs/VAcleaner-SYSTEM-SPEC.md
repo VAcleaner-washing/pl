@@ -7338,3 +7338,6 @@ Normal Operations на точному candidate запускає `admin_payment_
 
 ### 4432 · compact completed receipt detail (R2 candidate)
 - Render the stored discount source and reason, selected item labels and prices, chemistry quantity/rate and saved amount, and actual delivery on the immutable completed receipt. Missing or inconsistent breakdown preserves authoritative totals; unknown amounts are never derived. Escape saved text. Compact layout remains scrollable on narrow screens; final outcome and close stay accessible. No settlement logic, API, or historical booking changes.
+
+### 4432 · QUIZ campaign-code list (OFF draft candidate; not deployed)
+- Campaigns → QUIZ → Коди displays compact standard rows (≤96 CSS px), aligned to the top instead of stretching; empty state, multi-code scrolling, copy/back/close and all original labels and business rules are preserved. Scoped CSS only. Independent synthetic Operations Chromium QA 25/25 on exact same-stamp 4432 candidate; native WebKit, physical iPhone and hosted CI pending. No production change or release approval.
