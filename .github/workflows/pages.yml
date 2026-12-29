@@ -344,6 +344,8 @@ jobs:
       - name: Verify desktop calendar, status and contextual time controls
         if: matrix.width == 1440
         run: python scripts/admin_calendar_controls_qa.py --root release-candidate-test-results/dist --browser ${{ matrix.browser }} --widths 1440 --artifacts operations-test-results/${{ matrix.browser }}-calendar-controls-desktop
+      - name: Verify immutable completed receipt and fixed discount on the actual Operations artifact
+        run: python scripts/admin_completed_receipt_qa.py --root release-candidate-test-results/dist --browser ${{ matrix.browser }} --width ${{ matrix.width }} --artifacts operations-test-results/${{ matrix.browser }}-receipt-${{ matrix.width }}
       - name: Test shipped mobile forms on the production artifact
         if: matrix.width == 440
         run: python scripts/mobile_forms_qa.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --artifacts operations-test-results/${{ matrix.browser }}-forms

@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.131
-**Baseline build:** 4431
+**Baseline version:** 4.3.132
+**Baseline build:** 4432
 **Останнє оновлення:** 2026-12-28
 **Власник логіки:** VAcleaner  
 
@@ -7317,3 +7317,24 @@ Normal Operations на точному candidate запускає `admin_payment_
 
 ### TESTS
 - Actual Operations emulation including reduced status-bar layout, compact viewports and approved proportional checks. Physical device verification remains pending.
+
+
+# Change record — v4.3.132 / 4432
+
+### ADDED
+- Read-only детальна квитанція із фактично збереженого розрахунку. Синтетична Operations UI QA для 320/390/440/1440, legacy fields і фокуса знижки.
+
+### CHANGED
+- Одне позначення грн, фокус навколо wrapper поля ручної знижки. Компактні секції квитанції та зручна кнопка Закрити; акцент фіналу лише за збереженим позитивним refund із підтвердженням (зелений), позитивною доплатою (бурштиновий) або нейтральним нулем/відсутніми даними. «Загальна вартість» є лише підписом збережених витрат.
+
+### FIXED
+- Без дубльованої валюти, синього focus outline і зайвого обводження. Відсутні збережені поля явно Немає даних, не виводяться реконструйовані суми.
+
+### PRESERVED
+- Усі бізнес-розрахунки, чинна оплата, тариф, історичні дані, read-only межа та відсутність мутації закритого розрахунку; активний backend незмінний.
+
+### TESTS
+- Actual Operations synthetic receipt/legacy/discount screenshots and geometry checks; CI candidate only.
+
+### 4432 · compact completed receipt detail (R2 candidate)
+- Render the stored discount source and reason, selected item labels and prices, chemistry quantity/rate and saved amount, and actual delivery on the immutable completed receipt. Missing or inconsistent breakdown preserves authoritative totals; unknown amounts are never derived. Escape saved text. Compact layout remains scrollable on narrow screens; final outcome and close stay accessible. No settlement logic, API, or historical booking changes.

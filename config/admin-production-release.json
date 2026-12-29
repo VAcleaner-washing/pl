@@ -1,24 +1,29 @@
 {
-  "version": "4.3.131",
-  "build": 4431,
-  "reviewMode": "admin-4431-independent-local-exact-artifact-and-source-review",
-  "baselineApplicationSourceCommit": "46534cf70ba7bd79a4c857b81f177369683f0106",
-  "reviewedCandidateCommit": "12ebeba4d720e9ea66271dd7e7a0aba7e265ed0e",
-  "reviewedCandidateTree": "4d3dd5f1441e567f2b5cbd3e6b6c50b88401150c",
-  "candidatePullRequest": null,
+  "version": "4.3.132",
+  "build": 4432,
+  "reviewMode": "admin-4432-independent-local-exact-artifact-and-source-review",
+  "baselineApplicationSourceCommit": "39f6144464fb5b3c3697d61016ffa772634a4ceb",
+  "reviewedCandidateCommit": "5c4783d0a2e4bc2d895e3f702676243abcae9442",
+  "reviewedCandidateTree": "777f0d6a5da5922954af9809b98c3bf9507c814e",
+  "candidatePullRequest": 176,
   "applicationFixes": [
     {
+      "path": "assets/admin-v250.js",
+      "sha256": "fe90ccdf057d6123a8bef26be55038c65a286c8e43041b936c5eb58c7d4c64fc",
+      "reason": "Immutable saved receipt detail and truthful compact outcome, single-currency discount input; no settlement computations or mutations"
+    },
+    {
       "path": "assets/admin-v430.css",
-      "sha256": "c14863d45cf052124654a95f141aab728ba55c6a2317e3dac7f955fab1f2e782",
-      "reason": "Use actual fixed menu box container size instead of media height; physical-equivalent 440x894 external status-bar and 440x956."
+      "sha256": "d165f83fa954ff8a3caf024195495780c3707de3aeeef6ce2ce3e91025acc77f",
+      "reason": "Compact saved receipt sections fit the exact requested 440x894 preview; accessible smaller scroll, 48px close and normal 54px finance button"
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "d5bd86ab8ee7f0a867c329deb657e7b28f332bc2782f307c877a3fbbbd9b920c",
+  "artifactTreeSha256": "0f94e9fe5a5723a83c95412809b28d9ca1cd4c8aa1dd2a949cbf248aa3521c6c",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "424cb762c80eba100114f523a3d1e38af34835bf4d8d7bbb82c916851e7c8ee2",
+  "reviewArchiveSha256": "150f82cb6aee45218bcddfea02477fac1256f536ca51d09ff9ca3449dcaabfdf",
   "artifactEvidence": {
-    "provenance": "Deterministic local reviewed candidate; no hosted CI or production archive for 4431 yet",
+    "provenance": "Exact deterministic locally reviewed R2; prior R1 #176 CI is not evidence for R2.",
     "workflowRun": null,
     "productionPagesArtifactId": null,
     "productionPagesZipSha256": null,
@@ -28,12 +33,12 @@
     "independentSourceReview": {
       "method": "Separate independent local reviewer, not external Codex Review",
       "verdict": "APPROVE",
-      "reviewedCandidateCommit": "12ebeba4d720e9ea66271dd7e7a0aba7e265ed0e",
-      "reviewedCandidateTree": "4d3dd5f1441e567f2b5cbd3e6b6c50b88401150c",
-      "reviewedChanges": "Actual Operations 440x894 and 440x956 geometry, physical screenshot discrepancy reproduced, canonical QA adds reduced status-bar viewport, CSS scoped to More, 277/277 exact files; no JS/Edge business changes."
+      "reviewedCandidateCommit": "5c4783d0a2e4bc2d895e3f702676243abcae9442",
+      "reviewedCandidateTree": "777f0d6a5da5922954af9809b98c3bf9507c814e",
+      "reviewedChanges": "Exact local R2 independent GO on four-file scope; saved text escaped, aggregate independent mismatch warning, no financial calculations or mutations; 101 actual browser checks plus 72 canonical static checks passed; canonical 277-file tree independently verified."
     }
   },
-  "releaseGatePolicy": "Independent approval of exact candidate tree; all required hosted PR and main CI, readiness, deployment and live readback remain mandatory.",
+  "releaseGatePolicy": "Owner explicitly authorized 4432 R2 publication after PASS at 10:29:38 Kyiv on 29 Dec 2026. One exact PR update CI and one ordinary main release CI only after required PASS, no extra rerun, and publication only after successful gates. Independent exact final R2 GO. Prior R1 CI does not establish R2 readiness.",
   "privateLabOrR4OriginInstallation": "prohibited",
   "preservedProductDecision": "Two-finger pinch zoom remains blocked as explicitly required by the owner.",
   "integratedPullRequests": [
@@ -87,11 +92,12 @@
     171,
     172,
     173,
-    174
+    174,
+    175
   ],
   "backendFixes": [],
   "generatedBackendVersionStamp": "Deterministic version stamps only; no migration or Edge deploy.",
-  "reviewEvidence": "Independent exact local GO: 277/277 ZIP, previous physical 4430 viewport discrepancy reproduced from screenshot, actual Operations 440x894 and 440x956 both 110px tiles, 63px settings, 10px gap, 44.9px footer; 38/38 local geometry; 877 build checks. Physical native iPhone verification still pending; hosted CI and publication pending.",
+  "reviewEvidence": "Independent exact final R2 GO; canonical 277-file tree verified, 76/76 actual synthetic Operations Chromium mobile and 25/25 desktop, 72/72 static. One-screen 440, 320/390 accessible scroll, truthful legacy missing values, manual/promo/loyalty discount source, stored items and chemistry, first and independent aggregate mismatch warning, escaping and no writes. Prior R1 CI is not R2 evidence.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
