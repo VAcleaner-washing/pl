@@ -4630,11 +4630,17 @@ html.native-v28 .finance-form .finance-manual-charge-row strong{color:#efc16b}
     background:linear-gradient(#303a3c,#303a3c) right center / calc(100% - 85px) 1px no-repeat;
   }
 }
-@media(min-width:400px) and (max-width:900px) and (min-height:900px) and (orientation:portrait){
+/* Installed iOS black status bar can reduce the CSS viewport by ~62px.
+   Measure the actual fixed menu content box, not the screen/media height. */
+@media(min-width:400px) and (max-width:900px) and (orientation:portrait){
   html.native-test.pwa-standalone #mobileMoreMenu{
-    padding-top:calc(6px + var(--pwa-safe-top));
+    container-type:size;
+    container-name:va-more;
+    padding-top:calc(10px + var(--pwa-safe-top));
     padding-inline:max(18px,var(--pwa-safe-left)) max(18px,var(--pwa-safe-right));
   }
+}
+@container va-more (min-width:360px) and (min-height:755px){
   html.native-test #mobileMoreMenu .native-more-title{font-size:32px;margin-bottom:14px}
   html.native-test #mobileMoreMenu .native-more-title::after{font-size:13px}
   html.native-test #mobileMoreMenu .native-profile-card{min-height:68px;grid-template-columns:43px minmax(0,1fr);gap:12px}
