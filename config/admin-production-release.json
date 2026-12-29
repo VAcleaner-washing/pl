@@ -1,29 +1,24 @@
 {
   "version": "4.3.132",
   "build": 4432,
-  "reviewMode": "admin-4432-independent-local-exact-artifact-and-source-review",
-  "baselineApplicationSourceCommit": "39f6144464fb5b3c3697d61016ffa772634a4ceb",
-  "reviewedCandidateCommit": "5c4783d0a2e4bc2d895e3f702676243abcae9442",
-  "reviewedCandidateTree": "777f0d6a5da5922954af9809b98c3bf9507c814e",
-  "candidatePullRequest": 176,
+  "reviewMode": "admin-4432-quiz-off-independent-local-exact-artifact-and-source-review",
+  "baselineApplicationSourceCommit": "ccd4bb1b1b8f24d5ea78594f876262fa727b617d",
+  "reviewedCandidateCommit": "030959f1462acaa062c173280dcea29409e64632",
+  "reviewedCandidateTree": "89441a1f455f438c6318d206e1b89ec13ce1dbea",
+  "candidatePullRequest": null,
   "applicationFixes": [
     {
-      "path": "assets/admin-v250.js",
-      "sha256": "fe90ccdf057d6123a8bef26be55038c65a286c8e43041b936c5eb58c7d4c64fc",
-      "reason": "Immutable saved receipt detail and truthful compact outcome, single-currency discount input; no settlement computations or mutations"
-    },
-    {
-      "path": "assets/admin-v430.css",
-      "sha256": "d165f83fa954ff8a3caf024195495780c3707de3aeeef6ce2ce3e91025acc77f",
-      "reason": "Compact saved receipt sections fit the exact requested 440x894 preview; accessible smaller scroll, 48px close and normal 54px finance button"
+      "path": "assets/admin-v250.css",
+      "sha256": "dbcdcbba21bacc42dcee638c20aa8cb1ec89e137f8f9c1ec9f2baba81ffea768",
+      "reason": "One scoped align-content:start declaration for campaign-code modal grid; preserves all JavaScript, business rules and release stamps."
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "0f94e9fe5a5723a83c95412809b28d9ca1cd4c8aa1dd2a949cbf248aa3521c6c",
+  "artifactTreeSha256": "ff7c073cce58b700fce22c87a01469f2ab694348a3d08f762e6402fa5efa8001",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "150f82cb6aee45218bcddfea02477fac1256f536ca51d09ff9ca3449dcaabfdf",
+  "reviewArchiveSha256": "b17f419115169aa6719c1cbafdfbc8082e79d1b53c1dad849f2a6ff589fd8169",
   "artifactEvidence": {
-    "provenance": "Exact deterministic locally reviewed R2; prior R1 #176 CI is not evidence for R2.",
+    "provenance": "Draft-only same-version local candidate; exact CSS-only native Engineer output, independently verified local generated 277-file tree and source. Not hosted CI, not production Pages artifact, not release authorization.",
     "workflowRun": null,
     "productionPagesArtifactId": null,
     "productionPagesZipSha256": null,
@@ -31,14 +26,14 @@
     "reviewEvidenceZipSha256": null,
     "codexSourceReview": null,
     "independentSourceReview": {
-      "method": "Separate independent local reviewer, not external Codex Review",
-      "verdict": "APPROVE",
-      "reviewedCandidateCommit": "5c4783d0a2e4bc2d895e3f702676243abcae9442",
-      "reviewedCandidateTree": "777f0d6a5da5922954af9809b98c3bf9507c814e",
-      "reviewedChanges": "Exact local R2 independent GO on four-file scope; saved text escaped, aggregate independent mismatch warning, no financial calculations or mutations; 101 actual browser checks plus 72 canonical static checks passed; canonical 277-file tree independently verified."
+      "method": "Separate independent coordinator local and exact remote source review, not external Codex Review",
+      "verdict": "APPROVE FOR DRAFT-ONLY CI",
+      "reviewedCandidateCommit": "030959f1462acaa062c173280dcea29409e64632",
+      "reviewedCandidateTree": "89441a1f455f438c6318d206e1b89ec13ce1dbea",
+      "reviewedChanges": "Exact one-file, one-line CSS-only native Engineer result, source blob and artifact bytes independently matched; 25/25 actual synthetic Operations Chromium cases, no unexpected external requests. Hosted CI pending; no physical iPhone/WebKit or production claim."
     }
   },
-  "releaseGatePolicy": "Owner explicitly authorized 4432 R2 publication after PASS at 10:29:38 Kyiv on 29 Dec 2026. One exact PR update CI and one ordinary main release CI only after required PASS, no extra rerun, and publication only after successful gates. Independent exact final R2 GO. Prior R1 CI does not establish R2 readiness.",
+  "releaseGatePolicy": "Owner explicitly authorized CSS plus truthful candidate receipt, one ordinary draft-only PR CI and independent review. No release, version bump, merge, deployment, rerun, production change or provider fallback authorized. Do not merge this same-version draft. Previous 4432 production receipt does not establish this candidate as deployed.",
   "privateLabOrR4OriginInstallation": "prohibited",
   "preservedProductDecision": "Two-finger pinch zoom remains blocked as explicitly required by the owner.",
   "integratedPullRequests": [
@@ -97,7 +92,7 @@
   ],
   "backendFixes": [],
   "generatedBackendVersionStamp": "Deterministic version stamps only; no migration or Edge deploy.",
-  "reviewEvidence": "Independent exact final R2 GO; canonical 277-file tree verified, 76/76 actual synthetic Operations Chromium mobile and 25/25 desktop, 72/72 static. One-screen 440, 320/390 accessible scroll, truthful legacy missing values, manual/promo/loyalty discount source, stored items and chemistry, first and independent aggregate mismatch warning, escaping and no writes. Prior R1 CI is not R2 evidence.",
+  "reviewEvidence": "Independent pre-CI APPROVE FOR DRAFT-ONLY CI on exact source commit/tree; exact 277-file same-stamp candidate differs from confirmed 4432 baseline only in assets/admin-v250.css. Actual independent local QA 25/25, one PIDBIR5 row 337.59375 to 48.671875 px at 440×894, zero unexpected external requests. Native Codex Cloud Engineer produced one CSS line; no Codex Review claimed. Hosted CI, WebKit, physical iPhone and production unverified.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
