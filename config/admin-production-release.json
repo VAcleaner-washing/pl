@@ -1,24 +1,24 @@
 {
-  "version": "4.3.130",
-  "build": 4430,
-  "reviewMode": "admin-4430-independent-local-exact-artifact-and-source-review",
-  "baselineApplicationSourceCommit": "fb5735087d66cf297af4284a8438e9ddb0d85e19",
-  "reviewedCandidateCommit": "84400b7007fe4ef9df4f0ce6024c723ae6f301a0",
-  "reviewedCandidateTree": "770d1a03009d0c8eb2ccb8286b7f0a9a2fb9218d",
+  "version": "4.3.131",
+  "build": 4431,
+  "reviewMode": "admin-4431-independent-local-exact-artifact-and-source-review",
+  "baselineApplicationSourceCommit": "46534cf70ba7bd79a4c857b81f177369683f0106",
+  "reviewedCandidateCommit": "12ebeba4d720e9ea66271dd7e7a0aba7e265ed0e",
+  "reviewedCandidateTree": "4d3dd5f1441e567f2b5cbd3e6b6c50b88401150c",
   "candidatePullRequest": null,
   "applicationFixes": [
     {
       "path": "assets/admin-v430.css",
-      "sha256": "48baa041c90101c0330d5c72ff00e1fa64ef1649362ca9428c461387bf0e9702",
-      "reason": "Restore approved tall iPhone proportions and divider, scoped to More only."
+      "sha256": "c14863d45cf052124654a95f141aab728ba55c6a2317e3dac7f955fab1f2e782",
+      "reason": "Use actual fixed menu box container size instead of media height; physical-equivalent 440x894 external status-bar and 440x956."
     }
   ],
   "artifactFiles": 277,
-  "artifactTreeSha256": "76b856b4967811e65c2d349e7b712a40e3db1d141f706a2d4145567e1c446f75",
+  "artifactTreeSha256": "d5bd86ab8ee7f0a867c329deb657e7b28f332bc2782f307c877a3fbbbd9b920c",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "31c154abcf282e6abc422b4b15346e301d5e54d73d0adbe7517f3b1198aa965b",
+  "reviewArchiveSha256": "424cb762c80eba100114f523a3d1e38af34835bf4d8d7bbb82c916851e7c8ee2",
   "artifactEvidence": {
-    "provenance": "Deterministic local reviewed candidate; no hosted CI or production archive for 4430 yet",
+    "provenance": "Deterministic local reviewed candidate; no hosted CI or production archive for 4431 yet",
     "workflowRun": null,
     "productionPagesArtifactId": null,
     "productionPagesZipSha256": null,
@@ -28,9 +28,9 @@
     "independentSourceReview": {
       "method": "Separate independent local reviewer, not external Codex Review",
       "verdict": "APPROVE",
-      "reviewedCandidateCommit": "84400b7007fe4ef9df4f0ce6024c723ae6f301a0",
-      "reviewedCandidateTree": "770d1a03009d0c8eb2ccb8286b7f0a9a2fb9218d",
-      "reviewedChanges": "Actual Operations geometry, screenshot inspected, CSS scoped to More, 277/277 exact files; no JS/Edge business changes."
+      "reviewedCandidateCommit": "12ebeba4d720e9ea66271dd7e7a0aba7e265ed0e",
+      "reviewedCandidateTree": "4d3dd5f1441e567f2b5cbd3e6b6c50b88401150c",
+      "reviewedChanges": "Actual Operations 440x894 and 440x956 geometry, physical screenshot discrepancy reproduced, canonical QA adds reduced status-bar viewport, CSS scoped to More, 277/277 exact files; no JS/Edge business changes."
     }
   },
   "releaseGatePolicy": "Independent approval of exact candidate tree; all required hosted PR and main CI, readiness, deployment and live readback remain mandatory.",
@@ -86,11 +86,12 @@
     163,
     171,
     172,
-    173
+    173,
+    174
   ],
   "backendFixes": [],
   "generatedBackendVersionStamp": "Deterministic version stamps only; no migration or Edge deploy.",
-  "reviewEvidence": "Independent exact local GO: 277/277 ZIP, actual Operations before/after screenshots visually matched reference, CSS only More. Local geometry 30/30; 440 tiles 110px, settings 63px, gap 10px, footer 48.9px; 877 build checks. Physical device not independently verified; hosted readiness and publication pending.",
+  "reviewEvidence": "Independent exact local GO: 277/277 ZIP, previous physical 4430 viewport discrepancy reproduced from screenshot, actual Operations 440x894 and 440x956 both 110px tiles, 63px settings, 10px gap, 44.9px footer; 38/38 local geometry; 877 build checks. Physical native iPhone verification still pending; hosted CI and publication pending.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
