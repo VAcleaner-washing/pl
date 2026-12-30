@@ -79,3 +79,47 @@ export function discountInfo(body={},rawBase=0,existingExtras={}){
     referralRewardAmount,
   };
 }
+
+// Finance is not a new quote. Preserve the agreed rental base and the actual
+// cumulative discount (including rounding, caps and one-time awards) unless
+// the manager changes the manual discount type/value. Editing its reason
+// alone is metadata only. An explicit manual change uses the existing
+// best-benefit policy on the full saved gross, never current catalog rates.
+export function financeDiscountDecision(body={},booking={}){
+  const extras=booking.extras||{},saved=extras.discount;
+  const priorManual=storedManual(extras);
+  const manualFields=own(body,'discount10')&&!own(body,'manualDiscountType')?body:{
+    manualDiscountType:body.manualDiscountType??priorManual.type,
+    manualDiscountValue:body.manualDiscountValue??priorManual.value,
+    manualDiscountReason:body.manualDiscountReason??priorManual.reason,
+  };
+  const manual=manualRequest(manualFields,extras);
+  const unchanged=manual.type===priorManual.type&&manual.value===priorManual.value;
+  const baseAmount=Number(booking.base_amount);
+  const rawBase=Number(extras.base_before_discount??(baseAmount+Number(saved?.amount||0)));
+  if(!Number.isFinite(baseAmount)||baseAmount<0||!Number.isFinite(rawBase)||rawBase<baseAmount)return null;
+  const pricingBody={manualDiscountType:manual.type,manualDiscountValue:manual.value,manualDiscountReason:manual.reason};
+  // An existing manual setting is authoritative even if the operator supplies
+  // no fields. The finance action must not grant loyalty/reward entitlements.
+  const decision=discountInfo(pricingBody,rawBase,extras);
+  if(!unchanged){
+    const discountSnapshot={type:decision.type,percent:decision.percent,amount:decision.amount,source:decision.source,primary_source:decision.primarySource,loyalty_amount:decision.loyaltyAmount,referral_reward_amount:decision.referralRewardAmount,reason:decision.primarySource==='manual'?decision.manualReason:''};
+    const manualSnapshot=decision.manualType==='none'?null:{type:decision.manualType,value:decision.manualValue,amount:decision.manualAmount,reason:decision.manualReason};
+    return {...decision,discountSnapshot,manualSnapshot,preserved:false};
+  }
+  const amount=rawBase-baseAmount;
+  if(saved?.amount!=null&&Number(saved.amount)!==amount)return null;
+  const source=saved?.source||'none',primarySource=saved?.primary_source||(source==='loyalty_referral'?'loyalty':source==='referral_reward'?'none':source);
+  const referralRewardAmount=Number(saved?.referral_reward_amount??(source==='loyalty_referral'?extras.referral_reward?.amount??0:source==='referral_reward'?amount:0));
+  const loyaltyAmount=Number(saved?.loyalty_amount??(['loyalty','loyalty_referral'].includes(source)?amount-referralRewardAmount:0));
+  const manualReason=manual.type==='none'?'':manual.reason;
+  const reasonChanged=manualReason!==priorManual.reason;
+  const discountSnapshot=saved&&typeof saved==='object'?{...saved,...(reasonChanged&&primarySource==='manual'?{reason:manualReason}:{})}:saved??null;
+  const manualSnapshot=extras.manual_discount&&typeof extras.manual_discount==='object'?{...extras.manual_discount,...(reasonChanged?{reason:manualReason}:{})}:reasonChanged&&manual.type!=='none'?{type:manual.type,value:manual.value,amount:source==='manual'?amount:0,reason:manualReason}:extras.manual_discount??null;
+  // Public v5 snapshots historically omitted type. Derive display semantics
+  // from the saved facts only; never change the saved award or its history.
+  const percent=Number(saved?.percent||0);
+  const type=['fixed','percent'].includes(saved?.type)?saved.type:
+    amount>0?(source==='promo'&&extras.promo?.discount_type==='fixed'?'fixed':percent>0?'percent':'fixed'):'none';
+  return {...decision,type,percent,amount,baseAmount,source,primarySource,loyaltyAmount,referralRewardAmount,manualType:manual.type,manualValue:manual.value,manualReason,manualAmount:Number(manualSnapshot?.amount??(source==='manual'?amount:0)),discountSnapshot,manualSnapshot,preserved:true};
+}

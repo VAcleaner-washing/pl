@@ -276,7 +276,10 @@ for(const token of ['export function settlementFromBooking','export function sel
 
 for(const token of ['code:"spot_lifter"','VA SPOT FIX · 50 мл','code:"stain_exit"','VA STAIN OX · 30 мл'])if(!publicReactBundle.includes(token))errors.push(`stain-care product is missing from the hydrated public booking bundle: ${token}`);
 if(publicReactBundle.includes('code:"carp_deta"')||bookingHtml.includes('Carp-Deta'))errors.push('legacy Carp-Deta remains in the public booking experience');
-if(!bookingEdgeV5.includes('selected_items: selected.items.map')||!bookingEdgeV5.includes('db.from("vacleaner_booking_resources").insert(resources)'))errors.push('booking v5 does not persist extras/resources directly');
+const atomicPublicCreate=fs.readFileSync(path.join(root,'supabase','migrations','20261230235400_vacleaner_atomic_public_create.sql'),'utf8');
+if(!bookingEdgeV5.includes('selected_items: selected.items.map')||!bookingEdgeV5.includes('db.rpc("vacleaner_public_create_atomic"')||
+   !atomicPublicCreate.includes('insert into public.vacleaner_bookings(')||!atomicPublicCreate.includes('insert into public.vacleaner_booking_resources(')||
+   bookingEdgeV5.includes('db.from("vacleaner_booking_resources").insert(resources)'))errors.push('booking v5 must persist extras/resources in the same committed transaction');
 if(!adminEdge.includes('normalizeSelectedExtras(body.selectedExtras')||!adminEdge.includes('extras_amount: selectedAmount'))errors.push('admin v3 does not persist selected extras independently of admin v2');
 for(const token of ['payment_mode: "upfront"','selected_items: selectedItems','const selectedAmount = selected.amount'])if(!adminEdge.includes(token))errors.push(`immediate extra-sale settlement guard missing: ${token}`);
 for(const token of ['on_open','openedExtraCodes','Пломбу відкрито','Оплата лише при відкритті пломби'])if(adminEdge.includes(token)||adminRuntime.includes(token)||publicExperience.includes(token)||publicReactBundle.includes(token)||bookingHtml.includes(token))errors.push(`obsolete sealed-extra logic remains: ${token}`);

@@ -546,8 +546,13 @@ document.addEventListener('DOMContentLoaded',()=>{refreshBindings();depositObser
     if(!createKey)return request;
     return Promise.resolve(request).then(async response=>{
       if(response?.ok){createIds.delete(createKey);serverOffer=null}
-      else if(response?.status===409&&window.__VAC_DELIVERY_ZONE_PREVIEW__?.()){
+      else if(response?.status===409){
         const result=await response.clone().json().catch(()=>null);
+        if(result?.error==='booking_request_unverified'){
+          window.alert('Не вдалося підтвердити попередню заявку. Зв’яжіться з нами, щоб перевірити бронювання. Не створюйте повторну заявку.');
+          return response;
+        }
+        if(!window.__VAC_DELIVERY_ZONE_PREVIEW__?.())return response;
         if(result?.error==='delivery_quote_refresh_required'){
           serverOffer=null;
           serverDeliveryEstimate=null;

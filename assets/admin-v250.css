@@ -1622,7 +1622,23 @@ html.pwa-update-transition .mobile-nav{visibility:hidden;opacity:0;pointer-event
 .modal-card:has(.extend-form){width:min(760px,calc(100vw - 32px));height:min(760px,calc(100dvh - 32px));max-height:calc(100dvh - 32px)}
 .extend-form{grid-template-rows:auto minmax(0,1fr) auto;height:100%;min-height:0}
 @media(min-width:901px){.extend-rental-scroll{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:rgba(213,157,72,.78) rgba(255,255,255,.035)}.extend-rental-scroll::-webkit-scrollbar{width:8px}.extend-rental-scroll::-webkit-scrollbar-track{background:rgba(255,255,255,.035);border-radius:999px}.extend-rental-scroll::-webkit-scrollbar-thumb{background:linear-gradient(180deg,rgba(236,190,112,.9),rgba(168,113,50,.88));border:2px solid #0c1317;border-radius:999px}}
-@media(max-width:900px){.modal-card:has(.extend-form){position:absolute;inset:0;width:auto;height:auto;max-height:none;border:0;border-radius:0}.extend-rental-scroll{padding:12px 12px 18px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.extend-rental-scroll::-webkit-scrollbar{display:none}.extend-current{grid-template-columns:1fr;gap:8px}.extend-current>div{padding:13px 14px;border-radius:14px}.extend-rental-section{padding:14px}.extend-preview{grid-template-columns:1fr}.extend-preview>div{padding:12px 14px}.extend-preview strong{font-size:18px}}
+@media(max-width:900px){
+  .modal-card:has(.extend-form){position:absolute;inset:0;width:auto;height:auto;max-height:none;border:0;border-radius:0}
+  .extend-rental-scroll{padding:12px 12px 18px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .extend-rental-scroll::-webkit-scrollbar{display:none}
+  .extend-current{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+  .extend-current>div{min-width:0;padding:10px 11px;border-radius:14px}
+  .extend-current small{margin-bottom:4px;font-size:10px;line-height:1.3;letter-spacing:.04em}
+  .extend-current strong{font-size:16px;line-height:1.3;overflow-wrap:anywhere}
+  .extend-current span{margin-top:4px;font-size:11px;line-height:1.3}
+  .extend-rental-section{padding:12px}
+  .extend-rental-section>h3{margin-bottom:10px}
+  .extend-preview{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:11px}
+  .extend-preview>div{padding:10px 11px}
+  .extend-preview span,.extend-preview small{font-size:11px;line-height:1.3;overflow-wrap:anywhere}
+  .extend-preview strong{margin-top:4px;font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+  .extend-availability-note{margin-top:10px}
+}
 
 /* v3.0.88 — client card chevron separation */
 .booking-client-link strong{display:grid;grid-template-columns:minmax(0,1fr) 22px;column-gap:18px;align-items:center;padding-right:2px}
@@ -7496,18 +7512,79 @@ html.keyboard-open #layer .modal .admin-screen-back{top:10px}
 .actual-delivery-tariff[hidden]{display:none}
 @media(max-width:355px){.actual-delivery-leg{gap:6px;padding:8px 6px}.actual-delivery-leg input{inline-size:18px;block-size:18px}.actual-delivery-leg small{font-size:8.5px}}
 
+.delivery-zone-settings.settings-section {
+  min-width: 0;
+  padding: 6px 14px;
+  overflow: visible;
+}
 .delivery-zone-settings .delivery-tariff-row {
-  grid-template-columns: minmax(0,1fr) minmax(76px,105px) minmax(92px,135px) minmax(70px,100px);
+  display: grid;
+  grid-template-columns: minmax(0,1.15fr) minmax(0,.70fr) minmax(0,1fr) minmax(0,1.2fr);
+  align-items: center;
   gap: 10px;
+  min-width: 0;
+  padding: 9px 0;
+}
+.delivery-zone-settings .delivery-tariff-row strong {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 .delivery-zone-settings .delivery-tariff-row label {
   display: grid;
   grid-template-columns: minmax(0,1fr);
   align-content: start;
   gap: 4px;
-  font-size: 11px;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  color: #a3adb0;
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 520;
 }
-.delivery-zone-settings output { font-size: 11px; }
+.delivery-zone-settings .delivery-tariff-row label input {
+  box-sizing: border-box;
+  display: block;
+  min-width: 0;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 9px;
+  border: 1px solid #303a3d;
+  border-radius: 9px;
+  background: #0b1216;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: none;
+  appearance: textfield;
+}
+.delivery-zone-settings .delivery-tariff-row label input::-webkit-inner-spin-button,
+.delivery-zone-settings .delivery-tariff-row label input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.delivery-zone-settings .delivery-tariff-row label input:read-only {
+  color: #9ba4a6;
+  background: #141b1f;
+}
+.delivery-zone-settings .delivery-tariff-row label input:focus-visible {
+  outline: 2px solid #e5bd75;
+  outline-offset: 1px;
+}
+.delivery-zone-settings output {
+  min-width: 0;
+  font-size: 11px;
+  color: #aab2b4;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
 .delivery-zone-settings [data-zone] strong::before {
   content: "";
   display: inline-block;
@@ -7522,11 +7599,50 @@ html.keyboard-open #layer .modal .admin-screen-back{top:10px}
 [data-zone="yellow"] { --zone-color: #e6c564; }
 [data-zone="orange"] { --zone-color: #ed9960; }
 [data-zone="red"] { --zone-color: #e47775; }
-@media(max-width: 480px) {
-  .delivery-zone-settings .delivery-tariff-row {
-    grid-template-columns: minmax(80px,1fr) minmax(53px,.6fr) minmax(76px,1fr);
-    gap: 3px 7px;
-    padding-inline: 0;
+/* Native mobile settings used to put the label and number inside one tall
+   panel, overriding the delivery fields. Make only the zonal fields compact. */
+@media(max-width: 900px) {
+  .delivery-zone-settings.settings-section {
+    margin: 0;
+    padding: 4px 12px;
+    border: 0;
+    border-bottom: 1px solid rgba(255,255,255,.065);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
   }
-  .delivery-zone-settings output { grid-column: 2 / -1; }
+  .delivery-zone-settings .delivery-tariff-row {
+    grid-template-columns: minmax(0,1.08fr) minmax(0,.7fr) minmax(0,1.10fr);
+    gap: 3px 8px;
+    padding: 6px 0;
+  }
+  .delivery-zone-settings .delivery-tariff-row strong {
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+  .delivery-zone-settings output {
+    grid-column: 2 / -1;
+    font-size: 10px;
+    line-height: 1.25;
+  }
+
+}
+@media(max-width:360px){
+  .delivery-zone-settings.settings-section {padding-inline: 10px}
+  .delivery-zone-settings .delivery-tariff-row {gap: 3px 6px}
+  .delivery-zone-settings .delivery-tariff-row strong {font-size: 11px}
+  .delivery-zone-settings .delivery-tariff-row label {font-size: 9.5px}
+  .delivery-zone-settings .delivery-tariff-row label input {padding-inline: 6px}
+}
+
+/* Show the authoritative extension quote immediately before its confirmation. */
+.extend-form>footer{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center}
+.extend-form>footer .extend-preview{grid-column:1/-1;width:100%;margin:0;grid-template-columns:repeat(4,minmax(0,1fr))}
+.extend-form>footer>.ghost{grid-column:2}
+@media(max-width:900px){
+  .extend-form>footer{grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr)}
+  .extend-form>footer>.ghost{grid-column:1}
+  .extend-form>footer .extend-preview{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .extend-form>footer .extend-preview>div{padding:7px 9px}
+  .extend-form>footer .extend-preview strong{margin-top:2px;font-size:16px}
 }

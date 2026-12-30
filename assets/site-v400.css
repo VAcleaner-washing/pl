@@ -293,3 +293,76 @@ footer.v4-footer .footer-bottom{display:flex;max-width:1280px;margin:0 auto!impo
     line-height: .99;
   }
 }
+
+/* Delivery quote: a full-width, responsive form and a semantic tariff table.
+   Scope all styling to the delivery page's own price section. */
+.v4-service-grid.delivery-pricing-grid{grid-template-columns:minmax(0,1fr);padding-top:0;gap:16px}
+.delivery-pricing-grid .delivery-quote-card{min-width:0;padding:clamp(16px,3.2vw,32px)}
+.delivery-quote-layout{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:clamp(20px,3vw,36px);align-items:start}
+.delivery-quote-controls,.delivery-quote-tariffs{min-width:0}
+.delivery-quote-layout:has(#delivery-zone-grid[hidden]){grid-template-columns:minmax(0,1fr)}
+.delivery-quote-tariffs:has(#delivery-zone-grid[hidden]){display:none}
+.delivery-quote-card{--delivery-zone-ink:#6c655d;--delivery-zone-bg:#f2ede5;--delivery-zone-dot:#93877a}
+.delivery-quote-card .delivery-quote-eyebrow{margin:0 0 6px;font-size:10px;line-height:1.4;font-weight:650;text-transform:uppercase;letter-spacing:.13em;color:#80602e}
+.delivery-quote-card h2{margin:0 0 8px;line-height:1.13;font-size:clamp(23px,2.2vw,30px);letter-spacing:-.035em}
+.delivery-quote-card .delivery-quote-hint{margin:0 0 18px;font-size:14px;line-height:1.55;color:#69625b}
+#delivery-check{display:grid;gap:9px;min-width:0;margin:0}
+#delivery-check[hidden],#delivery-zone-grid[hidden]{display:none}
+#delivery-check label{font-size:12px;font-weight:620;line-height:1.3;color:#40372e}
+#delivery-check-address{display:block;width:100%;min-width:0;min-height:48px;padding:12px 14px;border:1px solid #d8caba;border-radius:12px;background:#fffdfa;color:#25201b;font:inherit;font-size:16px;line-height:1.35;box-shadow:0 2px 6px #3e362c08;box-sizing:border-box;appearance:none}
+#delivery-check-address::placeholder{color:#897f72;opacity:1}
+#delivery-check-address:focus-visible,#delivery-check button:focus-visible{outline:2px solid #9d773d;outline-offset:2px}
+#delivery-check button{display:flex;justify-content:center;align-items:center;width:100%;min-height:48px;padding:10px 14px;border-radius:12px;font-size:14px;font-weight:650;line-height:1.35;text-align:center}
+#delivery-check-status{min-width:0;margin:12px 0 0;padding:12px 14px;border:1px solid #e2d7c6;border-radius:12px;background:#f3ece0;color:#6c5331;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+#delivery-check-status:empty{display:none}
+#delivery-check-status[data-state="loading"]{color:#655a49}
+#delivery-check-status[data-state="confirmed"]{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;align-items:center;padding:11px 12px;border-color:var(--delivery-zone-ink);background:var(--delivery-zone-bg);color:var(--delivery-zone-ink)}
+#delivery-check-status .delivery-result-zone{grid-column:1;grid-row:1;font-size:12px;font-weight:650;color:inherit;line-height:1.4}
+#delivery-check-status strong{grid-row:1 / 3;grid-column:2;text-align:right;color:inherit;font-size:clamp(23px,3vw,30px);font-weight:680;line-height:1.16;font-variant-numeric:tabular-nums}
+#delivery-check-status .delivery-result-service{grid-row:2;grid-column:1;color:#554b3e;font-size:12px;font-weight:500;line-height:1.4}
+.delivery-quote-card [data-zone="green"]{--delivery-zone-ink:#34674d;--delivery-zone-bg:#e8f1e8;--delivery-zone-dot:#5f9c77}
+.delivery-quote-card [data-zone="lime"]{--delivery-zone-ink:#65742b;--delivery-zone-bg:#eff1df;--delivery-zone-dot:#a0b45c}
+.delivery-quote-card [data-zone="yellow"]{--delivery-zone-ink:#846415;--delivery-zone-bg:#faf0ce;--delivery-zone-dot:#caa241}
+.delivery-quote-card [data-zone="orange"]{--delivery-zone-ink:#965326;--delivery-zone-bg:#fae8d8;--delivery-zone-dot:#da8b4f}
+.delivery-quote-card [data-zone="red"]{--delivery-zone-ink:#9d4548;--delivery-zone-bg:#f7e2e1;--delivery-zone-dot:#cc6b6b}
+.delivery-quote-card [data-zone="far"]{--delivery-zone-ink:#665f55;--delivery-zone-bg:#efe9e0;--delivery-zone-dot:#93877a}
+#delivery-zone-grid{width:100%;table-layout:fixed;border-spacing:0;border-collapse:collapse;color:#27231d;text-align:left;font-size:13px;line-height:1.25;font-variant-numeric:tabular-nums}
+#delivery-zone-grid .delivery-zone-col{width:40%}
+#delivery-zone-grid caption{padding:0 0 11px;text-align:left;caption-side:top;color:#6c6254;font-size:12px;font-weight:550;line-height:1.4}
+#delivery-zone-grid thead{background:#eee8de;color:#665747}
+#delivery-zone-grid thead th{font-weight:650;font-size:11px;line-height:1.25;text-align:right;padding:10px 8px;vertical-align:bottom}
+#delivery-zone-grid thead th:first-child{text-align:left;border-radius:9px 0 0 9px}
+#delivery-zone-grid thead th:last-child{border-radius:0 9px 9px 0}
+#delivery-zone-grid tbody :is(th,td){padding:10px 8px;border-bottom:1px solid #e9e2d8;vertical-align:middle;overflow-wrap:anywhere}
+#delivery-zone-grid tbody tr:last-child :is(th,td){border-bottom:0}
+#delivery-zone-grid tbody td{text-align:right;font-weight:620}
+#delivery-zone-grid tbody td:last-child{color:#74634d;font-weight:560}
+#delivery-zone-grid tbody td[colspan]{text-align:right;font-size:12px;color:#74634d;font-weight:550}
+#delivery-zone-grid .delivery-zone-name{text-align:left;font-weight:600}
+#delivery-zone-grid .delivery-zone-label{display:block;color:var(--delivery-zone-ink);font-weight:650;line-height:1.35}
+#delivery-zone-grid .delivery-zone-label::before{content:"";display:inline-block;width:.50em;height:.50em;margin-right:.36em;vertical-align:baseline;border-radius:50%;background:var(--delivery-zone-dot)}
+#delivery-zone-grid .delivery-zone-distance{display:block;margin-top:3px;font-size:11px;font-weight:500;color:#74695d;white-space:nowrap;line-height:1.22}
+.delivery-pricing-grid .delivery-faq-card details{margin:0;border-bottom:1px solid #e6ddd0;padding:12px 0}
+.delivery-pricing-grid .delivery-faq-card details:last-child{border-bottom:0}
+@media(max-width:900px){
+  .delivery-quote-layout{grid-template-columns:minmax(0,1fr);gap:20px}
+  .delivery-quote-card .delivery-quote-hint{margin-bottom:14px}
+  #delivery-zone-grid caption{padding-bottom:9px}
+}
+@media(max-width:560px){
+  .delivery-pricing-grid .delivery-quote-card{padding:15px}
+  .delivery-quote-layout{gap:18px}
+  #delivery-zone-grid{font-size:12px}
+  #delivery-zone-grid thead th{font-size:10.5px;padding:8px 5px}
+  #delivery-zone-grid tbody :is(th,td){padding:7px 5px}
+  #delivery-zone-grid tbody td[colspan]{font-size:11px}
+  #delivery-zone-grid .delivery-zone-label{font-size:12px}
+  #delivery-zone-grid .delivery-zone-distance{font-size:10.5px}
+}
+@media(max-width:360px){
+  .delivery-pricing-grid .delivery-quote-card{padding:13px}
+  #delivery-zone-grid thead th,#delivery-zone-grid tbody :is(th,td){padding-inline:4px}
+  #delivery-zone-grid .delivery-zone-col{width:42%}
+  #delivery-zone-grid .delivery-zone-label{font-size:11px}
+  #delivery-zone-grid tbody td{font-size:11.5px}
+}

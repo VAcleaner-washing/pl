@@ -64,6 +64,8 @@ jobs:
           VACLEANER_PGLITE_MODULE="$RUNNER_TEMP/vacleaner-pglite/node_modules/@electric-sql/pglite/dist/index.js" node scripts/test-exact-time-availability-sql.mjs
           VACLEANER_PGLITE_MODULE="$RUNNER_TEMP/vacleaner-pglite/node_modules/@electric-sql/pglite/dist/index.js" node scripts/test-delivery-quote-write-sql.mjs
           VACLEANER_PGLITE_MODULE="$RUNNER_TEMP/vacleaner-pglite/node_modules/@electric-sql/pglite/dist/index.js" node scripts/test-delivery-route-atomic-sql.mjs
+          VACLEANER_PGLITE_MODULE="$RUNNER_TEMP/vacleaner-pglite/node_modules/@electric-sql/pglite/dist/index.js" node scripts/test-public-create-atomic-sql.mjs
+          VACLEANER_PGLITE_MODULE="$RUNNER_TEMP/vacleaner-pglite/node_modules/@electric-sql/pglite/dist/index.js" node scripts/test-rental-extension-atomic-sql.mjs
       - name: Verify CI diagnostic fixtures and inspect suite inventory
         run: |
           node scripts/test-ci-diagnostics.mjs

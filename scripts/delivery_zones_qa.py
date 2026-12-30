@@ -76,7 +76,7 @@ def main():
                     return route.fulfill(status=409,json={'error':'fixture_captured'}, headers=headers)
             return fixture(route)
 
-        for width, height in [(440, 894), (1440, 1000)]:
+        for width, height in [(320, 760), (390, 844), (440, 894), (1440, 1000)]:
             context = browser.new_context(viewport={'width': width, 'height': height}, service_workers='block')
             context.add_init_script(smoke.session_script())
             context.route('**/*', intercept)
@@ -85,6 +85,22 @@ def main():
             screen = args.artifacts / f'{args.browser}-delivery-{width}'
             expect(page.locator('#delivery-zone-grid tbody tr')).to_have_count(6)
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1')
+            assert page.evaluate("""() => {
+                const grid = document.querySelector('#delivery-zone-grid');
+                const card = document.querySelector('.delivery-quote-card');
+                const bounded = el => el.scrollWidth <= el.clientWidth + 1;
+                const cells = [...grid.querySelectorAll('tbody th,tbody td')];
+                return bounded(card) && cells.every(bounded)
+                    && [...grid.querySelectorAll('.delivery-zone-distance')].every(el => {
+                        const range = document.createRange(); range.selectNodeContents(el);
+                        return range.getBoundingClientRect().width <= el.clientWidth + 1;
+                    })
+                    && grid.querySelector('tbody tr:last-child td').colSpan === 2;
+            }"""), f'clipped delivery table at {width}px'
+            expect(page.locator('#delivery-zone-grid tbody th[scope=row]')).to_have_count(6)
+            assert page.locator('#delivery-check-address').evaluate(
+                'el => el.getBoundingClientRect().height >= 48 && parseFloat(getComputedStyle(el).borderTopWidth) >= 1')
+            assert page.locator('#delivery-check button').evaluate('el => el.getBoundingClientRect().height >= 48')
             map_section = page.locator('#delivery-map')
             expect(map_section).to_be_visible()
             map_image = map_section.locator('img')
@@ -115,12 +131,18 @@ def main():
             address.fill('Полтава, Небесної Сотні, 81')
             page.locator('#delivery-check button').click()
             expect(page.locator('#delivery-check-status')).to_contain_text('350 грн')
-            page.locator('#delivery-check').locator('..').screenshot(path=str(screen) + '-confirmed.png')
+            expect(page.locator('#delivery-check-status')).to_have_attribute('data-state', 'confirmed')
+            expect(page.locator('#delivery-check-status')).to_have_attribute('data-zone', 'yellow')
+            expect(page.locator('#delivery-check-status')).to_contain_text('Привезти й забрати')
+            page.locator('.delivery-quote-card').evaluate("el => el.scrollIntoView({block: 'center'})")
+            page.locator('.delivery-quote-card').screenshot(path=str(screen) + '-confirmed.png')
             address.fill('Полтава, Невідома, 23')
             expect(page.locator('#delivery-check-status')).to_be_empty()
+            expect(page.locator('#delivery-check-status')).not_to_have_attribute('data-zone', 'yellow')
             page.locator('#delivery-check button').click()
             expect(page.locator('#delivery-check-status')).to_contain_text('Узгодимо вартість')
-            page.locator('#delivery-check').locator('..').screenshot(path=str(screen) + '-pending.png')
+            page.locator('.delivery-quote-card').evaluate("el => el.scrollIntoView({block: 'center'})")
+            page.locator('.delivery-quote-card').screenshot(path=str(screen) + '-pending.png')
 
             page.goto(base + '/admin/bronuvannia/')
             page.wait_for_selector('#view .booking-card,#view .upcoming-row')
@@ -129,7 +151,21 @@ def main():
             rows = page.locator('.delivery-zone-settings .delivery-tariff-row')
             expect(rows).to_have_count(5)
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1')
+            assert rows.evaluate_all("""rows => rows.every(row => {
+                const rect = row.getBoundingClientRect();
+                const inputs = [...row.querySelectorAll('input')];
+                return rect.height <= 100 && row.scrollWidth <= row.clientWidth + 1
+                    && inputs.every(input => {
+                        const box = input.getBoundingClientRect();
+                        return box.left >= rect.left - 1 && box.right <= rect.right + 1
+                            && box.height >= 44 && parseFloat(getComputedStyle(input).fontSize) >= 16;
+                    });
+            })"""), f'clipped or oversized tariff fields at {width}px'
+            # Capture the approved prices, not the synthetic edit below.
+            page.locator('.delivery-zone-settings').evaluate("el => el.scrollIntoView({block: 'center'})")
+            page.locator('.delivery-zone-settings').screenshot(path=str(args.artifacts / f'{args.browser}-admin-{width}.png'))
             amount = rows.nth(0).locator('[name=zoneAmount0]')
+            expect(amount).to_have_value('250')
             amount.fill('302')
             expect(rows.nth(0).locator('output')).to_contain_text('151 грн')
             fuel = page.locator('#deliveryFeeForm [name=fuelPetrol]')
@@ -139,8 +175,9 @@ def main():
             fuel.fill('81')
             page.locator('#deliveryFeeForm button[type=submit]').click()
             expect(page.locator('body')).to_contain_text('Тарифи й пальне збережено')
-            rows.first.scroll_into_view_if_needed()
-            page.locator('.delivery-zone-settings').screenshot(path=str(args.artifacts / f'{args.browser}-admin-{width}.png'))
+            if width < 440:
+                context.close()
+                continue
             idle.navigate(page, 'bookings')
             page.locator('#newBooking:visible,#mobileNewBooking:visible').first.click()
             form = page.locator('#bookingForm')
@@ -180,7 +217,7 @@ def main():
             context.close()
         browser.close()
     assert not forbidden, forbidden
-    print(f'PASS {args.browser}: delivery calculator and settings at 440×894 and desktop')
+    print(f'PASS {args.browser}: delivery calculator and settings at 320px, 390px, 440×894 and desktop')
 
 
 if __name__ == '__main__':

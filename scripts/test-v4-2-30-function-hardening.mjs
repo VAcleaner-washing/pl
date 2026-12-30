@@ -32,7 +32,7 @@ ok(reminder.includes('reminder:issue:')&&reminder.includes('reminder:return:'),'
 ok(push.includes('peer:${eventType}:${booking.id}')&&push.includes('vacleaner_claim_notification_dispatch'),'peer admin event push is deduped');
 ok(read('supabase/migrations/20260830122600_vacleaner_notification_dispatch_dedupe_v4230.sql').includes('vacleaner_notification_dispatch_claims'),'dispatch claim schema is versioned');
 ok(reminder.includes('activeBookingIds')&&reminder.includes('delete state.bookings[bookingId]'),'reminder state is pruned and cannot grow forever');
-ok(!extend.includes('raw.githubusercontent.com')&&extend.includes('from "./config.ts"')&&extend.includes('from "./pricing.mjs"')&&extend.includes('from "./settlement.mjs"'),'rental extension has no stale runtime GitHub imports');
+ok(!extend.includes('raw.githubusercontent.com')&&extend.includes('from "./config.ts"')&&extend.includes('rentalExtensionQuote')&&extend.includes('from "./settlement.mjs"'),'rental extension has canonical incremental pricing and no stale GitHub imports');
 ok(generator.includes("'vacleaner-extend-rental-v1'")&&generator.includes("fs.copyFileSync(path.join(root,'supabase','functions','vacleaner-admin-bookings-v4',file)"),'stamp synchronizes extension shared modules');
 ok(adminEdge.includes('console.error("vacleaner-admin-bookings-v4"'),'active admin backend logs its real version');
 ok(adminEdge.includes('alreadySent: true'),'referral send confirmation is short-window idempotent');

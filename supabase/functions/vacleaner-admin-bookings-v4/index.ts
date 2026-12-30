@@ -16,7 +16,7 @@ import {
   exactSlotBounds,
 } from "./config.ts";
 import { productUsesPuzzi, settlementConfirmation, settlementFromBooking, returnDeliveryQuote } from "./settlement.mjs";
-import { discountInfo } from "./pricing.mjs";
+import { discountInfo, financeDiscountDecision } from "./pricing.mjs";
 import { availableReferralReward, claimReferralReward, completeReferralForBooking, ensureReferralCode, expireReferralRewards, registerReferralUse, releaseClaimedReferralReward, releaseReferralForCancelledBooking, validateFriendReferral } from "./referral.ts";
 
 const corsHeaders = {
@@ -1081,12 +1081,13 @@ Deno.serve(async (request: Request) => {
         const { opened: _opened, ...rest } = item || {};
         return { ...rest, payment_mode: "upfront" };
       }) : [];
-      const discount = discountInfo(body, rawBase, currentExtras);
-      const shouldReleaseReferral = Boolean(currentExtras?.referral_reward?.id && discount.referralRewardAmount <= 0);
+      const discount = financeDiscountDecision(body, current);
+      if (!discount) return json({ error: "finance_discount_snapshot_invalid" }, 409);
+      const shouldReleaseReferral = Boolean(!discount.preserved && currentExtras?.referral_reward?.id && discount.referralRewardAmount <= 0);
       const discountedExtras = { ...currentExtras, ...(revisedDelivery ? { delivery: revisedDelivery } : {}), selected_items: selectedItems, manual_charge: manualChargeAmount ? { amount: manualChargeAmount, reason: manualChargeReason } : null,
-        referral_reward: discount.referralRewardAmount > 0 ? currentExtras?.referral_reward : null,
-        discount: { type: discount.type, percent: discount.percent, amount: discount.amount, source: discount.source, primary_source: discount.primarySource, loyalty_amount: discount.loyaltyAmount, referral_reward_amount: discount.referralRewardAmount, reason: discount.primarySource === "manual" ? discount.manualReason : "" },
-        manual_discount: discount.manualType === "none" ? null : { type: discount.manualType, value: discount.manualValue, amount: discount.manualAmount, reason: discount.manualReason },
+        referral_reward: discount.preserved || discount.referralRewardAmount > 0 ? currentExtras?.referral_reward : null,
+        discount: discount.discountSnapshot,
+        manual_discount: discount.manualSnapshot,
         base_before_discount: rawBase };
       const calculationInput = { ...current, delivery_amount: revisedDeliveryAmount, base_amount: discount.baseAmount, deposit_amount: depositAmount, deposit_paid: depositPaid, extras: { ...discountedExtras, chemistry: { used_packets: usedPackets, story_mention: storyMention } } };
       const finance = settlementFromBooking(calculationInput, catalog, defaultCatalog), now = new Date(Math.max(Date.now(), (Date.parse(current.updated_at || "") || 0) + 1)).toISOString();

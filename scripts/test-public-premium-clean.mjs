@@ -15,7 +15,24 @@ const fixture=(adminOnly=false)=>{
 };
 function database(catalog){
  const tables={vacleaner_settings:[{key:'catalog',value:catalog}],vacleaner_inventory:['puzzi','sc2','abir','jimmy'].map(resource_code=>({resource_code,capacity:1,active:true})),vacleaner_bookings:[],vacleaner_booking_resources:[],vacleaner_customers:[],vacleaner_referral_rewards:[],vacleaner_referral_codes:[],vacleaner_promo_codes:[],vacleaner_campaigns:[],vacleaner_promo_redemptions:[],vacleaner_push_config:[],vacleaner_push_subscriptions:[],admin_users:[{user_id:'owner'}]};
- const db={tables,rpc:async(name)=>{assert.equal(name,'consume_public_endpoint_rate_limit');return{data:true,error:null}},auth:{getUser:async token=>({data:{user:token==='owner'?{id:'owner'}:token==='other'?{id:'other'}:null},error:token==='bad'?{}:null})}};
+ const db={tables,rpc:async(name,args)=>{
+  if(name==='consume_public_endpoint_rate_limit')return{data:true,error:null};
+  assert.equal(name,'vacleaner_public_create_atomic');
+  const {p_booking:input,p_resources:resources,p_benefit:benefit}=args;
+  if(db.beforePublicCommit)await db.beforePublicCommit();
+  const prior=input.client_request_id&&tables.vacleaner_bookings.find(row=>row.client_request_id===input.client_request_id);
+  if(prior)return prior.customer_phone!==input.customer_phone?{error:{message:'idempotency_conflict'}}:prior.public_create_committed?{data:{booking:structuredClone(prior),idempotent:true},error:null}:{error:{message:'booking_request_unverified'}};
+  if(db.failPublicCommit)return{error:{message:'fixture_resource_write_failed'}};
+  const booking={id:crypto.randomUUID(),...structuredClone(input),public_create_committed:true};
+  if(benefit?.kind==='promo'){
+   const promo=await db.rpc('vacleaner_redeem_promo',{p_promo_code_id:benefit.promoCodeId,p_campaign_id:benefit.campaignId,p_customer_phone:booking.customer_phone,p_discount_amount:benefit.discountAmount,p_base_before_discount:benefit.baseBeforeDiscount});
+   if(promo.error)return{error:{message:'promo_unavailable'}};
+  }
+  tables.vacleaner_bookings.push(booking);tables.vacleaner_booking_resources.push(...resources.map(row=>({booking_id:booking.id,...row})));
+  const cust=tables.vacleaner_customers.find(row=>row.phone===booking.customer_phone);
+  if(!cust)tables.vacleaner_customers.push({phone:booking.customer_phone,name:booking.customer_name});
+  return{data:{booking:structuredClone(booking),idempotent:false},error:null};
+ },auth:{getUser:async token=>({data:{user:token==='owner'?{id:'owner'}:token==='other'?{id:'other'}:null},error:token==='bad'?{}:null})}};
  db.from=name=>{
   assert.ok(Object.hasOwn(tables,name),name);
   let filters=[],op='select',payload,one=false,executed;
@@ -183,4 +200,30 @@ for (const ext of ['ts','deploy.js']) {
  assert.equal(db.tables.vacleaner_bookings[1].extras.delivery.quote_required,true);
  assert.equal(db.tables.vacleaner_bookings[1].prepayment_paid,false);
  console.log('PASS '+ext+' public v2 authorization, active grid, forged route, re-quote and pending booking');
+}
+
+for(const ext of ['ts','deploy.js']){
+ const db=database(fixture()),call=handler('supabase/functions/vacleaner-booking-v5/index.'+ext,db);
+ const req={...base,action:'create',customerName:'Synthetic',customerPhone:'0500000001',fulfillment:'pickup',privacyAccepted:true,clientRequestId:crypto.randomUUID()};
+ let enter,release;const entered=new Promise(r=>enter=r),gate=new Promise(r=>release=r);
+ let arrivals=0;db.beforePublicCommit=async()=>{arrivals++;if(arrivals===1){enter();await gate;}};
+ const first=call(req);await entered;
+ db.failPublicCommit=true;const second=await call(req);
+ assert.equal(second.status,500);assert.equal(db.tables.vacleaner_bookings.length,0);
+ release();assert.equal((await first).status,500);assert.equal(db.tables.vacleaner_booking_resources.length,0);
+ db.beforePublicCommit=null;db.failPublicCommit=false;
+ assert.equal((await call(req)).status,201);
+ assert.equal((await call(req)).body.idempotent,true);assert.equal(db.tables.vacleaner_bookings.length,1);
+ db.tables.vacleaner_bookings[0].public_create_committed=false;
+ const historical=await call(req);assert.equal(historical.status,409);assert.equal(historical.body.error,'booking_request_unverified');
+ const concurrent=database(fixture()),runConcurrent=handler('supabase/functions/vacleaner-booking-v5/index.'+ext,concurrent);
+ let enteredSecond,releaseSecond;
+ const waitSecond=new Promise(r=>enteredSecond=r),gateSecond=new Promise(r=>releaseSecond=r);
+ let calls=0;concurrent.beforePublicCommit=async()=>{if(++calls===1){enteredSecond();await gateSecond;}};
+ const blocked=runConcurrent(req);await waitSecond;
+ const wins=await runConcurrent(req);assert.equal(wins.status,201);
+ releaseSecond();const completes=await blocked;assert.equal(completes.status,200);assert.equal(completes.body.bookingCode,wins.body.bookingCode);
+ assert.equal(concurrent.tables.vacleaner_bookings.length,1);
+ assert.equal(concurrent.tables.vacleaner_booking_resources.length,3);
+ console.log('PASS '+ext+' no successful response on unfinished/failed create; committed retry once; legacy unverified fail closed; concurrent success returns one booking');
 }

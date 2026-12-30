@@ -162,7 +162,9 @@ class Checks:
         issue_retry = self.booking_action({'action': 'update', 'bookingId': bid, 'status': 'issued'})
         self.check('issue_retry_is_idempotent', issue_retry.get('alreadyApplied') is True)
         status, extended, ms = self.fn('vacleaner-extend-rental-v1', {'bookingId': bid,
-            'returnDate': '2030-01-09', 'returnWindow': 'morning', 'returnTime': '10:00'})
+            'returnDate': '2030-01-09', 'returnWindow': 'morning', 'returnTime': '10:00',
+            'expectedUpdatedAt': issued['updated_at'], 'expectedAddedRentalAmount': 700,
+            'expectedNewBaseAmount': 1400, 'expectedTotalAmount': 1550})
         self.check('extension', status == 200, status=status, error=extended.get('error'), durationMs=ms)
         persisted = self.read_booking(bid)
         self.check('extension_preserves_deposit_and_extras', persisted['return_date'] == '2030-01-09' and

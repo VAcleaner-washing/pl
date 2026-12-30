@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.112.0";
-import { availableReferralReward, claimReferralReward, registerReferralUse, validateFriendReferral } from "./referral.ts";
+import { availableReferralReward, validateFriendReferral } from "./referral.ts";
 import webpush from "npm:web-push@3.6.7";
 import {
   VACLEANER_CONFIG, quoteDeliveryZones, resolveConfirmedDeliveryRoute,
@@ -307,9 +307,13 @@ async function availability(db: any, product: any, startDate: string, returnDate
   }
   return { ...current, nextAvailable };
 }
+function publicBookingNotificationAmount(booking: any) {
+  return booking?.extras?.delivery?.tariff_version === 2 && booking.extras.delivery.quote_required === true ?
+    `Оренда без доставки: ${booking.total_amount} грн · доставка за погодженням` : `Орієнтовно: ${booking.total_amount} грн`;
+}
 async function notifyTelegram(booking: any) {
   const token = Deno.env.get("VACLEANER_TELEGRAM_BOT_TOKEN"), chatId = Deno.env.get("VACLEANER_TELEGRAM_CHAT_ID"); if (!token || !chatId) return;
-  const text = [`Нова заявка ${booking.booking_code}`, adminProductLabel(booking.product_code, booking.product_label), `${booking.start_date} → ${booking.return_date}`, `${booking.customer_name} · ${booking.customer_phone}`, `Орієнтовно: ${booking.total_amount} грн`].join("\n");
+  const text = [`Нова заявка ${booking.booking_code}`, adminProductLabel(booking.product_code, booking.product_label), `${booking.start_date} → ${booking.return_date}`, `${booking.customer_name} · ${booking.customer_phone}`, publicBookingNotificationAmount(booking)].join("\n");
   await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: chatId, text }) });
 }
 async function claimDispatch(db: any, eventKey: string, bookingId: string, eventType: string) {
@@ -330,7 +334,7 @@ async function notifyWebPush(db: any, booking: any) {
   const eventKey = `public:new:${booking.id}`;
   if (!await claimDispatch(db, eventKey, booking.id, "new_booking")) return;
   webpush.setVapidDetails("https://vacleaner.pp.ua", config.vapid_public_key, config.vapid_private_key);
-  const payload = JSON.stringify({ title: "Нове бронювання VAcleaner", body: `${adminProductLabel(booking.product_code, booking.product_label)} · ${booking.start_date} · ${booking.total_amount} грн`, tag: String(booking.booking_code), data: { url: `/admin/bronuvannia/?booking=${booking.id}`, bookingId: booking.id } });
+  const payload = JSON.stringify({ title: "Нове бронювання VAcleaner", body: `${adminProductLabel(booking.product_code, booking.product_label)} · ${booking.start_date} · ${publicBookingNotificationAmount(booking)}`, tag: String(booking.booking_code), data: { url: `/admin/bronuvannia/?booking=${booking.id}`, bookingId: booking.id } });
   let delivered = 0;
   try {
     await Promise.allSettled(subs.map(async (sub: any) => {
@@ -348,6 +352,16 @@ async function notifyWebPush(db: any, booking: any) {
   }
 }
 
+async function committedPublicRequest(db: any, clientRequestId: string, phone: string) {
+  if (!clientRequestId) return null;
+  const { data: prior, error } = await db.from("vacleaner_bookings").select("id,booking_code,status,customer_phone,public_create_committed").eq("client_request_id", clientRequestId).maybeSingle();
+  if (error) throw error;
+  if (!prior) return null;
+  if (normalizePhone(prior.customer_phone) !== phone) return json({ error: "idempotency_conflict" }, 409);
+  if (prior.public_create_committed !== true) return json({ error: "booking_request_unverified" }, 409);
+  return json({ success: true, bookingCode: prior.booking_code, status: prior.status, idempotent: true }, 200);
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
@@ -361,12 +375,8 @@ Deno.serve(async (req: Request) => {
     const clientRequestId = publicAction === "create" && /^[0-9a-f-]{36}$/i.test(String(body.clientRequestId || "")) ? String(body.clientRequestId) : "";
     // Idempotent retries are read-only and should not consume the create rate-limit budget.
     if (clientRequestId) {
-      const { data: prior, error: priorError } = await db.from("vacleaner_bookings").select("id,booking_code,status,customer_phone,total_amount").eq("client_request_id", clientRequestId).maybeSingle();
-      if (priorError) throw priorError;
-      if (prior) {
-        if (normalizePhone(prior.customer_phone) !== phone) return json({ error: "idempotency_conflict" }, 409);
-        return json({ success: true, bookingCode: prior.booking_code, status: prior.status, idempotent: true }, 200);
-      }
+      const prior = await committedPublicRequest(db,clientRequestId,phone);
+      if (prior) return prior;
     }
     const actionAllowed = await consumeRateLimit(
       db,
@@ -375,7 +385,7 @@ Deno.serve(async (req: Request) => {
       publicAction === "create" ? 5 : publicAction === "loyalty_lookup" ? 20 : 120,
       publicAction === "create" ? 3600 : 900,
     );
-    if (!actionAllowed) return json({ error: "rate_limited" }, 429);
+    if (!actionAllowed) return await committedPublicRequest(db,clientRequestId,phone) ?? json({ error: "rate_limited" }, 429);
     const { data: settings } = await db.from("vacleaner_settings").select("key,value,updated_at").in("key", ["catalog", "deposit_rules", "booking_slots", "delivery_fee"]);
     const map = Object.fromEntries((settings || []).map((row: any) => [row.key, row.value]));
     const catalog = mergeCatalog(map.catalog), rules = normalizeDepositRules(map.deposit_rules), slots = normalizeSlots(map.booking_slots), deliveryPricing = normalizeDeliveryPricing(map.delivery_fee);
@@ -398,7 +408,7 @@ Deno.serve(async (req: Request) => {
         publicAction === "create" ? 5 : 10,
         publicAction === "create" ? 3600 : 900,
       );
-      if (!phoneAllowed) return json({ error: "rate_limited" }, 429);
+      if (!phoneAllowed) return await committedPublicRequest(db,clientRequestId,phone) ?? json({ error: "rate_limited" }, 429);
     }
     if (phone) {
       const { data: completedRows, count, error } = await db.from("vacleaner_bookings").select("return_date", { count: "exact" }).eq("customer_phone", phone).eq("status", "completed").order("return_date", { ascending: false }).limit(1);
@@ -454,8 +464,8 @@ Deno.serve(async (req: Request) => {
     if (body.action === "availability" || body.action === "promo_lookup") return json({ ...av, estimate });
     if (body.action !== "create") return json({ error: "invalid_action" }, 400);
     if (storyMention && hasPuzzi && productCode !== "elite" && !storyGiftChoice) return json({ error: "gift_choice_required", estimate }, 400);
-    if (body.promoCode && !promo?.valid) return json({ error: "invalid_promo", promo: promo || { valid: false, reason: "invalid_code" }, estimate }, 400);
-    if (!av.available) return json({ error: "not_available", ...av, estimate }, 409);
+    if (body.promoCode && !promo?.valid) return await committedPublicRequest(db,clientRequestId,phone) ?? json({ error: "invalid_promo", promo: promo || { valid: false, reason: "invalid_code" }, estimate }, 400);
+    if (!av.available) return await committedPublicRequest(db,clientRequestId,phone) ?? json({ error: "not_available", ...av, estimate }, 409);
 
     const customerName = cleanText(body.customerName, 80), fulfillment = body.fulfillment === "delivery" ? "delivery" : body.fulfillment === "pickup" ? "pickup" : "", address = fulfillment === "delivery" ? cleanText(body.deliveryAddress, 180) : fulfillment === "pickup" ? "Полтава, вул. Європейська, 146Е" : "", addressDetail = fulfillment === "delivery" ? cleanText(body.deliveryAddressDetail, 180) : "";
     if (customerName.length < 2 || !phone || !fulfillment || body.privacyAccepted !== true || (fulfillment === "delivery" && address.length < 8)) return json({ error: "invalid_customer_data" }, 400);
@@ -506,73 +516,31 @@ Deno.serve(async (req: Request) => {
       zone: finalDelivery.zone, quote_required: finalDelivery.quoteRequired, verified: useZones ? confirmedRoute?.verified === true : body.deliveryAddressVerified === true, settlement: finalDelivery.settlement, amount: finalDeliveryAmount, pricing_distance_km: finalDelivery.distanceKm, extra_km: finalDelivery.extraKm, route_km: finalRouteKm, distance_source: finalDistanceSource || null }, selected_items: selected.items.map(item => ({ code: item.code, label: item.label, price: item.unitPrice * item.quantity, quantity: item.quantity, unitPrice: item.unitPrice, payment_mode: "upfront" })), selected_items_amount: selected.amount, gifts: { story: storyMention ? { mention: true, eligible: true, choice: storyGiftChoice, scent: storyGiftChoice === "diffuser50" ? storyDiffuserScent : null } : null, home_reset: productCode === "elite" ? { included: true, scent: homeResetDiffuserScent } : null }, loyalty: { ...loyalty, completed_orders: completed }, discount: { source: discountSource, percent: discountPercent, amount: discount, loyalty_amount: promoApplied ? 0 : loyaltyDiscount, referral_reward_amount: referralRewardDiscount, primary_amount: primaryDiscount }, promo: promo?.valid ? { code: promo.code, campaign_id: promo.campaignId || null, campaign_name: promo.campaignName, campaign_type: promo.campaignType, discount_type: promo.discountType, discount_value: promo.discountValue, kind: promo.kind || "campaign", referrer_phone: promo.referrerPhone || null, applied: promoApplied } : null, referral_friend: promoApplied && promo?.kind === "referral_friend" ? { code: promo.code, referrer_phone: promo.referrerPhone, discount_amount: promoDiscount } : null, referral_reward: referralRewardDiscount && referralReward ? { id: referralReward.id, amount: referralRewardDiscount, expires_at: referralReward.expires_at, applied: true } : null, base_before_discount: rawBase };
     const suffix = crypto.randomUUID().replaceAll("-", "").slice(0, 5).toUpperCase(), bookingCode = `VAC-${startDate.replaceAll("-", "").slice(2)}-${suffix}`;
     const pickupTime = pickupWindow === "morning" ? slots.morningStart : slots.eveningStart, returnTime = returnWindow === "morning" ? slots.morningEnd : slots.eveningEnd;
-    const { data: booking, error } = await db.from("vacleaner_bookings").insert({
+    const bookingInput = {
       booking_code: bookingCode, product_code: productCode, product_label: product.label || productCode, start_date: startDate, return_date: returnDate,
       start_at: `${startDate}T${pickupTime}:00.000Z`, end_at: `${returnDate}T${returnTime}:00.000Z`, pickup_window: pickupWindow, return_window: returnWindow, rental_days: days,
       fulfillment, fulfillment_address: address, fulfillment_address_detail: addressDetail || null, customer_name: customerName, customer_phone: phone, customer_telegram: cleanText(body.customerTelegram, 80) || null, customer_instagram: cleanText(body.customerInstagram, 80).replace(/^@/, "") || null, preferred_contact: ["phone", "telegram", "instagram"].includes(String(body.preferredContact || "")) ? String(body.preferredContact) : null, customer_comment: cleanText(body.customerComment, 800) || null,
       extras, base_amount: baseAmount, extras_amount: selected.amount, delivery_amount: finalDeliveryAmount, total_amount: finalTotalAmount, prepayment_amount: 200, prepayment_paid: false,
       deposit_amount: securityDeposit, deposit_paid: false, deposit_returned: false, status: "pending", source: "vacleaner_website", client_request_id: clientRequestId || null,
-    }).select("*").single();
-    if (error || !booking) {
-      if (error?.message === "delivery_quote_changed") return json({ error: "delivery_quote_refresh_required" }, 409);
-      if (clientRequestId && String((error as any)?.code || "") === "23505") {
-        const { data: prior } = await db.from("vacleaner_bookings").select("booking_code,status,customer_phone").eq("client_request_id", clientRequestId).maybeSingle();
-        if (prior && normalizePhone(prior.customer_phone) === phone) return json({ success: true, bookingCode: prior.booking_code, status: prior.status, idempotent: true }, 200);
-      }
+    };
+    const resources = Object.entries(product.resources || {}).map(([resource_code, quantity]) => ({ resource_code, quantity: Number(quantity || 0) })).filter(row => row.quantity > 0);
+    const benefit = promoApplied && promo?.kind === "referral_friend" ? { kind: "friend", code: promo.code, referrerPhone: promo.referrerPhone } :
+      referralRewardDiscount && referralReward?.id ? { kind: "reward", rewardId: referralReward.id } :
+      promoApplied && promo?.promoCodeId && promo?.campaignId ? { kind: "promo", promoCodeId: promo.promoCodeId, campaignId: promo.campaignId, discountAmount: discount, baseBeforeDiscount: rawBase } : null;
+    // One SQL transaction owns booking, resource rows, customer registry, and
+    // any promo/referral write. Never report a partially created booking.
+    const { data: created, error } = await db.rpc("vacleaner_public_create_atomic", { p_booking: bookingInput, p_resources: resources, p_benefit: benefit });
+    if (error || !created?.booking) {
+      const message = String(error?.message || "");
+      if (message === "delivery_quote_changed") return json({ error: "delivery_quote_refresh_required" }, 409);
+      if (["idempotency_conflict","booking_request_unverified","referral_reward_unavailable"].includes(message)) return json({ error: message }, 409);
+      if (["referral_unavailable","referral_already_used"].includes(message)) return json({ error: message, promo: { ...promo, valid: false, reason: "referral_already_used" } }, 409);
+      if (message === "promo_unavailable") return json({ error: message, promo: { ...promo, valid: false, reason: "used_or_expired" } }, 409);
       throw error || new Error("insert_failed");
     }
-    const resources = Object.entries(product.resources || {}).map(([resource_code, quantity]) => ({ booking_id: booking.id, resource_code, quantity: Number(quantity || 0) })).filter(row => row.quantity > 0);
-    const { error: resourceError } = await db.from("vacleaner_booking_resources").insert(resources);
-    if (resourceError) { await db.from("vacleaner_bookings").delete().eq("id", booking.id); throw resourceError; }
-
-    // Keep the clients registry complete for public bookings without overwriting verified documents
-    // or a previously saved delivery address with null values.
-    const now = new Date().toISOString();
-    const telegram = cleanText(body.customerTelegram, 80), instagram = cleanText(body.customerInstagram, 80).replace(/^@/, "");
-    const preferredContact = ["phone", "telegram", "instagram"].includes(String(body.preferredContact || "")) ? String(body.preferredContact) : "phone";
-    const profilePatch: Record<string, unknown> = { name: customerName, preferred_contact: preferredContact, updated_at: now };
-    if (telegram) profilePatch.telegram = telegram;
-    if (instagram) profilePatch.instagram = instagram;
-    if (fulfillment === "delivery" && address) { profilePatch.address = address; profilePatch.address_detail = addressDetail || null; }
-    const { data: existingCustomer, error: customerReadError } = await db.from("vacleaner_customers").select("phone").eq("phone", phone).maybeSingle();
-    if (customerReadError) {
-      await db.from("vacleaner_bookings").delete().eq("id", booking.id);
-      throw customerReadError;
-    }
-    const customerWrite = existingCustomer
-      ? db.from("vacleaner_customers").update(profilePatch).eq("phone", phone)
-      : db.from("vacleaner_customers").insert({ phone, ...profilePatch, telegram: telegram || null, instagram: instagram || null, preferred_contact: preferredContact, address: fulfillment === "delivery" ? (address || null) : null, address_detail: fulfillment === "delivery" ? (addressDetail || null) : null, created_at: now });
-    const { error: customerError } = await customerWrite;
-    if (customerError) {
-      await db.from("vacleaner_bookings").delete().eq("id", booking.id);
-      throw customerError;
-    }
-    if (promoApplied && promo?.kind === "referral_friend") {
-      try {
-        await registerReferralUse(db, { code: promo.code, referrerPhone: promo.referrerPhone, referredPhone: phone, bookingId: booking.id });
-      } catch (referralError) {
-        await db.from("vacleaner_booking_resources").delete().eq("booking_id", booking.id);
-        await db.from("vacleaner_bookings").delete().eq("id", booking.id);
-        return json({ error: referralError instanceof Error ? referralError.message : "referral_unavailable", promo: { ...promo, valid: false, reason: "referral_already_used" } }, 409);
-      }
-    }
-    if (referralRewardDiscount && referralReward?.id) {
-      try {
-        await claimReferralReward(db, referralReward.id, booking.id);
-      } catch {
-        await db.from("vacleaner_booking_resources").delete().eq("booking_id", booking.id);
-        await db.from("vacleaner_bookings").delete().eq("id", booking.id);
-        return json({ error: "referral_reward_unavailable" }, 409);
-      }
-    }
-    if (promoApplied && promo?.promoCodeId && promo?.campaignId) {
-      const { error: promoError } = await db.rpc("vacleaner_redeem_promo", { p_promo_code_id: promo.promoCodeId, p_campaign_id: promo.campaignId, p_booking_id: booking.id, p_customer_phone: phone, p_discount_amount: discount, p_base_before_discount: rawBase });
-      if (promoError) {
-        await db.from("vacleaner_booking_resources").delete().eq("booking_id", booking.id);
-        await db.from("vacleaner_bookings").delete().eq("id", booking.id);
-        return json({ error: "promo_unavailable", promo: { ...promo, valid: false, reason: "used_or_expired" } }, 409);
-      }
-    }
+    const booking = created.booking;
+    if (booking.public_create_committed !== true) throw new Error("public_create_commit_unverified");
+    if (created.idempotent === true) return json({ success: true, bookingCode: booking.booking_code, status: booking.status, idempotent: true }, 200);
     await Promise.allSettled([notifyTelegram(booking), notifyWebPush(db, booking)]);
     return json({ success: true, bookingCode, status: "pending", estimate, loyalty: { ...loyalty, completedOrders: completed }, promo: estimate.promo, telegramText: `Вітаю! Створив(ла) заявку ${bookingCode} на ${product.label}. Прошу підтвердити дату.` }, 201);
   } catch (error) {

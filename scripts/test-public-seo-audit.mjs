@@ -117,12 +117,14 @@ const mapScript=fs.readFileSync(path.join(root,'assets/delivery-page.js'),'utf8'
 const mapPolicy=JSON.parse(fs.readFileSync(path.join(root,'config/vacleaner.json'),'utf8')).deliveryZonesV2;
 async function mapScenario(policy, expected, label) {
   const form={hidden:true,elements:{address:{addEventListener(){}}},addEventListener(){}};
-  const map={hidden:true}, status={}, rows=[];
-  const table={hidden:true,tBodies:[{insertRow(){const cells=[];rows.push(cells);return {insertCell(){const cell={};cells.push(cell);return cell;}};}}]};
+  const map={hidden:true}, status={dataset:{}}, rows=[];
+  const node=tag=>({tag,dataset:{},children:[],append(...children){this.children.push(...children);}});
+  const table={hidden:true,tBodies:[{insertRow(){const cells=[];rows.push(cells);return {dataset:{},cells,append(cell){cells.push(cell);},insertCell(){const cell=node('td');cells.push(cell);return cell;}};}}]};
   const dom={'#delivery-check':form,'#delivery-check-status':status,'#delivery-zone-grid':table,'#delivery-map':map};
-  runInNewContext(mapScript,{document:{querySelector:id=>dom[id]},fetch:async()=>({ok:true,json:async()=>({deliveryPolicy:policy})}),AbortController});
+  runInNewContext(mapScript,{document:{querySelector:id=>dom[id],createElement:node},fetch:async()=>({ok:true,json:async()=>({deliveryPolicy:policy})}),AbortController});
   await new Promise(resolve=>setImmediate(resolve));
   check(!map.hidden===expected && !table.hidden===Boolean(policy) && (!policy||rows.length===6),label);
+  if(policy)check(rows.slice(0,5).every(row=>row.length===3&&row[0].scope==='row'&&row[0].children.length===2)&&rows[5].length===2&&rows[5][1].colSpan===2,label+' semantic zone/price rows');
 }
 await mapScenario(mapPolicy,true,'matching map boundaries load the image');
 await mapScenario({...mapPolicy,zones:mapPolicy.zones.map((v,i)=>i?v:{...v,amount:v.amount+50})},true,'price-only revision preserves map');
