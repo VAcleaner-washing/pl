@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.112.0";
-import { DEFAULT_CATALOG, DEFAULT_DELIVERY_FEE, DEFAULT_DELIVERY_PRICING, DEFAULT_DEPOSIT_RULES, DEFAULT_SLOTS, VACLEANER_RELEASE_VERSION } from "./config.deploy.js";
+import { DEFAULT_CATALOG, DEFAULT_DELIVERY_FEE, DEFAULT_DELIVERY_PRICING, DEFAULT_DEPOSIT_RULES, DEFAULT_SLOTS, normalizeDeliveryZones, VACLEANER_CONFIG, VACLEANER_RELEASE_VERSION } from "./config.deploy.js";
 const cors = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
@@ -197,7 +197,13 @@ function normDeliveryPricing(v) {
         fuel.consumptionL100,
         ...cityCars.map((car)=>car.consumptionL100)
     ].every((x)=>Number.isFinite(x) && x > 0 && x <= 1000)) return null;
+    const savedZones = source.deliveryZonesV2;
+    const deliveryZonesV2 = savedZones === undefined ? undefined : normalizeDeliveryZones(savedZones, VACLEANER_CONFIG.deliveryZonesV2);
+    if (savedZones !== undefined && !deliveryZonesV2) return null;
     return {
+        ...deliveryZonesV2 ? {
+            deliveryZonesV2
+        } : {},
         local,
         zones,
         maxRouteKm,
@@ -254,7 +260,7 @@ Deno.serve(async (req)=>{
                 error: "unauthorized"
             }, 401);
         }
-        const { data, error: readError } = await db.from("vacleaner_settings").select("key,value").in("key", [
+        const { data, error: readError } = await db.from("vacleaner_settings").select("key,value,updated_at").in("key", [
             "booking_slots",
             "catalog",
             "deposit_rules",
@@ -269,15 +275,36 @@ Deno.serve(async (req)=>{
         if (requireAdmin && (readError || !catalog?.products?.puzzi_sc2_abir)) return json({
             error: "settings_read_failed"
         }, 503);
-        const normalizedDelivery = normDeliveryPricing(map.delivery_fee) ?? normDeliveryPricing(defaultDeliveryPricing) ?? defaultDeliveryPricing;
+        const configuredDelivery = normDeliveryPricing(map.delivery_fee);
+        if (map.delivery_fee?.deliveryZonesV2 !== undefined && !configuredDelivery) return json({
+            error: "invalid_delivery_policy"
+        }, 503);
+        const normalizedDelivery = configuredDelivery ?? normDeliveryPricing(defaultDeliveryPricing) ?? defaultDeliveryPricing;
+        const testZonesEnabled = Deno.env.get("VACLEANER_DELIVERY_ZONES") === "test";
         return json({
+            ...testZonesEnabled ? {
+                deliveryPolicy: {
+                    ...configuredDelivery?.deliveryZonesV2 ?? {
+                        policyVersion: 2,
+                        unavailable: true
+                    },
+                    revision: data?.find((row)=>row.key === "delivery_fee")?.updated_at ?? null
+                }
+            } : {},
             slots: normSlots(map.booking_slots) ?? defaultSlots,
             catalog: catalog ?? normCatalog(null),
             ...requireAdmin ? {
                 settingsScope: "admin"
             } : {},
             depositRules: normDepositRules(map.deposit_rules) ?? defaultDepositRules,
-            deliveryPricing: normalizedDelivery,
+            deliveryPricing: includeAdmin ? normalizedDelivery : {
+                local: normalizedDelivery.local,
+                zones: normalizedDelivery.zones,
+                localSettlements: normalizedDelivery.localSettlements,
+                maxRouteKm: normalizedDelivery.maxRouteKm,
+                distanceBasis: normalizedDelivery.distanceBasis,
+                outsideZone: normalizedDelivery.outsideZone
+            },
             deliveryFee: normalizedDelivery.local ?? defaultDeliveryFee,
             equipmentBaselines: map.equipment_baselines ? normEquipmentBaselines(map.equipment_baselines) : null,
             version: VACLEANER_RELEASE_VERSION
@@ -344,7 +371,43 @@ Deno.serve(async (req)=>{
         });
         response.depositRules = depositRules;
     }
+    if (body.deliveryZonesV2 !== undefined) {
+        if (Deno.env.get("VACLEANER_DELIVERY_ZONES") !== "test" || Object.keys(body).length !== 1) return json({
+            error: "invalid_delivery_policy"
+        }, 400);
+        const policy = normalizeDeliveryZones(body.deliveryZonesV2, VACLEANER_CONFIG.deliveryZonesV2);
+        if (!policy) return json({
+            error: "invalid_delivery_policy"
+        }, 400);
+        const { data: previous, error: previousError } = await db.from("vacleaner_settings").select("value,updated_at").eq("key", "delivery_fee").maybeSingle();
+        if (previousError || !previous || typeof previous.value !== "object" || !previous.value) return json({
+            error: "settings_read_failed"
+        }, 503);
+        const { data: saved, error: writeError } = await db.from("vacleaner_settings").update({
+            value: {
+                ...previous.value,
+                deliveryZonesV2: policy
+            },
+            updated_at: new Date().toISOString()
+        }).eq("key", "delivery_fee").eq("updated_at", previous.updated_at).eq("value", JSON.stringify(previous.value)).select("value").maybeSingle();
+        if (writeError) return json({
+            error: "save_failed"
+        }, 500);
+        if (!saved) return json({
+            error: "delivery_settings_conflict"
+        }, 409);
+        return json({
+            deliveryPolicy: saved.value.deliveryZonesV2
+        });
+    }
     if (body.deliveryPricing !== undefined || body.deliveryFee !== undefined) {
+        const { data: current, error: deliveryReadError } = await db.from("vacleaner_settings").select("value").eq("key", "delivery_fee").maybeSingle();
+        if (deliveryReadError) return json({
+            error: "settings_read_failed"
+        }, 503);
+        if (Deno.env.get("VACLEANER_DELIVERY_ZONES") === "test" || current?.value?.deliveryZonesV2 !== undefined) return json({
+            error: "delivery_policy_write_requires_current_client"
+        }, 409);
         const deliveryPricing = normDeliveryPricing(body.deliveryPricing ?? body.deliveryFee);
         if (!deliveryPricing) return json({
             error: "invalid_delivery_fee"

@@ -7495,3 +7495,38 @@ html.keyboard-open #layer .modal .admin-screen-back{top:10px}
 .actual-delivery-tariff{margin-top:10px}
 .actual-delivery-tariff[hidden]{display:none}
 @media(max-width:355px){.actual-delivery-leg{gap:6px;padding:8px 6px}.actual-delivery-leg input{inline-size:18px;block-size:18px}.actual-delivery-leg small{font-size:8.5px}}
+
+.delivery-zone-settings .delivery-tariff-row {
+  grid-template-columns: minmax(0,1fr) minmax(76px,105px) minmax(92px,135px) minmax(70px,100px);
+  gap: 10px;
+}
+.delivery-zone-settings .delivery-tariff-row label {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  align-content: start;
+  gap: 4px;
+  font-size: 11px;
+}
+.delivery-zone-settings output { font-size: 11px; }
+.delivery-zone-settings [data-zone] strong::before {
+  content: "";
+  display: inline-block;
+  width: .55em;
+  height: .55em;
+  margin-inline-end: .45em;
+  border-radius: 50%;
+  background: var(--zone-color);
+}
+[data-zone="green"] { --zone-color: #57ba82; }
+[data-zone="lime"] { --zone-color: #a8bf61; }
+[data-zone="yellow"] { --zone-color: #e6c564; }
+[data-zone="orange"] { --zone-color: #ed9960; }
+[data-zone="red"] { --zone-color: #e47775; }
+@media(max-width: 480px) {
+  .delivery-zone-settings .delivery-tariff-row {
+    grid-template-columns: minmax(80px,1fr) minmax(53px,.6fr) minmax(76px,1fr);
+    gap: 3px 7px;
+    padding-inline: 0;
+  }
+  .delivery-zone-settings output { grid-column: 2 / -1; }
+}

@@ -39,6 +39,7 @@ function clearMeta(input){
   delete input.dataset.vacAddressDistanceKm;
   delete input.dataset.vacAddressPricingDistanceKm;
   delete input.dataset.vacAddressRouteKm;
+  delete input.dataset.vacAddressRoutePending;
   delete input.dataset.vacAddressDistanceSource;
   delete input.dataset.vacAddressLat;
   delete input.dataset.vacAddressLon;
@@ -53,6 +54,7 @@ function addressMeta(ctx){
     distanceKm:numberMeta('vacAddressDistanceKm'),
     pricingDistanceKm:numberMeta('vacAddressPricingDistanceKm'),
     routeKm:numberMeta('vacAddressRouteKm'),
+    pending:ctx.input.dataset.vacAddressRoutePending==='1',
     distanceSource:String(ctx.input.dataset.vacAddressDistanceSource||''),
     lat:numberMeta('vacAddressLat'),
     lon:numberMeta('vacAddressLon'),
@@ -136,6 +138,43 @@ async function hydrateDistanceQuote(ctx,item){
   const controller=new AbortController();ctx.quoteAbort=controller;
   const selectedAddress=ctx.input.value;
   const owns=()=>ctx.quoteAbort===controller&&!controller.signal.aborted&&ctx.input.isConnected&&ctx.input.value===selectedAddress&&ctx.input.dataset.vacAddressSelected==='1';
+  if(ctx.mode==='public'&&window.__VAC_DELIVERY_DISPLAY_MODE__?.()==='unavailable'){
+    ctx.quoteAbort=null;
+    setStatus(ctx,'manual','Адресу знайдено. Тариф тимчасово недоступний.',false);
+    return;
+  }
+  const usesZones=ctx.mode==='public'?Boolean(window.__VAC_DELIVERY_ZONE_PREVIEW__?.()):Boolean(window.__VAC_ADMIN_DELIVERY_ZONES__?.());
+  if(usesZones){
+    ctx.input.dataset.vacAddressRoutePending='1';
+    setStatus(ctx,'loading','Адресу знайдено. Розраховуємо…');
+    const timeout=setTimeout(()=>controller.abort(),16000);
+    try{
+      const response=await fetch(ENDPOINT.replace('vacleaner-address-v1','vacleaner-booking-v5'),{
+        method:'POST',headers:{'Content-Type':'application/json',apikey:APIKEY},
+        body:JSON.stringify({action:'delivery_quote',deliveryAddress:item.address}),signal:controller.signal,
+      });
+      const data=response.ok?await response.json():null;
+      if(!owns())return;
+      const quote=data?.deliveryQuote;
+      const ready=Number.isFinite(quote?.amount)&&Number.isFinite(quote?.routeKm);
+      if(ready){
+        ctx.input.dataset.vacAddressRouteKm=String(quote.routeKm);
+        ctx.input.dataset.vacAddressDistanceSource='road';
+      }
+      setStatus(ctx,ready?'ok':'manual',ready?'Адресу знайдено. Дорожній маршрут підтверджено.':'Узгодимо вартість доставки до передоплати.',false);
+    }catch{
+      if(ctx.quoteAbort===controller&&ctx.input.value===selectedAddress)
+        setStatus(ctx,'manual','Узгодимо вартість доставки до передоплати.',false);
+    }finally{
+      clearTimeout(timeout);
+      if(ctx.quoteAbort===controller&&ctx.input.isConnected&&ctx.input.value===selectedAddress){
+        ctx.quoteAbort=null;
+        delete ctx.input.dataset.vacAddressRoutePending;
+        document.dispatchEvent(new CustomEvent('vacleaner:address-selected',{detail:{mode:ctx.mode,...addressMeta(ctx)}}));
+      }
+    }
+    return;
+  }
   const local=localDeliverySettlement(item.settlement);
   const timer=setTimeout(()=>{
     if(!owns())return;

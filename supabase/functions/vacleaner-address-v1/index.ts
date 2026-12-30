@@ -123,7 +123,8 @@ async function pricingDistance(targetLat: number, targetLon: number) {
     const coords = Array.isArray(route?.geometry?.coordinates) ? route.geometry.coordinates : [];
     if (coords.length < 2) throw new Error("route_missing");
 
-    const routeKm = Math.max(0, Number(route.distance || 0) / 1000);
+    if (typeof route.distance !== "number" || !Number.isFinite(route.distance) || route.distance < 0) throw new Error("route_missing");
+    const routeKm = route.distance / 1000;
     if (localCity) return { outsideKm: 0, routeKm, source: "road_city" };
 
     let exitIndex = 0;
@@ -477,6 +478,45 @@ async function historicalRouteSearch(body: any, municipalFallback=false) {
   return { suggestions, providerUnavailable: !suggestions.length && (failed || !completed) };
 }
 
+type ConfirmedHouseRoute = {
+  canonicalAddress: string;
+  routeKm: number;
+  outsideKm: number;
+  distanceSource: string;
+  verified: true;
+};
+const confirmedHouseRoutes = new Map<string, { until: number; route: ConfirmedHouseRoute }>();
+const houseRoutesInFlight = new Map<string, Promise<ConfirmedHouseRoute | null>>();
+const HOUSE_ROUTE_TTL_MS = 5 * 60_000;
+
+async function confirmedHouseRoute(address: string) {
+  const parsed = parseHouseQuery(cleanQuery(address));
+  if (!parsed.safe || !parsed.settlement || !parsed.street || !parsed.houseNumber) return null;
+  // The cache is scoped to this loaded address index and routing origin.
+  const street = routeStreet(parsed.street);
+  const key = JSON.stringify([SERVICE_ORIGIN, routeSettlement(parsed.settlement), street.type, street.name, routeHouse(parsed.houseNumber)]);
+  const cached = confirmedHouseRoutes.get(key);
+  if (cached && cached.until > Date.now()) return cached.route;
+  const pending = houseRoutesInFlight.get(key);
+  if (pending) return pending;
+  if (houseRoutesInFlight.size >= 24) return null;
+  const resolve = async (): Promise<ConfirmedHouseRoute | null> => {
+    const result = await historicalRouteSearch(parsed);
+    const [house] = result.suggestions;
+    if (result.suggestions.length !== 1 || !Number.isFinite(house.lat) || !Number.isFinite(house.lon)) return null;
+    const route = await pricingDistance(house.lat, house.lon);
+    if (!["road_city", "road"].includes(route.source)) return null;
+    const confirmed = { canonicalAddress: house.address, routeKm: Math.round(route.routeKm * 10) / 10,
+      outsideKm: Math.round(Math.min(route.routeKm, route.outsideKm) * 10) / 10, distanceSource: route.source, verified: true as const };
+    if (confirmedHouseRoutes.size >= 256) confirmedHouseRoutes.delete(confirmedHouseRoutes.keys().next().value!);
+    confirmedHouseRoutes.set(key, { until: Date.now() + HOUSE_ROUTE_TTL_MS, route: confirmed });
+    return confirmed;
+  };
+  const request = resolve().catch(() => null).finally(() => houseRoutesInFlight.delete(key));
+  houseRoutesInFlight.set(key, request);
+  return request;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
   const origin = req.headers.get("origin");
@@ -486,6 +526,14 @@ Deno.serve(async (req: Request) => {
   let body: any = {};
   if (req.method === "POST") { try { body = await req.json(); } catch { body = {}; } }
   const action = String(body?.action || "search");
+
+  if (action === "confirmed_house_route") {
+    const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!service || req.headers.get("Authorization") !== `Bearer ${service}`)
+      return json(req, { error: "unauthorized" }, 401);
+    const address = typeof body?.address === "string" ? body.address : "";
+    return json(req, { route: await confirmedHouseRoute(address) });
+  }
 
   if (action === "route_search") {
     const municipalRequested=body?.municipalFallback===true;

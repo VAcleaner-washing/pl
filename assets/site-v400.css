@@ -282,3 +282,14 @@ footer.v4-footer .footer-bottom{display:flex;max-width:1280px;margin:0 auto!impo
  footer.v4-footer .v4-vahome-art{width:100px;right:-10px}
 }
 @media(prefers-reduced-motion:reduce){footer.v4-footer .v4-footer-navigation summary:after{transition:none}}
+
+@media (min-width:1181px) {
+  .inner-hero.delivery-hero {
+    min-height: 490px;
+    padding-block: 120px 60px;
+  }
+  .inner-hero.delivery-hero h1 {
+    font-size: clamp(56px, 4.1vw, 74px);
+    line-height: .99;
+  }
+}

@@ -64,6 +64,13 @@ ok('production acceptance uses the pinned official runtime and isolated network 
 const mobileArtifactTests=job=>['mobile_forms_qa.py','public_hydration_qa.py','public_address_qa.py','admin_startup_qa.py'].every(file=>new RegExp('if: matrix\\.width == 440\\n\\s+run: python scripts/'+file.replaceAll('.','\\.')+' --browser \\$\\{\\{ matrix\\.browser \\}\\} --root release-candidate-test-results/dist').test(job));
 ok('both production mobile engines also test actual forms, public hydration, public address recovery and startup',mobileArtifactTests(operations));
 ok('public address gate cannot be substituted by a no-op',!mobileArtifactTests(operations.replace('run: python scripts/public_address_qa.py','run: echo scripts/public_address_qa.py')));
+const deliveryChecks=job=>/if: matrix\.width == 440\n\s+run: \|\n\s+python scripts\/delivery_zones_qa\.py[^\n]*--root release-candidate-test-results\/dist[^\n]*\n\s+python scripts\/public_address_qa\.py[^\n]*--delivery-v2/.test(job);
+ok('both engines run delivery calculator and v2 booking on the reviewed artifact',deliveryChecks(operations));
+ok('delivery gate rejects a run with the v2 booking exercise removed',!deliveryChecks(operations.replace(' --delivery-v2','')));
+const deliverySqlCheck=yaml=>/VACLEANER_PGLITE_MODULE="[^"\n]+" node scripts\/test-delivery-quote-write-sql\.mjs/.test(yaml);
+ok('validate includes the real delivery migration integration test',deliverySqlCheck(workflow));
+ok('delivery SQL gate rejects a no-op test command',!deliverySqlCheck(workflow.replace('node scripts/test-delivery-quote-write-sql.mjs','echo scripts/test-delivery-quote-write-sql.mjs')));
+
 ok('both production mobile engines test the real worker against immutable stable46',operations.includes('ref: 15bf61dc4da4cf63405a25887353e6ec7178dce8')&&operations.includes('python scripts/pwa_cache_qa.py --root release-candidate-test-results/dist --browser ${{ matrix.browser }} --width 440')&&operations.includes('--stable-root stable-reference-test-results/source/dist'));
 ok('both production engines retain the current read freshness, feedback, focus and route UI gates',['admin_ui_feedback_qa.py','admin_detail_live_refresh_qa.py','admin_calendar_controls_qa.py','admin_settings_focus_stepper_qa.py','admin_route_refresh_qa.py'].every(file=>operations.includes(`python scripts/${file} --root release-candidate-test-results/dist --browser \${{ matrix.browser }}`)));
 ok('production calendar checks include narrow and landscape card bounds',operations.includes('--widths 320,440,956'));

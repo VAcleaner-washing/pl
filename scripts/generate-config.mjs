@@ -12,6 +12,8 @@ const hash=crypto.createHash('sha256').update(raw).digest('hex').slice(0,16);
 const compact=JSON.stringify(config);
 
 const exactAvailability=fs.readFileSync(path.join(root,'config','exact-availability.mjs'),'utf8');
+const deliveryZones=fs.readFileSync(path.join(root,'config','delivery-zones.mjs'),'utf8');
+const confirmedRoute=fs.readFileSync(path.join(root,'config','confirmed-delivery-route.mjs'),'utf8');
 const sharedLogicBrowser=`
 const dayNumber=value=>{const time=Date.parse(String(value||'').slice(0,10)+'T12:00:00Z');return Number.isFinite(time)?Math.floor(time/86400000):NaN};
 const slotIndex=(date,window='morning')=>{const day=dayNumber(date);return Number.isFinite(day)?day*2+(window==='evening'?1:0):NaN};
@@ -23,7 +25,7 @@ const rentalBase=(product,startDate,returnDate,pickupWindow='morning',returnWind
 const periodsOverlap=(aStartDate,aReturnDate,aPickupWindow='morning',aReturnWindow='evening',bStartDate,bReturnDate,bPickupWindow='morning',bReturnWindow='evening')=>{const a0=slotIndex(aStartDate,aPickupWindow),a1=slotIndex(aReturnDate,aReturnWindow),b0=slotIndex(bStartDate,bPickupWindow),b1=slotIndex(bReturnDate,bReturnWindow);if(![a0,a1,b0,b1].every(Number.isFinite))return false;return a0<b1&&a1>b0};
 `;
 
-const browser=`(()=>{'use strict';const VERSION=${JSON.stringify(String(release.version))};const SOURCE_HASH=${JSON.stringify(hash)};const config=${compact};const {images,catalog,depositRules,slots,deliveryPricing}=config;const {products,extras}=catalog;const productAliases={};Object.entries(products).forEach(([code,item])=>[item.label,item.shortLabel,...(item.aliases||[])].filter(Boolean).forEach(label=>{productAliases[label]=code}));const extraAliases={};Object.entries(extras).forEach(([code,item])=>[item.label,...(item.aliases||[])].filter(Boolean).forEach(label=>{extraAliases[label]=code}));const clone=value=>typeof structuredClone==='function'?structuredClone(value):JSON.parse(JSON.stringify(value));const productMeta=code=>products[code]||null;const productImages=code=>(productMeta(code)?.imageKeys||['puzzi']).map(key=>images[key]).filter(Boolean);const depositGroup=code=>productMeta(String(code||''))?.depositGroup||'oneUnit';${sharedLogicBrowser}${exactAvailability.replaceAll('export function','function')}window.VACLEANER_CORE=Object.freeze({VERSION,version:VERSION,SOURCE_HASH,sourceHash:SOURCE_HASH,config,images,products,extras,catalog,depositRules,slots,deliveryPricing,productAliases,extraAliases,clone,productMeta,productImages,depositGroup,dayNumber,slotIndex,rentalDays,isWeekendTariffMoment,paidDayMoments,isWeekendDeposit,rentalBase,periodsOverlap,exactClock,exactBookingBounds,peakReservedExact,exactSlotBounds});})();\n`;
+const browser=`(()=>{'use strict';const VERSION=${JSON.stringify(String(release.version))};const SOURCE_HASH=${JSON.stringify(hash)};const config=${compact};const {images,catalog,depositRules,slots,deliveryPricing}=config;const {products,extras}=catalog;const productAliases={};Object.entries(products).forEach(([code,item])=>[item.label,item.shortLabel,...(item.aliases||[])].filter(Boolean).forEach(label=>{productAliases[label]=code}));const extraAliases={};Object.entries(extras).forEach(([code,item])=>[item.label,...(item.aliases||[])].filter(Boolean).forEach(label=>{extraAliases[label]=code}));const clone=value=>typeof structuredClone==='function'?structuredClone(value):JSON.parse(JSON.stringify(value));const productMeta=code=>products[code]||null;const productImages=code=>(productMeta(code)?.imageKeys||['puzzi']).map(key=>images[key]).filter(Boolean);const depositGroup=code=>productMeta(String(code||''))?.depositGroup||'oneUnit';${sharedLogicBrowser}${deliveryZones.replaceAll('export function','function')}${exactAvailability.replaceAll('export function','function')}window.VACLEANER_CORE=Object.freeze({VERSION,version:VERSION,SOURCE_HASH,sourceHash:SOURCE_HASH,config,images,products,extras,catalog,depositRules,slots,deliveryPricing,productAliases,extraAliases,clone,productMeta,productImages,depositGroup,normalizeDeliveryZones,quoteDeliveryZones,estimateDeliveryFuel,dayNumber,slotIndex,rentalDays,isWeekendTariffMoment,paidDayMoments,isWeekendDeposit,rentalBase,periodsOverlap,exactClock,exactBookingBounds,peakReservedExact,exactSlotBounds});})();\n`;
 const browserWithDelivery=browser
   .replace('const {images,catalog,depositRules,slots,deliveryPricing}=config;','const {images,catalog,depositRules,slots,deliveryPricing,deliveryFee}=config;')
   .replace('catalog,depositRules,slots,deliveryPricing,productAliases','catalog,depositRules,slots,deliveryPricing,deliveryFee,productAliases');
@@ -36,12 +38,13 @@ const sharedWithDelivery=shared.replace(
 );
 for(const name of ['vacleaner-settings','vacleaner-booking-v5','vacleaner-admin-bookings-v3','vacleaner-admin-bookings-v4','vacleaner-extend-rental-v1']){
  const dir=path.join(root,'supabase','functions',name);fs.mkdirSync(dir,{recursive:true});
+ const routeSource=['vacleaner-booking-v5','vacleaner-admin-bookings-v4'].includes(name)?'\n'+confirmedRoute:'';
  const exactSource=['vacleaner-booking-v5','vacleaner-admin-bookings-v3','vacleaner-admin-bookings-v4'].includes(name)?sharedWithDelivery+'\n'+exactAvailability:sharedWithDelivery;
- fs.writeFileSync(path.join(dir,'config.ts'),exactSource);
+ fs.writeFileSync(path.join(dir,'config.ts'),exactSource+'\n'+deliveryZones+routeSource);
  // Some deployment workflows use the JavaScript fallback beside index.deploy.js.
  // Generate it from the same source so an old fallback cannot restore stale
  // product names, prices, slots or delivery settings during the next deploy.
- fs.writeFileSync(path.join(dir,'config.deploy.js'),exactSource
+ fs.writeFileSync(path.join(dir,'config.deploy.js'),(exactSource+'\n'+deliveryZones+routeSource)
    .replaceAll(' as const','')
    .replaceAll(':string','')
    .replaceAll(':any',''));

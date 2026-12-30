@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.112.0";
 import {
+  VACLEANER_CONFIG, quoteDeliveryZones, resolveConfirmedDeliveryRoute, estimateDeliveryFuel,
   DEFAULT_CATALOG,
   DEFAULT_DELIVERY_FEE,
   DEFAULT_DELIVERY_PRICING,
@@ -532,6 +533,7 @@ Deno.serve(async (request: Request) => {
 
     const body = await request.json() as Record<string, any>;
     const action = String(body.action || "");
+    const useZones = Deno.env.get("VACLEANER_DELIVERY_ZONES") === "test";
     const actionStartedAt = new Date(Date.now() - 1500).toISOString();
     const { data: settingsRows } = await supabase.from("vacleaner_settings").select("key,value").in("key", ["deposit_rules", "catalog", "booking_slots", "delivery_fee"]);
     const settingsMap = Object.fromEntries((settingsRows || []).map((row: any) => [row.key, row.value]));
@@ -819,15 +821,41 @@ Deno.serve(async (request: Request) => {
       const depositAmount = (depositSnapshotLocked || unchangedRental) ? Math.max(0, Number(existing?.deposit_amount ?? calculatedDeposit) || 0) : calculatedDeposit;
       const requestedDeliveryOverride = body.deliveryAmountOverride === undefined || body.deliveryAmountOverride === null || body.deliveryAmountOverride === "" ? null : cleanInt(body.deliveryAmountOverride, 100000);
       const autoDelivery = deliveryQuote(fulfillment, address, body.deliveryAddressVerified === true, body.deliveryRouteKm ?? body.deliveryDistanceKm, deliveryPricing);
-      const deliveryModeExplicit = body.deliveryOutboundMethod !== undefined || body.deliveryReturnMethod !== undefined;
       const sameDeliveryTerms = Boolean(existing?.fulfillment === "delivery" && fulfillment === "delivery" &&
         String(existing.fulfillment_address || "").split(" · ")[0].trim() === address &&
         (savedOutbound || "delivery") === outboundMethod && (savedReturn || "pickup") === returnMethod);
       const preserveExistingDelivery = Boolean(existing?.fulfillment === "delivery" && requestedDeliveryOverride === null &&
-        (sameDeliveryTerms || (Number(existing.delivery_amount) > 0 && !deliveryModeExplicit)));
+        sameDeliveryTerms);
+      const reprice = useZones && fulfillment === "delivery" && !preserveExistingDelivery;
+      const confirmedRoute = reprice ? await resolveConfirmedDeliveryRoute(supabaseUrl, serviceRoleKey, address) : null;
+      let zoned = null;
+      let tariffRevision: string | null = null;
+      let tariffPolicy = null;
+      if (reprice) {
+        const { data: fee, error: feeError } = await supabase.from("vacleaner_settings").select("value,updated_at")
+          .eq("key", "delivery_fee").maybeSingle();
+        if (feeError || !fee?.updated_at) return json({ error: "delivery_settings_unavailable" }, 503);
+        tariffRevision = fee.updated_at;
+        tariffPolicy = fee.value?.deliveryZonesV2 ?? null;
+        zoned = quoteDeliveryZones(fee?.value?.deliveryZonesV2, confirmedRoute, deliveryLegs, VACLEANER_CONFIG.deliveryZonesV2);
+      }
+      const overrideReason = reprice && requestedDeliveryOverride !== null ? cleanAdminNote(body.deliveryOverrideReason, 300) : "";
+      if (reprice && requestedDeliveryOverride !== null && (!overrideReason || !requestedDeliveryOverride))
+        return json({ error: "delivery_override_reason_required" }, 400);
+      if (zoned && requestedDeliveryOverride === null && (body.deliveryQuoteAcceptance?.policyVersion !== 2 || body.deliveryQuoteAcceptance?.revision !== tariffRevision ||
+          body.deliveryQuoteAcceptance?.address !== address || body.deliveryQuoteAcceptance?.amount !== zoned.amount ||
+          body.deliveryQuoteAcceptance?.outbound !== outboundMethod || body.deliveryQuoteAcceptance?.return !== returnMethod))
+        return json({ error: "delivery_quote_changed", deliveryQuote: { ...zoned, address, outbound: outboundMethod, return: returnMethod, policyVersion: 2, revision: tariffRevision } }, 409);
+      const unresolved = Boolean(zoned?.quoteRequired && requestedDeliveryOverride === null);
+      if (unresolved && existing && existing.status !== "pending")
+        return json({ error: "delivery_quote_required" }, 409);
       const automaticDeliveryAmount = Math.round((Number(autoDelivery.amount) || 0) * deliveryFactor);
+      const proposedDeliveryAmount = zoned ? zoned.amount ?? 0 : automaticDeliveryAmount;
+      if (body.prepaymentPaid === true && (unresolved || (preserveExistingDelivery &&
+          currentExtras.delivery?.tariff_version === 2 && currentExtras.delivery.quote_required === true)))
+        return json({ error: "delivery_quote_required" }, 409);
       const deliveryAmount = fulfillment === "delivery"
-        ? requestedDeliveryOverride !== null ? requestedDeliveryOverride : preserveExistingDelivery ? Math.max(0, Number(existing.delivery_amount) || 0) : automaticDeliveryAmount
+        ? requestedDeliveryOverride !== null ? requestedDeliveryOverride : preserveExistingDelivery ? Math.max(0, Number(existing.delivery_amount) || 0) : proposedDeliveryAmount
         : 0, prepaymentPaid = body.prepaymentPaid === true || existing?.prepayment_paid === true;
       const requestedProcessing = body.processing && typeof body.processing === "object" ? body.processing : null;
       const processing = requestedProcessing ? { contacted: requestedProcessing.contacted === true, confirmation_sent: requestedProcessing.confirmation_sent === true, documents_required: requestedProcessing.documents_required === true, identity_verified: requestedProcessing.identity_verified === true, customer_kind: ["new", "repeat", "known"].includes(String(requestedProcessing.customer_kind || "")) ? String(requestedProcessing.customer_kind) : "known", updated_at: new Date().toISOString() } : currentExtras?.processing;
@@ -840,7 +868,15 @@ Deno.serve(async (request: Request) => {
         promo: promoApplied ? { ...promoExtraFromCandidate(autoPromo, true), kind: autoPromo?.kind || "campaign", referrer_phone: autoPromo?.referrerPhone || null } : (currentExtras?.promo || null),
         referral_friend: enteredReferral?.valid ? { code: enteredReferral.code, referrer_phone: enteredReferral.referrerPhone, discount_amount: 100 } : (currentExtras?.referral_friend || null),
         referral_reward: discount.referralRewardAmount > 0 && rewardCandidate ? { id: rewardCandidate.id, amount: discount.referralRewardAmount, expires_at: rewardCandidate.expires_at, applied: true } : (currentExtras?.referral_reward || null),
-        delivery: fulfillment === "delivery" ? { zone: requestedDeliveryOverride !== null ? "manual" : preserveExistingDelivery ? (currentExtras?.delivery?.zone || "snapshot") : autoDelivery.zone, quote_required: requestedDeliveryOverride !== null ? false : preserveExistingDelivery ? Boolean(currentExtras?.delivery?.quote_required) : autoDelivery.quoteRequired, verified: body.deliveryAddressVerified === true, settlement: autoDelivery.settlement, amount: deliveryAmount, round_trip_amount: Number(autoDelivery.amount) || 0, outbound_method: outboundMethod, return_method: returnMethod, legs: deliveryLegs, factor: deliveryFactor, trip_multiplier: deliveryLegs * 2, extra_km: autoDelivery.extraKm, ...deliveryRouteSnapshot(existing, address, body, autoDelivery.distanceKm) } : { zone: "pickup", quote_required: false, amount: 0, outbound_method: outboundMethod, return_method: returnMethod, legs: 0, factor: 0, trip_multiplier: 0 },
+        delivery: preserveExistingDelivery ? currentExtras.delivery : zoned ? {
+          tariff_version: 2, quote_id: crypto.randomUUID(), tariff_revision: tariffRevision, quote_policy: tariffPolicy, canonical_address: confirmedRoute?.canonicalAddress ?? null, calculated_at: new Date().toISOString(),
+          zone: overrideReason ? "manual" : zoned.zone, quote_required: unresolved, verified: Boolean(confirmedRoute),
+          amount: deliveryAmount, round_trip_amount: overrideReason ? (deliveryLegs === 2 ? deliveryAmount : null) : zoned.fullCycleAmount,
+          outbound_method: outboundMethod, return_method: returnMethod, legs: deliveryLegs, factor: deliveryFactor, trip_multiplier: deliveryLegs * 2,
+          route_km: zoned.routeKm, pricing_distance_km: zoned.routeKm, distance_source: confirmedRoute?.distanceSource ?? null,
+          quote_route: confirmedRoute,
+          ...(overrideReason ? { manual_agreement: { reason: overrideReason, admin_id: userData.user.id, previous_amount: existing?.delivery_amount ?? null } } : {}),
+        } : fulfillment === "delivery" ? { zone: requestedDeliveryOverride !== null ? "manual" : autoDelivery.zone, quote_required: requestedDeliveryOverride !== null ? false : autoDelivery.quoteRequired, verified: body.deliveryAddressVerified === true, settlement: autoDelivery.settlement, amount: deliveryAmount, round_trip_amount: Number(autoDelivery.amount) || 0, outbound_method: outboundMethod, return_method: returnMethod, legs: deliveryLegs, factor: deliveryFactor, trip_multiplier: deliveryLegs * 2, extra_km: autoDelivery.extraKm, ...deliveryRouteSnapshot(existing, address, body, autoDelivery.distanceKm) } : { zone: "pickup", quote_required: false, amount: 0, outbound_method: outboundMethod, return_method: returnMethod, legs: 0, factor: 0, trip_multiplier: 0 },
         base_before_discount: rawBase, selected_items: selectedItems, selected_items_amount: selectedAmount };
       const common: Record<string, any> = {
         product_code: productCode, product_label: product.label || productCode, start_date: period.startDate, return_date: period.returnDate,
@@ -857,6 +893,7 @@ Deno.serve(async (request: Request) => {
           status: "pending", prepayment_paid: false, prepayment_paid_at: null, confirmed_at: null, hold_expires_at: null };
         const { data, error } = await supabase.from("vacleaner_bookings").insert(insert).select("*").single();
         if (error || !data) {
+          if (error?.message === "delivery_quote_changed") return json({ error: "delivery_quote_refresh_required" }, 409);
           if (clientRequestId && String((error as any)?.code || "") === "23505") {
             const { data: prior } = await supabase.from("vacleaner_bookings").select("*").eq("client_request_id", clientRequestId).maybeSingle();
             if (prior) return json({ booking: safeBooking(prior), promo: prior.extras?.promo || null, idempotent: true }, 200);
@@ -864,7 +901,8 @@ Deno.serve(async (request: Request) => {
           throw error || new Error("insert_failed");
         }
         try {
-          saved = await applyReservation(supabase, data.id, period, product, prepaymentPaid ? "confirmed" : "waiting_payment", holdExpiresAt);
+          if (unresolved) saved = data;
+          else saved = await applyReservation(supabase, data.id, period, product, prepaymentPaid ? "confirmed" : "waiting_payment", holdExpiresAt);
         } catch (reservationError) {
           await supabase.from("vacleaner_bookings").delete().eq("id", data.id);
           throw reservationError;
@@ -877,6 +915,8 @@ Deno.serve(async (request: Request) => {
           p_resources: resourcePayload(product), p_hold_expires_at: holdExpiresAt,
         });
         if (error) {
+          if (error.message === "delivery_quote_changed") return json({ error: "delivery_quote_refresh_required" }, 409);
+          if (error.message === "delivery_quote_required") return json({ error: "delivery_quote_required" }, 409);
           if (String(error.message || "").includes("booking_edit_conflict")) return json({ error: "booking_edit_conflict" }, 409);
           if (String(error.message || "").includes("inventory_conflict")) return json({ error: "inventory_conflict" }, 409);
           throw error;
@@ -923,6 +963,9 @@ Deno.serve(async (request: Request) => {
         const prepaymentSatisfied = current.prepayment_paid === true || currentExtras?.prepayment_waiver?.active === true;
         if (!prepaymentSatisfied || current.deposit_paid !== true) return json({ error: "issue_payment_required" }, 409);
       }
+      if (["confirmed", "waiting_payment", "issued"].includes(nextStatus) &&
+          current.extras?.delivery?.tariff_version === 2 && current.extras.delivery.quote_required === true)
+        return json({ error: "delivery_quote_required" }, 409);
       if (nextStatus === "confirmed" || nextStatus === "waiting_payment") {
         const reservationAllowed = nextStatus === "confirmed" ? ["pending", "waiting_payment", "confirmed"] : ["pending", "waiting_payment"];
         if (!reservationAllowed.includes(String(current.status || ""))) return json({ error: "invalid_transition" }, 409);
@@ -965,13 +1008,34 @@ Deno.serve(async (request: Request) => {
       const packetLimit = productUsesPuzzi(String(current.product_code || ""), catalog, defaultCatalog) ? 100 : 0, usedPackets = cleanInt(body.usedPackets, packetLimit);
       const depositAmount = cleanInt(body.depositAmount ?? current.deposit_amount, 100000), depositPaid = body.depositPaid === true || current.deposit_paid === true;
       const currentExtras = current.extras && typeof current.extras === "object" ? current.extras : {};
-      const actualProvided = Object.prototype.hasOwnProperty.call(body, "actualDeliveryOutbound") || Object.prototype.hasOwnProperty.call(body, "actualDeliveryReturn") || Object.prototype.hasOwnProperty.call(body, "actualDeliveryRoundTripAmount");
+      const actualProvided = Object.prototype.hasOwnProperty.call(body, "actualDeliveryOutbound") || Object.prototype.hasOwnProperty.call(body, "actualDeliveryReturn") || Object.prototype.hasOwnProperty.call(body, "actualDeliveryRoundTripAmount") || Object.hasOwn(body, "actualDeliveryMileageKm");
       const hasActualDelivery = Boolean(currentExtras.delivery?.actual && typeof currentExtras.delivery.actual === "object");
       if ((actualProvided || hasActualDelivery) && (current.status !== "issued" || current.deposit_returned === true)) return json({ error: "invalid_actual_delivery_status" }, 409);
       const hasFinanceRevision = Object.prototype.hasOwnProperty.call(body, "expectedBookingUpdatedAt");
       if ((actualProvided || hasActualDelivery || hasFinanceRevision) && (typeof current.updated_at !== "string" || !Number.isFinite(Date.parse(current.updated_at)) || body.expectedBookingUpdatedAt !== current.updated_at)) return json({ error: "booking_edit_conflict" }, 409);
       const actualQuote = actualProvided ? returnDeliveryQuote(current, body.actualDeliveryOutbound, body.actualDeliveryReturn, body.actualDeliveryRoundTripAmount) : null;
       if (actualQuote && !actualQuote.ok) return json({ error: actualQuote.error }, 400);
+      const zonedDelivery = currentExtras.delivery?.tariff_version === 2;
+      const vehicle = body.actualDeliveryVehicle ?? currentExtras.delivery?.actual?.vehicle ?? "anna";
+      if (zonedDelivery && actualQuote?.ok && !["anna", "vadym"].includes(vehicle))
+        return json({ error: "invalid_delivery_vehicle" }, 400);
+      const mileageEntered = Object.hasOwn(body, "actualDeliveryMileageKm");
+      const mileageKm = mileageEntered ? body.actualDeliveryMileageKm : currentExtras.delivery?.actual?.mileage?.km ?? null;
+      if (mileageEntered && (!zonedDelivery || !actualQuote?.ok || (mileageKm !== null &&
+          (typeof mileageKm !== "number" || !Number.isFinite(mileageKm) || mileageKm <= 0 || mileageKm > 1000 ||
+            Math.round(mileageKm * 10) / 10 !== mileageKm || !actualQuote.legs))))
+        return json({ error: "invalid_delivery_mileage" }, 400);
+      const mileage = zonedDelivery && actualQuote?.ok && actualQuote.legs && mileageKm !== null
+        ? mileageEntered
+          ? { km: mileageKm, source: "manager_reported", actor_id: userData.user.id, recorded_at: new Date().toISOString() }
+          : currentExtras.delivery?.actual?.mileage ?? null
+        : null;
+      // Aggregate reported mileage has no verified city/road split.
+      const fuelRoute = mileage && actualQuote?.ok
+        ? { routeKm: mileage.km / (actualQuote.legs * 2) }
+        : currentExtras.delivery?.quote_route;
+      const economics = zonedDelivery && actualQuote?.ok
+        ? estimateDeliveryFuel(fuelRoute, actualQuote.legs, vehicle, settingsMap.delivery_fee?.fuel) : null;
       const revisedDeliveryAmount = actualQuote?.ok ? actualQuote.amount : current.delivery_amount;
       const revisedDelivery = actualQuote?.ok ? {
         ...currentExtras.delivery, amount: actualQuote.amount, round_trip_amount: actualQuote.fullAmount,
@@ -979,7 +1043,11 @@ Deno.serve(async (request: Request) => {
         return_method: actualQuote.actual.return ? "pickup" : "return_to_location",
         legs: actualQuote.legs, factor: actualQuote.legs / 2, trip_multiplier: actualQuote.legs * 2,
         zone: actualQuote.legs ? (actualQuote.actual.planned.zone === "pickup" ? "manual" : actualQuote.actual.planned.zone || "snapshot") : "pickup",
-        quote_required: false, actual: actualQuote.actual,
+        quote_required: false, actual: zonedDelivery ? {
+          ...actualQuote.actual, vehicle, mileage, economics: economics ? {
+            ...economics, retainedAfterFuel: actualQuote.amount - economics.fuelCost,
+          } : null,
+        } : actualQuote.actual,
       } : null;
       const chargeProvided = Object.prototype.hasOwnProperty.call(body, "manualChargeAmount");
       const manualChargeAmount = cleanInt(chargeProvided ? body.manualChargeAmount : currentExtras?.manual_charge?.amount, 100000);

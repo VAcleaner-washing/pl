@@ -21,7 +21,7 @@
 | [/vidhuky/](https://vacleaner.pp.ua/vidhuky/) | відгуки VAcleaner; досвід оренди техніки Полтава | Як проходить реальне прибирання. | Досвід клієнтів VAcleaner — процес і результати &#124; Полтава |
 | [/yak-tse-pratsiuie/](https://vacleaner.pp.ua/yak-tse-pratsiuie/) | як працює оренда техніки для прибирання | Ви робите самі. Ми ведемо процес. | Як працює оренда техніки VAcleaner — Полтава |
 | [/pro-nas/](https://vacleaner.pp.ua/pro-nas/) | про сервіс VAcleaner Полтава | Не просто техніка. Людина поруч із процесом. | Про VAcleaner — сервіс самостійного прибирання у Полтаві |
-| [/dostavka/](https://vacleaner.pp.ua/dostavka/) | доставка оренди техніки Полтава; передоплата; залог | Отримання без зайвої невизначеності. | Доставка, передоплата й залог VAcleaner — Полтава |
+| [/dostavka/](https://vacleaner.pp.ua/dostavka/) | доставка оренди техніки Полтава; передоплата; залог | Доставка техніки для прибирання по Полтаві та передмістю | Доставка техніки · Полтава та передмістя &#124; VAcleaner |
 | [/faq/](https://vacleaner.pp.ua/faq/) | питання про оренду техніки VAcleaner | Коротко про важливе. | FAQ про оренду техніки VAcleaner — Полтава |
 | [/umovy/](https://vacleaner.pp.ua/umovy/) | умови оренди техніки VAcleaner | Умови без несподіванок. | Умови оренди техніки VAcleaner — Полтава |
 | [/kontakty/](https://vacleaner.pp.ua/kontakty/) | контакти VAcleaner Полтава | Напишіть, що хочете очистити. Решту складемо ми. | Контакти VAcleaner у Полтаві — телефон і бронювання |
@@ -63,3 +63,7 @@
 ## Що перевіряти після публікації
 
 Через 28 днів порівняти з попередніми 28 днями покази, кліки та CTR за кожною адресою й окремо за запитами в Search Console. Для запитів із малою кількістю показів оцінювати довший період. Перевірити, чи отримують сторінки рішень локальні запити, а статті зберігають інформаційні переходи.
+
+### Delivery zones R1 candidate
+
+Keep `/dostavka/` as the canonical page for delivery in Poltava and its suburbs. The page explains delivery, pickup, prepayment and deposit with no static tariff claim. Its test-mode calculator sends only the typed building address and renders the active policy returned by settings. Where a route is unavailable, the customer is directed to agreement before prepayment. Verify all remaining public and hydrated delivery copy, internal links and structured data before release, then track indexing and 28-day trends.

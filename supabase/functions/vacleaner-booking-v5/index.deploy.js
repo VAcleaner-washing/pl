@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.112.0";
 import { availableReferralReward, claimReferralReward, registerReferralUse, validateFriendReferral } from "./referral.ts";
 import webpush from "npm:web-push@3.6.7";
-import { DEFAULT_CATALOG, DEFAULT_DELIVERY_FEE, DEFAULT_DELIVERY_PRICING, DEFAULT_DEPOSIT_RULES, DEFAULT_SLOTS, rentalDays, isWeekendDeposit, rentalBase, paidDayMoments, slotIndex, exactClock, peakReservedExact } from "./config.deploy.js";
+import { VACLEANER_CONFIG, quoteDeliveryZones, resolveConfirmedDeliveryRoute, DEFAULT_CATALOG, DEFAULT_DELIVERY_FEE, DEFAULT_DELIVERY_PRICING, DEFAULT_DEPOSIT_RULES, DEFAULT_SLOTS, rentalDays, isWeekendDeposit, rentalBase, paidDayMoments, slotIndex, exactClock, peakReservedExact } from "./config.deploy.js";
 const ADMIN_PRODUCT_LABELS = {
     puzzi: "Kärcher Puzzi",
     puzzi_jimmy: "Puzzi + Jimmy",
@@ -734,7 +734,7 @@ Deno.serve(async (req)=>{
         if (!actionAllowed) return json({
             error: "rate_limited"
         }, 429);
-        const { data: settings } = await db.from("vacleaner_settings").select("key,value").in("key", [
+        const { data: settings } = await db.from("vacleaner_settings").select("key,value,updated_at").in("key", [
             "catalog",
             "deposit_rules",
             "booking_slots",
@@ -745,6 +745,17 @@ Deno.serve(async (req)=>{
                 row.value
             ]));
         const catalog = mergeCatalog(map.catalog), rules = normalizeDepositRules(map.deposit_rules), slots = normalizeSlots(map.booking_slots), deliveryPricing = normalizeDeliveryPricing(map.delivery_fee);
+        if (publicAction === "delivery_quote") {
+            if (Deno.env.get("VACLEANER_DELIVERY_ZONES") !== "test") return json({
+                error: "delivery_quote_required"
+            }, 409);
+            const address = cleanText(body.deliveryAddress, 180).split(" · ")[0];
+            const route = await resolveConfirmedDeliveryRoute(url, key, address);
+            const quote = quoteDeliveryZones(map.delivery_fee?.deliveryZonesV2, route, 2, VACLEANER_CONFIG.deliveryZonesV2);
+            return json({
+                deliveryQuote: quote
+            });
+        }
         let completed = 0, lastCompleted = null;
         if ((publicAction === "create" || publicAction === "loyalty_lookup") && phone) {
             const phoneAllowed = await consumeRateLimit(db, `vacleaner-booking-v5:${publicAction}:phone`, phone, publicAction === "create" ? 5 : 10, publicAction === "create" ? 3600 : 900);
@@ -840,10 +851,25 @@ Deno.serve(async (req)=>{
         const discountSource = promoApplied ? "promo" : referralRewardDiscount && loyaltyDiscount ? "loyalty_referral" : referralRewardDiscount ? "referral_reward" : loyalty.percent ? "loyalty" : "none";
         const fulfillmentForEstimate = body.fulfillment === "delivery" ? "delivery" : body.fulfillment === "pickup" ? "pickup" : "";
         const estimateAddress = fulfillmentForEstimate === "delivery" ? cleanText(body.deliveryAddress, 180) : "";
-        const delivery = deliveryQuote(fulfillmentForEstimate, estimateAddress, body.deliveryAddressVerified === true, body.deliveryRouteKm ?? body.deliveryDistanceKm, deliveryPricing);
-        const baseAmount = Math.max(0, rawBase - discount), deliveryAmount = delivery.amount, totalAmount = baseAmount + selected.amount + deliveryAmount;
+        const tariffRevision = settings?.find((row)=>row.key === "delivery_fee")?.updated_at ?? null;
+        const useZones = Deno.env.get("VACLEANER_DELIVERY_ZONES") === "test" && fulfillmentForEstimate === "delivery";
+        const confirmedRoute = useZones ? await resolveConfirmedDeliveryRoute(url, key, estimateAddress) : null;
+        const zonedQuote = useZones ? quoteDeliveryZones(map.delivery_fee?.deliveryZonesV2, confirmedRoute, 2, VACLEANER_CONFIG.deliveryZonesV2) : null;
+        const delivery = zonedQuote ? {
+            ...zonedQuote,
+            pending: false,
+            settlement: parseDeliveryAddress(estimateAddress).settlement,
+            distanceKm: zonedQuote.routeKm,
+            extraKm: 0
+        } : deliveryQuote(fulfillmentForEstimate, estimateAddress, body.deliveryAddressVerified === true, body.deliveryRouteKm ?? body.deliveryDistanceKm, deliveryPricing);
+        const baseAmount = Math.max(0, rawBase - discount), deliveryAmount = delivery.amount, totalAmount = deliveryAmount === null ? null : baseAmount + selected.amount + deliveryAmount;
         const securityDeposit = depositAmount(productCode, startDate, returnDate, pickupWindow, returnWindow, rules, catalog);
         const estimate = {
+            ...useZones ? {
+                deliveryPolicyVersion: 2,
+                deliveryTariffRevision: tariffRevision,
+                subtotalAmount: baseAmount + selected.amount
+            } : {},
             rentalDays: days,
             baseBeforeDiscount: rawBase,
             baseAmount,
@@ -913,7 +939,35 @@ Deno.serve(async (req)=>{
         let finalDistanceKm = body.deliveryDistanceKm;
         let finalRouteKm = body.deliveryRouteKm != null && body.deliveryRouteKm !== "" && Number.isFinite(Number(body.deliveryRouteKm)) && Number(body.deliveryRouteKm) > 0 ? Number(body.deliveryRouteKm) : null;
         let finalDistanceSource = cleanText(body.deliveryDistanceSource, 24);
-        if (fulfillment === "delivery" && body.deliveryAddressVerified === true) {
+        let finalTariff = null;
+        if (useZones) {
+            const { data: currentFee, error: feeError } = await db.from("vacleaner_settings").select("value,updated_at").eq("key", "delivery_fee").maybeSingle();
+            if (feeError || !currentFee?.updated_at) return json({
+                error: "delivery_settings_unavailable"
+            }, 503);
+            const currentQuote = quoteDeliveryZones(currentFee?.value?.deliveryZonesV2, confirmedRoute, 2, VACLEANER_CONFIG.deliveryZonesV2);
+            const accepted = body.deliveryQuoteAcceptance;
+            if (currentQuote.amount !== zonedQuote?.amount || tariffRevision !== currentFee.updated_at || accepted?.revision !== currentFee.updated_at || accepted?.policyVersion !== 2 || accepted?.address !== address || accepted?.amount !== currentQuote.amount) {
+                return json({
+                    error: "delivery_quote_changed",
+                    estimate: {
+                        ...estimate,
+                        deliveryTariffRevision: currentFee.updated_at,
+                        deliveryAmount: currentQuote.amount,
+                        deliveryZone: currentQuote.zone,
+                        deliveryQuoteRequired: currentQuote.quoteRequired,
+                        totalAmount: currentQuote.amount === null ? null : baseAmount + selected.amount + currentQuote.amount
+                    }
+                }, 409);
+            }
+            finalTariff = {
+                revision: currentFee.updated_at,
+                policy: currentFee.value?.deliveryZonesV2 ?? null
+            };
+            finalRouteKm = confirmedRoute?.routeKm ?? null;
+            finalDistanceKm = finalRouteKm;
+            finalDistanceSource = confirmedRoute?.distanceSource ?? "";
+        } else if (fulfillment === "delivery" && body.deliveryAddressVerified === true) {
             const normalizedSettlement = normalizeSettlement(inferredDeliverySettlement(address, deliveryPricing));
             const isLocal = (deliveryPricing.localSettlements || []).some((item)=>normalizeSettlement(item) === normalizedSettlement);
             if (!isLocal) {
@@ -925,8 +979,8 @@ Deno.serve(async (req)=>{
                 }
             }
         }
-        const finalDelivery = deliveryQuote(fulfillment, address, body.deliveryAddressVerified === true, finalRouteKm ?? finalDistanceKm, deliveryPricing);
-        const finalDeliveryAmount = finalDelivery.amount;
+        const finalDelivery = useZones ? delivery : deliveryQuote(fulfillment, address, body.deliveryAddressVerified === true, finalRouteKm ?? finalDistanceKm, deliveryPricing);
+        const finalDeliveryAmount = finalDelivery.amount ?? 0;
         const finalTotalAmount = baseAmount + selected.amount + finalDeliveryAmount;
         const chemistry = hasPuzzi ? [
             {
@@ -977,9 +1031,24 @@ Deno.serve(async (req)=>{
                 ...giftItems
             ],
             delivery: {
+                ...zonedQuote && finalTariff ? {
+                    tariff_version: 2,
+                    quote_id: crypto.randomUUID(),
+                    tariff_revision: finalTariff.revision,
+                    quote_policy: finalTariff.policy,
+                    canonical_address: confirmedRoute?.canonicalAddress ?? null,
+                    calculated_at: new Date().toISOString(),
+                    round_trip_amount: zonedQuote.fullCycleAmount,
+                    quote_route: confirmedRoute,
+                    outbound_method: "delivery",
+                    return_method: "pickup",
+                    legs: 2,
+                    factor: 1,
+                    trip_multiplier: 4
+                } : {},
                 zone: finalDelivery.zone,
                 quote_required: finalDelivery.quoteRequired,
-                verified: body.deliveryAddressVerified === true,
+                verified: useZones ? confirmedRoute?.verified === true : body.deliveryAddressVerified === true,
                 settlement: finalDelivery.settlement,
                 amount: finalDeliveryAmount,
                 pricing_distance_km: finalDelivery.distanceKm,
@@ -1085,6 +1154,9 @@ Deno.serve(async (req)=>{
             client_request_id: clientRequestId || null
         }).select("*").single();
         if (error || !booking) {
+            if (error?.message === "delivery_quote_changed") return json({
+                error: "delivery_quote_refresh_required"
+            }, 409);
             if (clientRequestId && String(error?.code || "") === "23505") {
                 const { data: prior } = await db.from("vacleaner_bookings").select("booking_code,status,customer_phone").eq("client_request_id", clientRequestId).maybeSingle();
                 if (prior && normalizePhone(prior.customer_phone) === phone) return json({

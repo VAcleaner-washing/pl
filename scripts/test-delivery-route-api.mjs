@@ -37,6 +37,10 @@ let addressHandler,requests=[],fixture='structured',municipalFixture=[];
 const feature=(housenumber='1',properties={})=>({geometry:{coordinates:[34.55,49.58]},properties:{osm_key:'building',osm_value:'yes',street:'Тестова',city:'Полтава',housenumber,...properties}});
 const stubFetch=async(url,opts)=>{
  const u=new URL(url);requests.push(u);assert(opts.signal);
+ if(u.hostname==='router.project-osrm.org'){
+   if(fixture==='road-unavailable')return Response.json({}, {status:503});
+   return Response.json({routes:[{distance:6480,geometry:{coordinates:[[34.5220309,49.5590151],[34.55,49.58]]}}]});
+ }
  if(u.hostname==='mbk.rada-poltava.gov.ua'){assert.equal(opts.redirect,'error');if(fixture==='municipal-offline')return Response.json({}, {status:503});return Response.json({data:municipalFixture});}
  if(u.pathname==='/structured'){if(fixture.startsWith('municipal'))return Response.json({}, {status:503});return Response.json({features:fixture==='structured'?[feature()]:fixture==='ambiguous'?[feature('2')]:[]});}
  if(u.pathname==='/api/'){if(fixture.startsWith('municipal'))return Response.json({}, {status:503});return Response.json({features:[feature(),feature('1',{city:'',locality:'',town:'',village:'',district:'Полтавський'})]});}
@@ -96,3 +100,31 @@ requests=[];await authSearch({...target,street:'Неоднозначна',houseN
 requests=[];await publicSearch('Полтава, Прикладна 42А');assert(requests.length>0,'public city lookup remains unchanged');
 requests=[];const missingTown=await (await search({...target,settlement:'',street:'Прикладна',houseNumber:'42А'})).json();assert.equal(missingTown.suggestions.length,0);assert.equal(requests.length,0);
 console.log('PASS local city historical path, exact suffix/type, ambiguous fallback, public parity and missing town');
+
+const houseRoute=(address,token='fixture',extra={})=>addressHandler(new Request('https://fixture.invalid',{
+ method:'POST',headers:{Authorization:'Bearer '+token},
+ body:JSON.stringify({action:'confirmed_house_route',address,...extra}),
+}));
+requests=[];
+assert.equal((await houseRoute('Полтава, Тестова, 1','outsider')).status,401);
+assert.equal((await (await houseRoute('Полтава, Тестова, 1, кв. 3')).json()).route,null);
+assert.equal(requests.length,0);
+fixture='structured';
+const [routeResult,coalesced]=await Promise.all([
+ houseRoute('Полтава, Тестова, 1','fixture',{lat:0,lon:0,routeKm:1,verified:true,phone:'DO_NOT_SEND'}),
+ houseRoute('Полтава, Тестова, 1'),
+]).then(responses=>Promise.all(responses.map(response=>response.json())));
+assert.equal(routeResult.route.routeKm,6.5);
+assert.deepEqual(coalesced,routeResult);
+const routes=requests.filter(url=>url.hostname==='router.project-osrm.org');
+assert.equal(routes.length,1);
+assert(routes[0].pathname.endsWith(';34.55,49.58'));
+assert(!requests.some(url=>url.href.includes('DO_NOT_SEND')));
+requests=[];
+assert.deepEqual(await (await houseRoute('Полтава, Тестова, 1')).json(),routeResult);
+assert.equal(requests.length,0);
+fixture='road-unavailable';
+assert.equal((await (await houseRoute('Полтава, Прикладна, 42А')).json()).route,null);
+fixture='structured';
+assert.equal((await (await houseRoute('Полтава, Прикладна, 42А')).json()).route.routeKm,6.5);
+console.log('PASS internal exact house routing: authorization, privacy, forged coordinates, singleflight, cache, and estimate rejection');

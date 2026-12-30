@@ -576,6 +576,9 @@ Deno.serve(async (request)=>{
         }, 403);
         const body = await request.json();
         const action = String(body.action || "");
+        if (Deno.env.get("VACLEANER_DELIVERY_ZONES") === "test") return json({
+            error: "admin_client_upgrade_required"
+        }, 409);
         const actionStartedAt = new Date(Date.now() - 1500).toISOString();
         const { data: settingsRows } = await supabase.from("vacleaner_settings").select("key,value").in("key", [
             "deposit_rules",
@@ -1043,6 +1046,9 @@ Deno.serve(async (request)=>{
             if (action === "edit" && !existing) return json({
                 error: "invalid_booking"
             }, 404);
+            if (existing?.extras?.delivery?.tariff_version === 2) return json({
+                error: "admin_client_upgrade_required"
+            }, 409);
             const currentExtras = existing?.extras && typeof existing.extras === "object" ? existing.extras : {};
             let enteredReferral = null;
             if (action === "create" && cleanText(body.referralCode, 32)) {
@@ -1312,6 +1318,9 @@ Deno.serve(async (request)=>{
             if (error || !current) return json({
                 error: "invalid_booking"
             }, 404);
+            if (current.extras?.delivery?.tariff_version === 2) return json({
+                error: "admin_client_upgrade_required"
+            }, 409);
             if (nextStatus === "confirmed" || nextStatus === "waiting_payment") {
                 const reservationAllowed = nextStatus === "confirmed" ? [
                     "pending",
@@ -1423,6 +1432,9 @@ Deno.serve(async (request)=>{
             if (currentError || !current) return json({
                 error: "invalid_booking"
             }, 404);
+            if (current.extras?.delivery?.tariff_version === 2) return json({
+                error: "admin_client_upgrade_required"
+            }, 409);
             const packetLimit = productUsesPuzzi(String(current.product_code || ""), catalog, defaultCatalog) ? 8 : 0, usedPackets = cleanInt(body.usedPackets, packetLimit), storyMention = packetLimit > 0 && body.storyMention === true;
             const depositAmount = cleanInt(body.depositAmount ?? current.deposit_amount, 100000), depositPaid = body.depositPaid === true || current.deposit_paid === true;
             const currentExtras = current.extras && typeof current.extras === "object" ? current.extras : {};
@@ -1525,6 +1537,9 @@ Deno.serve(async (request)=>{
             if (currentError || !current) return json({
                 error: "invalid_booking"
             }, 404);
+            if (current.extras?.delivery?.tariff_version === 2) return json({
+                error: "admin_client_upgrade_required"
+            }, 409);
             if (current.deposit_paid !== true) return json({
                 error: "deposit_not_received"
             }, 409);

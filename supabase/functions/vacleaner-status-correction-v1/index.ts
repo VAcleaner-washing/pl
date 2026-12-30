@@ -55,6 +55,8 @@ Deno.serve(async (request: Request) => {
     const { data: current, error } = await supabase.from("vacleaner_bookings")
       .select("*,vacleaner_booking_resources(resource_code,quantity)").eq("id", bookingId).single();
     if (error || !current) return json({ error: "invalid_booking" }, 404);
+    if (current.extras?.delivery?.tariff_version === 2 && current.extras.delivery.quote_required === true && nextStatus !== "pending")
+      return json({ error: "delivery_quote_required" }, 409);
     const currentStatus = String(current.status || "");
     const allowed: Record<string, string[]> = {
       waiting_payment: ["pending", "confirmed"],

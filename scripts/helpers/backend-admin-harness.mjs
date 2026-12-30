@@ -85,17 +85,18 @@ function database(){
   return db;
 }
 
-function handler(file,db){
+function handler(file,db,{deliveryTestMode=false,resolveRoute}={}){
   let serve;
   let code=fs.readFileSync(file,'utf8');
   if(file.endsWith('.ts'))code=stripTypeScriptTypes(code,{mode:'transform'});
   code=code.replace(/^import [\s\S]*?;\r?\n/gm,'');
   vm.runInNewContext(code,{
     ...config,...settlement,...pricing,...referral,
+    ...(resolveRoute ? {resolveConfirmedDeliveryRoute:resolveRoute} : {}),
     createClient:()=>db,Request,Response,URL,structuredClone,crypto,TextEncoder,
     console:{warn(){},error(){},log(){}},
     fetch:()=>{throw new Error('network forbidden in backend tests')},
-    Deno:{env:{get:key=>key==='SUPABASE_URL'?'https://example.invalid':'test-only'},serve:fn=>{serve=fn}},
+    Deno:{env:{get:key=>key==='VACLEANER_DELIVERY_ZONES'?(deliveryTestMode?'test':undefined):key==='SUPABASE_URL'?'https://example.invalid':'test-only'},serve:fn=>{serve=fn}},
   },{filename:file});
   return async(body,token='test-manager')=>{
     const response=await serve(new Request('https://example.invalid/functions/v1/vacleaner-admin-bookings-v4',{

@@ -85,3 +85,12 @@ Reviewer dispositions: `accepted / changes required / blocked`, with challenged 
 Rollback IP-01 by reverting only this mapping, its incoming checklist link and the added PR evidence guidance while preserving pre-existing template sections, policy, registry and gates. No application/backend/database rollback is involved. Do not remove same-change duties already required by Engineering Standard/Spec when rolling back presentation guidance.
 
 IP-01 succeeds when representative changes can be traced to authority, contract, positive/negative regression and artifact, and reviewers can reject inadequate evidence before CI. It does not establish a CI speedup, close G01–G09, certify security or complete production acceptance. No package beyond IP-01 is implicitly approved.
+
+### Delivery zones R1 · local test mode
+
+| Area | Impact and evidence required |
+| --- | --- |
+| Settings | Additive staged grid, authorized revision-checked write, public projection without fuel or origin. Verify legacy clients, validation and readback. |
+| Routing | Internal exact-building resolution and bounded confirmed-road cache. Verify ambiguity, timeout, identity and private-field rejection using synthetic fixtures. |
+| Booking and finance | Server quote comparison, pending state, saved direction/rate snapshot. Review availability, payment, deposits and historical booking preservation in isolated integration. |
+| Public site and admin | Calculator and tariff table on the existing delivery URL, settings editor and confirmation flow. Review public content parity, local browsers, the physical iPhone and the exact candidate receipt. |

@@ -211,3 +211,66 @@ for(const file of variants){
   }
   console.log(`PASS ${file}: ${checks} actual-delivery HTTP/persistence scenarios`);
 }
+
+const { VACLEANER_CONFIG } = await import('../supabase/functions/vacleaner-admin-bookings-v4/config.ts');
+for (const file of variants) {
+  const db = database();
+  const fee = { ...structuredClone(VACLEANER_CONFIG.deliveryPricing), deliveryZonesV2: structuredClone(VACLEANER_CONFIG.deliveryZonesV2) };
+  db.tables.vacleaner_settings.push({ key: 'delivery_fee', value: fee, updated_at: '2026-12-30T00:00:00Z' });
+  let reads = 0;
+  const call = handler(file, db, {
+    deliveryTestMode: true,
+    resolveRoute: async (url, key, address) => {
+      reads++;
+      return address === input.deliveryAddress ? {
+        canonicalAddress: input.deliveryAddress, verified: true, distanceSource: 'road_city', routeKm: 6.5,
+      } : null;
+    },
+  });
+  const body = { ...input, action: 'create', deliveryRouteKm: 1, deliveryAddressVerified: true, deliveryOutboundMethod: 'delivery', deliveryReturnMethod: 'return_to_location' };
+  const quote = await call(body);
+  assert.equal(quote.status, 409);
+  assert.equal(quote.body.deliveryQuote.amount, 175, 'ignores forged green-zone coordinates and distance');
+  assert.equal(db.tables.vacleaner_bookings.length, 0);
+  fee.deliveryZonesV2.zones[2].amount = 360;
+  const stale = await call({ ...body, deliveryQuoteAcceptance: quote.body.deliveryQuote });
+  assert.equal(stale.status, 409);
+  assert.equal(stale.body.deliveryQuote.amount, 180);
+  const fresh = await call({ ...body, deliveryQuoteAcceptance: stale.body.deliveryQuote });
+  assert.equal(fresh.status, 201, JSON.stringify(fresh.body));
+  const saved = fresh.body.booking;
+  assert.equal(saved.extras.delivery.quote_route.routeKm, 6.5);
+  assert.equal(saved.extras.delivery.round_trip_amount, 360);
+  const beforeEdit = reads;
+  fee.deliveryZonesV2.zones[2].amount = 375;
+  const updated = await call({ ...body, action: 'edit', bookingId: saved.id, adminNote: 'Тестова примітка' });
+  assert.equal(updated.status, 200, JSON.stringify(updated.body));
+  assert.equal(reads, beforeEdit, 'unrelated edit does not call routing');
+  assert.deepEqual(updated.body.booking.extras.delivery, saved.extras.delivery);
+  const unknown = { ...body, deliveryAddress: 'Полтава, Невідома, 23' };
+  const agreement = await call(unknown);
+  assert.equal(agreement.body.deliveryQuote.amount, null);
+  const pending = await call({ ...unknown, deliveryQuoteAcceptance: agreement.body.deliveryQuote });
+  assert.equal(pending.status, 201);
+  assert.equal(pending.body.booking.status, 'pending');
+  assert.equal((await call({ action: 'update', status: 'waiting_payment', bookingId: pending.body.booking.id })).body.error, 'delivery_quote_required');
+  const unaudited = await call({ ...unknown, deliveryAmountOverride: 420 });
+  assert.equal(unaudited.body.error, 'delivery_override_reason_required');
+  const manual = await call({ ...unknown, deliveryAmountOverride: 420, deliveryOverrideReason: 'Погоджено з клієнтом' });
+  assert.equal(manual.status, 201, JSON.stringify(manual.body));
+  assert.equal(manual.body.booking.extras.delivery.manual_agreement.reason, 'Погоджено з клієнтом');
+  const row = db.tables.vacleaner_bookings.find(item => item.id === saved.id);
+  row.status = 'issued';
+  const mileagePayload={action:'save_finance',bookingId:saved.id,expectedBookingUpdatedAt:row.updated_at,
+    actualDeliveryOutbound:true,actualDeliveryReturn:false,actualDeliveryVehicle:'anna'};
+  for(const bad of [-1,0,1.25,1001,'30']) {
+    assert.equal((await call({...mileagePayload,actualDeliveryMileageKm:bad})).body.error,'invalid_delivery_mileage');
+  }
+  const measured=await call({...mileagePayload,actualDeliveryMileageKm:31.5});
+  assert.equal(measured.status,200,JSON.stringify(measured.body));
+  assert.equal(measured.body.booking.extras.delivery.actual.mileage.km,31.5);
+  assert.equal(measured.body.booking.extras.delivery.actual.mileage.source,'manager_reported');
+  assert.equal(measured.body.booking.delivery_amount,180);
+  assert.equal(measured.body.booking.extras.delivery.quote_route.routeKm,6.5);
+  console.log('PASS v2 HTTP admin: ' + file);
+}

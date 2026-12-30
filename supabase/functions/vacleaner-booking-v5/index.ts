@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.112.0";
 import { availableReferralReward, claimReferralReward, registerReferralUse, validateFriendReferral } from "./referral.ts";
 import webpush from "npm:web-push@3.6.7";
 import {
+  VACLEANER_CONFIG, quoteDeliveryZones, resolveConfirmedDeliveryRoute,
   DEFAULT_CATALOG,
   DEFAULT_DELIVERY_FEE,
   DEFAULT_DELIVERY_PRICING,
@@ -375,9 +376,18 @@ Deno.serve(async (req: Request) => {
       publicAction === "create" ? 3600 : 900,
     );
     if (!actionAllowed) return json({ error: "rate_limited" }, 429);
-    const { data: settings } = await db.from("vacleaner_settings").select("key,value").in("key", ["catalog", "deposit_rules", "booking_slots", "delivery_fee"]);
+    const { data: settings } = await db.from("vacleaner_settings").select("key,value,updated_at").in("key", ["catalog", "deposit_rules", "booking_slots", "delivery_fee"]);
     const map = Object.fromEntries((settings || []).map((row: any) => [row.key, row.value]));
     const catalog = mergeCatalog(map.catalog), rules = normalizeDepositRules(map.deposit_rules), slots = normalizeSlots(map.booking_slots), deliveryPricing = normalizeDeliveryPricing(map.delivery_fee);
+
+    if (publicAction === "delivery_quote") {
+      if (Deno.env.get("VACLEANER_DELIVERY_ZONES") !== "test")
+        return json({ error: "delivery_quote_required" }, 409);
+      const address = cleanText(body.deliveryAddress, 180).split(" · ")[0];
+      const route = await resolveConfirmedDeliveryRoute(url, key, address);
+      const quote = quoteDeliveryZones(map.delivery_fee?.deliveryZonesV2, route, 2, VACLEANER_CONFIG.deliveryZonesV2);
+      return json({ deliveryQuote: quote });
+    }
 
     let completed = 0, lastCompleted: string | null = null;
     if ((publicAction === "create" || publicAction === "loyalty_lookup") && phone) {
@@ -432,10 +442,15 @@ Deno.serve(async (req: Request) => {
     const discountSource = promoApplied ? "promo" : referralRewardDiscount && loyaltyDiscount ? "loyalty_referral" : referralRewardDiscount ? "referral_reward" : loyalty.percent ? "loyalty" : "none";
     const fulfillmentForEstimate = body.fulfillment === "delivery" ? "delivery" : body.fulfillment === "pickup" ? "pickup" : "";
     const estimateAddress = fulfillmentForEstimate === "delivery" ? cleanText(body.deliveryAddress, 180) : "";
-    const delivery = deliveryQuote(fulfillmentForEstimate, estimateAddress, body.deliveryAddressVerified === true, body.deliveryRouteKm ?? body.deliveryDistanceKm, deliveryPricing);
-    const baseAmount = Math.max(0, rawBase - discount), deliveryAmount = delivery.amount, totalAmount = baseAmount + selected.amount + deliveryAmount;
+    const tariffRevision = settings?.find((row: any) => row.key === "delivery_fee")?.updated_at ?? null;
+    const useZones = Deno.env.get("VACLEANER_DELIVERY_ZONES") === "test" && fulfillmentForEstimate === "delivery";
+    const confirmedRoute = useZones ? await resolveConfirmedDeliveryRoute(url, key, estimateAddress) : null;
+    const zonedQuote = useZones ? quoteDeliveryZones(map.delivery_fee?.deliveryZonesV2, confirmedRoute, 2, VACLEANER_CONFIG.deliveryZonesV2) : null;
+    const delivery = zonedQuote ? { ...zonedQuote, pending: false, settlement: parseDeliveryAddress(estimateAddress).settlement, distanceKm: zonedQuote.routeKm, extraKm: 0 } :
+      deliveryQuote(fulfillmentForEstimate, estimateAddress, body.deliveryAddressVerified === true, body.deliveryRouteKm ?? body.deliveryDistanceKm, deliveryPricing);
+    const baseAmount = Math.max(0, rawBase - discount), deliveryAmount = delivery.amount, totalAmount = deliveryAmount === null ? null : baseAmount + selected.amount + deliveryAmount;
     const securityDeposit = depositAmount(productCode, startDate, returnDate, pickupWindow, returnWindow, rules, catalog);
-    const estimate = { rentalDays: days, baseBeforeDiscount: rawBase, baseAmount, extrasAmount: selected.amount, deliveryAmount, deliveryZone: delivery.zone, deliveryDistanceKm: delivery.distanceKm, deliveryExtraKm: delivery.extraKm, deliveryQuoteRequired: delivery.quoteRequired, deliveryQuotePending: delivery.pending, totalAmount, prepaymentAmount: 200, loyaltyDiscountAmount: loyaltyDiscount, promoDiscountAmount: promoDiscount, referralRewardDiscountAmount: referralRewardDiscount, discountAmount: discount, discountSource, promo: promo ? { ...promo, applied: promoApplied } : null, referralReward: referralRewardDiscount && referralReward ? { id: referralReward.id, amount: referralRewardDiscount, expiresAt: referralReward.expires_at, applied: true } : null, depositAmount: securityDeposit, loyalty: { ...loyalty, completedOrders: completed }, hasPuzzi, storyGiftEligible, homeResetGiftIncluded: productCode === "elite", storyGiftChoice: storyMention ? storyGiftChoice : "", storyChemistryFreePortions: storyMention && storyGiftChoice === "chemistry2" ? 2 : 0 };
+    const estimate = { ...(useZones ? { deliveryPolicyVersion: 2, deliveryTariffRevision: tariffRevision, subtotalAmount: baseAmount + selected.amount } : {}), rentalDays: days, baseBeforeDiscount: rawBase, baseAmount, extrasAmount: selected.amount, deliveryAmount, deliveryZone: delivery.zone, deliveryDistanceKm: delivery.distanceKm, deliveryExtraKm: delivery.extraKm, deliveryQuoteRequired: delivery.quoteRequired, deliveryQuotePending: delivery.pending, totalAmount, prepaymentAmount: 200, loyaltyDiscountAmount: loyaltyDiscount, promoDiscountAmount: promoDiscount, referralRewardDiscountAmount: referralRewardDiscount, discountAmount: discount, discountSource, promo: promo ? { ...promo, applied: promoApplied } : null, referralReward: referralRewardDiscount && referralReward ? { id: referralReward.id, amount: referralRewardDiscount, expiresAt: referralReward.expires_at, applied: true } : null, depositAmount: securityDeposit, loyalty: { ...loyalty, completedOrders: completed }, hasPuzzi, storyGiftEligible, homeResetGiftIncluded: productCode === "elite", storyGiftChoice: storyMention ? storyGiftChoice : "", storyChemistryFreePortions: storyMention && storyGiftChoice === "chemistry2" ? 2 : 0 };
     if (body.action === "availability" || body.action === "promo_lookup") return json({ ...av, estimate });
     if (body.action !== "create") return json({ error: "invalid_action" }, 400);
     if (storyMention && hasPuzzi && productCode !== "elite" && !storyGiftChoice) return json({ error: "gift_choice_required", estimate }, 400);
@@ -447,7 +462,26 @@ Deno.serve(async (req: Request) => {
     let finalDistanceKm: unknown = body.deliveryDistanceKm;
     let finalRouteKm: number | null = body.deliveryRouteKm != null && body.deliveryRouteKm !== "" && Number.isFinite(Number(body.deliveryRouteKm)) && Number(body.deliveryRouteKm) > 0 ? Number(body.deliveryRouteKm) : null;
     let finalDistanceSource = cleanText(body.deliveryDistanceSource, 24);
-    if (fulfillment === "delivery" && body.deliveryAddressVerified === true) {
+    let finalTariff: { revision: string; policy: any } | null = null;
+    if (useZones) {
+      const { data: currentFee, error: feeError } = await db.from("vacleaner_settings").select("value,updated_at").eq("key", "delivery_fee").maybeSingle();
+      if (feeError || !currentFee?.updated_at) return json({ error: "delivery_settings_unavailable" }, 503);
+      const currentQuote = quoteDeliveryZones(currentFee?.value?.deliveryZonesV2, confirmedRoute, 2, VACLEANER_CONFIG.deliveryZonesV2);
+      const accepted = body.deliveryQuoteAcceptance;
+      if (currentQuote.amount !== zonedQuote?.amount || tariffRevision !== currentFee.updated_at ||
+          accepted?.revision !== currentFee.updated_at || accepted?.policyVersion !== 2 ||
+          accepted?.address !== address || accepted?.amount !== currentQuote.amount) {
+        return json({ error: "delivery_quote_changed", estimate: {
+          ...estimate, deliveryTariffRevision: currentFee.updated_at, deliveryAmount: currentQuote.amount, deliveryZone: currentQuote.zone,
+          deliveryQuoteRequired: currentQuote.quoteRequired,
+          totalAmount: currentQuote.amount === null ? null : baseAmount + selected.amount + currentQuote.amount,
+        } }, 409);
+      }
+      finalTariff = { revision: currentFee.updated_at, policy: currentFee.value?.deliveryZonesV2 ?? null };
+      finalRouteKm = confirmedRoute?.routeKm ?? null;
+      finalDistanceKm = finalRouteKm;
+      finalDistanceSource = confirmedRoute?.distanceSource ?? "";
+    } else if (fulfillment === "delivery" && body.deliveryAddressVerified === true) {
       const normalizedSettlement = normalizeSettlement(inferredDeliverySettlement(address,deliveryPricing));
       const isLocal = (deliveryPricing.localSettlements || []).some((item: string) => normalizeSettlement(item) === normalizedSettlement);
       if (!isLocal) {
@@ -455,8 +489,8 @@ Deno.serve(async (req: Request) => {
         if (authoritative) { finalDistanceKm = authoritative.distanceKm; finalRouteKm = authoritative.routeKm; finalDistanceSource = authoritative.source || "server"; }
       }
     }
-    const finalDelivery = deliveryQuote(fulfillment, address, body.deliveryAddressVerified === true, finalRouteKm ?? finalDistanceKm, deliveryPricing);
-    const finalDeliveryAmount = finalDelivery.amount;
+    const finalDelivery = useZones ? delivery : deliveryQuote(fulfillment, address, body.deliveryAddressVerified === true, finalRouteKm ?? finalDistanceKm, deliveryPricing);
+    const finalDeliveryAmount = finalDelivery.amount ?? 0;
     const finalTotalAmount = baseAmount + selected.amount + finalDeliveryAmount;
     const chemistry = hasPuzzi ? [
       { code: "carpet_chemistry_kit", label: "Хімія для Puzzi · 8 запечатаних порцій · оплата після повернення лише за використані", quantity: 8, unitPrice: 0, amount: 0 },
@@ -467,7 +501,9 @@ Deno.serve(async (req: Request) => {
       ...(productCode === "elite" ? [{ code: "home_reset_diffuser_gift", label: `HOME RESET · аромадифузор VA HOME Entry · ${homeResetDiffuserScent.label}`, quantity: 1, unitPrice: 0, amount: 0 }] : []),
     ];
     const discountPercent = discountSource === "promo" && promo?.discountType === "percent" ? Number(promo.discountValue || 0) : ["loyalty", "loyalty_referral"].includes(discountSource) ? loyalty.percent : 0;
-    const extras = { items: [...selected.items, ...chemistry, ...giftItems], delivery: { zone: finalDelivery.zone, quote_required: finalDelivery.quoteRequired, verified: body.deliveryAddressVerified === true, settlement: finalDelivery.settlement, amount: finalDeliveryAmount, pricing_distance_km: finalDelivery.distanceKm, extra_km: finalDelivery.extraKm, route_km: finalRouteKm, distance_source: finalDistanceSource || null }, selected_items: selected.items.map(item => ({ code: item.code, label: item.label, price: item.unitPrice * item.quantity, quantity: item.quantity, unitPrice: item.unitPrice, payment_mode: "upfront" })), selected_items_amount: selected.amount, gifts: { story: storyMention ? { mention: true, eligible: true, choice: storyGiftChoice, scent: storyGiftChoice === "diffuser50" ? storyDiffuserScent : null } : null, home_reset: productCode === "elite" ? { included: true, scent: homeResetDiffuserScent } : null }, loyalty: { ...loyalty, completed_orders: completed }, discount: { source: discountSource, percent: discountPercent, amount: discount, loyalty_amount: promoApplied ? 0 : loyaltyDiscount, referral_reward_amount: referralRewardDiscount, primary_amount: primaryDiscount }, promo: promo?.valid ? { code: promo.code, campaign_id: promo.campaignId || null, campaign_name: promo.campaignName, campaign_type: promo.campaignType, discount_type: promo.discountType, discount_value: promo.discountValue, kind: promo.kind || "campaign", referrer_phone: promo.referrerPhone || null, applied: promoApplied } : null, referral_friend: promoApplied && promo?.kind === "referral_friend" ? { code: promo.code, referrer_phone: promo.referrerPhone, discount_amount: promoDiscount } : null, referral_reward: referralRewardDiscount && referralReward ? { id: referralReward.id, amount: referralRewardDiscount, expires_at: referralReward.expires_at, applied: true } : null, base_before_discount: rawBase };
+    const extras = { items: [...selected.items, ...chemistry, ...giftItems], delivery: { ...(zonedQuote && finalTariff ? { tariff_version: 2, quote_id: crypto.randomUUID(), tariff_revision: finalTariff.revision, quote_policy: finalTariff.policy, canonical_address: confirmedRoute?.canonicalAddress ?? null, calculated_at: new Date().toISOString(),
+      round_trip_amount: zonedQuote.fullCycleAmount, quote_route: confirmedRoute, outbound_method: "delivery", return_method: "pickup", legs: 2, factor: 1, trip_multiplier: 4 } : {}),
+      zone: finalDelivery.zone, quote_required: finalDelivery.quoteRequired, verified: useZones ? confirmedRoute?.verified === true : body.deliveryAddressVerified === true, settlement: finalDelivery.settlement, amount: finalDeliveryAmount, pricing_distance_km: finalDelivery.distanceKm, extra_km: finalDelivery.extraKm, route_km: finalRouteKm, distance_source: finalDistanceSource || null }, selected_items: selected.items.map(item => ({ code: item.code, label: item.label, price: item.unitPrice * item.quantity, quantity: item.quantity, unitPrice: item.unitPrice, payment_mode: "upfront" })), selected_items_amount: selected.amount, gifts: { story: storyMention ? { mention: true, eligible: true, choice: storyGiftChoice, scent: storyGiftChoice === "diffuser50" ? storyDiffuserScent : null } : null, home_reset: productCode === "elite" ? { included: true, scent: homeResetDiffuserScent } : null }, loyalty: { ...loyalty, completed_orders: completed }, discount: { source: discountSource, percent: discountPercent, amount: discount, loyalty_amount: promoApplied ? 0 : loyaltyDiscount, referral_reward_amount: referralRewardDiscount, primary_amount: primaryDiscount }, promo: promo?.valid ? { code: promo.code, campaign_id: promo.campaignId || null, campaign_name: promo.campaignName, campaign_type: promo.campaignType, discount_type: promo.discountType, discount_value: promo.discountValue, kind: promo.kind || "campaign", referrer_phone: promo.referrerPhone || null, applied: promoApplied } : null, referral_friend: promoApplied && promo?.kind === "referral_friend" ? { code: promo.code, referrer_phone: promo.referrerPhone, discount_amount: promoDiscount } : null, referral_reward: referralRewardDiscount && referralReward ? { id: referralReward.id, amount: referralRewardDiscount, expires_at: referralReward.expires_at, applied: true } : null, base_before_discount: rawBase };
     const suffix = crypto.randomUUID().replaceAll("-", "").slice(0, 5).toUpperCase(), bookingCode = `VAC-${startDate.replaceAll("-", "").slice(2)}-${suffix}`;
     const pickupTime = pickupWindow === "morning" ? slots.morningStart : slots.eveningStart, returnTime = returnWindow === "morning" ? slots.morningEnd : slots.eveningEnd;
     const { data: booking, error } = await db.from("vacleaner_bookings").insert({
@@ -478,6 +514,7 @@ Deno.serve(async (req: Request) => {
       deposit_amount: securityDeposit, deposit_paid: false, deposit_returned: false, status: "pending", source: "vacleaner_website", client_request_id: clientRequestId || null,
     }).select("*").single();
     if (error || !booking) {
+      if (error?.message === "delivery_quote_changed") return json({ error: "delivery_quote_refresh_required" }, 409);
       if (clientRequestId && String((error as any)?.code || "") === "23505") {
         const { data: prior } = await db.from("vacleaner_bookings").select("booking_code,status,customer_phone").eq("client_request_id", clientRequestId).maybeSingle();
         if (prior && normalizePhone(prior.customer_phone) === phone) return json({ success: true, bookingCode: prior.booking_code, status: prior.status, idempotent: true }, 200);

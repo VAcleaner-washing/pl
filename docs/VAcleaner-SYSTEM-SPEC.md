@@ -1,9 +1,9 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.132
-**Baseline build:** 4432
-**Останнє оновлення:** 2026-12-28
+**Baseline version:** 4.3.133
+**Baseline build:** 4433
+**Останнє оновлення:** 2026-12-30
 **Власник логіки:** VAcleaner  
 
 > Якщо поведінка коду суперечить цьому документу, це вважається regression, доки зміна не була окремо погоджена, внесена сюди та захищена тестом.
@@ -7338,3 +7338,37 @@ Normal Operations на точному candidate запускає `admin_payment_
 
 ### 4432 · compact completed receipt detail (R2 candidate)
 - Render the stored discount source and reason, selected item labels and prices, chemistry quantity/rate and saved amount, and actual delivery on the immutable completed receipt. Missing or inconsistent breakdown preserves authoritative totals; unknown amounts are never derived. Escape saved text. Compact layout remains scrollable on narrow screens; final outcome and close stay accessible. No settlement logic, API, or historical booking changes.
+
+# Change record — v4.3.133 / 4433 (R1 candidate; not deployed)
+
+### ADDED
+- Версійна тарифна політика за підтвердженою автомобільною відстанню; тестова п'ятизонна сітка, погодження невідомих маршрутів, статична карта й калькулятор на /dostavka/, фактичний пробіг із журналом.
+
+### CHANGED
+- Тарифні налаштування, клієнтське бронювання, backend public/admin, SEO та фінансове відображення використовують узгоджений контракт. Відображення статичної карти залежить від відповідності діючим межам зон.
+
+### FIXED
+- Захист від застарілої квитанції або зміни тарифу під час запису, від блокування клієнта помилковою ціною, від передоплати непогодженої доставки та від повторного розрахунку історичної ставки.
+
+### PRESERVED
+- Legacy/OFF за замовчуванням, реальні бронювання й оплати, підтверджені історичні суми та чинна модель доступів; main/production не змінюються до окремого погодження.
+
+### TESTS
+- Static QA, ізольований SQL та Chromium/WebKit Operations на точному кандидатові; лише фактично завершені перевірки вважати PASS. Обов'язкове незалежне рев'ю, повний CI та фізичний iPhone як окремі гейти.
+
+### R1 delivery zones · isolated test implementation
+
+- The default runtime continues to read the legacy tariff. The isolated test environment can set `VACLEANER_DELIVERY_ZONES=test`. Only a validated version 2 policy in `vacleaner_settings.delivery_fee.deliveryZonesV2` provides test rates. Config carries the proposed five-zone grid. The authorized settings action updates only the staged grid using the record revision. The test flag and staged grid require a coordinated rollout decision.
+- Test quotes match a canonical house through the server-owned address resolver and price only a confirmed one-way road route, rounded to one decimal place. Missing routes, estimates, invalid grids and distances over 15 km require agreement. The private resolver ignores coordinates supplied with booking requests. The bounded per-instance cache holds confirmed routes, with five-minute expiry and request coalescing.
+- Website creation re-resolves the route and re-reads the tariff before insert. Changed prices require new acceptance. Pending quotes carry an explicit unknown delivery price in the estimate, while the existing storage schema still holds the rental subtotal. Administrative progression through the v4 update action requires agreement. Financial settling uses the recorded full cycle when present.
+- The settings, booking and admin changes are local development evidence. Release acceptance requires review of all payment entry points, a database-atomic tariff check, pending reservation/quote behavior, current PWA rollout, complete visual and browser matrices, and independent review.
+
+#### R1 delivery quote write protection and mileage
+
+- Isolated R1 verification applies the delivery quote write-guard migration before enabling the test flag. The API binds explicit acceptance to the active settings revision as well as amount, address and directions. PostgreSQL locks the tariff row during a new quote write and compares the revision and pricing policy in the same transaction. It removes the compare payload and retains the agreed version and receipt. A changed tariff requires a fresh quote. A saved quote remains valid for unchanged delivery terms.
+- An unresolved v2 quote cannot enter payment, confirmation, issue, or completion through a booking write. The guard also checks recorded prepayment and payment waivers. The customer frontend suppresses numeric delivery preview when settings are unavailable and recovers on reconnect without replaying the booking write.
+- Actual mileage at return is an optional manager-reported total across delivery trips, validated and stored with the recording actor and timestamp. It is separate from the priced route. Reported total mileage does not establish a city/highway split. Fuel costs remain estimates and never mutate the agreed charge.
+- Rollback disables the test flag and uses the verified compatible Edge/Pages versions. Keep the database guard and stored v2 receipts while existing v2 bookings are open. Verify compatibility before switching live functions, and do not use a stale inventory as a rollback receipt.
+
+- Delivery page map: approved fixed 4/6/8/10/15 km contours from the measured roadmap, with price-free legend and attribution. Start hidden; show only when the returned v2 policy matches every map zone ID and distance limit. A price-only change leaves the map valid; if distance limits change, keep the current live settings table and hide the old map. No precise pickup address is displayed. Accessible zoom link and responsive image dimensions; the image is illustrative, not the authoritative quote.
+- Production read-only reconciliation 30 Dec: v3 deployed source predates the repository exact-time availability correction and newer catalog defaults; candidate extends the reviewed repository version with v2 client-upgrade guards, not the outdated live slot algorithm. Extend-rental active index and pricing match the base; its older settlement module has the common settlement functions, while the repository adds actual-delivery helpers and R1 protects historical one-way amounts. The extension entrypoint remains byte-identical and spreads saved extras. Keep current active function snapshots/permissions for rollback. No cloud changes occurred during this reconciliation.
