@@ -819,13 +819,21 @@ Deno.serve(async (request: Request) => {
       const depositSnapshotLocked = Boolean(existing && (currentExtras?.processing?.confirmation_sent === true || ["waiting_payment", "confirmed", "issued", "completed"].includes(String(existing.status || ""))));
       const calculatedDeposit = calculateDeposit(productCode, period.startDate, period.returnDate, period.pickupWindow, period.returnWindow, depositRules, catalog);
       const depositAmount = (depositSnapshotLocked || unchangedRental) ? Math.max(0, Number(existing?.deposit_amount ?? calculatedDeposit) || 0) : calculatedDeposit;
-      const requestedDeliveryOverride = body.deliveryAmountOverride === undefined || body.deliveryAmountOverride === null || body.deliveryAmountOverride === "" ? null : cleanInt(body.deliveryAmountOverride, 100000);
+      let requestedDeliveryOverride = body.deliveryAmountOverride === undefined || body.deliveryAmountOverride === null || body.deliveryAmountOverride === "" ? null : cleanInt(body.deliveryAmountOverride, 100000);
       const autoDelivery = deliveryQuote(fulfillment, address, body.deliveryAddressVerified === true, body.deliveryRouteKm ?? body.deliveryDistanceKm, deliveryPricing);
       const sameDeliveryTerms = Boolean(existing?.fulfillment === "delivery" && fulfillment === "delivery" &&
         String(existing.fulfillment_address || "").split(" · ")[0].trim() === address &&
         (savedOutbound || "delivery") === outboundMethod && (savedReturn || "pickup") === returnMethod);
+      const existingV2 = currentExtras.delivery?.tariff_version === 2;
+      // Older UI versions echoed the displayed amount as an override. Never
+      // replace a saved quote unless a real, reasoned price change is requested.
+      if ((useZones || existingV2) && sameDeliveryTerms &&
+          requestedDeliveryOverride === Number(existing?.delivery_amount) && !cleanAdminNote(body.deliveryOverrideReason, 300))
+        requestedDeliveryOverride = null;
       const preserveExistingDelivery = Boolean(existing?.fulfillment === "delivery" && requestedDeliveryOverride === null &&
         sameDeliveryTerms);
+      if (!useZones && existingV2 && fulfillment === "delivery" && !preserveExistingDelivery)
+        return json({ error: "delivery_quote_refresh_required" }, 409);
       const reprice = useZones && fulfillment === "delivery" && !preserveExistingDelivery;
       const confirmedRoute = reprice ? await resolveConfirmedDeliveryRoute(supabaseUrl, serviceRoleKey, address) : null;
       let zoned = null;
@@ -915,7 +923,7 @@ Deno.serve(async (request: Request) => {
           p_resources: resourcePayload(product), p_hold_expires_at: holdExpiresAt,
         });
         if (error) {
-          if (error.message === "delivery_quote_changed") return json({ error: "delivery_quote_refresh_required" }, 409);
+          if (["delivery_quote_changed", "delivery_quote_refresh_required"].includes(error.message)) return json({ error: "delivery_quote_refresh_required" }, 409);
           if (error.message === "delivery_quote_required") return json({ error: "delivery_quote_required" }, 409);
           if (String(error.message || "").includes("booking_edit_conflict")) return json({ error: "booking_edit_conflict" }, 409);
           if (String(error.message || "").includes("inventory_conflict")) return json({ error: "inventory_conflict" }, 409);

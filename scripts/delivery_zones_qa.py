@@ -23,6 +23,7 @@ def main():
     policy = config['deliveryZonesV2']
     active_policy = [policy]
     forbidden = []
+    submitted = []
     fixture = idle.fixtures(config, 21, 7, forbidden)
     with pages_server(args.root.resolve()) as base, sync_playwright() as pw:
         options = {}
@@ -44,8 +45,18 @@ def main():
             if url.path.endswith('/vacleaner-settings'):
                 if request.method == 'POST':
                     payload = request.post_data_json
-                    assert set(payload) == {'deliveryZonesV2'}
-                    return route.fulfill(json={'deliveryPolicy': payload['deliveryZonesV2']}, headers=headers)
+                    assert set(payload) == {'deliveryZonesV2','deliveryOperations'}
+                    assert payload['deliveryOperations']['fuel']['petrolPerL'] == 81
+                    # PostgreSQL jsonb orders object keys by length then bytes.
+                    # Preserve zone order and reproduce the policy key order from jsonb.
+                    submitted_policy = payload['deliveryZonesV2']
+                    jsonb_policy = {'zones': [
+                        {'id': zone['id'], 'maxKm': zone['maxKm'], 'amount': zone['amount']}
+                        for zone in submitted_policy['zones']
+                    ], 'policyVersion': submitted_policy['policyVersion']}
+                    assert list(jsonb_policy) != list(submitted_policy)
+                    return route.fulfill(json={'deliveryPolicy': jsonb_policy,
+                                               'deliveryPricing': {**config['deliveryPricing'], **payload['deliveryOperations']}}, headers=headers)
                 return route.fulfill(json={
                     'deliveryPolicy': active_policy[0], 'deliveryPricing': config['deliveryPricing'],
                     'settingsScope': 'admin', 'slots': config['slots'], 'catalog': config['catalog'],
@@ -56,6 +67,13 @@ def main():
                 assert set(payload) == {'action', 'deliveryAddress'} and payload['action'] == 'delivery_quote'
                 quote = {'zone': 'yellow', 'amount': 350, 'routeKm': 6.5} if payload['deliveryAddress'].endswith(', 81') else {'amount': None}
                 return route.fulfill(json={'deliveryQuote': quote}, headers=headers)
+            if url.path.endswith('/vacleaner-address-v1'):
+                return route.fulfill(json={'suggestions': [], 'verified': False},headers=headers)
+            if url.path.endswith('/vacleaner-admin-bookings-v4') and request.method == 'POST':
+                payload = request.post_data_json
+                if payload.get('action') in ('create','edit'):
+                    submitted.append(payload)
+                    return route.fulfill(status=409,json={'error':'fixture_captured'}, headers=headers)
             return fixture(route)
 
         for width, height in [(440, 894), (1440, 1000)]:
@@ -114,10 +132,51 @@ def main():
             amount = rows.nth(0).locator('[name=zoneAmount0]')
             amount.fill('302')
             expect(rows.nth(0).locator('output')).to_contain_text('151 грн')
+            fuel = page.locator('#deliveryFeeForm [name=fuelPetrol]')
+            expect(fuel).to_be_visible()
+            expect(page.locator('#deliveryFeeForm [name=deliveryOrigin]')).to_be_visible()
+            expect(page.locator('#deliveryFeeForm [name=deliveryOrigin]')).not_to_be_editable()
+            fuel.fill('81')
             page.locator('#deliveryFeeForm button[type=submit]').click()
-            expect(page.locator('body')).to_contain_text('Тарифи збережено')
+            expect(page.locator('body')).to_contain_text('Тарифи й пальне збережено')
             rows.first.scroll_into_view_if_needed()
             page.locator('.delivery-zone-settings').screenshot(path=str(args.artifacts / f'{args.browser}-admin-{width}.png'))
+            idle.navigate(page, 'bookings')
+            page.locator('#newBooking:visible,#mobileNewBooking:visible').first.click()
+            form = page.locator('#bookingForm')
+            expect(form).to_be_visible()
+            form.locator('[name=startDate]').fill(smoke.iso(8))
+            form.locator('[name=returnDate]').fill(smoke.iso(9))
+            if width < 901:
+                form.locator('.mobile-booking-next').click()
+            form.locator('[name=customerName]').fill('QA Доставка')
+            form.locator('[name=customerPhone]').fill('+380501234567')
+            form.locator('[name=deliveryAddress]').fill('Полтава, Невідома, 23')
+            if width < 901:
+                form.locator('.mobile-booking-next').click()
+                form.locator('.mobile-booking-next').click()
+            form.locator('[data-logistics-kind=outbound][data-logistics-value=delivery]').click()
+            form.locator('[data-logistics-kind=return][data-logistics-value=pickup]').click()
+            field = form.locator('[name=deliveryAmountOverride]')
+            expect(field).to_have_value('')
+            before = len(submitted)
+            with page.expect_response(lambda r: 'vacleaner-admin-bookings-v4' in r.url and r.status == 409):
+                form.locator('button[type=submit]').click()
+            assert len(submitted)==before+1 and submitted[-1]['action']=='create', submitted
+            assert 'deliveryAmountOverride' not in submitted[-1], submitted[-1]
+            expect(form.locator('button[type=submit]')).to_be_enabled()
+            # An automatically displayed price must not be sent as an override.
+            page.evaluate("window.__VAC_ADMIN_DELIVERY_META__=()=>({verified:true,routeKm:6.5,distanceSource:'road_city',pricingDistanceKm:6.5})")
+            form.locator('[data-logistics-kind=outbound][data-logistics-value=delivery]').click()
+            expect(field).to_have_value('350')
+            with page.expect_response(lambda r: 'vacleaner-admin-bookings-v4' in r.url and r.status == 409):
+                form.locator('button[type=submit]').click()
+            assert len(submitted)==before+2 and 'deliveryAmountOverride' not in submitted[-1], submitted
+            expect(form.locator('button[type=submit]')).to_be_enabled()
+            field.fill('420')
+            with page.expect_response(lambda r: 'vacleaner-admin-bookings-v4' in r.url and r.status == 409):
+                form.locator('button[type=submit]').click()
+            assert len(submitted)==before+3 and submitted[-1]['deliveryAmountOverride']==420, submitted
             context.close()
         browser.close()
     assert not forbidden, forbidden

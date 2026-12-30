@@ -1,44 +1,52 @@
 {
-  "version": "4.3.132",
-  "build": 4432,
-  "reviewMode": "admin-4432-independent-local-exact-artifact-and-source-review",
-  "baselineApplicationSourceCommit": "39f6144464fb5b3c3697d61016ffa772634a4ceb",
-  "reviewedCandidateCommit": "5c4783d0a2e4bc2d895e3f702676243abcae9442",
-  "reviewedCandidateTree": "777f0d6a5da5922954af9809b98c3bf9507c814e",
-  "candidatePullRequest": 176,
+  "version": "4.3.133",
+  "build": 4433,
+  "reviewMode": "candidate-only-narrow-independent-Codex-APPROVE-hosted-CI-pending",
+  "baselineApplicationSourceCommit": "ccd4bb1b1b8f24d5ea78594f876262fa727b617d",
+  "reviewedCandidateCommit": "63cdab9abf2904bbbdc93ce3649dda30e5a5d41e",
+  "reviewedCandidateTree": "08c2eca6611e4f928a5b0b9635f25827a71b979b",
+  "candidatePullRequest": 178,
   "applicationFixes": [
     {
       "path": "assets/admin-v250.js",
-      "sha256": "fe90ccdf057d6123a8bef26be55038c65a286c8e43041b936c5eb58c7d4c64fc",
-      "reason": "Immutable saved receipt detail and truthful compact outcome, single-currency discount input; no settlement computations or mutations"
+      "sha256": "511abdf93d884ecf9ac0e2c4be52dd8a61e772991ec056a9ba496fbde4bee03e",
+      "reason": "R3 readback fix; narrow independent review APPROVE"
     },
     {
-      "path": "assets/admin-v430.css",
-      "sha256": "d165f83fa954ff8a3caf024195495780c3707de3aeeef6ce2ce3e91025acc77f",
-      "reason": "Compact saved receipt sections fit the exact requested 440x894 preview; accessible smaller scroll, 48px close and normal 54px finance button"
+      "path": "dostavka/index.html",
+      "sha256": "b92ce4cb98a6ee56b48a321b46e83689b3da0b2d1d0cf0ba1bcb7d53a970a5ff",
+      "reason": "R2 Claude HOLD remediation; candidate pending independent review"
+    },
+    {
+      "path": "assets/VAcleaner-delivery-map-premium.webp",
+      "sha256": "c16165d702f894f894d4f025e37ea7bc32fba29ebdebe038b8f3b65438440931",
+      "reason": "R2 Claude HOLD remediation; candidate pending independent review"
     }
   ],
-  "artifactFiles": 277,
-  "artifactTreeSha256": "0f94e9fe5a5723a83c95412809b28d9ca1cd4c8aa1dd2a949cbf248aa3521c6c",
+  "artifactFiles": 276,
+  "artifactTreeSha256": "2f3c1f3172948202500b682f966c86c03faeef9b6442673dcd1ea6ee77932bbc",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "150f82cb6aee45218bcddfea02477fac1256f536ca51d09ff9ca3449dcaabfdf",
+  "reviewArchiveSha256": null,
   "artifactEvidence": {
-    "provenance": "Exact deterministic locally reviewed R2; prior R1 #176 CI is not evidence for R2.",
+    "provenance": "Local R3 artifact exact digest; independent narrow source review only. Hosted CI and physical iPhone pending.",
     "workflowRun": null,
     "productionPagesArtifactId": null,
     "productionPagesZipSha256": null,
     "reviewEvidenceArtifactId": null,
     "reviewEvidenceZipSha256": null,
-    "codexSourceReview": null,
+    "codexSourceReview": "APPROVE (narrow R2-to-R3 source review only)",
     "independentSourceReview": {
-      "method": "Separate independent local reviewer, not external Codex Review",
       "verdict": "APPROVE",
-      "reviewedCandidateCommit": "5c4783d0a2e4bc2d895e3f702676243abcae9442",
-      "reviewedCandidateTree": "777f0d6a5da5922954af9809b98c3bf9507c814e",
-      "reviewedChanges": "Exact local R2 independent GO on four-file scope; saved text escaped, aggregate independent mismatch warning, no financial calculations or mutations; 101 actual browser checks plus 72 canonical static checks passed; canonical 277-file tree independently verified."
+      "reviewer": "Codex Sol Medium",
+      "reviewScope": "R2-to-R3 narrow source diff; prior Claude R2 review closed six other blockers",
+      "reviewedSourceCommit": "63cdab9abf2904bbbdc93ce3649dda30e5a5d41e",
+      "reviewedSourceTree": "08c2eca6611e4f928a5b0b9635f25827a71b979b",
+      "reviewedArchiveSha256": "8c5e0a0dc46f6b2c820a4572f6e18b6317415580389097cb34acf9420114090d",
+      "evidence": "PGlite reproduction; 10/10 UI helper and 6/6 form-save scenarios; archive and 276 manifest entries checked. Exact Git commit and full canonical Pages bytes not independently reconstructed.",
+      "date": "2026-12-30"
     }
   },
-  "releaseGatePolicy": "Owner explicitly authorized 4432 R2 publication after PASS at 10:29:38 Kyiv on 29 Dec 2026. One exact PR update CI and one ordinary main release CI only after required PASS, no extra rerun, and publication only after successful gates. Independent exact final R2 GO. Prior R1 CI does not establish R2 readiness.",
+  "releaseGatePolicy": "HOLD until exact-head hosted CI, independent source APPROVE and product owner release authorization. No merge, deploy, flag activation or production writes.",
   "privateLabOrR4OriginInstallation": "prohibited",
   "preservedProductDecision": "Two-finger pinch zoom remains blocked as explicitly required by the owner.",
   "integratedPullRequests": [
@@ -95,9 +103,14 @@
     174,
     175
   ],
-  "backendFixes": [],
-  "generatedBackendVersionStamp": "Deterministic version stamps only; no migration or Edge deploy.",
-  "reviewEvidence": "Independent exact final R2 GO; canonical 277-file tree verified, 76/76 actual synthetic Operations Chromium mobile and 25/25 desktop, 72/72 static. One-screen 440, 320/390 accessible scroll, truthful legacy missing values, manual/promo/loyalty discount source, stored items and chemistry, first and independent aggregate mismatch warning, escaping and no writes. Prior R1 CI is not R2 evidence.",
+  "backendFixes": [
+    "v4 price intent and legacy snapshot retention",
+    "settings v2 fuel CAS and OFF merge",
+    "admin-data rejects historical v2 route backfill",
+    "isolated route quote identity migration"
+  ],
+  "generatedBackendVersionStamp": "Candidate only; no Edge deploy or production SQL.",
+  "reviewEvidence": "Reviewed R1 rejected; this R2 receipt only attests local candidate digest. Independent review pending.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
@@ -107,5 +120,7 @@
     "path": "sitemap.txt",
     "sha256": "d509465fe5421c7ec5695414c9b834a4ea033a8de36f799a11d298274c47810e",
     "urls": 31
-  }
+  },
+  "candidateApplicationCommit": "5661dcdcea04365baf3e90aeeb5d45a1a4c0eac6",
+  "candidateApplicationTree": "5e2cfb99794a0b35ccbdcfb60dc63a9cde97d7a9"
 }

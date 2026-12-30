@@ -372,7 +372,10 @@ Deno.serve(async (req)=>{
         response.depositRules = depositRules;
     }
     if (body.deliveryZonesV2 !== undefined) {
-        if (Deno.env.get("VACLEANER_DELIVERY_ZONES") !== "test" || Object.keys(body).length !== 1) return json({
+        if (Deno.env.get("VACLEANER_DELIVERY_ZONES") !== "test" || Object.keys(body).some((key)=>![
+                "deliveryZonesV2",
+                "deliveryOperations"
+            ].includes(key))) return json({
             error: "invalid_delivery_policy"
         }, 400);
         const policy = normalizeDeliveryZones(body.deliveryZonesV2, VACLEANER_CONFIG.deliveryZonesV2);
@@ -383,10 +386,25 @@ Deno.serve(async (req)=>{
         if (previousError || !previous || typeof previous.value !== "object" || !previous.value) return json({
             error: "settings_read_failed"
         }, 503);
+        const operations = body.deliveryOperations;
+        if (operations !== undefined && (!operations || typeof operations !== "object" || Object.keys(operations).some((key)=>key !== "fuel") || !operations.fuel)) return json({
+            error: "invalid_delivery_operations"
+        }, 400);
+        const merged = {
+            ...previous.value,
+            deliveryZonesV2: policy,
+            ...operations ? {
+                fuel: operations.fuel
+            } : {}
+        };
+        const normalized = normDeliveryPricing(merged);
+        if (!normalized) return json({
+            error: "invalid_delivery_fee"
+        }, 400);
         const { data: saved, error: writeError } = await db.from("vacleaner_settings").update({
             value: {
-                ...previous.value,
-                deliveryZonesV2: policy
+                ...merged,
+                fuel: normalized.fuel
             },
             updated_at: new Date().toISOString()
         }).eq("key", "delivery_fee").eq("updated_at", previous.updated_at).eq("value", JSON.stringify(previous.value)).select("value").maybeSingle();
@@ -397,21 +415,61 @@ Deno.serve(async (req)=>{
             error: "delivery_settings_conflict"
         }, 409);
         return json({
-            deliveryPolicy: saved.value.deliveryZonesV2
+            deliveryPolicy: saved.value.deliveryZonesV2,
+            deliveryPricing: normDeliveryPricing(saved.value)
         });
     }
     if (body.deliveryPricing !== undefined || body.deliveryFee !== undefined) {
-        const { data: current, error: deliveryReadError } = await db.from("vacleaner_settings").select("value").eq("key", "delivery_fee").maybeSingle();
+        const { data: current, error: deliveryReadError } = await db.from("vacleaner_settings").select("value,updated_at").eq("key", "delivery_fee").maybeSingle();
         if (deliveryReadError) return json({
             error: "settings_read_failed"
         }, 503);
-        if (Deno.env.get("VACLEANER_DELIVERY_ZONES") === "test" || current?.value?.deliveryZonesV2 !== undefined) return json({
+        if (Deno.env.get("VACLEANER_DELIVERY_ZONES") === "test") return json({
             error: "delivery_policy_write_requires_current_client"
         }, 409);
-        const deliveryPricing = normDeliveryPricing(body.deliveryPricing ?? body.deliveryFee);
+        const supplied = body.deliveryPricing ?? body.deliveryFee;
+        const prior = current?.value && typeof current.value === "object" ? current.value : {};
+        const change = supplied && typeof supplied === "object" ? supplied : {
+            local: supplied
+        };
+        if (change.deliveryZonesV2 !== undefined || body.deliveryOperations !== undefined) return json({
+            error: "invalid_delivery_policy"
+        }, 400);
+        const deliveryPricing = normDeliveryPricing({
+            ...prior,
+            ...change,
+            ...prior.deliveryZonesV2 !== undefined ? {
+                deliveryZonesV2: prior.deliveryZonesV2
+            } : {}
+        });
         if (!deliveryPricing) return json({
             error: "invalid_delivery_fee"
         }, 400);
+        if (prior.deliveryZonesV2 !== undefined) {
+            if (rows.length || Object.keys(body).length !== 1 || !current?.updated_at) return json({
+                error: "delivery_settings_conflict"
+            }, 409);
+            if (deliveryPricing.originLabel !== normDeliveryPricing(prior)?.originLabel) return json({
+                error: "delivery_origin_requires_verified_coordinates"
+            }, 409);
+            const { data: saved, error: writeError } = await db.from("vacleaner_settings").update({
+                value: {
+                    ...prior,
+                    ...deliveryPricing
+                },
+                updated_at: new Date().toISOString()
+            }).eq("key", "delivery_fee").eq("updated_at", current.updated_at).eq("value", JSON.stringify(current.value)).select("value").maybeSingle();
+            if (writeError) return json({
+                error: "save_failed"
+            }, 500);
+            if (!saved) return json({
+                error: "delivery_settings_conflict"
+            }, 409);
+            return json({
+                deliveryPricing: normDeliveryPricing(saved.value),
+                deliveryFee: deliveryPricing.local
+            });
+        }
         rows.push({
             key: "delivery_fee",
             value: deliveryPricing,

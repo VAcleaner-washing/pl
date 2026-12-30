@@ -32,6 +32,9 @@ assert.equal((await send(payload)).status,409);assert.equal(writes,0);assert.equ
 row=structuredClone(initial);const ack=await send(payload);assert.equal(ack.status,200);const result=await ack.json();
 assert.equal(result.bookingId,bookingId);assert.equal(result.delivery.route_km,6.5);assert.equal(result.delivery.distance_source,'road_city');
 assert.equal(writes,1);assert.equal(row.total_amount,950);assert.equal(row.delivery_amount,250);assert.equal(row.status,'completed');assert.deepEqual(row.extras.financial_snapshot,initial.extras.financial_snapshot);
+row=structuredClone(initial);row.extras.delivery={...row.extras.delivery,tariff_version:2,quote_id:'accepted',route_km:8};
+const immutable=await send(payload);assert.equal(immutable.status,409);
+assert.equal((await immutable.json()).error,'delivery_quote_refresh_required');assert.equal(writes,1);assert.equal(row.extras.delivery.route_km,8);
 console.log('PASS route save endpoint: authorization, road-only input, exact booking address, CAS race, financial snapshot and actual receipt');
 let addressHandler,requests=[],fixture='structured',municipalFixture=[];
 const feature=(housenumber='1',properties={})=>({geometry:{coordinates:[34.55,49.58]},properties:{osm_key:'building',osm_value:'yes',street:'Тестова',city:'Полтава',housenumber,...properties}});

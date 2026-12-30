@@ -247,6 +247,22 @@ for (const file of variants) {
   assert.equal(updated.status, 200, JSON.stringify(updated.body));
   assert.equal(reads, beforeEdit, 'unrelated edit does not call routing');
   assert.deepEqual(updated.body.booking.extras.delivery, saved.extras.delivery);
+  // UI echo from an older client is not a manual agreement.
+  const echo = await call({ ...body, action: 'edit', bookingId: saved.id,
+    deliveryAmountOverride: saved.delivery_amount, adminNote: 'UI echo' });
+  assert.equal(echo.status, 200, JSON.stringify(echo.body));
+  assert.deepEqual(echo.body.booking.extras.delivery, saved.extras.delivery);
+  const off = handler(file, db);
+  const rollback = await off({ ...body, action: 'edit', bookingId: saved.id,
+    deliveryAmountOverride: saved.delivery_amount, adminNote: 'OFF note' });
+  assert.equal(rollback.status, 200, JSON.stringify(rollback.body));
+  assert.deepEqual(rollback.body.booking.extras.delivery, saved.extras.delivery);
+  assert.equal((await off({ ...body, action: 'edit', bookingId:saved.id,
+    deliveryAddress: 'Полтава, Інша, 7' })).body.error, 'delivery_quote_refresh_required');
+  assert.equal((await call({ ...body, action: 'edit', bookingId:saved.id,
+    deliveryAmountOverride:saved.delivery_amount+10 })).body.error, 'delivery_override_reason_required');
+  assert.equal(reads,beforeEdit+1,'only explicit changed price accesses routing');
+
   const unknown = { ...body, deliveryAddress: 'Полтава, Невідома, 23' };
   const agreement = await call(unknown);
   assert.equal(agreement.body.deliveryQuote.amount, null);

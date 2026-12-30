@@ -38,7 +38,7 @@
     "test:issue-workflow": "node scripts/test-issue-workflow.mjs",
     "test:public-seo": "node scripts/test-public-seo-audit.mjs",
     "test:peer-admin-push": "node scripts/test-peer-admin-push.mjs",
-    "test:delivery-settings": "node scripts/test-delivery-settings.mjs",
+    "test:delivery-settings": "node scripts/test-delivery-settings.mjs && node scripts/test-v4-1-47-2-delivery-distance.mjs",
     "test:copy-integrity": "node scripts/test-static-copy-integrity.mjs",
     "test:booking-date-default": "node scripts/test-public-booking-date-default.mjs",
     "test:pwa-static": "node scripts/test-pwa.mjs && node scripts/test-v4-3-7-booking-finance-dedup.mjs && node scripts/test-v4-3-10-client-card-edit-mode.mjs && node scripts/test-v4-3-11-process-contact-actions.mjs && node scripts/test-v4-3-12-admin-time-logistics.mjs && node scripts/test-v4-3-13-admin-time-ux.mjs && node scripts/test-v4-3-16-admin-time-range.mjs && node scripts/test-v4-3-19-admin-landscape-detail.mjs && node scripts/test-v4-3-19-prepayment-waiver.mjs && node scripts/test-v4-3-19-admin-triple-kit.mjs && node scripts/test-v4-3-20-upcoming-status.mjs && node scripts/test-v4-3-21-booking-detail-reference.mjs && node scripts/test-v4-3-22-finance-polish.mjs && node scripts/test-v4-3-23-booking-filter-polish.mjs && node scripts/test-v4-3-24-desktop-booking-polish.mjs && node scripts/test-v4-3-25-public-booking-push.mjs && node scripts/test-v4-3-26-editable-confirmation-message.mjs && node scripts/test-v4-3-27-pending-documents-reminder.mjs && node scripts/test-v4-3-28-prepayment-persistence.mjs && node scripts/test-v4-3-30-home-reset-equipment.mjs && node scripts/test-v4-3-31-booking-source-telegram.mjs",

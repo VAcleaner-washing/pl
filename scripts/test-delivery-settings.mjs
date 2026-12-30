@@ -89,3 +89,37 @@ const extension=await import('../supabase/functions/vacleaner-extend-rental-v1/s
 ok(extension.returnDeliveryQuote(noRate,true,false).amount===151,'missing full rate still preserves agreed one-way amount');
 ok(extension.returnDeliveryQuote(noRate,true,true).error==='actual_delivery_tariff_required','extension shared helpers cannot invent full rate');
 console.log('R1 legacy v3 exact-clock and extension settlement compatibility passed');
+
+
+// Exercise exact functions wired to the actual UI form and serialized payload.
+const uiBody=admin.match(/function bookingDeliveryAmountOverride[^\n]+\nfunction bookingDeliveryAmountValid[^\n]+/)[0];
+const ui=runInNewContext(uiBody+';({override:bookingDeliveryAmountOverride,valid:bookingDeliveryAmountValid})');
+for(const [value,manual,zones,existing,mode,valid,expected] of [
+ ['350',false,true,false,'delivery',true,undefined],
+ ['',false,true,false,'delivery',true,undefined],
+ ['420',true,true,false,'delivery',true,420],
+ ['',true,true,false,'delivery',false,undefined],
+ ['180',false,false,true,'delivery',true,undefined],
+ ['250',false,false,false,'delivery',true,250],
+ ['',false,false,false,'delivery',false,undefined],
+ ['250',true,true,false,'pickup',true,undefined],
+]){
+ const input={value,dataset:manual?{manual:'1'}:{}};
+ ok(ui.valid(input,zones,existing)===valid,'UI validation '+JSON.stringify([value,manual,zones,existing,mode]));
+ ok(ui.override(input,zones,existing,mode)===expected,'UI override '+JSON.stringify([value,manual,zones,existing,mode]));
+}
+
+// The actual UI save gate must compare normalized jsonb values, not object-key order.
+const savedPolicySource=admin.match(/function confirmedDeliveryZonePolicy\([\s\S]*?\n\}/)[0];
+const confirmedPolicy=runInNewContext(savedPolicySource+';confirmedDeliveryZonePolicy');
+const next=normalizeDeliveryZones({...policy,zones:policy.zones.map((row,index)=>index===0?{...row,amount:302}:row)},policy);
+const readback={zones:next.zones.map(row=>({amount:row.amount,id:row.id,maxKm:row.maxKm})),policyVersion:2};
+ok(JSON.stringify(readback)!==JSON.stringify(next),'reordered jsonb reproduces prior false negative');
+ok(JSON.stringify(confirmedPolicy(browserContext.window.VACLEANER_CORE,{deliveryPolicy:readback},next,policy))===JSON.stringify(next),'actual UI accepts normalized jsonb readback');
+for(const change of [x=>x.zones[0].amount++,x=>x.zones[0].maxKm=3.9,x=>x.zones[0].amount='302',x=>x.zones.pop(),x=>x.zones.reverse(),x=>delete x.policyVersion]) {
+  const invalid=structuredClone(readback); change(invalid);
+  ok(confirmedPolicy(browserContext.window.VACLEANER_CORE,{deliveryPolicy:invalid},next,policy)===null,'actual UI rejects different or invalid readback');
+}
+ok(confirmedPolicy(browserContext.window.VACLEANER_CORE,{},next,policy)===null,'missing policy fails closed');
+ok(admin.includes('const confirmedPolicy=confirmedDeliveryZonePolicy(core,result,next,defaults);')&&admin.includes('testDeliveryPolicy=confirmedPolicy;'),'normalized validation wired to submit and state');
+console.log('R3 jsonb readback: 10/10 checks passed');

@@ -59,6 +59,7 @@ Deno.serve(async request=>{
       if(readError)throw readError;if(!current||current.fulfillment!=="delivery")return json({error:"invalid_delivery_booking"},404);
       if(current.fulfillment_address!==expectedAddress)return json({error:"delivery_route_changed"},409);
       const extras=current.extras&&typeof current.extras==="object"?current.extras:{},delivery=extras.delivery&&typeof extras.delivery==="object"?extras.delivery:{};
+      if(delivery.tariff_version===2)return json({error:"delivery_quote_refresh_required"},409);
       const nextDelivery={...delivery,route_km:Math.round(routeKm*10)/10,pricing_distance_km:pricingDistanceKm===null?(delivery.pricing_distance_km??null):Math.round(pricingDistanceKm*10)/10,distance_source:distanceSource,route_backfilled_at:new Date().toISOString()};
       // Compare-and-set protects both the address and concurrently edited extras.
       const revision=db.from("vacleaner_bookings").update({extras:{...extras,delivery:nextDelivery},updated_at:new Date().toISOString()}).eq("id",bookingId).eq("fulfillment","delivery").eq("fulfillment_address",expectedAddress).eq("updated_at",current.updated_at);
