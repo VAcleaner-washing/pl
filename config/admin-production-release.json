@@ -1,15 +1,15 @@
 {
   "version": "4.3.136",
   "build": 4436,
-  "reviewMode": "independent-exact-4436-manager-calculator-approved",
+  "reviewMode": "independent-exact-4436-r2-css-architecture-approved",
   "baselineApplicationSourceCommit": "968b7f91ac40040ea16348256837b26c9a099b0e",
-  "candidateApplicationCommit": "7ca5c445b784d31e425c5e1f7526bdcb2dd0ecc6",
-  "candidateApplicationTree": "1188952b109d080ecd5b06bf481cf169d7977bda",
-  "candidateSourceTreeSha256": "1eed019f0607b37e360c687c883db02a376a55bb1d2c1973aaa4549c4f548384",
-  "reviewedCandidateCommit": "7ca5c445b784d31e425c5e1f7526bdcb2dd0ecc6",
-  "reviewedCandidateTree": "1188952b109d080ecd5b06bf481cf169d7977bda",
-  "reviewedSourceTreeSha256": "1eed019f0607b37e360c687c883db02a376a55bb1d2c1973aaa4549c4f548384",
-  "candidatePullRequest": null,
+  "candidateApplicationCommit": "55176071593e80d3380c660974497ce6087aff91",
+  "candidateApplicationTree": "49bea5db6627e97747e685f20d7381a3e3783921",
+  "candidateSourceTreeSha256": "062fc8a7a169c39b60e2644e6f29d7373effd619524a548d0d6e5520c4bcd202",
+  "reviewedCandidateCommit": "55176071593e80d3380c660974497ce6087aff91",
+  "reviewedCandidateTree": "49bea5db6627e97747e685f20d7381a3e3783921",
+  "reviewedSourceTreeSha256": "062fc8a7a169c39b60e2644e6f29d7373effd619524a548d0d6e5520c4bcd202",
+  "candidatePullRequest": 181,
   "applicationFixes": [
     {
       "path": "assets/address-autocomplete.js",
@@ -28,7 +28,7 @@
     },
     {
       "path": "assets/admin-v250.css",
-      "sha256": "006373f1f39590764fdda6388bb4f4c2180f519579e18e9a85e54e6843663f00",
+      "sha256": "659df6b2fd084c08011f6c6b5f07347efecc897598cea720517312b957e155dc",
       "reason": "Manager address status, shared read-only delivery quote, keyboard recovery/view isolation, focused regression gate and standard release stamps only"
     },
     {
@@ -55,35 +55,60 @@
       "path": ".github/workflows/pages.yml",
       "sha256": "11066bc079aac429ea42514de7e3dc4b7fa6b5f4b4c0c49c93ddc959900062b2",
       "reason": "Manager address status, shared read-only delivery quote, keyboard recovery/view isolation, focused regression gate and standard release stamps only"
+    },
+    {
+      "path": "assets/admin-v430.css",
+      "sha256": "d4cf3f29850e47550581f2b8a0a469755fc5902d40b057bd03b918c1b6394e2c",
+      "reason": "R2 CSS architecture ownership tokens with unchanged defaults and specification; no additional priority overrides"
+    },
+    {
+      "path": "sandbox/forms.css",
+      "sha256": "38ae8d5597faeea790cefb94150786775e6caaac2bf93b52b01835e6fba06263",
+      "reason": "R2 CSS architecture ownership tokens with unchanged defaults and specification; no additional priority overrides"
+    },
+    {
+      "path": "sandbox/ui.css",
+      "sha256": "609f5d6466fe268fa8406324735ca517272231af49fa3e38d6b16523793cff52",
+      "reason": "R2 CSS architecture ownership tokens with unchanged defaults and specification; no additional priority overrides"
+    },
+    {
+      "path": "docs/VAcleaner-SYSTEM-SPEC.md",
+      "sha256": "f0f543ce3397e6d609867b9fa55bedbad8896f3a6ab461a4102d37c2e0281a04",
+      "reason": "R2 CSS architecture ownership tokens with unchanged defaults and specification; no additional priority overrides"
     }
   ],
   "artifactFiles": 279,
-  "artifactTreeSha256": "8724aba895f8febd85aa1451967fbf2e14f5436d4cc230220fac1e5bb586e023",
+  "artifactTreeSha256": "81f0f7f77dae9be5122772af7b27e4dc5e571a7206a3bc74cc6b474cc09b6c71",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
   "reviewArchiveSha256": null,
   "artifactEvidence": {
     "provenance": "Normal local Operations artifact from exact live 4435 main-equivalent tree 0d0b2b2a. No CI/push/production yet.",
     "independentSourceReview": {
-      "method": "Independent separate reviewer confirmed exact final stamped source and normal artifact, with v11 runtime unchanged except standard version stamps and scoped regression gate.",
+      "method": "Independent separate reviewer confirmed exact R2 source and artifact; CSS specificity guard unchanged, existing generic component defaults preserved, pixel parity with physical owner-approved v11.",
       "verdict": "APPROVE",
       "codeVerdict": "APPROVE",
       "visualVerdict": "APPROVE",
-      "reviewedCandidateCommit": "7ca5c445b784d31e425c5e1f7526bdcb2dd0ecc6",
-      "reviewedCandidateTree": "1188952b109d080ecd5b06bf481cf169d7977bda",
-      "reviewedSourceTreeSha256": "1eed019f0607b37e360c687c883db02a376a55bb1d2c1973aaa4549c4f548384"
+      "reviewedCandidateCommit": "55176071593e80d3380c660974497ce6087aff91",
+      "reviewedCandidateTree": "49bea5db6627e97747e685f20d7381a3e3783921",
+      "reviewedSourceTreeSha256": "062fc8a7a169c39b60e2644e6f29d7373effd619524a548d0d6e5520c4bcd202"
     },
     "ownerAcceptance": {
       "status": "APPROVE",
       "date": "2026-12-31",
-      "timeKyiv": "21:45:53",
-      "explicitSelection": "Так, 4436 після PASS",
-      "scope": "Physical iPhone private v11 accepted (Гуд), precise owner-only source 7f32e2de174051d24cb6e617c7de95b5f8e142e1. Owner authorizes exactly one protected PR CI and standard native main Pages publication after PASS. No Edge deployment, SQL, flags, price or record writes."
+      "timeKyiv": "22:17:14",
+      "explicitSelection": "Так, 4436 R2 після PASS",
+      "scope": "Physical v11 accepted. Independent R2 pixel parity; owner authorizes exactly one replacement PR CI on existing #181 and native standard Pages publication after PASS. No Edge deployment, SQL, flags, price or record writes."
     },
-    "hostedPullRequestCheck": null,
-    "localTests": "V11 exact normal artifact 4/4 quick quote and 2/2 existing admin wizard Chromium/WebKit, 908 static, PWA107, stabilization183, focus7, municipal28, menu30; independent v10 baseline failure reproduced and v11 PASS. Final stamped source/artifact verification pending. Final stamped v4.3.136: SYSTEM-SPEC PASS, static908, CI contract46, exact artifact gate PASS. Final stamped actual manager calculator Chromium/WebKit 402 2/2 PASS, no writes.",
+    "hostedPullRequestCheck": {
+      "runId": 53028168542,
+      "status": "FAILURE",
+      "head": "460061f53316c067aaac5e2e4b594857ba8a6d19",
+      "reason": "CSS architecture budget 53 !important vs max5; no merge/deploy."
+    },
+    "localTests": "V11 exact normal artifact 4/4 quick quote and 2/2 existing admin wizard Chromium/WebKit, 908 static, PWA107, stabilization183, focus7, municipal28, menu30; independent v10 baseline failure reproduced and v11 PASS. Final stamped source/artifact verification pending. Final stamped v4.3.136: SYSTEM-SPEC PASS, static908, CI contract46, exact artifact gate PASS. Final stamped actual manager calculator Chromium/WebKit 402 2/2 PASS, no writes. R2 exact final full canonical QA 76/76 PASS including CSS architecture (5 original overrides), actual manager quote 402 both engines 2/2 after color/font parity, previous 6/6 at 320/402/1440, existing admin wizard 402 both engines 2/2. Visual parity WebKit402: all confirmed/post-dismiss/wizard frames pixel-identical; only input outline <0.26% pixels during keyboard. All six workflow isolated PostgreSQL test programs with PGlite 0.6.4, CI diagnostics, QA timing and worker-monitor fixtures PASS.",
     "runtimeParity": "No Edge/SQL/price or settings changes; generated release stamps only."
   },
-  "releaseGatePolicy": "Independent exact CODE/VISUAL APPROVE and physical iPhone v11 accepted; owner explicitly authorized one protected PR CI and normal Pages publish after PASS 31 Dec 21:45:53 Kyiv. Native protected squash only after all required checks PASS. No Edge deployment, SQL, flags/settings/price/booking writes or bypass. Main CI and live verification mandatory.",
+  "releaseGatePolicy": "Independent exact R2 CODE/VISUAL APPROVE, owner physical v11 acceptance and explicit one replacement CI authorization 31 Dec 22:17:14 Kyiv. Native protected squash on existing PR #181 only after all required checks PASS; ordinary main Pages publishing and live verification. No Edge, SQL, flags/settings/price/booking writes or bypass.",
   "privateLabOrR4OriginInstallation": "prohibited",
   "preservedProductDecision": "Two-finger pinch zoom remains blocked as explicitly required by the owner.",
   "integratedPullRequests": [
@@ -153,5 +178,5 @@
     "sha256": "d509465fe5421c7ec5695414c9b834a4ea033a8de36f799a11d298274c47810e",
     "urls": 31
   },
-  "reviewEvidence": "Exact candidate source and 279-file normal artifact independently reviewed CODE/VISUAL APPROVE. Physical iPhone v11 accepted; owner 4436 after PASS authorized. V10 reproduction, actual built Chromium/WebKit regression and focused static tests passed; mandatory hosted CI and Pages gate follow."
+  "reviewEvidence": "R1 CI failure retained. R2 removes 48 new !important declarations; original specificity budget5 and canonical regression76/76 PASS, six PGlite suites PASS, actual browser and independent pixel parity PASS. Exact source and artifact approved independently; owner R2 after PASS authorized."
 }

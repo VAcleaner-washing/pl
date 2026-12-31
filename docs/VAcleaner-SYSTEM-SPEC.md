@@ -7503,3 +7503,7 @@ Normal Operations на точному candidate запускає `admin_payment_
 
 ### TESTS
 - V10 failure reproduced in both engines; v11 actual artifact 320/402 in Chromium/WebKit 4/4 PASS; original booking wizard 2/2. PWA107, stabilization183, focus7, municipal28, menu30 and static908 PASS. Final source digest, independent stamped parity and required hosted CI separate release gates.
+
+### 4436 R2 — CSS architecture gate
+- Preserve the existing admin specificity budget (5 declarations). Remove all 48 newly introduced priority overrides from the calculator styles. The existing native and Operations modal rules consume scoped layout/background/focus tokens with exactly their previous defaults; only the quick delivery form sets the new tokens. This keeps the approved opaque overlay, full footer and gold accessible focus without competing cascade owners. No business logic change, no relaxed test policy.
+- Local regression includes the canonical static suite, actual normal built quick-quote browser entry point and prior booking-modal keyboard flow. Physical preview v11 was previously accepted; compare actual screenshots with R2 before release.
