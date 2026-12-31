@@ -29,7 +29,7 @@ function cleanManagerNote(value){return String(value||'').split(/\r?\n/).map(x=>
 function managerNotePayload(value,booking){const clean=cleanManagerNote(value),marker=existingProcessMarker(booking?.admin_note);return[clean,marker].filter(Boolean).join('\n')}
 function bookingProcessingChecks(b){const saved=b?.extras?.processing||{},note=String(b?.admin_note||''),legacy=processMetaFromNote(note);const resolve=(key,phrase)=>typeof saved[key]==='boolean'?saved[key]:typeof legacy?.[key]==='boolean'?legacy[key]:note.includes(phrase);return{contacted:resolve('contacted','З клієнтом зв’язались'),confirmation_sent:resolve('confirmation_sent','Умови оренди та сума залогового платежу надіслані')}}
 function bookingDocumentsPending(booking){const direct=booking?.extras?.processing&&typeof booking.extras.processing==='object'?booking.extras.processing:null,meta=direct||processMetaFromNote(booking?.admin_note);return Boolean(meta?.documents_required===true&&meta?.identity_verified!==true)}
-const PWA_BUILD='4434',PWA_UPDATE_FALLBACK_MS=8000;let pwaRegistration=null,pwaWaitingWorker=null,pwaReloading=false,pwaUpdateRequested=false,pwaUpdateFallbackTimer=0,pendingBookingId='';
+const PWA_BUILD='4435',PWA_UPDATE_FALLBACK_MS=8000;let pwaRegistration=null,pwaWaitingWorker=null,pwaReloading=false,pwaUpdateRequested=false,pwaUpdateFallbackTimer=0,pendingBookingId='';
 const LIVE_BOOKING_SYNC_MS=15000;let liveBookingSyncTimer=0,liveBookingSyncBusy=false,lastLiveBookingFingerprint='',liveBookingPendingFocusSession='';
 
 const SUPABASE='https://yweluzclearwrazdkahu.supabase.co',API=SUPABASE+'/functions/v1/vacleaner-admin-bookings-v4',EXTEND_API=SUPABASE+'/functions/v1/vacleaner-extend-rental-v1',DATA_API=SUPABASE+'/functions/v1/vacleaner-admin-data-v1',CAMPAIGN_API=SUPABASE+'/functions/v1/vacleaner-campaigns-v1',SMS_API=SUPABASE+'/functions/v1/vacleaner-sms-v2',SMS_AUDIT_API=SUPABASE+'/functions/v1/vacleaner-sms-audit-v1',STATUS_API=SUPABASE+'/functions/v1/vacleaner-status-correction-v1',DOCUMENT_API=SUPABASE+'/functions/v1/vacleaner-customer-documents-v1',SETTINGS_API=SUPABASE+'/functions/v1/vacleaner-settings',BOOKING_PROMO_API=SUPABASE+'/functions/v1/vacleaner-booking-promo-v1',EQUIPMENT_API=SUPABASE+'/functions/v1/vacleaner-equipment-admin-v1',KEY='sb_publishable_-UdAKDf5jzIP6N9rBp927g_VhyJKeog';
@@ -65,8 +65,62 @@ function bookingIdFromUrl(value=location.href){try{const id=new URL(value,locati
 function cleanBookingUrl(){try{const url=new URL(location.href);if(!url.searchParams.has('booking'))return;url.searchParams.delete('booking');history.replaceState(history.state,'',url.pathname+(url.search?url.search:'')+url.hash)}catch{}}
 function syncDisplayMode(){const standalone=Boolean(window.navigator.standalone===true||window.matchMedia?.('(display-mode: standalone)').matches);document.documentElement.classList.toggle('pwa-standalone',standalone);document.documentElement.classList.toggle('pwa-browser',!standalone)}
 function lockStandaloneZoom(){const standalone=Boolean(window.navigator.standalone===true||window.matchMedia?.('(display-mode: standalone)').matches);if(!standalone)return;const stop=e=>e.preventDefault();document.addEventListener('gesturestart',stop,{passive:false});document.addEventListener('gesturechange',stop,{passive:false});document.addEventListener('gestureend',stop,{passive:false});document.addEventListener('touchmove',e=>{if(e.touches?.length>1)e.preventDefault()},{passive:false})}
-let pwaKeyboardLatched=false;
-function syncPwaViewport(){const vv=window.visualViewport,mobile=window.matchMedia('(max-width:900px)').matches,focused=document.activeElement instanceof HTMLElement&&document.activeElement.matches('input,textarea,select,[contenteditable=true]'),reduced=Boolean(mobile&&vv&&window.innerHeight-vv.height>120),height=Math.round(vv?.height||window.innerHeight||document.documentElement.clientHeight||0),top=Math.max(0,Math.round(vv?.offsetTop||0));if(reduced&&focused)pwaKeyboardLatched=true;else if(!reduced)pwaKeyboardLatched=false;const keyboard=Boolean(reduced&&(focused||pwaKeyboardLatched));document.documentElement.classList.toggle('keyboard-open',keyboard);if(keyboard&&height>0){document.documentElement.style.setProperty('--keyboard-viewport-height',height+'px');document.documentElement.style.setProperty('--keyboard-viewport-top',top+'px')}else{document.documentElement.style.removeProperty('--keyboard-viewport-height');document.documentElement.style.removeProperty('--keyboard-viewport-top')}}
+let pwaKeyboardLatched=false,addressKeyboardSession=null,lastFullViewport=0;
+const isPwaEditable=target=>target instanceof HTMLElement&&target.matches('input:not([type=hidden]),textarea,select,[contenteditable=true]');
+function clearAddressViewportRecovery(session){
+  session?.modal?.removeAttribute('data-address-viewport-recovered');
+  session?.modal?.style.removeProperty('--address-recovered-viewport-height');
+}
+function syncPwaViewport(){
+  const vv=window.visualViewport,mobile=window.matchMedia('(max-width:900px)').matches,active=document.activeElement,focused=isPwaEditable(active);
+  const layoutHeight=Math.max(innerHeight,document.documentElement.clientHeight),height=Math.round(vv?.height||layoutHeight||0),top=Math.max(0,Math.round(vv?.offsetTop||0));
+  let session=addressKeyboardSession;
+  if(session&&(!mobile||!session.input.isConnected||Math.abs(innerWidth-session.width)>2)){
+    clearAddressViewportRecovery(session);addressKeyboardSession=session=null;
+  }
+  const reduced=Boolean(mobile&&vv&&Math.max(layoutHeight,session?.fullHeight||0)-height>120);
+  if(!reduced&&!focused)lastFullViewport=layoutHeight;
+  const recovery=session?.recovery;
+  if(recovery&&focused){clearAddressViewportRecovery(session);session.recovery=null}
+  // WebKit can leave the keyboard-height viewport and accessory bar latched
+  // after an explicit blur. A bounded grace period is safe only for the same
+  // booking/address interaction, with no editable control focused.
+  const recovered=Boolean(recovery&&!focused&&(!reduced||Date.now()>=recovery.deadline));
+  if(reduced&&focused)pwaKeyboardLatched=true;else if(!reduced||recovered)pwaKeyboardLatched=false;
+  const keyboard=Boolean(reduced&&!recovered&&(focused||pwaKeyboardLatched));
+  const root=document.documentElement;
+  root.classList.toggle('keyboard-open',keyboard);
+  if(keyboard&&height>0){root.style.setProperty('--keyboard-viewport-height',height+'px');root.style.setProperty('--keyboard-viewport-top',top+'px')}
+  else{root.style.removeProperty('--keyboard-viewport-height');root.style.removeProperty('--keyboard-viewport-top');session?.modal?.style.removeProperty('--modal-keyboard-top')}
+  if(recovered){
+    // On iOS both layout and visual height can stay short. Only this closed
+    // address session may temporarily recover its recorded full modal height.
+    if(reduced&&layoutHeight<session.fullHeight-120){session.modal.setAttribute('data-address-viewport-recovered','');session.modal.style.setProperty('--address-recovered-viewport-height',session.fullHeight+'px')}
+    else clearAddressViewportRecovery(session);
+    if(!recovery.restored){
+      recovery.restored=true;
+      requestAnimationFrame(()=>{
+        if(addressKeyboardSession!==session||!recovery.anchor.isConnected||isPwaEditable(document.activeElement)||recovery.action!==userActionVersion||session.form.dataset.mobileStep!==recovery.step)return;
+        const scroll=recovery.anchor.closest('.booking-form-scroll');if(!scroll)return;
+        scroll.scrollTop=recovery.scrollTop;
+        const r=recovery.anchor.getBoundingClientRect(),box=scroll.getBoundingClientRect();
+        if(r.top<box.top+8)scroll.scrollTop+=r.top-box.top-8;
+        else if(r.bottom>box.bottom-8)scroll.scrollTop+=r.bottom-box.bottom+8;
+        if(window.scrollY||window.scrollX)window.scrollTo({top:0,left:0,behavior:'auto'});
+      });
+    }
+    if(!reduced)session.recovery=null;
+  }
+}
+function startAddressKeyboardRecovery(input,scrollTop){
+  const session=addressKeyboardSession;
+  if(!session||!input.isConnected||input.closest('#bookingForm')!==session.form||!(session.input===input||input.matches('[data-vac-address-detail]'))||isPwaEditable(document.activeElement))return;
+  const scroll=input.closest('.booking-form-scroll');if(!scroll)return;
+  const recovery={anchor:input,deadline:Date.now()+700,restored:false,scrollTop:Number.isFinite(scrollTop)?scrollTop:scroll.scrollTop,action:userActionVersion,step:session.form.dataset.mobileStep};
+  session.recovery=recovery;
+  syncPwaViewport();
+  setTimeout(()=>{if(addressKeyboardSession===session&&session.recovery===recovery)syncPwaViewport()},730);
+}
 function keepFocusedControlVisible(target){
   if(!(target instanceof HTMLElement)||!target.matches('input,textarea,select'))return;
   const vv=window.visualViewport,top=vv?.offsetTop||0,bottom=top+(vv?.height||window.innerHeight),rect=target.getBoundingClientRect(),pad=18;
@@ -76,7 +130,8 @@ function keepFocusedControlVisible(target){
       if(!/^(auto|scroll)$/.test(getComputedStyle(scroll).overflowY)||scroll.scrollHeight<=scroll.clientHeight)continue;
       const box=scroll.getBoundingClientRect(),footer=target.closest('.modal-form')?.querySelector(':scope > footer');
       const footerTop=footer&&!footer.contains(target)&&footer.getClientRects().length?footer.getBoundingClientRect().top:bottom;
-      const upper=Math.max(top,box.top)+8,lower=Math.min(bottom,box.bottom,footerTop)-8;
+      const addressScope=addressKeyboardSession?.form===target.closest('#bookingForm');
+      const upper=(addressScope?box.top:Math.max(top,box.top))+8,lower=(addressScope?Math.min(box.bottom,footer&&footer.getClientRects().length?footerTop:box.bottom):Math.min(bottom,box.bottom,footerTop))-8;
       if(lower<=upper)return;
       const delta=rect.height>lower-upper||rect.top<upper?rect.top-upper:Math.max(0,rect.bottom-lower);
       if(Math.abs(delta)>1)scroll.scrollTop+=delta;
@@ -124,17 +179,33 @@ function initPwaViewport(){
   window.visualViewport?.addEventListener('scroll',recheckKeyboard,{passive:true});
   window.addEventListener('pageshow',syncDisplayMode,{passive:true});
   window.addEventListener('resize',onViewportChange,{passive:true});
-  window.addEventListener('orientationchange',()=>setTimeout(()=>{syncDisplayMode();onViewportChange()},80),{passive:true});
+  window.addEventListener('orientationchange',()=>{clearAddressViewportRecovery(addressKeyboardSession);addressKeyboardSession=null;lastFullViewport=0;setTimeout(()=>{syncDisplayMode();onViewportChange()},80)},{passive:true});
   window.visualViewport?.addEventListener('resize',onViewportChange,{passive:true});
   window.visualViewport?.addEventListener('scroll',onModalViewportPan,{passive:true});
   document.addEventListener('focusin',event=>{
     if(!window.matchMedia('(max-width:900px)').matches)return;
     const target=event.target;
-    if(!(target instanceof HTMLElement)||!target.matches('input,textarea,select'))return;
+    if(!isPwaEditable(target))return;
+    const bookingAddress=target.matches('#bookingForm input[name=deliveryAddress]')?target:null;
+    if(bookingAddress){
+      const form=target.closest('#bookingForm'),modal=form.closest('#layer .modal');
+      if(modal&&addressKeyboardSession?.input!==target){
+        clearAddressViewportRecovery(addressKeyboardSession);
+        const layoutHeight=Math.max(innerHeight,document.documentElement.clientHeight);
+        addressKeyboardSession={input:target,form,modal,width:innerWidth,fullHeight:Math.max(layoutHeight,lastFullViewport),recovery:null};
+      }
+    }
+    if(addressKeyboardSession){clearAddressViewportRecovery(addressKeyboardSession);addressKeyboardSession.recovery=null}
     const focusActionVersion=userActionVersion;
     setTimeout(()=>{if(document.activeElement===target){syncPwaViewport();if(focusActionVersion===userActionVersion)keepFocusedControlVisible(target)}},90);
   });
-  document.addEventListener('focusout',()=>{setTimeout(syncPwaViewport,120);if(pwaKeyboardLatched)setTimeout(recheckKeyboard,600)},{passive:true});
+  document.addEventListener('vacleaner:admin-address-commit',event=>startAddressKeyboardRecovery(event.target,event.detail?.scrollTop));
+  document.addEventListener('focusout',event=>{
+    const input=event.target,session=addressKeyboardSession;
+    // Manual address Done has the same scoped recovery as verified selection.
+    if(session&&input instanceof HTMLElement&&input.closest('#bookingForm')===session.form&&(session.input===input||input.matches('[data-vac-address-detail]')))setTimeout(()=>{if(addressKeyboardSession===session&&!session.recovery&&!isPwaEditable(document.activeElement))startAddressKeyboardRecovery(input)},0);
+    setTimeout(syncPwaViewport,120);if(pwaKeyboardLatched)setTimeout(recheckKeyboard,600)
+  },{passive:true});
 }
 function removePwaUpdatePrompt(){document.querySelector('.pwa-update-prompt')?.remove()}
 function clearPwaUpdateFallback(){if(!pwaUpdateFallbackTimer)return;clearTimeout(pwaUpdateFallbackTimer);pwaUpdateFallbackTimer=0}
@@ -197,7 +268,7 @@ function showPwaUpdatePrompt(worker=pwaWaitingWorker,announcedBuild,controllingB
   try{reloadWhenActivated();if(!pwaReloading)worker.postMessage({type:'SKIP_WAITING'})}catch(error){console.warn('pwa_update_activation_failed',error);recover()}
  };
 }
-async function registerPwa(){if(!('serviceWorker' in navigator))return;try{const list=await navigator.serviceWorker.getRegistrations();await Promise.all(list.filter(r=>r.scope===location.origin+'/').map(r=>r.unregister()));const existing=list.find(r=>{if(r.scope!==location.origin+'/admin/')return false;const workers=[r.active,r.waiting,r.installing].filter(Boolean);return workers.length>0&&workers.every(worker=>{try{const url=new URL(worker.scriptURL);return url.origin===location.origin&&url.pathname==='/admin/sw.js'}catch{return false}})});const registration=existing||await navigator.serviceWorker.register('/admin/sw.js?v=4434',{scope:'/admin/'});pwaRegistration=registration;const inspect=worker=>{if(worker?.state==='installed'&&navigator.serviceWorker.controller)showPwaUpdatePrompt(worker)};const watched=new WeakSet(),watch=worker=>{if(!worker||watched.has(worker))return;watched.add(worker);worker.addEventListener('statechange',()=>inspect(worker));inspect(worker)};registration.addEventListener('updatefound',()=>watch(registration.installing));watch(registration.installing);if(registration.waiting)showPwaUpdatePrompt(registration.waiting);navigator.serviceWorker.addEventListener('controllerchange',()=>{if(pwaUpdateRequested&&pwaWaitingWorker?.state==='activated'&&navigator.serviceWorker.controller===pwaWaitingWorker&&!document.querySelector('#layer form'))reloadPwaAfterUpdate()});navigator.serviceWorker.addEventListener('message',event=>{if(event.data?.type!=='VACLEANER_OPEN_BOOKING')return;const id=validBookingId(event.data.bookingId)?event.data.bookingId:bookingIdFromUrl(event.data.url);queueBookingDeepLink(id)});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')registration.update().catch(()=>{})});window.addEventListener('online',()=>registration.update().catch(()=>{}));registration.update().catch(()=>{})}catch(error){console.warn('pwa_registration_failed',error)}}
+async function registerPwa(){if(!('serviceWorker' in navigator))return;try{const list=await navigator.serviceWorker.getRegistrations();await Promise.all(list.filter(r=>r.scope===location.origin+'/').map(r=>r.unregister()));const existing=list.find(r=>{if(r.scope!==location.origin+'/admin/')return false;const workers=[r.active,r.waiting,r.installing].filter(Boolean);return workers.length>0&&workers.every(worker=>{try{const url=new URL(worker.scriptURL);return url.origin===location.origin&&url.pathname==='/admin/sw.js'}catch{return false}})});const registration=existing||await navigator.serviceWorker.register('/admin/sw.js?v=4435',{scope:'/admin/'});pwaRegistration=registration;const inspect=worker=>{if(worker?.state==='installed'&&navigator.serviceWorker.controller)showPwaUpdatePrompt(worker)};const watched=new WeakSet(),watch=worker=>{if(!worker||watched.has(worker))return;watched.add(worker);worker.addEventListener('statechange',()=>inspect(worker));inspect(worker)};registration.addEventListener('updatefound',()=>watch(registration.installing));watch(registration.installing);if(registration.waiting)showPwaUpdatePrompt(registration.waiting);navigator.serviceWorker.addEventListener('controllerchange',()=>{if(pwaUpdateRequested&&pwaWaitingWorker?.state==='activated'&&navigator.serviceWorker.controller===pwaWaitingWorker&&!document.querySelector('#layer form'))reloadPwaAfterUpdate()});navigator.serviceWorker.addEventListener('message',event=>{if(event.data?.type!=='VACLEANER_OPEN_BOOKING')return;const id=validBookingId(event.data.bookingId)?event.data.bookingId:bookingIdFromUrl(event.data.url);queueBookingDeepLink(id)});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')registration.update().catch(()=>{})});window.addEventListener('online',()=>registration.update().catch(()=>{}));registration.update().catch(()=>{})}catch(error){console.warn('pwa_registration_failed',error)}}
 const money=v=>new Intl.NumberFormat('uk-UA').format(Number(v)||0)+' грн';
 const date=v=>{const a=String(v||'').slice(0,10).split('-');return a.length===3?`${a[2]}.${a[1]}`:'—'};
 const dateFullNumeric=v=>{const a=String(v||'').slice(0,10).split('-');return a.length===3?`${a[2]}.${a[1]}.${a[0]}`:'—'};

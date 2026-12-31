@@ -363,6 +363,11 @@ jobs:
       - name: Verify actual admin address modal keyboard and nested scroll
         if: matrix.width == 440
         run: python scripts/admin_address_modal_keyboard_qa.py --root release-candidate-test-results/dist --browser ${{ matrix.browser }} --widths 320,402,440 --artifacts operations-test-results/${{ matrix.browser }}-address-modal-keyboard
+      - name: Verify actual public address keyboard lifecycle and suggestion contrast
+        if: matrix.width == 440
+        run: |
+          python scripts/public_address_suggestion_visual_qa.py --root release-candidate-test-results/dist --browser ${{ matrix.browser }} --artifacts operations-test-results/${{ matrix.browser }}-address-contrast
+          python scripts/public_booking_address_keyboard_qa.py --root release-candidate-test-results/dist --browser ${{ matrix.browser }} --artifacts operations-test-results/${{ matrix.browser }}-booking-address-keyboard
       - name: Verify R7 issue and package monetary layout at all approved widths
         if: matrix.width == 440
         run: python scripts/r7_amount_layout_qa.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --artifacts operations-test-results/${{ matrix.browser }}-r7-amounts
