@@ -136,5 +136,15 @@ check(puzziHtml.includes('width="1086" height="1448"'),'Puzzi hero image reserve
 check((puzziHtml.match(/class="mobile-booking"/g)||[]).length===1 && puzziHtml.includes('<div class="mobile-booking"><a href="/bronuvannia/?product=puzzi">'),'Puzzi landing includes one product-aware mobile booking bar');
 check(/\.puzzi-hero-visual img\{[^}]*inset:-1px;[^}]*width:calc\(100% \+ 2px\);[^}]*max-width:none;[^}]*height:calc\(100% \+ 2px\);[^}]*object-fit:cover/.test(puzziCss),'Puzzi hero image covers the complete bordered visual panel');
 
+
+check(/\.puzzi-price strong\{white-space:nowrap\}/.test(puzziCss),'Puzzi amount and currency remain one rendered value on narrow screens');
+const bookingR6=read('assets/public-booking.css');
+check(bookingR6.includes('.booking-form.vx-mobile-stepper .booking-mobile-summary .vx-mobile-deposit')&&bookingR6.includes('white-space:normal;overflow:visible;text-overflow:clip'),'mobile deposit note has a full-width, unclipped row');
+check(/@media\(max-width:360px\)\{[\s\S]*?\.booking-form\.vx-mobile-stepper \.booking-mobile-summary\{position:static/.test(bookingR6),'320px booking CTA remains in normal flow after choices');
+for(const file of ['404.html','404/index.html','_not-found/index.html']){
+ const html=read(file);
+ check(!/<script\b[^>]*src="\/_next\//.test(html)&&!html.includes('__next_f')&&html.includes('class="not-found-page"')&&html.includes('href="/"'),'static 404 keeps the home link without React hydration: '+file);
+}
+check(read('s/index.html').includes('grid-template-columns:minmax(0,1fr)')&&read('s/index.html').includes('input{width:100%;min-width:0;box-sizing:border-box'),'SMS unsubscribe fits 320px without shrinking viewport');
 console.log(JSON.stringify({passed,failed,status:failed.length?'failed':'passed'}));
 if(failed.length)process.exit(1);

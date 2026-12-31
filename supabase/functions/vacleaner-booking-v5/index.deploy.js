@@ -908,10 +908,7 @@ Deno.serve(async (req)=>{
                 applied: true
             } : null,
             depositAmount: securityDeposit,
-            loyalty: {
-                ...loyalty,
-                completedOrders: completed
-            },
+            loyalty,
             hasPuzzi,
             storyGiftEligible,
             homeResetGiftIncluded: productCode === "elite",

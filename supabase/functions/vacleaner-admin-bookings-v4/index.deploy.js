@@ -519,9 +519,14 @@ function resourcePayload(product) {
             quantity: Number(quantity || 0)
         })).filter((row)=>row.quantity > 0);
 }
-async function applyReservation(supabase, bookingId, period, product, targetStatus, holdExpiresAt = null) {
-    const { data, error } = await supabase.rpc("vacleaner_apply_reservation", {
+async function applyReservation(supabase, bookingId, period, product, targetStatus, holdExpiresAt = null, expectedCurrent) {
+    const rpcName = expectedCurrent ? "vacleaner_apply_reservation_if_current" : "vacleaner_apply_reservation";
+    const { data, error } = await supabase.rpc(rpcName, {
         p_booking_id: bookingId,
+        ...expectedCurrent ? {
+            p_expected_status: expectedCurrent.status,
+            p_expected_updated_at: expectedCurrent.updated_at ?? null
+        } : {},
         p_start_date: period.startDate,
         p_return_date: period.returnDate,
         p_pickup_window: period.pickupWindow,
@@ -535,6 +540,7 @@ async function applyReservation(supabase, bookingId, period, product, targetStat
     });
     if (error) {
         if (String(error.message || "").includes("inventory_conflict")) throw new Error("inventory_conflict");
+        if (String(error.message || "").includes("booking_edit_conflict")) throw new Error("booking_edit_conflict");
         throw error;
     }
     return Array.isArray(data) ? data[0] : data;
@@ -1862,7 +1868,10 @@ Deno.serve(async (request)=>{
                 };
                 const hold = nextStatus === "waiting_payment" ? new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString() : null;
                 try {
-                    const reserved = await applyReservation(supabase, bookingId, period, product, nextStatus, hold);
+                    const reserved = await applyReservation(supabase, bookingId, period, product, nextStatus, hold, {
+                        status: current.status,
+                        updated_at: current.updated_at
+                    });
                     await tagAudit(supabase, bookingId, userData.user.id, `edge:update`, actionStartedAt);
                     return json({
                         booking: safeBooking(reserved)
@@ -1870,6 +1879,9 @@ Deno.serve(async (request)=>{
                 } catch (reservationError) {
                     if (reservationError instanceof Error && reservationError.message === "inventory_conflict") return json({
                         error: "inventory_conflict"
+                    }, 409);
+                    if (reservationError instanceof Error && reservationError.message === "booking_edit_conflict") return json({
+                        error: "booking_edit_conflict"
                     }, 409);
                     throw reservationError;
                 }
@@ -1919,7 +1931,12 @@ Deno.serve(async (request)=>{
                 patch.confirmed_at = current.confirmed_at || now;
             }
             if (nextStatus === "issued") patch.issued_at = current.issued_at || now;
-            const { data, error: updateError } = await supabase.from("vacleaner_bookings").update(patch).eq("id", bookingId).select("*").single();
+            let statusWrite = supabase.from("vacleaner_bookings").update(patch).eq("id", bookingId).eq("status", current.status);
+            statusWrite = current.updated_at == null ? statusWrite.is("updated_at", null) : statusWrite.eq("updated_at", current.updated_at);
+            const { data, error: updateError } = await statusWrite.select("*").maybeSingle();
+            if (!data && (!updateError || updateError.code === "PGRST116")) return json({
+                error: "booking_edit_conflict"
+            }, 409);
             if (updateError) throw updateError;
             await tagAudit(supabase, bookingId, userData.user.id, `edge:update`, actionStartedAt);
             if ([
@@ -1940,6 +1957,9 @@ Deno.serve(async (request)=>{
             if (currentError || !current) return json({
                 error: "invalid_booking"
             }, 404);
+            if (current.status === "completed" || current.deposit_returned === true) return json({
+                error: "settlement_already_completed"
+            }, 409);
             const packetLimit = productUsesPuzzi(String(current.product_code || ""), catalog, defaultCatalog) ? 100 : 0, usedPackets = cleanInt(body.usedPackets, packetLimit);
             const depositAmount = cleanInt(body.depositAmount ?? current.deposit_amount, 100000), depositPaid = body.depositPaid === true || current.deposit_paid === true;
             const currentExtras = current.extras && typeof current.extras === "object" ? current.extras : {};
@@ -2066,7 +2086,8 @@ Deno.serve(async (request)=>{
                     ...discountedExtras,
                     chemistry: {
                         used_packets: usedPackets,
-                        story_mention: storyMention
+                        story_mention: storyMention,
+                        price_per_packet: currentExtras.chemistry?.price_per_packet
                     }
                 }
             };
@@ -2145,13 +2166,45 @@ Deno.serve(async (request)=>{
             if (currentError || !current) return json({
                 error: "invalid_booking"
             }, 404);
+            if (current.status === "completed" || current.deposit_returned === true) {
+                const saved = current.extras?.settlement;
+                const validAmount = (v)=>typeof v === "number" && Number.isFinite(v) && v >= 0;
+                const legacyRetry = current.status === "completed" && current.deposit_returned === true && saved?.completed === true && !current.extras?.delivery?.actual && !Object.hasOwn(body, "expectedFinanceUpdatedAt") && [
+                    saved.expenses_amount,
+                    saved.received_amount,
+                    saved.refund_amount,
+                    saved.due_amount
+                ].every(validAmount);
+                if (!legacyRetry) return json({
+                    error: "settlement_already_completed"
+                }, 409);
+                const finance = {
+                    totalAmount: saved.expenses_amount,
+                    receivedAmount: saved.received_amount,
+                    refundAmount: saved.refund_amount,
+                    dueAmount: saved.due_amount
+                };
+                const confirmation = settlementConfirmation(body, finance);
+                if (!confirmation.ok) return json({
+                    error: confirmation.error,
+                    finance
+                }, 409);
+                if ((Object.hasOwn(body, "expectedRefundAmount") || Object.hasOwn(body, "expectedDueAmount")) && (body.expectedRefundAmount !== finance.refundAmount || body.expectedDueAmount !== finance.dueAmount)) return json({
+                    error: "settlement_mismatch",
+                    finance
+                }, 409);
+                return json({
+                    booking: current,
+                    finance,
+                    alreadyApplied: true
+                });
+            }
             if (current.deposit_paid !== true) return json({
                 error: "deposit_not_received"
             }, 409);
             if (![
                 "confirmed",
-                "issued",
-                "completed"
+                "issued"
             ].includes(String(current.status || ""))) return json({
                 error: "invalid_transition"
             }, 409);

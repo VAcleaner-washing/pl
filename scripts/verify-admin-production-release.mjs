@@ -6,7 +6,31 @@ import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 
 const sourceRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-export function verifyProductionRelease(artifactRoot,receipt,sourceRelease){
+// Bind independent review to all versioned source (including Edge/SQL and CI),
+// excluding only the self-referential approval receipt. Stable across a receipt-only
+// commit or a merge whose application tree did not change.
+export function productionSourceTreeDigest(root){
+  const result=spawnSync('git',['ls-tree','-r','-z','HEAD'],{cwd:root,maxBuffer:32*1024*1024});
+  if(result.status!==0)throw Error('Cannot attest checked-out production source tree');
+  const records=result.stdout.toString('utf8').split('\0').filter(Boolean);
+  const receiptPath='config/admin-production-release.json';
+  const entries=records.filter(record=>record.slice(record.indexOf('\t')+1)!==receiptPath);
+  if(records.length-entries.length!==1||entries.length===0)throw Error('Missing exact production receipt path in committed source tree');
+  return crypto.createHash('sha256').update(entries.join('\0')+'\0').digest('hex');
+}
+export function verifyProductionRelease(artifactRoot,receipt,sourceRelease,{requireApproval=false,actualSourceTreeSha256=null}={}){
+  if(requireApproval){
+    const review=receipt.artifactEvidence?.independentSourceReview;
+    const sha=value=>typeof value==='string'&&/^[a-f0-9]{40}$/.test(value);
+    if(review?.verdict!=='APPROVE'||review?.codeVerdict!=='APPROVE'||review?.visualVerdict!=='APPROVE'||!sha(receipt.reviewedCandidateCommit)||!sha(receipt.reviewedCandidateTree)||review.reviewedCandidateCommit!==receipt.reviewedCandidateCommit||review.reviewedCandidateTree!==receipt.reviewedCandidateTree){
+      throw Error('Main deployment requires matching independent CODE and VISUAL APPROVE receipt');
+    }
+    if(!/^[a-f0-9]{64}$/.test(actualSourceTreeSha256||'')||
+       receipt.reviewedSourceTreeSha256!==actualSourceTreeSha256||
+       review.reviewedSourceTreeSha256!==actualSourceTreeSha256){
+      throw Error('Independent review does not match checked-out production source tree');
+    }
+  }
   if(receipt.artifactTreeFormat!=='sorted-relative-path-nul-file-bytes-nul')throw Error('Unknown production artifact hash format');
   if(!/^[a-f0-9]{64}$/.test(receipt.artifactTreeSha256)||!Number.isInteger(receipt.artifactFiles)||receipt.artifactFiles<200)throw Error('Invalid reviewed production artifact receipt');
   if(receipt.version!==sourceRelease.version||String(receipt.build)!==String(sourceRelease.build))throw Error('Production release receipt must be reviewed again for this release');
@@ -37,5 +61,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   if(general.status!==0)process.exit(general.status??1);
   const receipt=JSON.parse(fs.readFileSync(path.join(sourceRoot,'config/admin-production-release.json'),'utf8'));
   const release=JSON.parse(fs.readFileSync(path.join(sourceRoot,'release.json'),'utf8'));
-  console.log(JSON.stringify({mode:'reviewed-normal-production-artifact',...verifyProductionRelease(artifactRoot,receipt,release)}));
+  const requireApproval=process.argv.includes('--require-approval');
+  const actualSourceTreeSha256=requireApproval?productionSourceTreeDigest(sourceRoot):null;
+  console.log(JSON.stringify({mode:'reviewed-normal-production-artifact',...verifyProductionRelease(artifactRoot,receipt,release,{requireApproval,actualSourceTreeSha256})}));
 }

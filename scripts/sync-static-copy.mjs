@@ -174,6 +174,16 @@ const premiumCleanHome=`<article class=""><small>М’які меблі + кух
   write(file,html);
 }
 
+// R7: bind the digits, thousands separator and currency within each public
+// package tariff; preserve normal wrapping between tariffs. Apply this to
+// the HTML and serialized route copies so SSR, hydration and navigation agree.
+const packageTariffCopy=/(?:Будні|Будній день) — [\d   ]+грн · (?:вихідний|один вихідний) — [\d   ]+грн(?: · субота \+ неділя — [\d   ]+грн)?/g;
+const packageMoneySpaces=value=>value.replace(/\d(?:[\d   ]*\d)?[   ]+грн/g,amount=>amount.replace(/[   ]+/g,' '));
+for(const file of packageFiles){
+  const original=read(file);
+  write(file,original.replace(packageTariffCopy,packageMoneySpaces));
+}
+
 {
   const file='bronuvannia/index.html';
   let html=read(file);

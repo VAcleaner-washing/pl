@@ -74,7 +74,19 @@ function exactBookingBounds(row,slots) {
     exactClock(row.return_date,row.extras?.return_time || (row.return_window==='evening'?slots.eveningEnd:slots.morningEnd));
   return [start,end];
 }
-function peakReservedExact(bookings,code,start,end,slots) {
+// Convert a real instant to the same Kyiv business-clock axis used by SQL.
+// Use an explicit time zone rather than the device or server's local zone.
+let exactBusinessClockFormatter;
+function exactBusinessNow(now=Date.now()) {
+  exactBusinessClockFormatter ||= new Intl.DateTimeFormat('en-GB',{
+    timeZone:'Europe/Kyiv',year:'numeric',month:'2-digit',day:'2-digit',
+    hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'
+  });
+  const fields=Object.fromEntries(exactBusinessClockFormatter.formatToParts(new Date(now)).map(part=>[part.type,part.value]));
+  return Date.UTC(Number(fields.year),Number(fields.month)-1,Number(fields.day),
+    Number(fields.hour),Number(fields.minute),Number(fields.second),new Date(now).getUTCMilliseconds());
+}
+function peakReservedExact(bookings,code,start,end,slots,nowExact=exactBusinessNow()) {
   if (!Number.isFinite(start)||!Number.isFinite(end)||end<=start) return Infinity;
   const changes = new Map();
   const add=(time,delta)=>changes.set(time,(changes.get(time)||0)+delta);
@@ -83,8 +95,10 @@ function peakReservedExact(bookings,code,start,end,slots) {
     if(!matching.length) continue;
     if(matching.some(r=>!Number.isInteger(Number(r.quantity))||Number(r.quantity)<=0)) return Infinity;
     const qty=matching.reduce((sum,r)=>sum+Number(r.quantity),0);
-    const [a,b]=exactBookingBounds(row,slots);
-    if(!Number.isFinite(a)||!Number.isFinite(b)||b<=a) return Infinity;
+    const [a,scheduledEnd]=exactBookingBounds(row,slots);
+    if(!Number.isFinite(a)||!Number.isFinite(scheduledEnd)||scheduledEnd<=a) return Infinity;
+    // A delayed physical return never creates fictitious free stock.
+    const b=row.status==='issued'&&scheduledEnd<=nowExact?Infinity:scheduledEnd;
     if(a>=end||b<=start) continue;
     add(Math.max(a,start),qty);
     add(Math.min(b,end),-qty);

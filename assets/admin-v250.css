@@ -7646,3 +7646,26 @@ html.keyboard-open #layer .modal .admin-screen-back{top:10px}
   .extend-form>footer .extend-preview>div{padding:7px 9px}
   .extend-form>footer .extend-preview strong{margin-top:2px;font-size:16px}
 }
+
+/* R6: native repair date follows the same locale-stable control as finance.
+   Disabled until the manager enters a paid cost; no invented date. */
+.expense-form .admin-finance-date:has(input:disabled){opacity:.65}
+.expense-form .admin-finance-date input:disabled{cursor:default}
+@media(max-width:360px){
+  /* The short labels replace normal labels, rather than appending duplicates. */
+  .sms-campaign-modal .sms-stepper b{font-size:0;line-height:0}
+  .sms-campaign-modal .sms-stepper b::after{content:attr(data-short);font-size:10px;line-height:1.2;white-space:nowrap}
+}
+
+ .date-control .date-short{display:none}
+@media(max-width:360px){
+  .date-control .date-long{display:none}
+  .date-control .date-short{display:inline}
+  .date-control .date-display{grid-template-columns:minmax(0,1fr) 21px;gap:3px;padding:0 7px 0 9px}
+  .date-control .date-display-value{font-size:14px}
+}
+
+/* R7: keep the issue amount and currency together at narrow widths;
+   the left label may use additional lines instead. */
+.issue-form .issue-only-live>div:not(.balance)>span{min-width:0}
+.issue-form .issue-only-live>div:not(.balance)>strong{flex:0 0 auto;white-space:nowrap}

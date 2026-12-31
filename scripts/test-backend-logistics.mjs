@@ -101,6 +101,35 @@ for(const file of variants){
     const result=await call({...input,action:'create'});assert.notEqual(result.status,201);assert.equal(db.tables.vacleaner_bookings.length,0,'failed reservation rolls back new booking');checks++;
     db.tables.vacleaner_inventory[0].capacity=0;const unavailable=await call({...input,action:'create'});assert.equal(unavailable.status,409);assert.equal(unavailable.body.error,'inventory_conflict');checks++;
   }
+  // Ordinary v4 waiting/confirmation may not use a stale booking snapshot.
+  // Inject the competing writer precisely between Edge read and reservation RPC.
+  for(const target of ['waiting_payment','confirmed']){
+    for(const competing of ['cancelled','same_status_new_revision']){
+      const db=database(),call=handler(file,db);
+      const created=await call({...input,action:'create'}),saved=db.tables.vacleaner_bookings[0];
+      assert.equal(created.status,201,JSON.stringify(created.body));
+      assert.ok(!Object.hasOwn(db.reservations[0],'p_expected_status'),'new creation retains existing authority');
+      const prior={status:saved.status,updated_at:saved.updated_at??null};
+      const newRevision=new Date(Date.parse(saved.updated_at)+1000).toISOString();
+      db.beforeReservation(row=>{
+        if(competing==='cancelled')row.status='cancelled';
+        row.updated_at=newRevision;row.admin_note='competing writer won';
+      });
+      const result=await call({action:'update',bookingId:saved.id,status:target});
+      assert.equal(result.status,409,JSON.stringify(result.body));assert.equal(result.body.error,'booking_edit_conflict');
+      assert.equal(saved.status,competing==='cancelled'?'cancelled':prior.status);
+      assert.equal(saved.updated_at,newRevision);assert.equal(saved.admin_note,'competing writer won');
+      const args=db.reservations.at(-1);
+      assert.equal(args.p_expected_status,prior.status);assert.equal(args.p_expected_updated_at,prior.updated_at);
+      if(competing==='same_status_new_revision'){
+        const retry=await call({action:'update',bookingId:saved.id,status:target});
+        assert.equal(retry.status,200,JSON.stringify(retry.body));assert.equal(saved.status,target);
+        assert.equal(db.reservations.at(-1).p_expected_updated_at,newRevision);
+      }
+      checks++;
+    }
+  }
+  console.log('PASS '+file+' waiting/confirmed stale status and revision rejected; fresh snapshot succeeds; create unchanged');
   // Finance rules use the same HTTP handler and persisted state as logistics.
   {
     const db=database(),call=handler(file,db);

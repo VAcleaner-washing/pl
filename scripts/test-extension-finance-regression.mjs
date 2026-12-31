@@ -73,3 +73,38 @@ for(const file of variants){
   console.log('PASS',file,c.name,expected);
  }
 }
+
+// An extension changes the paid rental days, never the existing chemistry
+// rate. Exercise the shared helper in both direct and extension consumption.
+for(const storedRate of [0,50,undefined,null]){
+  const booking={product_code:'puzzi',base_amount:700,delivery_amount:0,deposit_paid:true,deposit_amount:1000,prepayment_paid:true,prepayment_amount:200,
+    extras:{chemistry:{used_packets:4,story_mention:false,price_per_packet:storedRate}}};
+  const raised=structuredClone(config.DEFAULT_CATALOG);raised.puzziPacketPrice=70;
+  const f=settlement.settlementFromBooking(booking,raised,config.DEFAULT_CATALOG);
+  const agreed=typeof storedRate==='number'?storedRate:70;
+  assert.equal(f.packetPrice,agreed);assert.equal(f.chemistryAmount,4*agreed);
+  assert.equal(f.totalAmount,700+4*agreed);
+}
+for(const file of variants){
+  const db=database(),call=handler(file,db);
+  const created=await call({...input,action:'create',fulfillment:'pickup',deliveryOutboundMethod:'pickup',deliveryReturnMethod:'return_to_location'});
+  assert.equal(created.status,201);const row=db.tables.vacleaner_bookings[0];
+  Object.assign(row,{status:'issued',start_date:'2026-12-28',return_date:'2026-12-29',start_at:'2026-12-28T09:00:00.000Z',end_at:'2026-12-29T09:00:00.000Z',pickup_window:'morning',return_window:'morning',rental_days:1,base_amount:700,total_amount:900,extras_amount:200,delivery_amount:0,prepayment_paid:true,prepayment_amount:200,deposit_paid:true,deposit_amount:1000,deposit_returned:false,updated_at:'2026-12-29T10:00:00.000Z',extras:{base_before_discount:700,chemistry:{used_packets:4,story_mention:false,price_per_packet:50,paid_packets:4,amount:200}}});
+  const catalog=structuredClone(config.DEFAULT_CATALOG);catalog.puzziPacketPrice=70;db.tables.vacleaner_settings.push({key:'catalog',value:catalog});
+  let serve;const oldRpc=db.rpc;
+  db.rpc=async(name,p)=>{
+    if(name!=='vacleaner_extend_rental_atomic')return oldRpc(name,p);
+    assert.deepEqual(plain(p.p_expected_booking),plain(row));
+    Object.assign(row,{return_date:p.p_return_date,return_window:p.p_return_window,end_at:p.p_end_at,rental_days:p.p_rental_days,base_amount:p.p_new_base_amount,total_amount:p.p_new_total_amount,extras:plain(p.p_next_extras),updated_at:'2026-12-29T10:01:00.000Z'});
+    return {data:structuredClone(row),error:null};
+  };
+  const extSource=stripTypeScriptTypes(fs.readFileSync('supabase/functions/vacleaner-extend-rental-v1/index.ts','utf8'),{mode:'transform'}).replace(/^import[^\n]+\n/gm,'');
+  vm.runInNewContext(extSource,{...config,...settlement,createClient:()=>db,Request,Response,structuredClone,Date,console:{error(){}},Deno:{env:{get:()=>'fixture-only'},serve:fn=>serve=fn}});
+  const quote=config.rentalExtensionQuote(row,catalog.products.puzzi,'2026-12-30','morning');
+  const extended=await serve(new Request('https://fixture.invalid',{method:'POST',headers:{Authorization:'Bearer test-manager','Content-Type':'application/json'},body:JSON.stringify({bookingId:row.id,returnDate:'2026-12-30',returnWindow:'morning',returnTime:'09:00',expectedUpdatedAt:row.updated_at,expectedAddedRentalAmount:quote.added,expectedNewBaseAmount:quote.newBase,expectedTotalAmount:quote.newTotal})}));
+  assert.equal(extended.status,200,await extended.clone().text());const result=await extended.json();
+  assert.equal(result.finance.packetPrice,50);assert.equal(result.finance.chemistryAmount,200);assert.equal(result.finance.totalAmount,quote.newTotal);
+  const saved=await call({action:'save_finance',bookingId:row.id,expectedBookingUpdatedAt:row.updated_at,usedPackets:4,storyMention:false});
+  assert.equal(saved.status,200,JSON.stringify(saved.body));assert.equal(saved.body.finance.packetPrice,50);assert.equal(saved.body.booking.total_amount,quote.newTotal);
+  console.log('PASS',file,'recorded chemistry price through actual extension, finance and readback');
+}

@@ -1,69 +1,129 @@
 {
   "version": "4.3.133",
   "build": 4433,
-  "reviewMode": "candidate-only-awaiting-r5-independent-review",
+  "reviewMode": "candidate-only-awaiting-r7-final-release-acceptance",
   "baselineApplicationSourceCommit": "ccd4bb1b1b8f24d5ea78594f876262fa727b617d",
   "reviewedCandidateCommit": null,
   "reviewedCandidateTree": null,
   "candidatePullRequest": 178,
   "applicationFixes": [
     {
-      "path": "assets/admin-v250.js",
-      "sha256": "342b28b8bd93561237c467eba73c8017c2bb1fccc6f277c67986fe7632d88efb",
-      "reason": "R5 finance or mobile visual audit remediation"
+      "path": "404.html",
+      "sha256": "56fd0ec29338b91cf5bda9f50a695e9542f3700130db25dacd4b096d76e7c575",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
     },
     {
-      "path": "dostavka/index.html",
-      "sha256": "476afd9dfcd34e91918e40220e3ee7234de56ee264c7a4ce71ecde90bd3b49a1",
-      "reason": "R4 exact candidate, full independent review pending"
+      "path": "404/index.html",
+      "sha256": "56fd0ec29338b91cf5bda9f50a695e9542f3700130db25dacd4b096d76e7c575",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
     },
     {
-      "path": "assets/VAcleaner-delivery-map-premium.webp",
-      "sha256": "c16165d702f894f894d4f025e37ea7bc32fba29ebdebe038b8f3b65438440931",
-      "reason": "R4 exact candidate, full independent review pending"
+      "path": "_not-found/index.html",
+      "sha256": "cda0e46a85b2a00729377393ab08a21018f633abd50302d743d764ada93aef9a",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
     },
     {
       "path": "assets/admin-v250.css",
-      "sha256": "88ebc8392dc58dc65bfbfeeb04a7989b4720921db934c0e10253df6d6be6c771",
-      "reason": "R5 finance or mobile visual audit remediation"
+      "sha256": "7b45b98bdfb3513a5bf2453b2de3a670d2ac0307a22e812fa727a701245d3898",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
     },
     {
-      "path": "assets/delivery-page.js",
-      "sha256": "60cb6d8b115f95ddc78b279283efa6bb2178f9ed1b05d3fe5365f10a0a3767c8",
-      "reason": "R4 candidate, audit remediation"
-    },
-    {
-      "path": "assets/site-v400.css",
-      "sha256": "a0c0df79183029919ad3882707fe94b71d680262d54ddd62a7f0c63866fd57d6",
-      "reason": "R4 candidate, audit remediation"
-    },
-    {
-      "path": "assets/public-booking-slots.js",
-      "sha256": "2506ed24252bfa036d680911e2b869d547613e37956a602b3f20fc4c6044d240",
-      "reason": "R4 candidate, audit remediation"
-    },
-    {
-      "path": "assets/vacleaner-core.js",
-      "sha256": "819d57c94b03de803ead6c5a720c05bb2d435952c4825262c93e543508547728",
-      "reason": "R5 finance or mobile visual audit remediation"
+      "path": "assets/admin-v250.js",
+      "sha256": "4fc39f241384282e6285593c13e06cfe73f23e1225633a75def639c075c208af",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
     },
     {
       "path": "assets/admin-v430.css",
-      "sha256": "f626384baa5eb1069ed546e7d71c5af0e57dd0f34e521b5899df0520f95c825b",
-      "reason": "R4 scoped mobile layout, independent review pending"
+      "sha256": "4f835a5797ff7b50a31a273e62b01f02ea1e456ea37fa338d612b4d23e8d4cd9",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "assets/public-booking-slots.js",
+      "sha256": "0114f839a5ff878ba390668cdee6d1d316b89ab1b0572cfe8a11ae84772c369b",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "assets/public-booking.css",
+      "sha256": "2f2f1b7ac0520058bdfb7f717614880a38715fb3cb252a6465c881f1a8e5d910",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "assets/public-experience-runtime.js",
+      "sha256": "0a4780fc49e55dc7ea6fc1bcc14bfd835b64f8ce2a6056b78b6629ae5bb15d37",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "assets/public-experience.js",
+      "sha256": "168254c03f86f5d4c916b27efc6e58edd2c894c7bdf86315857f4c8047cccea4",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
     },
     {
       "path": "assets/public-guide.css",
-      "sha256": "7fc6440afc54b33bc2c268a34a0b78d66f2a878e2b8d8974c5757ce3f36f8b41",
-      "reason": "R5 finance or mobile visual audit remediation"
+      "sha256": "6629ff9a6fd47bcad8db3245c0ba1bc7f304af4164e4d58507be083a131027ff",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "assets/public-shared.css",
+      "sha256": "2bf7bbbaf002991ca035c398b4baacffc856e171b6e45f79701e8673b2521e02",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "assets/puzzi-seo.css",
+      "sha256": "6ed298ba57068df11bb5fdef80243ccad21555b5413427d36fb29459b46f34d3",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "assets/site-v400.css",
+      "sha256": "8531c77d28f34aaf37f6feb7b2d130fceb2604a5dae10d40e403db7529588d7e",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "assets/vacleaner-core.js",
+      "sha256": "2f3be522406cf7f1d63bfdcfb1d8bfba2ef53508cb053881a8fe6f35c9de295f",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "komplekty/__next._full.txt",
+      "sha256": "9d086dc16b253067cde1f9cde7436ceed2d7418151a4b30bcc7ccba5e0e4ce00",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "komplekty/__next.komplekty.__PAGE__.txt",
+      "sha256": "a1dac412d5586450216eb05902139c9f70ef0f6475dadc892f495e592d811bbb",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "komplekty/index.html",
+      "sha256": "625aa3c5dd769cec778bef56183a989ddd6aa9057298b41ef1926e132f082a30",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "komplekty/index.txt",
+      "sha256": "9d086dc16b253067cde1f9cde7436ceed2d7418151a4b30bcc7ccba5e0e4ce00",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "s/index.html",
+      "sha256": "b5113aa64bec0811fd3e98dbb3f01dd2b6f034076a2bdce0b55d461ffae39b46",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "sandbox/adapter.js",
+      "sha256": "2a7e602d6d92baafb921a671b00f73ec62fe23459d0665a02f2ba4c65b1ef8bf",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "sandbox/ui.css",
+      "sha256": "06ecb209b219a5810f25d2c85128a8ec12667b4f190c92934ec4630a44e15a0e",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
     }
   ],
-  "artifactFiles": 276,
-  "artifactTreeSha256": "7741da1e3125818a668c2f742693bbe31aae109e2adb98b2b4355cc6edb5a4fd",
+  "artifactFiles": 279,
+  "artifactTreeSha256": "f3289151751e7cde3ad18266b501b129a035850790826a71ccc0a5270f7ec024",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
   "reviewArchiveSha256": null,
   "artifactEvidence": {
-    "provenance": "Exact local R5 final artifact with fixed historical promo label; independent delta review pending.",
+    "provenance": "Exact locally built normal Operations production artifact; R5 hosted CI mismatch reproduced 279/279 because canonical dist was incorrectly pinned. R7 exact targeted evidence reviewed locally; whole release approval remains pending. Not a release approval.",
     "workflowRun": null,
     "productionPagesArtifactId": null,
     "productionPagesZipSha256": null,
@@ -72,10 +132,12 @@
     "codexSourceReview": null,
     "independentSourceReview": {
       "verdict": "PENDING",
-      "scope": "R4 full audit delta R5 integrated finance, informed extension and narrow QUIZ"
+      "codeVerdict": "PENDING",
+      "visualVerdict": "PENDING",
+      "scope": "Exact R7 targeted independent CODE and VISUAL APPROVE are documented separately; complete source-bound release approval remains PENDING."
     }
   },
-  "releaseGatePolicy": "HOLD: full independent code and UI/UX APPROVE, final exact-head hosted CI, verified Edge/schema migration order, physical iPhone and explicit owner release authorization. No merge/deploy/flag activation/production writes.",
+  "releaseGatePolicy": "HOLD: exact independent CODE and VISUAL APPROVE source-tree binding, final hosted CI, verified migration/Edge/Pages order, physical iPhone and owner authorization. No merge/deploy/flag activation/production writes.",
   "privateLabOrR4OriginInstallation": "prohibited",
   "preservedProductDecision": "Two-finger pinch zoom remains blocked as explicitly required by the owner.",
   "integratedPullRequests": [
@@ -137,10 +199,16 @@
     "settings v2 fuel CAS and OFF merge",
     "admin-data rejects historical v2 route backfill",
     "isolated route quote identity migration",
-    "R5 preserve agreed rental base/discount/reward across extension finance save and close"
+    "R5 preserve agreed rental base/discount/reward across extension finance save and close",
+    "R6 immutable completed/returned-deposit settlement and historical chemistry rate",
+    "R6 status and revision CAS including reservation path",
+    "R6 overdue issued stock reserved until physical return",
+    "R6 public estimate excludes completed rental count",
+    "R7 atomic manual status correction, guarded expected row, reservation, deposit, referral and audit rollback",
+    "R7 durable public create identity across lost response/reload and explicit changed intent"
   ],
   "generatedBackendVersionStamp": "Candidate only; no Edge deploy or production SQL.",
-  "reviewEvidence": "R4 HOLD defects and R5 public historical fixed-promo label addressed; exact final candidate pending independent review.",
+  "reviewEvidence": "R7 exact local candidate and independent targeted approval evidence; full hosted CI, migration/Edge/Pages, actual iPhone and owner approval remain pending. Receipt PENDING, not release permission.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
@@ -151,6 +219,8 @@
     "sha256": "d509465fe5421c7ec5695414c9b834a4ea033a8de36f799a11d298274c47810e",
     "urls": 31
   },
-  "candidateApplicationCommit": "8a8e984dad81d6eba3f6afc70e7ae9ffaea60f40",
-  "candidateApplicationTree": "46b592b5365698fba3ee7fe7ec1bc3f7961c4fb4"
+  "candidateApplicationCommit": "317da869cdfa09f182108546cf24067c2f474302",
+  "candidateApplicationTree": "3aeb5dbad33cd60ae27e003a2854f4358649e2a8",
+  "reviewedSourceTreeSha256": null,
+  "candidateSourceTreeSha256": "b94cf12140382f8fd23657b17a9d09b9b95eeb75b8dc9d1616615ac22daab46e"
 }

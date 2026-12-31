@@ -146,6 +146,7 @@ if(!fs.existsSync(classicManifestPath))errors.push('classic reserve manifest is 
 else if(JSON.parse(fs.readFileSync(classicManifestPath,'utf8')).start_url!=='/admin/bronuvannia-classic/')errors.push('classic reserve manifest start_url is invalid');
 const adminEdge=fs.readFileSync(path.join(root,'supabase','functions','vacleaner-admin-bookings-v3','index.ts'),'utf8');
 const statusEdge=fs.readFileSync(path.join(root,'supabase','functions','vacleaner-status-correction-v1','index.ts'),'utf8');
+const statusSql=fs.readFileSync(path.join(root,'supabase/migrations/20261231070600_vacleaner_atomic_status_correction.sql'),'utf8');
 const settlementModule=fs.readFileSync(path.join(root,'supabase','functions','vacleaner-admin-bookings-v3','settlement.mjs'),'utf8');
 const publicReactBundle=fs.readFileSync(path.join(root,'_next','static','chunks','146ntlcv_t6~w-v4041.js'),'utf8');
 const publicChunkDir=path.join(root,'_next','static','chunks');
@@ -232,8 +233,8 @@ for(const rel of ['tekhnika/karcher-sc-2-deluxe/index.html','tekhnika/robot-dlia
  for(const legacy of ['puzzi-breadcrumbs','puzzi-price-row','puzzi-prepay-note','puzzi-visual-label','puzzi-use-grid','puzzi-process-list','puzzi-terms-grid'])if(html.includes(legacy))errors.push(`stale one-off equipment markup remains in ${rel}: ${legacy}`);
 }
 
-if(!adminRuntime.includes('vacleaner-status-correction-v1')||!adminRuntime.includes('Виправити статус')||!adminRuntime.includes('invokeStatus({bookingId:b.id,status:target,reason})'))errors.push('admin status correction UI/endpoint binding is missing');
-if(!statusEdge.includes('edge:correct_status:')||!statusEdge.includes('vacleaner_apply_reservation')||!statusEdge.includes('admin_users'))errors.push('dedicated server-side controlled status correction is missing');
+if(!adminRuntime.includes('vacleaner-status-correction-v1')||!adminRuntime.includes('Виправити статус')||!adminRuntime.includes('invokeStatus({bookingId:b.id,status:target,reason,expectedStatus:b.status,expectedUpdatedAt:b.updated_at??null})'))errors.push('admin status correction UI/endpoint binding is missing');
+if(!statusEdge.includes('vacleaner_correct_status_atomic')||!statusEdge.includes('admin_users')||!statusSql.includes('edge:correct_status:')||!statusSql.includes('vacleaner_apply_reservation')||!statusSql.includes('booking_edit_conflict'))errors.push('dedicated server-side controlled status correction is missing');
 if(adminEdge.includes('action === "correct_status"'))errors.push('status correction logic is duplicated inside vacleaner-admin-bookings-v3');
 if(/\["pending", "waiting_payment", "confirmed", "issued", "completed"\]\.includes\(nextStatus\)/.test(statusEdge))errors.push('manual status correction must never target completed; use settlement flow');
 if(!adminCss.includes('--pwa-safe-bottom:env(safe-area-inset-bottom,0px)')||adminCss.includes('--pwa-safe-bottom-raw')||adminCss.includes('min(var(--pwa-safe-bottom-raw),34px)'))errors.push('admin PWA must use the native safe-area contract without the failed v3.0.54 clamp');

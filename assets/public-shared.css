@@ -204,3 +204,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
   .package-page-grid>[data-vx-product="puzzi_sc2_abir"] .package-value{grid-column:2;grid-row:3/5;align-self:center;margin:0}
   .package-page-grid>[data-vx-product="puzzi_sc2_abir"] .package-link{grid-column:2;grid-row:5;align-self:end;margin:0}
 }
+
+/* R7: the large package price is one unit; each tariff amount in the
+   accompanying sentence also uses non-breaking grouping and currency spaces. */
+.package-page-grid .package-price strong{white-space:nowrap}

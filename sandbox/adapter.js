@@ -125,6 +125,7 @@ function route(url,body,method,next){
  }
  if(action==='save_finance'){
   if(!row)return failure('invalid_booking',404);
+  if(row.status==='completed'||row.deposit_returned===true)return failure('settlement_already_completed');
   const actualProvided=['actualDeliveryOutbound','actualDeliveryReturn','actualDeliveryRoundTripAmount'].some(k=>has(body,k));
   const hasActual=Boolean(row.extras.delivery?.actual&&typeof row.extras.delivery.actual==='object');
   if((actualProvided||hasActual)&&(row.status!=='issued'||row.deposit_returned===true))return failure('invalid_actual_delivery_status');
@@ -136,7 +137,7 @@ function route(url,body,method,next){
   row.deposit_amount=Math.max(0,Math.min(100000,Number(body.depositAmount??row.deposit_amount)||0));row.deposit_paid=body.depositPaid===true||row.deposit_paid===true;
   const hasPuzzi=Number(next.settings.catalog.products[row.product_code]?.resources?.puzzi)>0,raw=row.extras.base_before_discount??row.base_amount,eligible=hasPuzzi||raw>=1000;
   const choice=body.storyMention&&eligible?(row.product_code==='elite'?'chemistry2':hasPuzzi&&raw<1000?'chemistry2':body.storyGiftChoice||'diffuser50'):'';
-  row.extras.chemistry={used_packets:hasPuzzi?Math.max(0,Math.min(100,Math.floor(Number(body.usedPackets)||0))):0,story_mention:choice==='chemistry2'};
+  row.extras.chemistry={used_packets:hasPuzzi?Math.max(0,Math.min(100,Math.floor(Number(body.usedPackets)||0))):0,story_mention:choice==='chemistry2',price_per_packet:row.extras.chemistry?.price_per_packet};
   row.extras.gifts={...row.extras.gifts,story:choice?{mention:true,eligible:true,choice}:null};
   row.extras.manual_charge=Number(body.manualChargeAmount)>0?{amount:Number(body.manualChargeAmount),reason:body.manualChargeReason}:null;
   row.base_amount=discount.baseAmount;row.extras.discount=discount.discountSnapshot;row.extras.manual_discount=discount.manualSnapshot;if(!discount.preserved&&discount.referralRewardAmount<=0)row.extras.referral_reward=null;
@@ -144,7 +145,7 @@ function route(url,body,method,next){
    row.delivery_amount=quote.amount;row.fulfillment=quote.legs?'delivery':'pickup';
    row.extras.delivery={...row.extras.delivery,amount:quote.amount,round_trip_amount:quote.fullAmount,outbound_method:quote.actual.outbound?'delivery':'pickup',return_method:quote.actual.return?'pickup':'return_to_location',legs:quote.legs,factor:quote.legs/2,trip_multiplier:quote.legs*2,zone:quote.legs?(quote.actual.planned.zone==='pickup'?'manual':quote.actual.planned.zone||'snapshot'):'pickup',quote_required:false,actual:quote.actual};
   }
-  const f=finance(row),revision=nextRevision(row);row.total_amount=f.totalAmount;row.extras_amount=f.totalExtras;row.updated_at=revision;row.extras.settlement=settlementReceipt(f,revision,false);return ok({booking:row,finance:f});
+  const f=finance(row),revision=nextRevision(row);row.extras.chemistry={...row.extras.chemistry,free_packets:f.freePackets,paid_packets:f.paidPackets,price_per_packet:f.packetPrice,amount:f.chemistryAmount};row.total_amount=f.totalAmount;row.extras_amount=f.totalExtras;row.updated_at=revision;row.extras.settlement=settlementReceipt(f,revision,false);return ok({booking:row,finance:f});
  }
  if(action==='save_deposit_return'){
   if(!row||row.status!=='issued')return failure('settlement_only_for_issued');

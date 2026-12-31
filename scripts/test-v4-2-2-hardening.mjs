@@ -14,8 +14,8 @@ ok('Smart Guide browser QA boots canonical core before quiz',smartGuideFit.inclu
 ok('campaign KPI labels can wrap at 901–1180 without shrinking copy',/campaign-summary small\{font-size:11px;line-height:1\.2;white-space:normal;overflow-wrap:anywhere\}/.test(adminCss));
 const ref=read('supabase/functions/vacleaner-admin-bookings-v3/referral.ts'),status=read('supabase/functions/vacleaner-status-correction-v1/index.ts'),admin=read('supabase/functions/vacleaner-admin-bookings-v3/index.ts'),adminJs=read('assets/admin-v250.js');
 ok('referral first-rental rule blocks prior active bookings',ref.includes('priorBookings')&&ref.includes('["pending", "waiting_payment", "confirmed", "issued", "completed"]'));
-ok('completed referral rollback blocks already-used reward',status.includes('referral_reward_already_used')&&status.includes('rollbackCompletedReferral'));
-ok('completed referral rollback returns use to pending and cancels unused reward',status.includes('status: "pending", completed_at: null')&&status.includes('status: "cancelled", used_booking_id: null'));
+ok('completed referral rollback blocks already-used reward',status.includes('referral_reward_already_used')&&read('supabase/migrations/20261231070600_vacleaner_atomic_status_correction.sql') .includes("raise exception 'referral_reward_already_used'"));
+ok('completed referral rollback returns use to pending and cancels unused reward',read('supabase/migrations/20261231070600_vacleaner_atomic_status_correction.sql').includes("status='pending',completed_at=null")&&read('supabase/migrations/20261231070600_vacleaner_atomic_status_correction.sql').includes("status='cancelled',used_booking_id=null"));
 ok('re-completion resets reward usage/reminder state',ref.includes('used_booking_id: null, used_at: null, reminded_at: null'));
 ok('referral send is explicit two-step',adminJs.includes('bindReferralSendButton')&&adminJs.includes('Так, надіслано')&&admin.includes('body.confirmed !== true'));
 ok('referral send does not overwrite preferred contact',!admin.includes('const customerPatch: Record<string, any> = { preferred_contact: channel'));

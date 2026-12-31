@@ -13,6 +13,7 @@ const publicResilience=read('assets/public-resilience.js');
 const rootRetireSw=read('sw.js');
 const adminEdge=read('supabase/functions/vacleaner-admin-bookings-v3/index.ts');
 const statusEdge=read('supabase/functions/vacleaner-status-correction-v1/index.ts');
+const statusSql=read('supabase/migrations/20261231070600_vacleaner_atomic_status_correction.sql');
 const adminDataEdge=read('supabase/functions/vacleaner-admin-data-v1/index.ts');
 const bookingEdge=read('supabase/functions/vacleaner-booking-v5/index.ts');
 const settingsEdge=read('supabase/functions/vacleaner-settings/index.ts');
@@ -35,9 +36,9 @@ for(const [name,text] of [['admin',adminEdge],['public booking',bookingEdge]]){
 }
 lacks(adminEdge,'/functions/v1/vacleaner-admin-bookings-v2','admin v3 never delegates to v2');
 lacks(adminEdge,'action === "correct_status"','status correction lives only in the dedicated Edge');
-has(statusEdge,'vacleaner_apply_reservation','status correction rechecks inventory through reservation authority');
+has(statusSql,'vacleaner_apply_reservation','status correction rechecks inventory through reservation authority');
 has(statusEdge,'admin_users','status correction verifies the admin whitelist');
-has(statusEdge,'edge:correct_status:','status correction writes an audit source');
+has(statusSql,'edge:correct_status:','status correction writes an audit source');
 
 lacks(adminEdge,'/functions/v1/vacleaner-admin-bookings"','admin v3 never delegates to legacy admin');
 lacks(bookingEdge,'/functions/v1/vacleaner-booking-v4','booking v5 never delegates to v4');
@@ -62,6 +63,12 @@ has(migration,"return public.vacleaner_apply_reservation(",'confirmation reuses 
 has(exactMigration,"pg_advisory_xact_lock(pg_catalog.hashtext('vacleaner-slot-reservation-v1'))",'exact capacity retains authority lock');
 has(exactMigration,'b.start_at < p_end_at and b.end_at > p_start_at','exact-time overlap remains half-open');
 has(exactMigration,'v_reserved + v_resource.quantity > v_capacity','exact simultaneous demand enforces capacity');
+const overdueMigration=read('supabase/migrations/20261231062100_vacleaner_overdue_issued_availability.sql');
+has(overdueMigration,"pg_advisory_xact_lock(pg_catalog.hashtext('vacleaner-slot-reservation-v1'))",'overdue confirmation retains authority lock');
+has(overdueMigration,"case when b.status='issued' and b.end_at<=v_now_exact",'only overdue issued return gets indefinite occupancy');
+has(overdueMigration,'where effective_end > p_start_at','effective overlap remains half-open for on-time handoff');
+has(overdueMigration,'v_reserved + v_resource.quantity > v_capacity','overdue capacity remains enforced');
+
 has(adminEdge,'nextStatus === \"confirmed\" ? [\"pending\", \"waiting_payment\", \"confirmed\"] : [\"pending\", \"waiting_payment\"]','confirmed bookings cannot downgrade to waiting payment');
 has(adminEdge,'if (![\"pending\", \"waiting_payment\", \"confirmed\"].includes(String(existing.status || \"\")))','editing is limited to pre-issue states');
 

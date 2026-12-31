@@ -41,6 +41,7 @@ grant select on public.admin_users,public.vacleaner_inventory,public.vacleaner_s
 await db.exec(read('supabase/migrations/20260807110000_vacleaner_slot_reservation_authority.sql'));
 const exact=read('supabase/migrations/20261228130212_vacleaner_exact_time_availability.sql');
 await db.exec(exact.slice(exact.indexOf('create or replace function public.vacleaner_apply_reservation('),exact.indexOf('create or replace function public.vacleaner_admin_set_equipment_unit_status(')));
+await db.exec(read('supabase/migrations/20261231062100_vacleaner_overdue_issued_availability.sql'));
 const audit=read('supabase/migrations/20260806173000_vacleaner_v3_audit_security.sql');
 await db.exec(audit.slice(0,audit.indexOf('-- Public clients work only through Edge Functions.')));
 await db.exec(read('supabase/migrations/20261230150000_vacleaner_delivery_quote_write_guard.sql'));

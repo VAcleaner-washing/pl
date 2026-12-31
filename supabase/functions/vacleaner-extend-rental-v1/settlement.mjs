@@ -30,7 +30,11 @@ export function settlementFromBooking(current, catalog, defaultCatalog = {}) {
   const storyMention = packetLimit > 0 && chemistry.story_mention === true;
   const freePackets = storyMention ? Math.min(2, usedPackets) : 0;
   const paidPackets = Math.max(0, usedPackets - freePackets);
-  const packetPrice = Math.max(0, Number(catalog?.puzziPacketPrice || defaultCatalog?.puzziPacketPrice || 50));
+  // The first recorded unit price is the booking's agreement. A later
+  // catalog change must not reprice packets on an existing rental. Zero
+  // is a valid agreed price, whereas missing/null/invalid is not.
+  const packetPrice = [chemistry.price_per_packet, catalog?.puzziPacketPrice, defaultCatalog?.puzziPacketPrice, 50]
+    .find(value => typeof value === "number" && Number.isFinite(value) && value >= 0);
   const chemistryAmount = paidPackets * packetPrice;
   const manualChargeAmount = cleanInt(currentExtras?.manual_charge?.amount, 100000);
   const totalExtras = selectedAmount + chemistryAmount + manualChargeAmount;

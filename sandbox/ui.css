@@ -781,3 +781,20 @@ html[data-admin-lab][data-ux01-ready] #view :is(.c8-report-scope,.c8-report-meth
     min-height: 44px;
   }
 }
+
+/* R6 · preserve complete money labels and filter text on a 320px screen.
+   Keep the existing 390/440 layouts, touch targets and approved palette. */
+@media(max-width:360px){
+ html[data-admin-lab][data-ux01-ready] #view .ux01-finance-primary{grid-template-columns:minmax(0,1fr) 74px!important;gap:6px}
+ html[data-admin-lab][data-ux01-ready] #view .ux01-finance-summary .ux01-finance-profit{padding-left:30px!important}
+ html[data-admin-lab][data-ux01-ready] #view .ux01-finance-summary .ux01-finance-profit>strong{font-size:23px!important;overflow-wrap:normal;word-break:normal}
+ html[data-admin-lab][data-ux01-ready] #view .ux01-mini-kpi>strong{font-size:17px!important;overflow-wrap:normal;word-break:normal}
+ html[data-admin-lab][data-ux01-ready] #view .ux01-finance-components>.kpi>strong{font-size:17px!important;overflow-wrap:normal;word-break:normal}
+ html[data-admin-ui=operations][data-admin-view=clients] #view .clients-toolbar select{
+   padding:0 21px 0 8px!important;
+   background-image:linear-gradient(45deg,transparent 50%,#d9b676 50%),linear-gradient(135deg,#d9b676 50%,transparent 50%)!important;
+   background-position:calc(100% - 11px) 50%,calc(100% - 6px) 50%!important;
+   background-size:5px 5px!important;background-repeat:no-repeat!important
+ }
+ html[data-admin-ui=operations][data-admin-view=clients] #view .client-mobile-stats span:nth-child(2) b{display:inline-block;white-space:nowrap}
+}

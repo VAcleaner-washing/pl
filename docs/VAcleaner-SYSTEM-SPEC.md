@@ -1133,6 +1133,8 @@ Public site має виглядати як **спокійний premium service*
 
 На вузьких екранах padding зменшується, але content не торкається країв і не створює horizontal overflow.
 
+Службова public-форма відмови від рекламних SMS «/s/» теж не розширює layout viewport при 320px. Статичні noindex-сторінки 404 зберігають посилання на головну та не запускають React hydration для відсутнього маршруту.
+
 ## PUBVIS-003 — mobile header/menu
 
 На `≤620px`:
@@ -1173,6 +1175,8 @@ Booking перевіряється мінімум на:
 - progress compact;
 - один active step не має показувати частини іншого кроку;
 - mobile summary не перекриває CTA;
+- прямий reload бронювання з параметрами prefill (у тому числі пізня React hydration після DOMContentLoaded) синхронізує mobile суму залогового платежу з авторитетним desktop-підсумком після зміни дати, техніки чи кроку без повторного підключення address/delivery handlers;
+- суму та повну назву залогового платежу видно без ellipsis; на 320px-класі (≤360px) summary/CTA йде в нормальному потоці після активного кроку, на ширших mobile scroll має достатній safe-area резерв під fixed summary;
 - keyboard не ховає focused input;
 - address suggestion list не виходить за viewport;
 - довгі product/extras labels wrapping без горизонтального scroll.
@@ -1192,6 +1196,7 @@ Smart Guide modal/page:
 - body scroll — усередині modal;
 - footer/result CTA не перекриває content;
 - 320/390 px не обрізають тексти й prices;
+- короткий progress-label повністю видимий в один рядок у 320 px, без ellipsis;
 - selected option state чітко читається;
 - кнопка Back/Close залишається доступною;
 - Escape закриває modal там, де це не standalone `/pidbir/`.
@@ -1199,6 +1204,8 @@ Smart Guide modal/page:
 На standalone `/pidbir/` закриття повертає на головну, а не залишає пусту сторінку.
 
 ## PUBVIS-007 — equipment pages
+
+Сума і валюта тарифа Puzzi залишаються в одному рядку; на вузькому екрані (≤420px) одиницю «/ доба» можна перенести під суму.
 
 Equipment page не повинна виглядати як нескінченний SEO-текст.
 
@@ -1685,6 +1692,8 @@ Canonical приклади:
 
 Повторний submit зі старої вкладки/модалки після вже успішної видачі не є бізнес-помилкою: UI перед записом звіряє актуальний статус, а backend трактує повторний `issued → issued` як idempotent retry. Сирий `invalid_transition` користувачу не показується.
 
+Звичайна зміна на `waiting_payment` або `confirmed` у менеджерському API v4 перевіряє прочитані `status` та `updated_at` під тим самим транзакційним блокуванням резервування. Якщо між читанням і записом інший менеджер скасував або змінив бронювання, повертається 409 (`booking_edit_conflict`) без зміни ресурсів, статусу або оплати. Нове бронювання та окрема дозволена ручна корекція статусу зберігають власні існуючі маршрути.
+
 ## BOOK-006 — повернення
 
 Return workflow повинен фіксувати:
@@ -1713,7 +1722,7 @@ Return workflow повинен фіксувати:
 
 Доступність бронювання визначається не лише `product_code`, а фактичними `resources`, щоб комплект не міг подвійно зайняти ту саму фізичну техніку.
 
-Для резервування використовуються точні моменти видачі й повернення (напіввідкритий інтервал [start_at, end_at)); максимальна одночасна зайнятість у кожному ресурсі не перевищує його capacity. Повернення о 16:00 блокує ранковий слот 08:00–10:00, але не вечірній 17:30–20:00. Для календаря «Вільно» означає повну доступність упродовж усього показаного слота; «Залишилось N» — мінімальну доступність за цей інтервал. Активний hold резервує, прострочений hold звільняє ресурс. Тарифи та тривалість оренди зберігають погоджену логіку.
+Для резервування використовуються точні моменти видачі й повернення (напіввідкритий інтервал [start_at, end_at)); максимальна одночасна зайнятість у кожному ресурсі не перевищує його capacity. Повернення о 16:00 блокує ранковий слот 08:00–10:00, але не вечірній 17:30–20:00. Для календаря «Вільно» означає повну доступність упродовж усього показаного слота; «Залишилось N» — мінімальну доступність за цей інтервал. Активний hold резервує, прострочений hold звільняє ресурс. Якщо погоджений час повернення вже настав за київським діловим годинником, але бронювання досі має статус `issued`, техніка лишається зайнятою до фактичного повернення або нового підтвердженого часу повернення; розклад не вигадує вільний залишок. Однакова логіка SQL, публічної перевірки, адмінської перевірки та календаря. Для непрострочених видач зберігається точна запланована межа. Тарифи та тривалість оренди зберігають погоджену логіку.
 
 
 ---
@@ -7398,3 +7407,28 @@ Normal Operations на точному candidate запускає `admin_payment_
 - After an atomic rental extension, saving or closing finance with unchanged manual discount type/value must preserve the recorded rental base, discount/reward and extension history. A reason-only edit does not recalculate; only an explicit changed manual discount type/value recalculates against the saved gross amount under the existing best-benefit contract. Browser, LAB and both Edge variants share the same decision. Regression covers extension → save → reopen → close and fixed/percent/reward rounding.
 - The extension quote, including incremental amount and resulting payment due, remains visible beside the confirmation action on narrow phones; missing or invalid quote blocks confirmation. In QUIZ at widths up to 360 CSS px, use a single column so full labels and checkboxes never overlap. No commercial tariff or zone changes.
 - Register the extension finance regression and real narrow-screen quote/QUIZ scenarios in canonical Chromium and WebKit lanes. R4 HOLD superseded by R5 candidate; no release until the exact R5 receives review, hosted CI and the prior rollout gates.
+
+### 4433 R6 — immutable settlement and minimized public loyalty estimate
+- `save_finance` rejects both completed bookings and any already-returned deposit with HTTP 409 (`settlement_already_completed`) before writes. Existing explicit audited status correction remains separate. A legacy ordinary successful-close retry may return a validated saved receipt read-only; it must never recalculate/write completed finance. Actual-delivery and revision-aware stale closing requests remain fail-closed.
+- The first recorded finite nonnegative numeric `extras.chemistry.price_per_packet`, including zero, is authoritative on the same rental. Subsequent finance recalculation, preview and extension preserve that price despite catalog updates. Only missing/invalid rates fall back to the current/default catalog. The active TypeScript, JS fallback, extension and LAB use the same rule. No historical finance migration or automatic record rewrite.
+- A direct status update checks the saved status and revision in its write, reporting HTTP 409 (`booking_edit_conflict`) if the row changed after the read. A losing write does not produce audit/notification/referral side effects.
+- Public availability/promo estimates expose the applicable loyalty tier/discount, not the exact number of another customer's completed rentals. The existing separately IP- and phone-rate-limited `loyalty_lookup` retains progress display; creation preserves its existing rate limits.
+- R6 static regressions exercise real TS and JS handlers against isolated database fixtures: closed pickup re-save, changed catalog, repeat-close readback, status/revision race, extension preserving recorded chemistry and availability/promo lookup privacy. Physical iPhone, live data and release approval are separate gates.
+
+### 4433 R6 — release artifact and approval
+- Candidate receipt pins the **normal Operations artifact** from `build-admin-release-candidate.mjs`, not the canonical regression `dist`. The R5 run 52855387731 failed readiness because the canonical receipt had 276 files but production intentionally adds three Operations assets and modifies the two admin shells plus service worker (279 files). Independently downloaded CI archive and rebuilt all 279 files byte-identically. Never replace a mismatching digest without investigating actual files.
+- PR readiness verifies exact artifact bytes even when the candidate review is pending. Main-push readiness additionally fails closed unless the independent exact-candidate receipt records overall, CODE and VISUAL APPROVE and matching source commit/tree identifiers. This does not authorize a merge or a release; physical device acceptance and owner authorization remain separate. Operations/browser acceptance must exercise the same production artifact, not substitute canonical or mock presentation.
+- Exact source approval uses a second SHA-256 over the committed Git tree records (`git ls-tree -r -z HEAD`), excluding only `config/admin-production-release.json`. Both the receipt and independent review must bind this digest to the checked-out main tree. A backend/SQL/CI-only edit cannot reuse a prior APPROVE merely because Pages bytes are unchanged. A receipt-only commit deliberately retains the source digest.
+
+### 4433 R7 — atomic manual correction (STATUS-CORR-002)
+- The dedicated status correction Edge remains administrator-only. A current admin modal submits the displayed status and booking revision. The service-role-only `vacleaner_correct_status_atomic` checks the exact expected booking row under the existing reservation advisory + row locks, rechecks the permitted manual transition/quote/payment prerequisites, and applies reservation, financial flag correction, related referral rollback and audit attribution in a single database transaction. A concurrent edit yields HTTP 409; a downstream failure rolls everything back, including audit and resources.
+- Issued → confirmed resets the received/returned deposit flags without changing agreed sums. Completed → issued reopens the saved settlement/return-payment status, leaving existing amount, chemistry, discount, extension, delivery and other history facts intact; an already-used referral reward blocks correction. Returning to confirmed preserves a legitimate waiver without manufacturing a prepayment receipt. No general status correction writes a completed state.
+- Regression executes the actual Edge handler + isolated PostgreSQL migration with injected failures at deposit, referral and audit writes; also checks stale UI/state, permissions, immutable financial facts and safe retry. R6 baseline fails the same deposit rollback assertion. Apply `20261231070600_vacleaner_atomic_status_correction.sql` after prior R6 migrations and before deploying the revised correction Edge; no production migration or release has occurred.
+
+### 4433 R7 — durable in-flight public booking identity
+- Before any public creation POST, the browser durably records only an opaque UUID and salted SHA-256 digest of the normalized meaningful booking payload (no raw customer details, contact, address, or booking fields in storage). A full reload/identical retry uses the same UUID. Refreshed route/quote evidence may be changed within one intent; server quote acceptance remains mandatory. A changed logical payload must be explicitly confirmed as a new booking, otherwise no POST and the original unresolved identity remains. Unavailable storage or digest fails closed before creating a booking.
+- Clear only the matching identity after a verified committed success containing a booking code, or explicit new intent. A network loss, malformed result, historical unverified response, or unsuccessful request cannot silently mint a second ID. Concurrent same-tab sends reuse the in-flight request; Web Locks serialize storage changes across tabs when supported. Existing database atomic create/unique key remains the server authority. Clearing site storage, using another device, or cross-tab races in browsers without Web Locks are outside this guarantee.
+- The exact public wizard regression simulates a server committing a request before losing the response, then performs a complete reload and re-enters identical inputs; Chromium/WebKit require one booking/one UUID. R6 reproduces two bookings. Existing PostgreSQL atomic-create, quote change, resilience and sensitive-data gates remain unchanged.
+
+### 4433 R7 — monetary amount/currency layout
+- The issue summary reserves intrinsic amount width (labels wrap normally). Package-rate digits and грн remain one group with non-breaking spaces in HTML/Flight and edited-catalog runtime. No changes to pricing, fonts/brand, or unrelated layouts. Reproduced baseline splitting; verify actual Operations and public package screens at 320/390/440/1440 in Chromium and WebKit. No claim of physical-device or untested UI coverage.

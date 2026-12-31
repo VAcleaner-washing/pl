@@ -55,6 +55,7 @@ ok('WebKit client is pinned to the matching official image and startup is verifi
 const operations=workflow.split('\n  operations:\n')[1]?.split('\n  deploy:\n')[0]||'';
 const deploy=workflow.split('\n  deploy:\n')[1]||'';
 ok('production candidate is built before upload and receipt is checked at readiness',workflow.indexOf('npm run test:release-candidate')<workflow.indexOf('name: production-pages')&&workflowJob(workflow,'readiness').includes('npm run verify:production-artifact')&&workflow.includes('npm run test:production-promotion'));
+ok('main push readiness additionally requires independent code and visual APPROVE',workflowJob(workflow,'readiness').includes("REQUIRE_APPROVED_RECEIPT: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}")&&workflowJob(workflow,'readiness').includes('npm run verify:production-artifact -- --require-approval'));
 ok('production acceptance covers both engines and both target widths',operations.includes('browser: [chromium, webkit]')&&operations.includes('width: [440, 1440]')&&operations.includes('fail-fast: false'));
 const operationsSteps=operations.split(/(?=^      - )/m);
 const stableBuildStep=step=>/^\s+working-directory: stable-reference-test-results\/source\s*$/m.test(step);
@@ -64,12 +65,18 @@ ok('production acceptance uses the pinned official runtime and isolated network 
 const mobileArtifactTests=job=>['mobile_forms_qa.py','public_hydration_qa.py','public_address_qa.py','admin_startup_qa.py'].every(file=>new RegExp('if: matrix\\.width == 440\\n\\s+run: python scripts/'+file.replaceAll('.','\\.')+' --browser \\$\\{\\{ matrix\\.browser \\}\\} --root release-candidate-test-results/dist').test(job));
 ok('both production mobile engines also test actual forms, public hydration, public address recovery and startup',mobileArtifactTests(operations));
 ok('public address gate cannot be substituted by a no-op',!mobileArtifactTests(operations.replace('run: python scripts/public_address_qa.py','run: echo scripts/public_address_qa.py')));
+const r7ActualArtifactCheck=job=>['r7_amount_layout_qa.py','public_booking_idempotency_qa.py'].every(file=>new RegExp('if: matrix\\.width == 440\\n\\s+run: python scripts/'+file.replaceAll('.','\\.')+' --browser \\$\\{\\{ matrix\\.browser \\}\\} --root release-candidate-test-results/dist').test(job));
+ok('both production engines exercise R7 real issue/package layouts and public reload idempotency',r7ActualArtifactCheck(operations));
+ok('R7 artifact gate rejects no-op reload regression',!r7ActualArtifactCheck(operations.replace('run: python scripts/public_booking_idempotency_qa.py','run: echo scripts/public_booking_idempotency_qa.py')));
 const deliveryChecks=job=>/if: matrix\.width == 440\n\s+run: \|\n\s+python scripts\/delivery_zones_qa\.py[^\n]*--root release-candidate-test-results\/dist[^\n]*\n\s+python scripts\/public_address_qa\.py[^\n]*--delivery-v2/.test(job);
 ok('both engines run delivery calculator and v2 booking on the reviewed artifact',deliveryChecks(operations));
 ok('delivery gate rejects a run with the v2 booking exercise removed',!deliveryChecks(operations.replace(' --delivery-v2','')));
 const deliverySqlCheck=yaml=>/VACLEANER_PGLITE_MODULE="[^"\n]+" node scripts\/test-delivery-quote-write-sql\.mjs/.test(yaml);
 ok('validate includes the real delivery migration integration test',deliverySqlCheck(workflow));
 ok('delivery SQL gate rejects a no-op test command',!deliverySqlCheck(workflow.replace('node scripts/test-delivery-quote-write-sql.mjs','echo scripts/test-delivery-quote-write-sql.mjs')));
+const statusSqlCheck=yaml=>/VACLEANER_PGLITE_MODULE="[^"\n]+" node scripts\/test-status-correction-atomic-sql\.mjs/.test(workflowJob(yaml,'validate'));
+ok('validate runs actual status-correction SQL transaction failure/retry regression',statusSqlCheck(workflow));
+ok('status-correction SQL gate rejects a no-op test command',!statusSqlCheck(workflow.replace('node scripts/test-status-correction-atomic-sql.mjs','echo scripts/test-status-correction-atomic-sql.mjs')));
 
 ok('both production mobile engines test the real worker against immutable stable46',operations.includes('ref: 15bf61dc4da4cf63405a25887353e6ec7178dce8')&&operations.includes('python scripts/pwa_cache_qa.py --root release-candidate-test-results/dist --browser ${{ matrix.browser }} --width 440')&&operations.includes('--stable-root stable-reference-test-results/source/dist'));
 ok('both production engines retain the current read freshness, feedback, focus and route UI gates',['admin_ui_feedback_qa.py','admin_detail_live_refresh_qa.py','admin_calendar_controls_qa.py','admin_settings_focus_stepper_qa.py','admin_route_refresh_qa.py'].every(file=>operations.includes(`python scripts/${file} --root release-candidate-test-results/dist --browser \${{ matrix.browser }}`)));
@@ -168,8 +175,10 @@ const consumerMutations=[
   ['missing engine success predicate',s=>s.replace("needs.engines.result == 'success' && ",'')],
   ['missing deployment dependency',s=>s.replace('needs: [validate, engines, operations, readiness]','needs: [validate, operations, readiness]')],
   ['missing readiness dependency',s=>s.replace('needs: [validate, engines, operations, readiness]','needs: [validate, engines, operations]')],
-  ['unsafe deployment event',s=>s.replace("github.event_name == 'push'","github.event_name == 'pull_request'")],
-  ['unsafe deployment ref',s=>s.replace("github.ref == 'refs/heads/main'","github.ref != 'refs/heads/main'")],
+  ['unsafe deployment event',s=>s.replace("always() && github.event_name == 'push'","always() && github.event_name == 'pull_request'")],
+  ['unsafe deployment ref',s=>s.replace("always() && github.event_name == 'push' && github.ref == 'refs/heads/main'","always() && github.event_name == 'push' && github.ref != 'refs/heads/main'")],
+  ['main receipt bypass flag',s=>s.replace('npm run verify:production-artifact -- --require-approval','npm run verify:production-artifact')],
+  ['disabled main approval condition',s=>s.replace("REQUIRE_APPROVED_RECEIPT: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}","REQUIRE_APPROVED_RECEIPT: false")],
   ['wrong deployment artifact',s=>s.replace('artifact_name: production-pages','artifact_name: github-pages')],
 ];
 for(const [label,mutate] of consumerMutations){

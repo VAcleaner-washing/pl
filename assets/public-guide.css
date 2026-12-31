@@ -398,3 +398,8 @@ html.vq-standalone-page .vq-progress__meta{
   .vq-question--zones .vq-option.has-icon{grid-template-columns:32px minmax(0,1fr) 24px}
   .vq-question--zones .vq-option strong,.vq-question--zones .vq-option small{overflow-wrap:anywhere}
 }
+
+/* PUBVIS-006: the existing one-line quiz progress must fit at 320px. */
+@media(max-width:360px){
+  html.vq-standalone-page .vq-progress__meta{font-size:10px;letter-spacing:.02em}
+}

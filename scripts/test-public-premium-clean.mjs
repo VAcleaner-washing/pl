@@ -71,6 +71,27 @@ for(const ext of ['ts','deploy.js']){
  exactDb.tables.vacleaner_bookings[0].hold_expires_at='2000-01-01T00:00:00Z';
  assert.equal((await exactRun(nextMorning)).body.available,true);
  console.log('PASS '+ext+' public exact morning blocked, evening available, expired hold released');
+ // Same real route as the public booking page: an unreturned issued rental
+ // cannot advertise another free reservation or nearest date after its deadline.
+ const overdue=exactDb.tables.vacleaner_bookings[0];
+ overdue.status='issued';
+ overdue.start_at='2000-01-01T08:00:00Z';overdue.end_at='2000-01-02T08:00:00Z';
+ overdue.start_date='2000-01-01';overdue.return_date='2000-01-02';
+ delete overdue.hold_expires_at;
+ const tomorrow=new Date(config.exactBusinessNow()+86400000).toISOString().slice(0,10);
+ const following=new Date(config.exactBusinessNow()+2*86400000).toISOString().slice(0,10);
+ const futureRequest={...nextMorning,startDate:tomorrow,returnDate:following};
+ let overdueAnswer=await exactRun(futureRequest);
+ assert.equal(overdueAnswer.status,200);assert.equal(overdueAnswer.body.available,false);
+ assert.equal(overdueAnswer.body.remaining.puzzi,0);assert.equal(overdueAnswer.body.nextAvailable,null);
+ const blockedCreate=await exactRun({...futureRequest,action:'create'});
+ assert.equal(blockedCreate.status,409);assert.equal(blockedCreate.body.error,'not_available');
+ assert.equal(exactDb.tables.vacleaner_bookings.length,1);
+ overdue.status='completed';
+ overdueAnswer=await exactRun(futureRequest);
+ assert.equal(overdueAnswer.status,200);assert.equal(overdueAnswer.body.available,true);assert.equal(overdueAnswer.body.remaining.puzzi,1);
+ console.log('PASS '+ext+' public availability/create/nearest date respect overdue issued occupancy; completion releases');
+
 
  for(const [startDate,returnDate,returnWindow,price,deposit] of [['2026-12-22','2026-12-23','morning',1700,2000],['2026-12-26','2026-12-27','morning',1800,2000],['2026-12-26','2026-12-27','evening',2900,3000]]){
   const r=await run({...base,startDate,returnDate,returnWindow});assert.equal(r.status,200,JSON.stringify(r.body));assert.equal(r.body.available,true);assert.equal(r.body.estimate.baseAmount,price);assert.equal(r.body.estimate.depositAmount,deposit);assert.equal(r.body.estimate.prepaymentAmount,200);assert.deepEqual(r.body.remaining,{puzzi:1,sc2:1,abir:1});
@@ -226,4 +247,41 @@ for(const ext of ['ts','deploy.js']){
  assert.equal(concurrent.tables.vacleaner_bookings.length,1);
  assert.equal(concurrent.tables.vacleaner_booking_resources.length,3);
  console.log('PASS '+ext+' no successful response on unfinished/failed create; committed retry once; legacy unverified fail closed; concurrent success returns one booking');
+}
+
+// Independent-audit privacy regression: ordinary quote endpoints must not
+// leak someone's exact history by changing the action away from the existing
+// rate-limited loyalty lookup. Preserve the correct tier/discount for quotes.
+for(const ext of ['ts','deploy.js']){
+ const db=database(fixture()),call=handler('supabase/functions/vacleaner-booking-v5/index.'+ext,db);
+ const phone='0500000002',normalized='+380500000002';
+ for(let number=0;number<4;number++)db.tables.vacleaner_bookings.push({customer_phone:normalized,status:'completed',return_date:'2026-12-15'});
+ const counts=new Map(),oldRpc=db.rpc;
+ db.rpc=async(name,args)=>{
+  if(name!=='consume_public_endpoint_rate_limit')return oldRpc(name,args);
+  const key=args.p_scope+':'+args.p_ip_hash;
+  const count=(counts.get(key)||0)+1;counts.set(key,count);
+  return {data:count<=args.p_limit,error:null};
+ };
+ for(const action of ['availability','promo_lookup']){
+  const r=await call({...base,action,customerPhone:phone});
+  assert.equal(r.status,200,JSON.stringify(r.body));
+  assert.deepEqual(r.body.estimate.loyalty,{level:'Regular',percent:5});
+  assert.equal(r.body.estimate.loyaltyDiscountAmount,85);
+  assert.equal(r.body.estimate.baseAmount,1615);
+  assert.ok(!JSON.stringify(r.body).includes('completedOrders'));
+ }
+ for(let number=0;number<10;number++){
+  const r=await call({action:'loyalty_lookup',customerPhone:phone});
+  assert.equal(r.status,200,JSON.stringify(r.body));
+  assert.deepEqual(r.body.loyalty,{level:'Regular',percent:5,completedOrders:4});
+ }
+ const throttled=await call({action:'loyalty_lookup',customerPhone:phone});
+ assert.equal(throttled.status,429);
+ // The bypass formerly returned exact counts even after rate limiting.
+ for(const action of ['availability','promo_lookup']){
+  const r=await call({...base,action,customerPhone:phone});
+  assert.equal(r.status,200);assert.ok(!JSON.stringify(r.body).includes('completedOrders'));
+ }
+ console.log('PASS '+ext+' no unthrottled exact rental count via availability/promo; legitimate loyalty progress and pricing preserved');
 }
