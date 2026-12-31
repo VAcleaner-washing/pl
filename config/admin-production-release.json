@@ -1,10 +1,10 @@
 {
   "version": "4.3.133",
   "build": 4433,
-  "reviewMode": "candidate-only-awaiting-r13-copy-final-acceptance",
+  "reviewMode": "independent-exact-r13-source-artifact-and-owner-approved-release-4433",
   "baselineApplicationSourceCommit": "ccd4bb1b1b8f24d5ea78594f876262fa727b617d",
-  "reviewedCandidateCommit": null,
-  "reviewedCandidateTree": null,
+  "reviewedCandidateCommit": "ab0bd9bb36b0d18525d4043074b8c80efd5d52c2",
+  "reviewedCandidateTree": "61e4a597235e9b4bbc6106fa6ca897009e9b3b6e",
   "candidatePullRequest": 178,
   "applicationFixes": [
     {
@@ -333,21 +333,46 @@
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
   "reviewArchiveSha256": null,
   "artifactEvidence": {
-    "provenance": "Exact locally rebuilt R13 normal Operations artifact after delivery-page copy refinement; hosted R11 does not cover R12/R13.",
-    "workflowRun": null,
+    "provenance": "Exact locally rebuilt R13 after customer copy refinement and matching GitHub CI PR #178; 279-file normal Operations artifact.",
+    "workflowRun": 52976026917,
     "productionPagesArtifactId": null,
     "productionPagesZipSha256": null,
     "reviewEvidenceArtifactId": null,
     "reviewEvidenceZipSha256": null,
     "codexSourceReview": null,
     "independentSourceReview": {
-      "verdict": "PENDING",
-      "codeVerdict": "PENDING",
-      "visualVerdict": "PENDING",
-      "scope": "R13 corrections and owner-requested delivery-page copy refinement; exact copy review, physical iPhone, and hosted CI pending."
+      "method": "Independent Sol 6.2 High (gpt-6.2-sol) final copy-only review, prior independent R13 code and visual review; no claim external Claude approved final R13.",
+      "verdict": "APPROVE",
+      "codeVerdict": "APPROVE",
+      "visualVerdict": "APPROVE",
+      "reviewedCandidateCommit": "ab0bd9bb36b0d18525d4043074b8c80efd5d52c2",
+      "reviewedCandidateTree": "61e4a597235e9b4bbc6106fa6ca897009e9b3b6e",
+      "reviewedSourceTreeSha256": "7f1b3d112c86e13839c2e1640eeb1f0529fadce28ea356394f1e3776b2fd5d8d",
+      "reviewedChanges": "Exact final R13 copy-only candidate ab0bd9bb and full artifact digest verified; CODE APPROVE, VISUAL APPROVE, 390px Chromium/WebKit text readability; unchanged financial logic; SEO 529/529. Prior independent R13 corrections approved on b8062e28; remaining physical/CI/release gates subsequently satisfied.",
+      "remoteEquivalentReviewedCommit": "66bf072fb4534aa7d24bd58fe3e9b13280d56385"
+    },
+    "hostedPullRequestCheck": {
+      "headCommit": "66bf072fb4534aa7d24bd58fe3e9b13280d56385",
+      "tree": "61e4a597235e9b4bbc6106fa6ca897009e9b3b6e",
+      "pagesRun": 52976026917,
+      "roadmapRun": 52976026918,
+      "conclusion": "SUCCESS",
+      "productionDeploy": "skipped as expected on PR"
+    },
+    "ownerAcceptance": {
+      "date": "2026-12-31",
+      "timeKyiv": "16:29",
+      "explicitSelection": "Так, iPhone ОК, реліз 4433",
+      "scope": "Physical iPhone accepted; release in planned order migrations → Edge → Pages, new tariffs remain OFF."
+    },
+    "backendRelease": {
+      "migrationHistory": "8/8 exact approved SQL, one verified history-only repair after connector duplicate timestamp; 9/9 function bodies and service-role-only ACL, 2/2 triggers, constraints verified.",
+      "edgeRuntime": "9/9 required functions active; all 24 reachable files verified exact; unused extension pricing.mjs pruned by Supabase bundler.",
+      "futureActivationBlocker": "Live reminders-v1 v12 intentionally preserved due pre-existing drift; v2 pending-notification text is not deployed and needs independent parity resolution before v2 activation.",
+      "liveSmoke": "Settings 4.3.133 legacy rates unchanged, no deliveryPolicy; delivery_quote rejected 409 OFF; anonymous one-day pickup estimate 700 UAH, delivery 0, no v2 or loyalty-count leakage. No customer transactions."
     }
   },
-  "releaseGatePolicy": "HOLD: independent CODE and VISUAL APPROVE bound to exact source tree, final hosted CI, verified migration then Edge then Pages, physical iPhone and owner authorization. No merge/deploy/flag activation/production writes.",
+  "releaseGatePolicy": "Owner explicitly accepted physical iPhone preview and authorized 4433 release at 16:29 Kyiv on 31 Dec 2026 with new tariffs OFF. Final exact-source independent CODE/VISUAL and PR hosted CI PASS. Database then required Edge verified before Pages. Main push must pass all ordinary production readiness gates; no bypass, rerun or flag activation. Release success remains pending actual Pages deployment and readback.",
   "privateLabOrR4OriginInstallation": "prohibited",
   "preservedProductDecision": "Two-finger pinch zoom remains blocked as explicitly required by the owner.",
   "integratedPullRequests": [
@@ -433,6 +458,6 @@
   },
   "candidateApplicationCommit": "d03d837698979814280c426deb7bd88b5f70e232",
   "candidateApplicationTree": "7a01d940e4a7ce76cbe973213b2171e7b2806301",
-  "reviewedSourceTreeSha256": null,
+  "reviewedSourceTreeSha256": "7f1b3d112c86e13839c2e1640eeb1f0529fadce28ea356394f1e3776b2fd5d8d",
   "candidateSourceTreeSha256": "7f1b3d112c86e13839c2e1640eeb1f0529fadce28ea356394f1e3776b2fd5d8d"
 }
