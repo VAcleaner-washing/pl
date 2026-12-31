@@ -29,7 +29,7 @@ def exercise(browser, width, modes=None):
   option=page.locator('.vac-address-list [role=option]');expect(option).to_be_visible(timeout=5000)
   box=page.evaluate("""selector=>{const r=document.querySelector(selector).getBoundingClientRect(),l=document.querySelector('.vac-address-list').getBoundingClientRect();return {input:r.toJSON(),list:l.toJSON(),top:visualViewport.offsetTop,bottom:visualViewport.offsetTop+visualViewport.height,portal:document.querySelector('.vac-address-list').parentElement===document.body}}""",SELECTORS[mode])
   assert abs(box['input']['top']-box['list']['bottom']-6)<=2 and box['list']['height']<100,(width,mode,box)
-  expected='rgb(16, 24, 28)' if mode=='admin' else 'rgb(244, 239, 232)'
+  expected='rgb(16, 24, 28)' if mode=='admin' else 'rgb(233, 223, 206)'
   assert page.locator('.vac-address-list').evaluate('el=>getComputedStyle(el).backgroundColor')==expected
   if mode!='admin':
    assert page.locator('.mobile-booking').evaluate('el=>getComputedStyle(el).visibility')=='hidden'

@@ -7669,3 +7669,9 @@ html.keyboard-open #layer .modal .admin-screen-back{top:10px}
    the left label may use additional lines instead. */
 .issue-form .issue-only-live>div:not(.balance)>span{min-width:0}
 .issue-form .issue-only-live>div:not(.balance)>strong{flex:0 0 auto;white-space:nowrap}
+
+/* Address selection has ended; repair a stale iOS PWA layout height only for
+   that booking modal, never while an editable control is focused. */
+@media(max-width:900px){
+  html:not(.keyboard-open) #layer .modal[data-address-viewport-recovered]{top:0;bottom:auto;height:var(--address-recovered-viewport-height);max-height:var(--address-recovered-viewport-height)}
+}

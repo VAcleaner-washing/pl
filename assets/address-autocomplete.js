@@ -5,6 +5,15 @@ const APIKEY='sb_publishable_-UdAKDf5jzIP6N9rBp927g_VhyJKeog';
 const DETAILS_SEPARATOR=' · ';
 const attached=new WeakMap();
 let activeAdmin=null,activePublic=null,activeCalculator=null,publicReady=false;
+let pageFullViewport={width:0,height:0};
+function publicKeyboardOpen(){
+  const vv=window.visualViewport,layout=Math.max(innerHeight,document.documentElement.clientHeight),focused=document.activeElement?.matches?.('.booking-delivery-address input,#delivery-check-address');
+  if(Math.abs(innerWidth-pageFullViewport.width)>2)pageFullViewport={width:innerWidth,height:layout};
+  if(!focused&&(!vv||pageFullViewport.height-vv.height<100))pageFullViewport.height=layout;
+  return Boolean(focused&&vv&&Math.max(layout,pageFullViewport.height)-vv.height>100);
+}
+function syncPublicAddressKeyboard(){document.documentElement.classList.toggle('vac-public-address-keyboard',publicKeyboardOpen()&&Boolean(document.activeElement?.closest?.('.booking-delivery-address')))}
+
 
 const nativeValueSetter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set;
 function setInputValue(input,value){
@@ -117,7 +126,7 @@ function setStatus(ctx,type,text,showAttribution=true){
 }
 function restoreList(ctx){
   if(!ctx.list.classList.contains('vac-address-list-viewport'))return;
-  ctx.list.classList.remove('vac-address-list-viewport','vac-address-list-modal');ctx.list.removeAttribute('style');
+  ctx.list.classList.remove('vac-address-list-viewport','vac-address-list-modal','vac-address-list-page');ctx.list.removeAttribute('style');
   if(ctx.wrap.isConnected)ctx.wrap.appendChild(ctx.list);else ctx.list.remove();
 }
 function closeList(ctx){
@@ -128,7 +137,7 @@ function positionList(ctx){
   if(!ctx.input.isConnected){closeList(ctx);return}
   if(!window.matchMedia('(max-width:900px)').matches){if(ctx.viewportSuppressed){ctx.viewportSuppressed=false;ctx.list.hidden=false;ctx.input.setAttribute('aria-expanded','true')}restoreList(ctx);return}
   const vv=window.visualViewport,r=ctx.input.getBoundingClientRect(),margin=6;
-  const keyboard=Boolean(vv&&Math.max(innerHeight,document.documentElement.clientHeight)-vv.height>100)||document.documentElement.classList.contains('keyboard-open');
+  const keyboard=(ctx.mode!=='admin'&&publicKeyboardOpen())||Boolean(vv&&Math.max(innerHeight,document.documentElement.clientHeight)-vv.height>100)||document.documentElement.classList.contains('keyboard-open');
   // The installed iOS admin modal already follows the keyboard's viewport.
   // Keep the popup in its own positioned modal card, outside the scrolling
   // fields, rather than mixing a body-fixed popup with Safari's panned viewport.
@@ -159,6 +168,10 @@ function positionList(ctx){
   const portal=card||document.body;
   ctx.list.classList.add('vac-address-list-viewport');
   ctx.list.classList.toggle('vac-address-list-modal',Boolean(card));
+  // On a panned iOS page, body-fixed layers may be shifted by the browser
+  // after getBoundingClientRect; document-absolute coordinates move with the
+  // input. Keep outside clipped form ancestors, measure the actual origin.
+  ctx.list.classList.toggle('vac-address-list-page',ctx.mode!=='admin');
   if(ctx.list.parentElement!==portal)portal.appendChild(ctx.list);
   const width=Math.min(r.width,vw-margin*2);
   // Measure actual CSS positioning origin, not an assumed viewport offset.
@@ -179,17 +192,25 @@ function positionList(ctx){
   ctx.list.style.top=(desired-origin.top)+'px';
 }
 let positionFrame=0;
-function repositionLists(){if(positionFrame)return;positionFrame=requestAnimationFrame(()=>{positionFrame=0;for(const ctx of [activeAdmin,activePublic,activeCalculator])if(ctx&&(!ctx.list.hidden||ctx.viewportSuppressed))positionList(ctx)})}
+function repositionLists(){if(positionFrame)return;positionFrame=requestAnimationFrame(()=>{positionFrame=0;syncPublicAddressKeyboard();for(const ctx of [activeAdmin,activePublic,activeCalculator])if(ctx&&(!ctx.list.hidden||ctx.viewportSuppressed))positionList(ctx)})}
 window.addEventListener('resize',repositionLists,{passive:true});
 window.addEventListener('scroll',repositionLists,{capture:true,passive:true});
 window.visualViewport?.addEventListener('resize',repositionLists,{passive:true});
 window.visualViewport?.addEventListener('scroll',repositionLists,{passive:true});
+document.addEventListener('focusin',repositionLists);document.addEventListener('focusout',repositionLists);
 function renderList(ctx,items){
   ctx.items=items||[];ctx.active=-1;ctx.viewportSuppressed=false;
   if(!ctx.items.length){closeList(ctx);return}
   ctx.list.innerHTML=ctx.items.map((item,i)=>`<button type="button" role="option" data-vac-address-index="${i}" aria-selected="false"><strong>${esc(item.label)}</strong>${item.meta?`<small>${esc(item.meta)}</small>`:''}</button>`).join('');
   ctx.list.hidden=false;ctx.input.setAttribute('aria-expanded','true');positionList(ctx);
-  ctx.list.querySelectorAll('[data-vac-address-index]').forEach(btn=>{btn.addEventListener('mousedown',e=>{e.preventDefault();selectItem(ctx,Number(btn.dataset.vacAddressIndex))});btn.addEventListener('click',()=>selectItem(ctx,Number(btn.dataset.vacAddressIndex)))});
+  ctx.list.querySelectorAll('[data-vac-address-index]').forEach(btn=>{
+    // Keep keyboard focus on the address during a touch. Select once on click,
+    // not while the pointer is still down and removing the target under it.
+    const mobileAdmin=(ctx.mode!=='admin'||ctx.input.closest('#bookingForm'))&&window.matchMedia('(max-width:900px)').matches;
+    if(mobileAdmin)btn.addEventListener('pointerdown',e=>{if(e.isPrimary)e.preventDefault()});
+    btn.addEventListener('mousedown',e=>{e.preventDefault();if(!mobileAdmin)selectItem(ctx,Number(btn.dataset.vacAddressIndex))});
+    btn.addEventListener('click',()=>selectItem(ctx,Number(btn.dataset.vacAddressIndex)));
+  });
 }
 
 function normalizeSettlement(value) {
@@ -306,6 +327,8 @@ async function hydrateDistanceQuote(ctx,item){
 }
 function selectItem(ctx,index){
   const item=ctx.items[index];if(!item)return;
+  const bookingScroll=ctx.mode==='admin'&&ctx.input.closest?.('#bookingForm')&&window.matchMedia('(max-width:900px)').matches?ctx.input.closest('.booking-form-scroll'):null;
+  const bookingScrollTop=bookingScroll?.scrollTop;
   ctx.abort?.abort();ctx.quoteAbort?.abort();ctx.quoteAbort=null;clearTimeout(ctx.timer);
   ctx.registryAttribution=item.provider==='poltava_municipal_registry';
   // A pasted address can contain the separate entrance/orientation suffix.
@@ -350,9 +373,14 @@ function selectItem(ctx,index){
     ctx.input.dispatchEvent(new Event('input',{bubbles:true}));
     ctx.input.dispatchEvent(new Event('change',{bubbles:true}));
     ctx.setting=false;
-    ctx.details?.focus();
+    if(bookingScroll){
+      // A completed address does not move the operator to another field.
+      // Dismiss the keyboard once; the PWA owns its settled viewport/anchor.
+      ctx.input.blur();bookingScroll.scrollTop=bookingScrollTop;
+      ctx.input.dispatchEvent(new CustomEvent('vacleaner:admin-address-commit',{bubbles:true,detail:{scrollTop:bookingScrollTop}}));
+    }else if(ctx.mode==='public'&&typeof window!=='undefined'&&window.matchMedia('(max-width:900px)').matches)ctx.input.blur();else ctx.details?.focus();
   }
-  else{clearMeta(ctx.input);setStatus(ctx,'hint','Вулицю знайшли — допишіть номер будинку.');closeList(ctx);ctx.input.focus();const len=ctx.input.value.length;ctx.input.setSelectionRange?.(len,len)}
+  else{clearMeta(ctx.input);setStatus(ctx,'hint','Вулицю знайшли — допишіть номер будинку.');closeList(ctx);if(bookingScroll){if(document.activeElement!==ctx.input)ctx.input.focus({preventScroll:true});bookingScroll.scrollTop=bookingScrollTop}else ctx.input.focus();const len=ctx.input.value.length;ctx.input.setSelectionRange?.(len,len)}
 }
 function setActive(ctx,index){
   const buttons=[...ctx.list.querySelectorAll('[role="option"]')];if(!buttons.length)return;

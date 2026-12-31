@@ -10,13 +10,15 @@ const end = source.indexOf('function removePwaUpdatePrompt(', start);
 assert(start >= 0 && end > start, 'Actual focus/viewport implementation is present');
 const mark = source.match(/const markUserAction=event=>\{[^\n]+?\};/)?.[0];
 assert(mark, 'Actual trusted interaction counter is present');
+const editable = source.match(/const isPwaEditable=target=>[^\n]+;/)?.[0];
+assert(editable, 'Actual editable-control guard is present');
 const results = [];
 function harness() {
   const callbacks = [], handlers = new Map(), calls = [], properties = new Map();
   let viewportSyncs = 0;
   class Element {
     constructor(name, top = -200) {this.name = name; this.top = top;}
-    matches(selector) {return selector.includes('input');}
+    matches(selector) {return !selector.includes('#bookingForm') && selector.includes('input');}
     getBoundingClientRect() {return {top:this.top,bottom:this.top+50};}
     closest() {return null;}
     scrollIntoView(options) {calls.push({name:this.name,options}); this.top = 120;}
@@ -32,7 +34,7 @@ function harness() {
     setTimeout:(callback,delay) => {callbacks.push({callback,delay});return callbacks.length;},
     syncDisplayMode() {},syncPwaViewport() {viewportSyncs++;},
   });
-  vm.runInContext('let userActionVersion=0,pwaKeyboardLatched=false;' + mark + '\n' +
+  vm.runInContext('let userActionVersion=0,pwaKeyboardLatched=false,addressKeyboardSession=null,lastFullViewport=0;' + editable + '\n' + mark + '\n' +
     source.slice(start, end) + ';initPwaViewport();globalThis.mark=markUserAction;', context);
   return {phone,last,document,calls,context,
     focus(target = phone) {document.activeElement=target;handlers.get('focusin')({target});},

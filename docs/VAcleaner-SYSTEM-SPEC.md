@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.134
-**Baseline build:** 4434
+**Baseline version:** 4.3.135
+**Baseline build:** 4435
 **Останнє оновлення:** 2026-12-31
 **Власник логіки:** VAcleaner  
 
@@ -7464,3 +7464,22 @@ Normal Operations на точному candidate запускає `admin_payment_
 
 ### TESTS
 - Baseline reproduces 216px wrong gap; corrected actual modal 6px, street and 3-А selection. Local shared keyboard viewport tests Chromium/WebKit 18/18; actual modal tests on both engines; exact hosted CI and independent source/artifact approval remain separate required release gates. Physical acceptance is limited to the exact private test candidate.
+
+# Change record — v4.3.135 (4435) — complete address keyboard lifecycle
+
+### ADDED
+- Actual public booking and delivery-calculator keyboard regressions in the existing normal-operation CI matrix, with synthetic isolated I/O, real wizard controls and both browser engines.
+
+### CHANGED
+- Public suggestion cards retain the existing premium warm palette with a stronger gold border, readable text and active/focus states. Public booking guidance and optional detail placeholder use readable contrast; the fixed summary is temporarily hidden while the address/detail keyboard is active, then returns on blur.
+
+### FIXED
+- In mobile admin bookings, select the street while keeping address focus; select the exact house without automatically focusing another field or jumping to passport data. Restore the same modal scroll position and full-height footer after keyboard dismissal, including stale Safari visualViewport, within a bounded blur-only recovery. Preserve deliberate user scroll/focus and Back/Next.
+- Public booking and calculator options use a measured document-absolute portal while the mobile keyboard is open. The selected building is not lost when tapping its option, and the public booking form does not automatically move to the optional entrance field.
+
+### PRESERVED
+- Delivery zone policy, quote verification and unknown/ambiguous manual pricing remain unchanged. Sobornosti 45 has duplicate OSM objects; without authoritative exact coordinates, do not invent a route, auto-price or change data. No runtime Edge deployment, SQL replay, tariff change, or customer write. Standard generated version markers and cache invalidation only.
+- Physical iPhone test preview v9 is owner-only; actual device acceptance and owner authorization remain pending.
+
+### TESTS
+- Baseline reproduction: automatic entrance focus and short modal after stale viewport. Local browser QA of exact candidate assets: actual admin 6/6, shared keyboard 18/18, actual public calculator 4/4, public booking 2/2, municipal 28/28. Test fixtures model keyboard pan and stale dimensions, not native iOS. Repeat targeted actual built checks; hosted CI and independent exact artifact acceptance are separate release gates.

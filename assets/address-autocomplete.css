@@ -37,8 +37,19 @@
 .vac-address-list.vac-address-list-modal{position:absolute;z-index:30}
 .vac-address-list-viewport button{min-height:44px}
 
-/* Public address suggestions retain their light surface when portalled to body. */
-.vac-address-list.vac-address-list-light{background:#f4efe8;border-color:rgba(122,87,42,.28);box-shadow:0 12px 32px rgba(39,32,24,.17);color:#20201e}
-.vac-address-list-light button{color:#20201e}
-.vac-address-list-light small{color:#655c50}
-.vac-address-list-light button:hover,.vac-address-list-light button.active{background:rgba(181,141,89,.16)}
+/* Public suggestion has a distinct warm-cream surface and gold boundary. */
+.vac-address-list.vac-address-list-light{background:#e9dfce;border-color:#8b6b38;box-shadow:0 10px 28px rgba(63,44,22,.20);color:#24201b}
+.vac-address-list-light button{color:#24201b;min-height:44px}
+.vac-address-list-light small{color:#554b40}
+.vac-address-list-light button+button{border-top:1px solid rgba(122,87,42,.18)}
+.vac-address-list-light button:hover,.vac-address-list-light button.active,.vac-address-list-light button:active{background:#dac8a9}
+.vac-address-list-light button:focus-visible{outline:2px solid #80602b;outline-offset:-2px;background:#dac8a9}
+
+/* Public page keyboard: document-anchored suggestion, never a panned fixed layer. */
+.vac-address-list.vac-address-list-page{position:absolute}
+.booking-delivery-address .vac-address-status{color:#554b40}
+.booking-delivery-address .vac-address-status a{color:#685d4f}
+.booking-delivery-address .vac-address-status.ok{color:#286b4c}
+.booking-delivery-address .vac-address-status.error{color:#a33333}
+.booking-delivery-address .vac-address-details input::placeholder{font-weight:400;color:#68635b}
+@media(max-width:620px){html.vac-public-address-keyboard .booking-mobile-summary{visibility:hidden!important;pointer-events:none!important;transition:none!important}}
