@@ -7675,3 +7675,47 @@ html.keyboard-open #layer .modal .admin-screen-back{top:10px}
 @media(max-width:900px){
   html:not(.keyboard-open) #layer .modal[data-address-viewport-recovered]{top:0;bottom:auto;height:var(--address-recovered-viewport-height);max-height:var(--address-recovered-viewport-height)}
 }
+
+/* Manager read-only delivery quote: existing modal chrome, no new view. */
+.delivery-quick-trigger{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;white-space:nowrap;border-color:rgba(214,164,95,.42);color:var(--gold-2)}
+.delivery-quick-trigger svg{width:19px;height:19px;flex:0 0 19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:901px) and (max-width:1150px){.delivery-quick-trigger span{display:none}.delivery-quick-trigger{min-width:44px;padding:0 10px}}
+@media(max-width:900px){.delivery-quick-trigger{display:none!important}.mobile-more-grid .mobile-more-quick-delivery{grid-column:1/-1;border-color:rgba(214,164,95,.38);background:rgba(214,164,95,.09);color:#f1cb82;font-size:13px}}
+@media(min-width:901px){.modal-card:has(.admin-delivery-quick-form){width:min(560px,calc(100vw - 32px));height:min(540px,calc(100dvh - 32px))}}
+.admin-delivery-quick-form .delivery-quick-body{display:flex;flex-direction:column;gap:16px;padding:22px 24px;min-height:0}
+.admin-delivery-quick-form .delivery-quick-address{display:grid;gap:8px;margin:0}
+.admin-delivery-quick-form .delivery-quick-address input{min-height:52px;box-sizing:border-box;width:100%;font-size:16px}
+.delivery-quick-result{border:1px solid rgba(214,164,95,.20);border-radius:16px;background:#11191d;padding:15px;min-height:70px;display:grid;gap:14px}
+.delivery-quick-result[data-state=pending]{border-color:rgba(214,164,95,.42);color:#f1cb82}
+.delivery-quick-result[data-state=confirmed]{border-color:rgba(113,199,159,.38)}
+.delivery-quick-result-message{font-size:14px;line-height:1.5;margin:0;color:var(--muted)}
+.delivery-quick-result[data-state=pending] .delivery-quick-result-message{color:#f1cb82}
+.delivery-quick-route{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 10px;font-size:12px;color:#aeb5b6}
+.delivery-quick-route>span{color:#71c79f;font-weight:600}
+.delivery-quick-prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.delivery-quick-prices section{display:grid;align-content:start;gap:7px;padding:12px 10px;background:#0c1417;border:1px solid rgba(255,255,255,.06);border-radius:12px;min-width:0}
+.delivery-quick-prices section>span{color:#bfc8c8;font-size:12px;line-height:1.35;min-height:2.7em}
+.delivery-quick-prices section>strong{font-size:clamp(18px,5.5vw,24px);color:#f4cd85;white-space:nowrap;line-height:1.1;font-variant-numeric:tabular-nums}
+.delivery-quick-prices section>small{font-size:11px;color:#9ea8a9}
+.admin-delivery-quick-form .delivery-quick-copy{width:100%;min-height:46px;color:#f1cb82;border-color:rgba(214,164,95,.35)}
+.admin-delivery-quick-form .delivery-quick-copy[hidden]{display:none!important}
+.admin-delivery-quick-form>footer .primary{width:100%;min-height:48px}
+@media(max-width:440px){.admin-delivery-quick-form .delivery-quick-body{padding:16px 15px;gap:13px}.delivery-quick-result{padding:12px}.delivery-quick-prices section{padding:11px 8px}}
+/* Single-button footer fills the width instead of inheriting two-action wizard columns. */
+html.native-test .admin-delivery-quick-form>footer,.admin-delivery-quick-form>footer{grid-template-columns:minmax(0,1fr)!important}
+.admin-delivery-quick-form>footer .primary{white-space:nowrap;font-size:14px!important}
+@media(max-width:900px){html.native-test #mobileMoreMenu .mobile-more-grid button.mobile-more-quick-delivery{grid-column:1/-1;grid-template-columns:30px minmax(0,1fr) 18px;grid-template-rows:auto;gap:10px;align-items:center;min-height:60px;padding:10px 12px;border-color:rgba(214,164,95,.38);background:linear-gradient(145deg,#25251f,#171d1e)}html.native-test #mobileMoreMenu .mobile-more-grid button.mobile-more-quick-delivery span{grid-column:2;grid-row:1}html.native-test #mobileMoreMenu .mobile-more-grid button.mobile-more-quick-delivery::after{grid-column:3;grid-row:1}}
+@media(max-width:900px){html.native-test #layer #delivery-check.admin-delivery-quick-form>footer{grid-template-columns:minmax(0,1fr)!important;position:relative!important;inset:auto!important}html.native-test #layer #delivery-check.admin-delivery-quick-form>footer .primary{grid-column:1/-1;justify-self:stretch;width:100%!important;white-space:nowrap}}
+
+/* Quick quote is an opaque native screen, not a translucent shortened dialog.
+   Only this read-only mobile screen hides the underlying live booking content. */
+@media(max-width:900px){
+ html:has(#layer .admin-delivery-quick-form),html:has(#layer .admin-delivery-quick-form) body{background:#0b1216!important}
+ html:has(#layer .admin-delivery-quick-form) #adminMount,html:has(#layer .admin-delivery-quick-form) .mobile-nav{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+ html #layer .modal:has(#delivery-check.admin-delivery-quick-form){padding:0!important;background:#0b1216!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ html #layer .modal:has(#delivery-check.admin-delivery-quick-form)>.modal-card{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;max-height:100%!important;border-radius:0!important;background:#0b1216!important;overflow:hidden!important}
+ html #layer #delivery-check.admin-delivery-quick-form{position:relative!important;inset:auto!important;width:100%!important;height:100%!important;max-height:100%!important;min-height:0!important;display:grid!important;grid-template-rows:auto minmax(0,1fr) auto!important;overflow:hidden!important;background:#0b1216!important}
+ html:not(.keyboard-open) #layer .modal[data-address-viewport-recovered]:has(#delivery-check.admin-delivery-quick-form){top:0!important;bottom:auto!important;height:var(--address-recovered-viewport-height)!important;max-height:var(--address-recovered-viewport-height)!important}
+ html #layer #delivery-check.admin-delivery-quick-form>.booking-form-scroll{min-height:0!important;max-height:none!important;height:auto!important;overflow-y:auto!important}
+}
+html #layer #delivery-check.admin-delivery-quick-form #delivery-check-address:focus,html #layer #delivery-check.admin-delivery-quick-form #delivery-check-address:focus-visible{outline:2px solid #e6ba6a!important;outline-offset:2px!important;border-color:#bd9454!important;box-shadow:none!important;caret-color:#e6ba6a}

@@ -121,8 +121,16 @@ function isDeliveryContext(ctx){
 }
 function setStatus(ctx,type,text,showAttribution=true){
   if(!ctx.status)return;
-  ctx.status.className=`vac-address-status ${type||''}`.trim();
-  ctx.status.innerHTML=`<span>${esc(text)}</span>${showAttribution?(ctx.registryAttribution?'<a href="https://mbk.rada-poltava.gov.ua/" target="_blank" rel="noopener noreferrer">Адресний реєстр Полтави</a> ':'')+'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>':''}`;
+  const manager=ctx.mode==='admin'||ctx.adminCalculator;
+  const verified=manager&&ctx.input.dataset.vacAddressSelected==='1'&&ctx.selected===String(ctx.input.value||'').trim();
+  const unresolved=manager&&!verified&&(type==='manual'||(type==='hint'&&text.includes('Менеджер уточнить')));
+  let copy=`<span>${esc(text)}</span>`;
+  if(verified){
+    const detail=ctx.adminCalculator?'':type==='loading'?'Розраховуємо маршрут…':type==='manual'?'Маршрут або вартість доставки не підтверджено. Погодьте вартість вручну.':text.replace(/^Адресу знайдено[.]?\s*/,'');
+    copy=`<span class="manager-address-copy"><strong>Адресу підтверджено</strong>${detail?`<small class="${type==='manual'?'is-unresolved':''}">${esc(detail)}</small>`:''}</span>`;
+  }else if(unresolved)copy='<span class="manager-address-copy"><strong>Адресу не підтверджено</strong><small>Перевірте адресу або погодьте вартість доставки вручну.</small></span>';
+  ctx.status.className=`vac-address-status ${type||''}${verified?' manager-address-confirmed':unresolved?' manager-address-unconfirmed':''}`.trim();
+  ctx.status.innerHTML=`${copy}${showAttribution?(ctx.registryAttribution?'<a href="https://mbk.rada-poltava.gov.ua/" target="_blank" rel="noopener noreferrer">Адресний реєстр Полтави</a> ':'')+'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>':''}`;
 }
 function restoreList(ctx){
   if(!ctx.list.classList.contains('vac-address-list-viewport'))return;
@@ -141,7 +149,7 @@ function positionList(ctx){
   // The installed iOS admin modal already follows the keyboard's viewport.
   // Keep the popup in its own positioned modal card, outside the scrolling
   // fields, rather than mixing a body-fixed popup with Safari's panned viewport.
-  const card=ctx.mode==='admin'&&keyboard?ctx.input.closest('.modal-card'):null;
+  const card=(ctx.mode==='admin'||ctx.adminCalculator)&&keyboard?ctx.input.closest('.modal-card'):null;
   let top=vv?.offsetTop||0,left=vv?.offsetLeft||0,bottom=top+(vv?.height||innerHeight),right=left+(vv?.width||innerWidth);
   if(card){
     const bounds=card.getBoundingClientRect();
@@ -171,7 +179,7 @@ function positionList(ctx){
   // On a panned iOS page, body-fixed layers may be shifted by the browser
   // after getBoundingClientRect; document-absolute coordinates move with the
   // input. Keep outside clipped form ancestors, measure the actual origin.
-  ctx.list.classList.toggle('vac-address-list-page',ctx.mode!=='admin');
+  ctx.list.classList.toggle('vac-address-list-page',ctx.mode!=='admin'&&!ctx.adminCalculator);
   if(ctx.list.parentElement!==portal)portal.appendChild(ctx.list);
   const width=Math.min(r.width,vw-margin*2);
   // Measure actual CSS positioning origin, not an assumed viewport offset.
@@ -327,7 +335,7 @@ async function hydrateDistanceQuote(ctx,item){
 }
 function selectItem(ctx,index){
   const item=ctx.items[index];if(!item)return;
-  const bookingScroll=ctx.mode==='admin'&&ctx.input.closest?.('#bookingForm')&&window.matchMedia('(max-width:900px)').matches?ctx.input.closest('.booking-form-scroll'):null;
+  const bookingScroll=((ctx.mode==='admin'&&ctx.input.closest?.('#bookingForm'))||ctx.adminCalculator)&&window.matchMedia('(max-width:900px)').matches?ctx.input.closest('.booking-form-scroll'):null;
   const bookingScrollTop=bookingScroll?.scrollTop;
   ctx.abort?.abort();ctx.quoteAbort?.abort();ctx.quoteAbort=null;clearTimeout(ctx.timer);
   ctx.registryAttribution=item.provider==='poltava_municipal_registry';
@@ -503,7 +511,8 @@ function attach(input,mode){
 
   const wrap=document.createElement('div');wrap.className='vac-address-input-wrap';
   input.parentNode.insertBefore(wrap,input);wrap.appendChild(input);
-  const list=document.createElement('div');list.className='vac-address-list'+(mode==='calculator'||mode==='public'?' vac-address-list-light':'');list.setAttribute('role','listbox');list.hidden=true;wrap.appendChild(list);
+  const adminCalculator=mode==='calculator'&&Boolean(input.closest('.admin-delivery-quick-form'));
+  const list=document.createElement('div');list.className='vac-address-list'+(!adminCalculator&&(mode==='calculator'||mode==='public')?' vac-address-list-light':'');list.setAttribute('role','listbox');list.hidden=true;wrap.appendChild(list);
   const status=document.createElement('div');status.className='vac-address-status hint';wrap.insertAdjacentElement('afterend',status);
   let detailBox=null,details=null;
   if(mode==='public'||mode==='admin'){
@@ -512,17 +521,19 @@ function attach(input,mode){
     status.insertAdjacentElement('afterend',detailBox);
     details=detailBox.querySelector('input');details.value=original.details;
   }
-  const ctx={input,mode,wrap,list,status,detailBox,details,items:[],active:-1,selected:'',selectedDisplay:'',timer:0,abort:null,quoteAbort:null,registryAttribution:false,setting:false};
+  const ctx={input,mode,adminCalculator,wrap,list,status,detailBox,details,items:[],active:-1,selected:'',selectedDisplay:'',timer:0,abort:null,quoteAbort:null,registryAttribution:false,setting:false};
   attached.set(input,ctx);if(mode==='admin')activeAdmin=ctx;else if(mode==='calculator')activeCalculator=ctx;else activePublic=ctx;
   setStatus(ctx,'hint','Введіть вулицю й номер будинку — знайдемо адресу та порахуємо доставку.');
   if(original.base&&hasHouseNumber(original.base))setStatus(ctx,'hint','Збережена адреса. За потреби оберіть її зі списку ще раз.');
   input.addEventListener('input',()=>{
     if(ctx.setting)return;
     ctx.selected='';ctx.selectedDisplay='';ctx.abort?.abort();ctx.abort=null;ctx.quoteAbort?.abort();ctx.quoteAbort=null;ctx.registryAttribution=false;closeList(ctx);clearMeta(input);input.setCustomValidity('');
+    // Editing a manager address invalidates the green label synchronously, not after debounce.
+    if(ctx.mode==='admin'||ctx.adminCalculator)setStatus(ctx,hasHouseNumber(input.value)?'manual':'hint','Введіть або оберіть точну адресу.',false);
     clearTimeout(ctx.timer);ctx.timer=setTimeout(()=>search(ctx),ctx.mode==='public'?(hasHouseNumber(input.value)?420:600):420);
   });
   input.addEventListener('focus',()=>{if(ctx.items.length)renderList(ctx,ctx.items);else retryCalculatorSearch(ctx)});
-  input.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===input)return;clearTimeout(ctx.timer);ctx.abort?.abort();ctx.abort=null;closeList(ctx);if(input.value.trim())validate(ctx,ctx.mode==='public'&&!ctx.selected)},140));
+  input.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===input)return;clearTimeout(ctx.timer);ctx.abort?.abort();ctx.abort=null;closeList(ctx);if(input.value.trim()){validate(ctx,ctx.mode==='public'&&!ctx.selected);if((ctx.mode==='admin'||ctx.adminCalculator)&&hasHouseNumber(input.value)&&!ctx.input.dataset.vacAddressSelected)setStatus(ctx,'manual','',false)}},140));
   input.addEventListener('keydown',e=>{
     if(ctx.list.hidden)return;
     if(e.key==='ArrowDown'){e.preventDefault();setActive(ctx,ctx.active+1)}

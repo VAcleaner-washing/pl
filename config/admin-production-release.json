@@ -1,109 +1,89 @@
 {
-  "version": "4.3.135",
-  "build": 4435,
-  "reviewMode": "independent-exact-4435-frontend-hotfix-approved",
-  "baselineApplicationSourceCommit": "f5ecd2ec744da14e2bd84d3a1f9969cb6edd591b",
-  "candidateApplicationCommit": "9bf4e4dd07d18ff97eba1133e1e81ff03c00aed6",
-  "candidateApplicationTree": "1981060705ed80d08bff0bdfc4436ec8025d3f27",
-  "candidateSourceTreeSha256": "e40697dbd0ac5d947cb1be2df45dda81a381a2edd29702c17b43d21df93c445b",
-  "reviewedCandidateCommit": "9bf4e4dd07d18ff97eba1133e1e81ff03c00aed6",
-  "reviewedCandidateTree": "1981060705ed80d08bff0bdfc4436ec8025d3f27",
-  "reviewedSourceTreeSha256": "e40697dbd0ac5d947cb1be2df45dda81a381a2edd29702c17b43d21df93c445b",
+  "version": "4.3.136",
+  "build": 4436,
+  "reviewMode": "independent-exact-4436-manager-calculator-approved",
+  "baselineApplicationSourceCommit": "968b7f91ac40040ea16348256837b26c9a099b0e",
+  "candidateApplicationCommit": "7ca5c445b784d31e425c5e1f7526bdcb2dd0ecc6",
+  "candidateApplicationTree": "1188952b109d080ecd5b06bf481cf169d7977bda",
+  "candidateSourceTreeSha256": "1eed019f0607b37e360c687c883db02a376a55bb1d2c1973aaa4549c4f548384",
+  "reviewedCandidateCommit": "7ca5c445b784d31e425c5e1f7526bdcb2dd0ecc6",
+  "reviewedCandidateTree": "1188952b109d080ecd5b06bf481cf169d7977bda",
+  "reviewedSourceTreeSha256": "1eed019f0607b37e360c687c883db02a376a55bb1d2c1973aaa4549c4f548384",
   "candidatePullRequest": null,
   "applicationFixes": [
     {
       "path": "assets/address-autocomplete.js",
-      "sha256": "c5f3e7c32d98d5992c50e1f8220a13c2954533a01e360d8c892010872b41253c",
-      "reason": "Frontend keyboard/selection lifecycle, visual contrast, regression gate and normal release version stamp only"
+      "sha256": "acb4cdbde6e4fbe6f4bc2530b34004449352339340a270947460d0161f2d4ef4",
+      "reason": "Manager address status, shared read-only delivery quote, keyboard recovery/view isolation, focused regression gate and standard release stamps only"
     },
     {
       "path": "assets/address-autocomplete.css",
-      "sha256": "dc9ddfd05793f2ae5520f6e98dfee7e77df53eda5b2c74c15050ffc324756517",
-      "reason": "Frontend keyboard/selection lifecycle, visual contrast, regression gate and normal release version stamp only"
+      "sha256": "caa0c4bd93733c3ac11c35c6ad08f720ceff3bafd4b45f40f5fb2b7d037c9415",
+      "reason": "Manager address status, shared read-only delivery quote, keyboard recovery/view isolation, focused regression gate and standard release stamps only"
     },
     {
       "path": "assets/admin-v250.js",
-      "sha256": "df31764818df3564028110c5b7e29df9ac0a128876dd1e7143a3b6ac9531dee4",
-      "reason": "Frontend keyboard/selection lifecycle, visual contrast, regression gate and normal release version stamp only"
+      "sha256": "92c340d5b1bd5262bf65cfbc6259bcaee95a7f091448141aefe5f222229041c6",
+      "reason": "Manager address status, shared read-only delivery quote, keyboard recovery/view isolation, focused regression gate and standard release stamps only"
     },
     {
       "path": "assets/admin-v250.css",
-      "sha256": "4859e2721262c96160628e989281b22c45ce0545994aff51ce209f20485b6fe1",
-      "reason": "Frontend keyboard/selection lifecycle, visual contrast, regression gate and normal release version stamp only"
+      "sha256": "006373f1f39590764fdda6388bb4f4c2180f519579e18e9a85e54e6843663f00",
+      "reason": "Manager address status, shared read-only delivery quote, keyboard recovery/view isolation, focused regression gate and standard release stamps only"
     },
     {
-      "path": "scripts/admin_address_modal_keyboard_qa.py",
-      "sha256": "e84ee133d0a043b709bd456d3d09e98ab1fe9a7e7cfd30715c3b0e9d1d7ae467",
-      "reason": "Frontend keyboard/selection lifecycle, visual contrast, regression gate and normal release version stamp only"
+      "path": "sandbox/forms.js",
+      "sha256": "7fe0c031a65d50e9e2660d6401847d74810885f7b389a98e4d45c2e7fe1cf97b",
+      "reason": "Manager address status, shared read-only delivery quote, keyboard recovery/view isolation, focused regression gate and standard release stamps only"
     },
     {
-      "path": "scripts/address_keyboard_viewport_qa.py",
-      "sha256": "577944b3da6194f77ec010945342d2d67b31664d7de5679d769136ec593a4599",
-      "reason": "Frontend keyboard/selection lifecycle, visual contrast, regression gate and normal release version stamp only"
+      "path": "scripts/admin_ui_feedback_qa.py",
+      "sha256": "52cd3672af8a01a9388c3c084f2d688e1813b419513e8a56c18cc54b55b9756d",
+      "reason": "Manager address status, shared read-only delivery quote, keyboard recovery/view isolation, focused regression gate and standard release stamps only"
     },
     {
-      "path": "scripts/public_address_suggestion_visual_qa.py",
-      "sha256": "c197fed15d19cc29f1c45c33ade0885867e260d961b199c5aa42edb789aaaa59",
-      "reason": "Frontend keyboard/selection lifecycle, visual contrast, regression gate and normal release version stamp only"
+      "path": "scripts/test-admin-ui-feedback.mjs",
+      "sha256": "87ed5b41abc8e9b3a090371562a6634c9e61e0ce0ea005a8782d8c514aca2503",
+      "reason": "Manager address status, shared read-only delivery quote, keyboard recovery/view isolation, focused regression gate and standard release stamps only"
     },
     {
-      "path": "scripts/public_booking_address_keyboard_qa.py",
-      "sha256": "3c1449e174915f60fd67ba6fe6d057db27deab1ac0adde9205d65574187706d4",
-      "reason": "Frontend keyboard/selection lifecycle, visual contrast, regression gate and normal release version stamp only"
-    },
-    {
-      "path": "scripts/check-build.mjs",
-      "sha256": "9fe58cdc7d15a476e4b732116d9e3c14fb7eb0c9ee9616c71e6f173822c9b141",
-      "reason": "Frontend keyboard/selection lifecycle, visual contrast, regression gate and normal release version stamp only"
-    },
-    {
-      "path": "scripts/test-pwa.mjs",
-      "sha256": "ea089f25c8e211fc85fa330845046a65020d875b5c2e59725f77f83679810cc9",
-      "reason": "Frontend keyboard/selection lifecycle, visual contrast, regression gate and normal release version stamp only"
-    },
-    {
-      "path": "scripts/test-stabilization.mjs",
-      "sha256": "cd65717b5eb4d1747bc24a4820b49dfd77e6c23aed232d2f6ed3c092cc164f77",
-      "reason": "Frontend keyboard/selection lifecycle, visual contrast, regression gate and normal release version stamp only"
-    },
-    {
-      "path": "scripts/test-admin-focus-scroll-guard.mjs",
-      "sha256": "4365210ceb883264c30c1a2f9b099e453cda81187344fa39c89d81549b4a5797",
-      "reason": "Frontend keyboard/selection lifecycle, visual contrast, regression gate and normal release version stamp only"
+      "path": "scripts/admin_quick_delivery_quote_qa.py",
+      "sha256": "3033e79be82e58e428219771803cbd3099ef2b6bf1f846f3e60c63b6aa75cc3a",
+      "reason": "Manager address status, shared read-only delivery quote, keyboard recovery/view isolation, focused regression gate and standard release stamps only"
     },
     {
       "path": ".github/workflows/pages.yml",
-      "sha256": "9907d69f101300f0c83eac9b06c67be20d8755a68eecc35eae9a61803e6907f1",
-      "reason": "Frontend keyboard/selection lifecycle, visual contrast, regression gate and normal release version stamp only"
+      "sha256": "11066bc079aac429ea42514de7e3dc4b7fa6b5f4b4c0c49c93ddc959900062b2",
+      "reason": "Manager address status, shared read-only delivery quote, keyboard recovery/view isolation, focused regression gate and standard release stamps only"
     }
   ],
   "artifactFiles": 279,
-  "artifactTreeSha256": "8a9b38600dc92808c02f5720173a87c9622630ed2eb0d25ff1ad70b3c030a501",
+  "artifactTreeSha256": "8724aba895f8febd85aa1451967fbf2e14f5436d4cc230220fac1e5bb586e023",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
   "reviewArchiveSha256": null,
   "artifactEvidence": {
-    "provenance": "Two reproducible normal local Operations builds, base exact 4434 main f5ecd2ec. Source-only frontend change, standard release version stamp; no hosted CI or production changes.",
+    "provenance": "Normal local Operations artifact from exact live 4435 main-equivalent tree 0d0b2b2a. No CI/push/production yet.",
     "independentSourceReview": {
-      "method": "Independent reviewer approved exact final stamped source and reproducible 279-file normal artifact, including scoped frontend fixes and regression guards; separate from implementation.",
+      "method": "Independent separate reviewer confirmed exact final stamped source and normal artifact, with v11 runtime unchanged except standard version stamps and scoped regression gate.",
       "verdict": "APPROVE",
       "codeVerdict": "APPROVE",
       "visualVerdict": "APPROVE",
-      "reviewedCandidateCommit": "9bf4e4dd07d18ff97eba1133e1e81ff03c00aed6",
-      "reviewedCandidateTree": "1981060705ed80d08bff0bdfc4436ec8025d3f27",
-      "reviewedSourceTreeSha256": "e40697dbd0ac5d947cb1be2df45dda81a381a2edd29702c17b43d21df93c445b"
+      "reviewedCandidateCommit": "7ca5c445b784d31e425c5e1f7526bdcb2dd0ecc6",
+      "reviewedCandidateTree": "1188952b109d080ecd5b06bf481cf169d7977bda",
+      "reviewedSourceTreeSha256": "1eed019f0607b37e360c687c883db02a376a55bb1d2c1973aaa4549c4f548384"
     },
     "ownerAcceptance": {
       "status": "APPROVE",
       "date": "2026-12-31",
-      "timeKyiv": "19:54:17",
-      "explicitSelection": "Так, iPhone ОК, 4435 після PASS",
-      "scope": "Owner accepted iPhone private v9 preview (owner-only source 216a13eec4b21705dc660546394ff380884300f0) and authorized exactly one protected PR CI and standard native main Pages publication after PASS. No runtime Edge deployment, SQL, flags, price or record writes."
+      "timeKyiv": "21:45:53",
+      "explicitSelection": "Так, 4436 після PASS",
+      "scope": "Physical iPhone private v11 accepted (Гуд), precise owner-only source 7f32e2de174051d24cb6e617c7de95b5f8e142e1. Owner authorizes exactly one protected PR CI and standard native main Pages publication after PASS. No Edge deployment, SQL, flags, price or record writes."
     },
     "hostedPullRequestCheck": null,
-    "localTests": "Actual 4435 artifact admin 402 two engines 2/2, public booking 2/2, public calculator 390/402 4/4. Earlier candidate UI admin 6/6 shared 18/18, calculator 4/4, booking 2/2; municipal 28/28. Build 907 checks, CI contract 46, PWA107, stabilization183, focus7. Synthetic keyboard/pan emulation; not physical iPhone.",
-    "runtimeParity": "Address v24 and reminders v14 source unaffected; generated config release stamps only, no runtime Edge deployment, SQL or tariffs/settings/record changes."
+    "localTests": "V11 exact normal artifact 4/4 quick quote and 2/2 existing admin wizard Chromium/WebKit, 908 static, PWA107, stabilization183, focus7, municipal28, menu30; independent v10 baseline failure reproduced and v11 PASS. Final stamped source/artifact verification pending. Final stamped v4.3.136: SYSTEM-SPEC PASS, static908, CI contract46, exact artifact gate PASS. Final stamped actual manager calculator Chromium/WebKit 402 2/2 PASS, no writes.",
+    "runtimeParity": "No Edge/SQL/price or settings changes; generated release stamps only."
   },
-  "releaseGatePolicy": "Independent exact CODE/VISUAL APPROVE and owner physical iPhone acceptance confirmed; owner explicitly authorized one protected PR CI and standard Pages publish after PASS (31 Dec 19:54:17 Kyiv). Native protected squash only after all required checks PASS. No Edge deployment, SQL, flags/settings/price/booking writes or bypass. Main readiness and live Pages verification mandatory.",
+  "releaseGatePolicy": "Independent exact CODE/VISUAL APPROVE and physical iPhone v11 accepted; owner explicitly authorized one protected PR CI and normal Pages publish after PASS 31 Dec 21:45:53 Kyiv. Native protected squash only after all required checks PASS. No Edge deployment, SQL, flags/settings/price/booking writes or bypass. Main CI and live verification mandatory.",
   "privateLabOrR4OriginInstallation": "prohibited",
   "preservedProductDecision": "Two-finger pinch zoom remains blocked as explicitly required by the owner.",
   "integratedPullRequests": [
@@ -160,7 +140,8 @@
     174,
     175,
     178,
-    179
+    179,
+    180
   ],
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
@@ -172,5 +153,5 @@
     "sha256": "d509465fe5421c7ec5695414c9b834a4ea033a8de36f799a11d298274c47810e",
     "urls": 31
   },
-  "reviewEvidence": "Exact candidate source and normal artifact independently CODE/VISUAL APPROVE; owner iPhone accepted v9 and authorized 4435 after PASS. Baseline auto-focus/stale modal reproduced, isolated Chromium/WebKit and local release QA passed. Unknown/ambiguous 45 remains pending; no fabricated price. Hosted CI and Pages gates mandatory."
+  "reviewEvidence": "Exact candidate source and 279-file normal artifact independently reviewed CODE/VISUAL APPROVE. Physical iPhone v11 accepted; owner 4436 after PASS authorized. V10 reproduction, actual built Chromium/WebKit regression and focused static tests passed; mandatory hosted CI and Pages gate follow."
 }

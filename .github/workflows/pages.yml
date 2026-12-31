@@ -363,6 +363,9 @@ jobs:
       - name: Verify actual admin address modal keyboard and nested scroll
         if: matrix.width == 440
         run: python scripts/admin_address_modal_keyboard_qa.py --root release-candidate-test-results/dist --browser ${{ matrix.browser }} --widths 320,402,440 --artifacts operations-test-results/${{ matrix.browser }}-address-modal-keyboard
+      - name: Verify manager quick delivery quote, keyboard dismissal and no booking writes
+        if: matrix.width == 440
+        run: python scripts/admin_quick_delivery_quote_qa.py --root release-candidate-test-results/dist --browser ${{ matrix.browser }} --widths 320,402 --artifacts operations-test-results/${{ matrix.browser }}-manager-quick-delivery
       - name: Verify actual public address keyboard lifecycle and suggestion contrast
         if: matrix.width == 440
         run: |

@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.135
-**Baseline build:** 4435
+**Baseline version:** 4.3.136
+**Baseline build:** 4436
 **Останнє оновлення:** 2026-12-31
 **Власник логіки:** VAcleaner  
 
@@ -7483,3 +7483,23 @@ Normal Operations на точному candidate запускає `admin_payment_
 
 ### TESTS
 - Baseline reproduction: automatic entrance focus and short modal after stale viewport. Local browser QA of exact candidate assets: actual admin 6/6, shared keyboard 18/18, actual public calculator 4/4, public booking 2/2, municipal 28/28. Test fixtures model keyboard pan and stale dimensions, not native iOS. Repeat targeted actual built checks; hosted CI and independent exact artifact acceptance are separate release gates.
+
+
+# Change record — v4.3.136 (4436) — manager quick delivery calculator
+
+### ADDED
+- Manager quick delivery calculator from mobile More and desktop next to New Booking. Explicitly selected exact address uses the same existing read-only server quote; shows both-way and one-way tariff, copy-ready text, and manual agreement for unverified or unavailable routes. No reservation or financial writes.
+- Actual built Operations browser regression in existing Chromium/WebKit CI jobs at 320/402.
+
+### CHANGED
+- Admin address status distinguishes confirmed canonical address from unresolved address and from separate route confirmation. Editing clears green immediately. Standard release stamps only.
+
+### FIXED
+- Quick calculator is opaque and full-height on mobile; gold accessible focus persists. The scoped viewport session restores full-height CTA following native Done, lost focusout and stale visualViewport, without changing the existing booking wizard flow.
+
+### PRESERVED
+- Active five-zone tariffs, historical bookings, public quote protocol and backend functions unchanged. No new Edge deployment, SQL replay, settings change or customer write.
+- Physical owner accepted private preview v11; deployment approval remains separate.
+
+### TESTS
+- V10 failure reproduced in both engines; v11 actual artifact 320/402 in Chromium/WebKit 4/4 PASS; original booking wizard 2/2. PWA107, stabilization183, focus7, municipal28, menu30 and static908 PASS. Final source digest, independent stamped parity and required hosted CI separate release gates.
