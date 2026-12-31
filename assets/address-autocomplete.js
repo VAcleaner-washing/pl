@@ -117,7 +117,7 @@ function setStatus(ctx,type,text,showAttribution=true){
 }
 function restoreList(ctx){
   if(!ctx.list.classList.contains('vac-address-list-viewport'))return;
-  ctx.list.classList.remove('vac-address-list-viewport');ctx.list.removeAttribute('style');
+  ctx.list.classList.remove('vac-address-list-viewport','vac-address-list-modal');ctx.list.removeAttribute('style');
   if(ctx.wrap.isConnected)ctx.wrap.appendChild(ctx.list);else ctx.list.remove();
 }
 function closeList(ctx){
@@ -127,12 +127,28 @@ function positionList(ctx){
   if(!ctx?.list||ctx.list.hidden&&!ctx.viewportSuppressed)return;
   if(!ctx.input.isConnected){closeList(ctx);return}
   if(!window.matchMedia('(max-width:900px)').matches){if(ctx.viewportSuppressed){ctx.viewportSuppressed=false;ctx.list.hidden=false;ctx.input.setAttribute('aria-expanded','true')}restoreList(ctx);return}
-  const vv=window.visualViewport,r=ctx.input.getBoundingClientRect();
-  const top=vv?.offsetTop||0,left=vv?.offsetLeft||0,vh=vv?.height||innerHeight,vw=vv?.width||innerWidth,margin=6;
-  const above=Math.max(0,r.top-top-margin*2),below=Math.max(0,top+vh-r.bottom-margin*2),keyboard=Boolean(vv&&Math.max(innerHeight,document.documentElement.clientHeight)-vh>100);
-  // A fixed portal must never float at a viewport edge without its anchor.
-  // Suspend the current suggestions during a scroll outside the visible viewport.
-  if((keyboard||ctx.viewportSuppressed)&&(r.bottom<=top+margin||r.top>=top+vh-margin||r.right<=left+margin||r.left>=left+vw-margin)){
+  const vv=window.visualViewport,r=ctx.input.getBoundingClientRect(),margin=6;
+  const keyboard=Boolean(vv&&Math.max(innerHeight,document.documentElement.clientHeight)-vv.height>100)||document.documentElement.classList.contains('keyboard-open');
+  // The installed iOS admin modal already follows the keyboard's viewport.
+  // Keep the popup in its own positioned modal card, outside the scrolling
+  // fields, rather than mixing a body-fixed popup with Safari's panned viewport.
+  const card=ctx.mode==='admin'&&keyboard?ctx.input.closest('.modal-card'):null;
+  let top=vv?.offsetTop||0,left=vv?.offsetLeft||0,bottom=top+(vv?.height||innerHeight),right=left+(vv?.width||innerWidth);
+  if(card){
+    const bounds=card.getBoundingClientRect();
+    top=bounds.top;left=bounds.left;bottom=bounds.bottom;right=bounds.right;
+    // The form's scroll region excludes its fixed header and footer. Its
+    // measured rectangle shares the same coordinate space as the input.
+    for(let node=ctx.input.parentElement;node&&node!==card;node=node.parentElement){
+      if(!/^(auto|scroll|hidden|clip)$/.test(getComputedStyle(node).overflowY))continue;
+      const box=node.getBoundingClientRect();top=Math.max(top,box.top);bottom=Math.min(bottom,box.bottom);
+    }
+  }
+  const vw=right-left,vh=bottom-top;
+  const above=Math.max(0,r.top-top-margin*2),below=Math.max(0,bottom-r.bottom-margin*2);
+  // Suspend only a genuinely clipped/offscreen anchor, retain the suggestions
+  // and restore on the next nested scroll/viewport update.
+  if((keyboard||ctx.viewportSuppressed)&&(vh<=0||vw<=0||r.bottom<=top+margin||r.top>=bottom-margin||r.right<=left+margin||r.left>=right-margin)){
     ctx.viewportSuppressed=true;ctx.list.hidden=true;ctx.input.setAttribute('aria-expanded','false');restoreList(ctx);return;
   }
   if(ctx.viewportSuppressed){
@@ -140,20 +156,27 @@ function positionList(ctx){
     ctx.viewportSuppressed=false;ctx.list.hidden=false;ctx.input.setAttribute('aria-expanded','true');
   }
   if(!keyboard){restoreList(ctx);return}
-  if(!ctx.list.classList.contains('vac-address-list-viewport')){ctx.list.classList.add('vac-address-list-viewport');document.body.appendChild(ctx.list)}
+  const portal=card||document.body;
+  ctx.list.classList.add('vac-address-list-viewport');
+  ctx.list.classList.toggle('vac-address-list-modal',Boolean(card));
+  if(ctx.list.parentElement!==portal)portal.appendChild(ctx.list);
   const width=Math.min(r.width,vw-margin*2);
-  // Measure the content at its final width, without reserving the maximum height.
-  Object.assign(ctx.list.style,{width:width+'px',left:Math.max(left+margin,Math.min(r.left,left+vw-width-margin))+'px',
-    height:'auto',maxHeight:'none',top:top+margin+'px'});
-  const natural=Math.ceil(ctx.list.getBoundingClientRect().height);
-  const wanted=Math.min(216,natural);
+  // Measure actual CSS positioning origin, not an assumed viewport offset.
+  // This also tolerates an inset, border or translated modal containing block.
+  Object.assign(ctx.list.style,{width:width+'px',left:'0px',height:'auto',maxHeight:'none',top:'0px'});
+  const origin=ctx.list.getBoundingClientRect(),natural=Math.ceil(origin.height),wanted=Math.min(216,natural);
   const placeAbove=above>=wanted||above>=Math.min(50,wanted)&&below<wanted&&above>=below;
   const available=placeAbove?above:below;
-  const height=Math.min(wanted,Math.max(44,available),Math.max(44,vh-margin*2));
+  if(available<Math.min(44,wanted)){
+    ctx.viewportSuppressed=true;ctx.list.hidden=true;ctx.input.setAttribute('aria-expanded','false');restoreList(ctx);return;
+  }
+  const height=Math.min(wanted,available);
   ctx.list.style.height=height+'px';ctx.list.style.maxHeight=height+'px';
   const actual=ctx.list.getBoundingClientRect().height;
   const desired=placeAbove?r.top-margin-actual:r.bottom+margin;
-  ctx.list.style.top=Math.max(top+margin,Math.min(desired,top+vh-actual-margin))+'px';
+  const alignedLeft=Math.max(left+margin,Math.min(r.left,right-width-margin));
+  ctx.list.style.left=(alignedLeft-origin.left)+'px';
+  ctx.list.style.top=(desired-origin.top)+'px';
 }
 let positionFrame=0;
 function repositionLists(){if(positionFrame)return;positionFrame=requestAnimationFrame(()=>{positionFrame=0;for(const ctx of [activeAdmin,activePublic,activeCalculator])if(ctx&&(!ctx.list.hidden||ctx.viewportSuppressed))positionList(ctx)})}

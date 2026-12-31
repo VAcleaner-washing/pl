@@ -4,12 +4,23 @@ import webpush from "npm:web-push@3.6.7";
 import { DateTime } from "npm:luxon@3.7.1";
 
 const ZONE = "Europe/Kyiv";
-const ADMIN_PRODUCT_LABELS: Record<string,string> = {
-  puzzi: "Kärcher Puzzi", puzzi_jimmy: "Puzzi + Jimmy", puzzi_abir: "Puzzi + робот", sc2: "Kärcher SC 2", abir: "Робот ABIR", combo: "Puzzi + SC 2", general: "Puzzi + SC 2 + Jimmy", ideal_windows: "SC 2 + робот", elite: "HOME RESET",
-};
-const adminProductLabel = (code: unknown, fallback: unknown) => ADMIN_PRODUCT_LABELS[String(code ?? "")] || String(fallback ?? "Техніка").trim() || "Техніка";
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json; charset=utf-8" } });
-const compactProductLabel = (value: unknown) => String(value ?? "Техніка").replace(/^Kärcher\s+/i, "").replace(/^Karcher\s+/i, "").trim() || "Техніка";
+const ADMIN_PRODUCT_LABELS: Record<string, string> = {
+  puzzi: "Puzzi", puzzi_jimmy: "Puzzi + Jimmy", puzzi_abir: "Puzzi + робот", sc2: "SC 2", abir: "ABIR",
+  combo: "Puzzi + SC 2", general: "Puzzi + SC 2 + Jimmy", ideal_windows: "SC 2 + робот", elite: "HOME RESET",
+};
+const PUBLIC_PRODUCT_ALIASES: Record<string, string> = {
+  "Kärcher Puzzi 8/1": "Puzzi", "Kärcher Puzzi": "Puzzi", "Kärcher SC 2 Deluxe": "SC 2", "Kärcher SC 2": "SC 2",
+  "Глибоке очищення текстилю": "Puzzi + Jimmy", "Текстиль + вікна": "Puzzi + робот",
+  "Текстиль + кухня та ванна": "Puzzi + SC 2", "Генеральне прибирання": "Puzzi + SC 2 + Jimmy",
+  "Ідеальні вікна": "SC 2 + робот", "Робот для вікон": "ABIR",
+};
+const adminProductLabel = (code: unknown, value: unknown) => {
+  const key = String(code ?? "");
+  if (ADMIN_PRODUCT_LABELS[key]) return ADMIN_PRODUCT_LABELS[key];
+  const raw = String(value ?? "").trim();
+  return PUBLIC_PRODUCT_ALIASES[raw] || raw.replace(/^Kärcher\s+/i, "").replace(/^Karcher\s+/i, "").trim() || "Техніка";
+};
 const shortDate = (value: unknown) => { const m = String(value ?? "").match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}.${m[2]}` : String(value ?? ""); };
 const money = (value: unknown) => new Intl.NumberFormat("uk-UA").format(Math.max(0, Number(value || 0)));
 function reminderBookingAmount(booking: any) {
@@ -58,6 +69,7 @@ async function sendClaimedToManagers(db: any, eventKey: string, bookingId: strin
   finally { await db.rpc("vacleaner_finish_notification_dispatch", { p_event_key: eventKey, p_delivered: result.delivered > 0 }); }
   return { ...result, alreadyDelivered: false };
 }
+
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   try {
@@ -70,12 +82,10 @@ Deno.serve(async (request: Request) => {
     const body = await request.json().catch(() => ({}));
     if (body?.action !== "process") return json({ error: "invalid_action" }, 400);
     const now = DateTime.now().setZone(ZONE), today = now.toISODate();
-    const [{ data: settingsRows }, { data: bookings, error: bookingError }, { data: stateRow }] = await Promise.all([
-      db.from("vacleaner_settings").select("key,value").in("key", ["booking_slots"]),
-      db.from("vacleaner_bookings").select("id,status,product_code,product_label,customer_name,start_date,return_date,pickup_window,return_window,start_at,end_at,created_at,extras,total_amount,prepayment_amount,prepayment_paid,deposit_amount,fulfillment").in("status", ["pending", "confirmed", "issued"]).order("start_date", { ascending: true }).limit(250),
-      db.from("vacleaner_settings").select("value").eq("key", "push_reminder_state").maybeSingle(),
-    ]);
-    if (bookingError) throw bookingError;
+    const { data: batch, error: batchError } = await db.rpc("vacleaner_reminder_reads");
+    if (batchError) throw batchError;
+    if (!batch || !Array.isArray(batch.settingsRows) || !Array.isArray(batch.bookings) || !Object.prototype.hasOwnProperty.call(batch, "stateRow")) throw new Error("invalid_reminder_reads");
+    const { settingsRows, bookings, stateRow } = batch;
     const settings = Object.fromEntries((settingsRows || []).map((row: any) => [row.key, row.value])), slots = settings.booking_slots || {};
     const state = stateRow?.value && typeof stateRow.value === "object" ? structuredClone(stateRow.value) : { bookings: {} };
     if (!state.bookings || typeof state.bookings !== "object") state.bookings = {};

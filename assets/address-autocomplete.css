@@ -34,6 +34,7 @@
 
 /* Mobile suggestion surface is portalled to the visual viewport, above keyboard. */
 .vac-address-list.vac-address-list-viewport{position:fixed;right:auto;bottom:auto;box-sizing:border-box;z-index:99999;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.vac-address-list.vac-address-list-modal{position:absolute;z-index:30}
 .vac-address-list-viewport button{min-height:44px}
 
 /* Public address suggestions retain their light surface when portalled to body. */
