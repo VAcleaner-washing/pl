@@ -123,7 +123,8 @@ async function pricingDistance(targetLat: number, targetLon: number) {
     const coords = Array.isArray(route?.geometry?.coordinates) ? route.geometry.coordinates : [];
     if (coords.length < 2) throw new Error("route_missing");
 
-    const routeKm = Math.max(0, Number(route.distance || 0) / 1000);
+    if (typeof route.distance !== "number" || !Number.isFinite(route.distance) || route.distance < 0) throw new Error("route_missing");
+    const routeKm = route.distance / 1000;
     if (localCity) return { outsideKm: 0, routeKm, source: "road_city" };
 
     let exitIndex = 0;
@@ -377,8 +378,8 @@ function municipalInputAllowed(street: string, house: string) {
   // No raw address, access instructions, identity or phone fields are forwarded.
   return street.length<=100 && !/\d{6,}/u.test(street) && /^[\p{L}\p{N} .’'ʼ`«»"()-]+$/u.test(street) && /^\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?$/u.test(house);
 }
-async function municipalHistoricalSearch(street: string, house: string, publicLookup=false) {
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),publicLookup?11000:8500);
+async function municipalHistoricalSearch(street: string, house: string, publicLookup=false, budgetMs=publicLookup?11000:8500) {
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),budgetMs);
   try {
     // Search the official register using the street name (without street type)
     // and exact house. The response must independently match all fields.
@@ -435,7 +436,7 @@ async function publicMunicipalSearch(street:string,house:string){
   try{const value=await pending;if(!house&&!value.providerUnavailable){if(publicStreetHintCache.size>=100)publicStreetHintCache.delete(publicStreetHintCache.keys().next().value!);publicStreetHintCache.set(key,{until:Date.now()+300000,value})}return value}finally{publicMunicipalPending.delete(key)}
 }
 // A bounded primary search; the old route_search contract remains compatible.
-async function historicalRouteSearch(body: any, municipalFallback=false) {
+async function historicalRouteSearch(body: any, municipalFallback=false, municipalBudgetMs=8500, canonicalRoute=false) {
   const street = cleanQuery(body?.street), settlement = cleanQuery(body?.settlement), house = cleanQuery(body?.houseNumber);
   if (!street || !settlement || !/^\d+[\p{L}\p{N}/-]*$/u.test(house)) return { suggestions: [] };
   const indexed=localBuildingSearch(street,settlement,house,true);
@@ -467,14 +468,57 @@ async function historicalRouteSearch(body: any, municipalFallback=false) {
     suggestions=uniqueExactRoutes(validFeatures(features),street,settlement,house);
   } finally { clearTimeout(timer); }
   if(suggestions.length===1)return {suggestions,providerUnavailable:false};
-  if(allowMunicipal){
-    const municipal=await municipalHistoricalSearch(street,house);
+  // An internal customer-facing quote may recover a missing building, not
+  // choose between contradictory candidate coordinates.
+  if(allowMunicipal&&(!canonicalRoute||(!indexed.ambiguous&&!suggestions.length))){
+    const municipal=await municipalHistoricalSearch(street,house,false,municipalBudgetMs);
     // If the registry cannot positively identify one exact building, never
     // invent a point. A successful lookup with no exact match is a miss, not
     // a global outage (finance can continue with subsequent addresses).
     return municipal;
   }
   return { suggestions, providerUnavailable: !suggestions.length && (failed || !completed) };
+}
+
+type ConfirmedHouseRoute = {
+  canonicalAddress: string;
+  routeKm: number;
+  outsideKm: number;
+  distanceSource: string;
+  verified: true;
+};
+const confirmedHouseRoutes = new Map<string, { until: number; route: ConfirmedHouseRoute }>();
+const houseRoutesInFlight = new Map<string, Promise<ConfirmedHouseRoute | null>>();
+const HOUSE_ROUTE_TTL_MS = 5 * 60_000;
+
+async function confirmedHouseRoute(address: string) {
+  const parsed = parseHouseQuery(cleanQuery(address));
+  if (!parsed.safe || !parsed.settlement || !parsed.street || !parsed.houseNumber) return null;
+  // The cache is scoped to this loaded address index and routing origin.
+  const street = routeStreet(parsed.street);
+  const key = JSON.stringify([SERVICE_ORIGIN, routeSettlement(parsed.settlement), street.type, street.name, routeHouse(parsed.houseNumber)]);
+  const cached = confirmedHouseRoutes.get(key);
+  if (cached && cached.until > Date.now()) return cached.route;
+  const pending = houseRoutesInFlight.get(key);
+  if (pending) return pending;
+  if (houseRoutesInFlight.size >= 24) return null;
+  const resolve = async (): Promise<ConfirmedHouseRoute | null> => {
+    // Keep primary (5s), registry (4s), and OSRM (4.2s) within the
+    // existing 14.5s internal caller budget, without changing public/manual lookup.
+    const result = await historicalRouteSearch(parsed, true, 4000, true);
+    const [house] = result.suggestions;
+    if (result.suggestions.length !== 1 || !Number.isFinite(house.lat) || !Number.isFinite(house.lon)) return null;
+    const route = await pricingDistance(house.lat, house.lon);
+    if (!["road_city", "road"].includes(route.source)) return null;
+    const confirmed = { canonicalAddress: house.address, routeKm: Math.round(route.routeKm * 10) / 10,
+      outsideKm: Math.round(Math.min(route.routeKm, route.outsideKm) * 10) / 10, distanceSource: route.source, verified: true as const };
+    if (confirmedHouseRoutes.size >= 256) confirmedHouseRoutes.delete(confirmedHouseRoutes.keys().next().value!);
+    confirmedHouseRoutes.set(key, { until: Date.now() + HOUSE_ROUTE_TTL_MS, route: confirmed });
+    return confirmed;
+  };
+  const request = resolve().catch(() => null).finally(() => houseRoutesInFlight.delete(key));
+  houseRoutesInFlight.set(key, request);
+  return request;
 }
 
 Deno.serve(async (req: Request) => {
@@ -486,6 +530,14 @@ Deno.serve(async (req: Request) => {
   let body: any = {};
   if (req.method === "POST") { try { body = await req.json(); } catch { body = {}; } }
   const action = String(body?.action || "search");
+
+  if (action === "confirmed_house_route") {
+    const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!service || req.headers.get("Authorization") !== `Bearer ${service}`)
+      return json(req, { error: "unauthorized" }, 401);
+    const address = typeof body?.address === "string" ? body.address : "";
+    return json(req, { route: await confirmedHouseRoute(address) });
+  }
 
   if (action === "route_search") {
     const municipalRequested=body?.municipalFallback===true;

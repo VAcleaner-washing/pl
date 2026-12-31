@@ -8,10 +8,10 @@ const source=fs.readFileSync(runtimePath,'utf8');
 function extract(name){const start=source.indexOf(`function ${name}(`);assert(start>=0,name);const ends=['\nfunction ','\nasync function '].map(token=>source.indexOf(token,start+1)).filter(i=>i>=0);return source.slice(start,Math.min(...ends));}
 const results=[];
 async function check(name,run){try{await run();results.push({name,passed:true});console.log('PASS:',name);}catch(error){results.push({name,passed:false,error:error.message});console.error('FAIL:',name,error.message);}}
-function harness(){
+function harness(bookingOverride={}){
   let resolveLookup,rejectLookup;
   const pending=new Promise((resolve,reject)=>{resolveLookup=resolve;rejectLookup=reject;});
-  const requests=[],toasts=[],markup=[];
+  const requests=[],toasts=[],markup=[],quoteEdits=[];
   class Field{
     constructor(name,value='',checked=false){this.name=name;this.value=value;this.checked=checked;this.disabled=false;this.listeners=new Map();this.style={};this.scrollHeight=320;this.textContent='';this.innerHTML='';}
     addEventListener(type,fn){if(!this.listeners.has(type))this.listeners.set(type,[]);this.listeners.get(type).push(fn);}
@@ -31,11 +31,11 @@ function harness(){
     constructor(target){this.values=new Map(Object.entries(target).filter(([,v])=>v instanceof Field).map(([name,f])=>[name,['identityVerified','contacted','confirmationSent','prepaymentPaid'].includes(name)?(f.checked?'on':null):f.value]));}
     get(name){return this.values.get(name)??null;}
   }
-  const booking={id:'00000000-0000-4000-8000-000000006101',booking_code:'R61-SYNTHETIC-PROFILE',status:'waiting_payment',customer_name:'Original booking name',customer_phone:'+380000006001',deposit_amount:1000,product_code:'puzzi',start_date:'2031-08-04',return_date:'2031-08-05',fulfillment:'pickup',extras:{}};
+  const booking={id:'00000000-0000-4000-8000-000000006101',booking_code:'R61-SYNTHETIC-PROFILE',status:'waiting_payment',customer_name:'Original booking name',customer_phone:'+380000006001',deposit_amount:1000,product_code:'puzzi',start_date:'2031-08-04',return_date:'2031-08-05',fulfillment:'pickup',extras:{},...bookingOverride};
   const context=vm.createContext({console,FormData,CustomEvent:class{},
     $:selector=>nodes[selector]??null,h:value=>String(value??''),
     clientFromBooking:()=>({phone:booking.customer_phone,preferredContact:'phone'}),processMetaFromNote:()=>null,
-    modal:html=>markup.push(html),money:n=>`${n} грн`,depositFor:()=>1000,
+    modal:html=>markup.push(html),openBookingForm:row=>quoteEdits.push(row.id),money:n=>`${n} грн`,depositFor:()=>1000,
     telegramContactLink:()=>'',instagramContactLink:()=>'',
     confirmationMessage:(_b,f)=>`Name:${f.customerName.value};Doc:${f.documentNumber.value};Paid:${f.prepaymentPaid.checked}`,
     invoke:payload=>{requests.push(payload);return payload.action==='lookup_customer'?pending:Promise.resolve({});},
@@ -43,7 +43,7 @@ function harness(){
     bookingCustomerComment:()=>'',bookingAccessDetail:()=>'',storedManualDiscount:()=>({type:'none',value:0,reason:''}),getSelectedExtras:()=>[],
     closeLayer:()=>{form.isConnected=false;},loadAfterMutation:()=>Promise.resolve(),render:()=>{},toast:text=>toasts.push(text),
   });
-  vm.runInContext(extract('normalizePhone')+'\n'+extract('bookingProcessingChecks')+'\n'+extract('openProcessBooking'),context);
+  vm.runInContext(extract('normalizePhone')+'\n'+extract('bookingProcessingChecks')+'\n'+extract('paymentNeedsDeliveryQuote')+'\n'+extract('openProcessBooking'),context);
   context.openProcessBooking(booking);
   function change(name,value,type='input'){
     const field=form[name];assert(field,name);
@@ -54,7 +54,7 @@ function harness(){
     for(const fn of form.listeners.get(type)||[])fn(event);
     form['on'+type]?.(event);
   }
-  return{form,nodes,requests,toasts,markup,change,
+  return{form,nodes,requests,toasts,markup,quoteEdits,change,
     async resolve(customer){resolveLookup({customer});await pending;await Promise.resolve();},
     async reject(){rejectLookup(new Error('synthetic lookup failure'));await pending.catch(()=>{});await Promise.resolve();await Promise.resolve();}};
 }
@@ -122,6 +122,22 @@ await check('repeat customer without stored document never fabricates verificati
 await check('changing name, document number or type after verified profile clears it and requires new verification',async()=>{for(const [name,v] of [['customerName','Changed Name'],['documentNumber','CHANGED-1'],['documentType','Паспорт']]){const h=harness();await h.resolve(profile);assert.equal(h.form.identityVerified.checked,true);h.change(name,v);assert.equal(h.form.identityVerified.checked,false);assert.equal(h.form.dataset.documentsRequired,'1')}});
 await check('new identity explicitly verified after editing stays checked and persists',async()=>{const h=harness();await h.resolve(null);h.change('documentNumber','NEW-VERIFIED-42');h.change('identityVerified',true,'change');h.change('contacted',true,'change');h.change('confirmationSent',true,'change');await h.nodes['#saveProcess'].onclick();const saved=h.requests.find(r=>r.action==='edit');assert.equal(saved.identityVerified,true);assert.equal(saved.processing.identity_verified,true);assert.equal(saved.documentNumber,'NEW-VERIFIED-42')});
 await check('exempt repeat customer saves factual unchecked identity, never fabricates verification',async()=>{const h=harness();await h.resolve({...profile,documentVerifiedAt:null,documentNumber:'',hasDocument:false});h.change('contacted',true,'change');h.change('confirmationSent',true,'change');await h.nodes['#saveProcess'].onclick();const saved=h.requests.find(r=>r.action==='edit');assert.equal(saved.identityVerified,false);assert.equal(saved.processing.identity_verified,false);assert.equal(saved.processing.documents_required,false)});
+await check('unresolved legacy and v2 delivery cannot bypass the tariff editor through processing',async()=>{
+  for(const [status,delivery_amount,delivery] of [
+    ['pending',0,{quote_required:true}],['waiting_payment',0,{quote_required:true}],
+    ['waiting_payment',250,{tariff_version:2,quote_required:true}]
+  ]){
+    const h=harness({status,fulfillment:'delivery',delivery_amount,extras:{delivery}});
+    assert.equal(h.quoteEdits.length,1);assert.equal(h.markup.length,0);assert.equal(h.requests.length,0);
+  }
+});
+await check('agreed delivery retains the ordinary processing and waiver entry',async()=>{
+  const h=harness({fulfillment:'delivery',delivery_amount:250,extras:{delivery:{quote_required:false,amount:250}}});
+  assert.equal(h.quoteEdits.length,0);assert.equal(h.markup.length,1);
+  assert.equal(h.requests[0].action,'lookup_customer');
+  await h.resolve(profile);
+  assert.equal(h.form.customerName.value,profile.name);
+});
 const report={runtime:runtimePath,passed:results.filter(row=>row.passed).length,failed:results.filter(row=>!row.passed).length,checks:results};
 if(option('--output'))fs.writeFileSync(option('--output'),JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify({passed:report.passed,failed:report.failed}));

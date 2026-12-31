@@ -84,7 +84,11 @@ def main():
         errors=[]
         page.on('pageerror',lambda exc: errors.append(str(exc)))
         page.route('**/*',route_handler)
-        page.set_content(HTML,wait_until='domcontentloaded')
+        # Public create must have durable browser storage and Web Crypto;
+        # about:blank has no usable origin. This serves the exact local
+        # synthetic fixture via an intercepted HTTPS navigation.
+        page.route('https://booking-fixture.invalid/booking',lambda route:route.fulfill(status=200,content_type='text/html; charset=utf-8',body=HTML))
+        page.goto('https://booking-fixture.invalid/booking',wait_until='domcontentloaded')
         page.evaluate("""window.__mutationCount=0;window.__cardChildMutations=0;window.__qaObserver=new MutationObserver(list=>window.__mutationCount+=list.length);window.__qaObserver.observe(document.body,{childList:true,subtree:true,attributes:true,characterData:true});window.__cardObserver=new MutationObserver(list=>window.__cardChildMutations+=list.filter(m=>m.type==='childList'||m.type==='characterData').length);window.__cardObserver.observe(document.querySelector('.availability-card'),{childList:true,subtree:true,characterData:true});""")
         page.add_script_tag(path=str(ROOT/'assets/vacleaner-core.js'))
         page.add_script_tag(path=str(ROOT/'assets/public-booking-slots.js'))

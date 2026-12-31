@@ -55,12 +55,18 @@ function mobileStickyCta(){
  if(!bar)return;
  const hero=document.querySelector('.v21-hero,.inner-hero,.product-hero,.puzzi-hero,.booking-hero');
  const update=()=>{
-  if(matchMedia('(min-width:621px)').matches){document.documentElement.classList.remove('v4-mobile-cta-visible');return;}
+  const root=document.documentElement;
+  const active=document.activeElement;
+  const editable=active?.matches('textarea,[contenteditable=true],input:not([type=button]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=hidden]):not([type=range]):not([type=file])');
+  const vv=window.visualViewport;
+  const mobile=matchMedia('(max-width:620px)').matches;
+  root.classList.toggle('v4-mobile-keyboard-open',Boolean(mobile&&editable&&vv&&Math.max(innerHeight,root.clientHeight)-vv.height>100));
+  if(!mobile){root.classList.remove('v4-mobile-cta-visible');return;}
   if(!hero){document.documentElement.classList.toggle('v4-mobile-cta-visible',scrollY>180);return;}
   const threshold=Math.max(68,document.querySelector('.site-header')?.getBoundingClientRect().height||68);
   document.documentElement.classList.toggle('v4-mobile-cta-visible',hero.getBoundingClientRect().bottom<=threshold+8);
  };
- if(!bar.dataset.v4ScrollBound){bar.dataset.v4ScrollBound='1';addEventListener('scroll',update,{passive:true});addEventListener('resize',update,{passive:true});}
+ if(!bar.dataset.v4ScrollBound){bar.dataset.v4ScrollBound='1';addEventListener('scroll',update,{passive:true});addEventListener('resize',update,{passive:true});window.visualViewport?.addEventListener('resize',update,{passive:true});window.visualViewport?.addEventListener('scroll',update,{passive:true});document.addEventListener('focusin',update);document.addEventListener('focusout',()=>requestAnimationFrame(update));}
  update();
 }
 function termsDelivery(){if(path!=='/umovy')return;document.querySelectorAll('.terms-grid article,.terms-grid>div').forEach(card=>{const t=card.textContent||'';if(t.includes('Самовивіз або доставка')){const p=card.querySelector('p');if(p)p.innerHTML='Умови отримання та оплати винесені окремо: самовивіз у Полтаві, доставка по місту та передплата. <a href="/dostavka/"><strong>Доставка й оплата →</strong></a>';}})}

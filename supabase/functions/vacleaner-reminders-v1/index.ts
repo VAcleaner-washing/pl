@@ -12,6 +12,9 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const compactProductLabel = (value: unknown) => String(value ?? "Техніка").replace(/^Kärcher\s+/i, "").replace(/^Karcher\s+/i, "").trim() || "Техніка";
 const shortDate = (value: unknown) => { const m = String(value ?? "").match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}.${m[2]}` : String(value ?? ""); };
 const money = (value: unknown) => new Intl.NumberFormat("uk-UA").format(Math.max(0, Number(value || 0)));
+function reminderBookingAmount(booking: any) {
+  return booking.extras?.delivery?.tariff_version===2 && booking.extras.delivery.quote_required===true ? `Оренда без доставки: ${money(booking.total_amount)} грн · доставка за погодженням` : `${money(booking.total_amount)} грн`;
+}
 const exactTime = (booking: any, kind: "pickup" | "return", slots: any) => {
   const extras = booking?.extras && typeof booking.extras === "object" ? booking.extras : {};
   const exact = String(extras?.[kind === "pickup" ? "pickup_time" : "return_time"] || "").match(/^\d{2}:\d{2}$/)?.[0];
@@ -83,7 +86,7 @@ Deno.serve(async (request: Request) => {
         const created = DateTime.fromISO(String((booking as any).created_at || ""), { zone: "utc" }).setZone(ZONE);
         if (created.isValid && now.diff(created, "minutes").minutes >= 0 && now.diff(created, "minutes").minutes <= 120) {
           const pickupTime = exactTime(booking, "pickup", slots), returnTime = exactTime(booking, "return", slots);
-          const result = await sendClaimedToManagers(db, `public:new:${booking.id}`, booking.id, "new_booking", { title: `Нове бронювання · ${adminProductLabel(booking.product_code, booking.product_label)}`, body: `${booking.customer_name || "Клієнт"}\n${shortDate(booking.start_date)} ${pickupTime} → ${shortDate(booking.return_date)} ${returnTime} · ${money(booking.total_amount)} грн\nПотрібне підтвердження`, tag: `new-${booking.id}`, data: { url: `/admin/bronuvannia/?booking=${booking.id}`, bookingId: booking.id, event: "new_booking" } }, 7200);
+          const result = await sendClaimedToManagers(db, `public:new:${booking.id}`, booking.id, "new_booking", { title: `Нове бронювання · ${adminProductLabel(booking.product_code, booking.product_label)}`, body: `${booking.customer_name || "Клієнт"}\n${shortDate(booking.start_date)} ${pickupTime} → ${shortDate(booking.return_date)} ${returnTime} · ${reminderBookingAmount(booking)}\nПотрібне підтвердження`, tag: `new-${booking.id}`, data: { url: `/admin/bronuvannia/?booking=${booking.id}`, bookingId: booking.id, event: "new_booking" } }, 7200);
           if (result.delivered > 0 || result.alreadyDelivered) { entry.newBooking = (booking as any).created_at || now.toISO(); if (result.delivered > 0) sent.push({ bookingId: booking.id, type: "new", delivered: result.delivered }); }
         }
       }

@@ -12,6 +12,7 @@ def main():
     parser.add_argument('--root',default='release-candidate-test-results/dist')
     parser.add_argument('--browser',choices=['chromium','webkit'],default='chromium')
     parser.add_argument('--artifacts',default='public-address-qa-results')
+    parser.add_argument('--delivery-v2',action='store_true')
     args=parser.parse_args()
     root=Path(args.root).resolve();artifacts=Path(args.artifacts).resolve();artifacts.mkdir(parents=True,exist_ok=True)
     config=json.loads((PROJECT/'config/vacleaner.json').read_text())
@@ -26,9 +27,12 @@ def main():
         if executable:options['executable_path']=executable
         elif args.browser=='chromium' and Path('/usr/bin/chromium').exists():options['executable_path']='/usr/bin/chromium'
         browser=getattr(p,args.browser).launch(**options)
-        context=browser.new_context(viewport={'width':390,'height':844},service_workers='block')
+        context=browser.new_context(viewport={'width':440 if args.delivery_v2 else 390,'height':894 if args.delivery_v2 else 844},service_workers='block')
         page=context.new_page();page.clock.install();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+        if args.delivery_v2:
+            page.on('dialog',lambda dialog:dialog.accept())
         api=make_api_handler(config);searches=[];held_search=[];held_quote=[];created=[];held_create=[]
+        settings_down=False
         headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET,POST,OPTIONS'}
         def fulfill(route,body,status=200):
             route.fulfill(status=status,headers=headers,content_type='application/json',body=json.dumps(body,ensure_ascii=False))
@@ -38,6 +42,13 @@ def main():
             if not url.startswith(SUPABASE_HOST+'/'):return route.abort()
             if request.method=='OPTIONS':return route.fulfill(status=204,headers=headers)
             payload=request.post_data_json if request.post_data else {}
+            if args.delivery_v2 and url.endswith('/vacleaner-settings'):
+                if settings_down:return fulfill(route,{'error':'settings_unavailable'},503)
+                return fulfill(route,{'slots':config['slots'],'depositRules':config['depositRules'],
+                    'deliveryPricing':config['deliveryPricing'],'deliveryPolicy':{**config['deliveryZonesV2'],'revision':'2026-12-30T00:00:00Z'},'catalog':config['catalog']})
+            if args.delivery_v2 and url.endswith('/vacleaner-booking-v5') and payload.get('action')=='delivery_quote':
+                assert set(payload)=={'action','deliveryAddress'}
+                held_quote.append(route);return
             if url.endswith('/vacleaner-address-v1'):
                 if payload.get('action')=='quote':
                     held_quote.append(route);return
@@ -92,7 +103,7 @@ def main():
         expect(option.first).to_contain_text('7-А',timeout=10000)
         option.first.click()
         expect(address).to_have_value('Полтава, Перспективний, 7-А')
-        expect(status).to_contain_text('250 грн')
+        expect(status).to_contain_text('Розраховуємо' if args.delivery_v2 else '250 грн')
         expect(status.locator('a[href="https://mbk.rada-poltava.gov.ua/"]')).to_be_visible()
         page.wait_for_timeout(150)
         check('a municipal exact Latin/Cyrillic suffix selects the correct building; tariff is immediately available',page.evaluate('window.__VAC_DELIVERY_META__().verified') and len(held_quote)==1)
@@ -104,7 +115,7 @@ def main():
         expect(cta).to_contain_text('До контактів')
         # A previous response cannot overwrite a freshly typed address. The
         # browser may already have canceled the request; either is acceptable.
-        try:fulfill(held_quote.pop(),{'routeKm':8.2,'pricingDistanceKm':0,'distanceSource':'road_city'})
+        try:fulfill(held_quote.pop(),{'deliveryQuote':{'routeKm':8.2,'amount':400,'zone':'orange'}} if args.delivery_v2 else {'routeKm':8.2,'pricingDistanceKm':0,'distanceSource':'road_city'})
         except Exception:pass
         page.wait_for_timeout(100)
         check('a late road response cannot attach coordinates or kilometres to edited address',page.evaluate('''()=>{const m=window.__VAC_DELIVERY_META__();return !m.verified&&m.routeKm===null&&m.lat===null}'''))
@@ -113,12 +124,21 @@ def main():
         expect(option).to_have_count(1)
         option.first.click()
         expect(address).to_have_value('Розсошенці, Перспективна, 2')
-        expect(status).to_contain_text('250 грн')
+        expect(status).to_contain_text('Розраховуємо' if args.delivery_v2 else '250 грн')
         check('suffix settlement keeps the correct suburb, does not offer wrong city, and retains local tariff',page.evaluate('window.__VAC_DELIVERY_META__().settlement')=='Розсошенці')
+        if args.delivery_v2:
+            fulfill(held_quote.pop(),{'deliveryQuote':{'routeKm':11.9,'amount':500,'zone':'red'}})
+            expect(status).to_contain_text('маршрут підтверджено')
+            expect(page.locator('#booking-extras .booking-choice-row')).to_contain_text('500 грн')
+            page.screenshot(path=str(artifacts/'booking-confirmed-zone.png'),full_page=False)
         address.fill('Перспективна 9')
         page.wait_for_timeout(850)
         check('one public request per typed address, no repeated client variants',len(held_search)==1 and sum(r['q']=='Перспективна 9' for r in searches)==1)
         expect(status).to_contain_text('Можна продовжити')
+        if args.delivery_v2:
+            expect(page.locator('#booking-extras .booking-choice-row')).to_contain_text('за погодженням')
+            expect(page.locator('#booking-extras .booking-choice-row')).not_to_contain_text('500 грн')
+            page.screenshot(path=str(artifacts/'booking-pending-zone.png'),full_page=False)
         detail.fill('Тестовий під’їзд')
         expect(cta).to_contain_text('До контактів');cta.click()
         expect(page.locator('#booking-contact')).to_have_class(re.compile(r'\bis-vx-active\b'))
@@ -126,10 +146,25 @@ def main():
         inputs.nth(0).fill('Тестовий клієнт');inputs.nth(1).fill('+380951111111')
         page.locator('#booking-contact .booking-consent:not(.vx-marketing-consent) > input').check()
         expect(cta).to_contain_text('Надіслати заявку',timeout=10000)
+        if args.delivery_v2:
+            settings_down=True
+            page.evaluate("window.dispatchEvent(new Event('offline'))")
+            blocked=page.evaluate('''async url=>{
+                const response=await fetch(url,{method:'POST',body:JSON.stringify({action:'create',fulfillment:'delivery'})});
+                return [response.status,(await response.json()).error];
+            }''',SUPABASE_HOST+'/functions/v1/vacleaner-booking-v5')
+            check('offline settings fail closed before delivery create',blocked==[503,'delivery_settings_unavailable'] and not created)
+            page.wait_for_timeout(100)
+            settings_down=False
+            with page.expect_response(lambda r:r.url.endswith('/vacleaner-settings') and r.ok):
+                page.evaluate("window.dispatchEvent(new Event('online'))")
+            expect(page.locator('#booking-extras .booking-choice-row')).to_contain_text('за погодженням')
         cta.click()
         page.wait_for_timeout(350)
         check('manual address can reach actual submit while geocoder was stalled',len(created)==1)
         sent=created[0]
+        if args.delivery_v2:
+            check('pending delivery acceptance carries a null amount and the typed address',sent.get('deliveryQuoteAcceptance')=={'policyVersion':2,'address':'Перспективна 9','amount':None,'revision':'2026-12-30T00:00:00Z'})
         check('manual create has the typed address, separate entrance and no fabricated route/coordinates',sent.get('deliveryAddress')=='Перспективна 9' and sent.get('deliveryAddressDetail')=='Тестовий під’їзд' and sent.get('deliveryAddressVerified') is False and bool(re.fullmatch(r'[0-9a-f-]{36}', sent.get('clientRequestId',''),re.I)) and all(k not in sent or sent[k] is None for k in ('deliveryRouteKm','deliveryLat','deliveryLon')))
         if cta.is_visible() and cta.is_enabled():cta.click()
         page.wait_for_timeout(250)

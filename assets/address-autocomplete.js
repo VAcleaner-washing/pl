@@ -4,7 +4,7 @@ const ENDPOINT='https://yweluzclearwrazdkahu.supabase.co/functions/v1/vacleaner-
 const APIKEY='sb_publishable_-UdAKDf5jzIP6N9rBp927g_VhyJKeog';
 const DETAILS_SEPARATOR=' · ';
 const attached=new WeakMap();
-let activeAdmin=null,activePublic=null,publicReady=false;
+let activeAdmin=null,activePublic=null,activeCalculator=null,publicReady=false;
 
 const nativeValueSetter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set;
 function setInputValue(input,value){
@@ -39,6 +39,7 @@ function clearMeta(input){
   delete input.dataset.vacAddressDistanceKm;
   delete input.dataset.vacAddressPricingDistanceKm;
   delete input.dataset.vacAddressRouteKm;
+  delete input.dataset.vacAddressRoutePending;
   delete input.dataset.vacAddressDistanceSource;
   delete input.dataset.vacAddressLat;
   delete input.dataset.vacAddressLon;
@@ -47,17 +48,22 @@ function clearMeta(input){
 function addressMeta(ctx){
   if(!ctx?.input)return {verified:false,settlement:'',distanceKm:null,pricingDistanceKm:null,routeKm:null,distanceSource:'',lat:null,lon:null,areaType:'',address:''};
   const numberMeta=name=>{const raw=ctx.input.dataset[name];const value=raw===''||raw==null?null:Number(raw);return Number.isFinite(value)?value:null};
+  const calculator=ctx.mode==='calculator';
+  const display=String(ctx.input.value||'').trim();
+  const verified=ctx.input.dataset.vacAddressSelected==='1'&&(!calculator||Boolean(ctx.selected&&ctx.selectedDisplay===display&&normalizeSettlement(parseDeliveryAddress(ctx.selected).settlement)===normalizeSettlement(ctx.input.dataset.vacAddressSettlement)));
   return {
-    verified:ctx.input.dataset.vacAddressSelected==='1',
+    verified,
     settlement:String(ctx.input.dataset.vacAddressSettlement||''),
     distanceKm:numberMeta('vacAddressDistanceKm'),
     pricingDistanceKm:numberMeta('vacAddressPricingDistanceKm'),
     routeKm:numberMeta('vacAddressRouteKm'),
+    pending:ctx.input.dataset.vacAddressRoutePending==='1',
     distanceSource:String(ctx.input.dataset.vacAddressDistanceSource||''),
     lat:numberMeta('vacAddressLat'),
     lon:numberMeta('vacAddressLon'),
     areaType:String(ctx.input.dataset.vacAddressAreaType||''),
-    address:String(ctx.input.value||'').trim(),
+    address:calculator?(verified?ctx.selected:''):display,
+    ...(calculator?{displayAddress:display}:{}),
   };
 }
 // Parse only an explicit settlement. A street/house alone is not evidence of a city.
@@ -100,6 +106,7 @@ function parseDeliveryAddress(value) {
 window.__VAC_PARSE_DELIVERY_ADDRESS__=parseDeliveryAddress;
 function hasHouseNumber(value){return Boolean(parseDeliveryAddress(splitStored(value).base).house)}
 function isDeliveryContext(ctx){
+  if(ctx.mode==='calculator')return Boolean(ctx.input.closest('#delivery-check'));
   if(ctx.mode==='public')return Boolean(ctx.input.closest('.booking-delivery-address'));
   const form=ctx.input.closest('form');return form?.querySelector('[name="fulfillment"]')?.value==='delivery';
 }
@@ -108,14 +115,57 @@ function setStatus(ctx,type,text,showAttribution=true){
   ctx.status.className=`vac-address-status ${type||''}`.trim();
   ctx.status.innerHTML=`<span>${esc(text)}</span>${showAttribution?(ctx.registryAttribution?'<a href="https://mbk.rada-poltava.gov.ua/" target="_blank" rel="noopener noreferrer">Адресний реєстр Полтави</a> ':'')+'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>':''}`;
 }
-function closeList(ctx){
-  ctx.items=[];ctx.active=-1;ctx.list.hidden=true;ctx.input.setAttribute('aria-expanded','false');ctx.list.innerHTML='';
+function restoreList(ctx){
+  if(!ctx.list.classList.contains('vac-address-list-viewport'))return;
+  ctx.list.classList.remove('vac-address-list-viewport');ctx.list.removeAttribute('style');
+  if(ctx.wrap.isConnected)ctx.wrap.appendChild(ctx.list);else ctx.list.remove();
 }
+function closeList(ctx){
+  ctx.items=[];ctx.active=-1;ctx.viewportSuppressed=false;ctx.list.hidden=true;ctx.input.setAttribute('aria-expanded','false');ctx.list.innerHTML='';restoreList(ctx);
+}
+function positionList(ctx){
+  if(!ctx?.list||ctx.list.hidden&&!ctx.viewportSuppressed)return;
+  if(!ctx.input.isConnected){closeList(ctx);return}
+  if(!window.matchMedia('(max-width:900px)').matches){if(ctx.viewportSuppressed){ctx.viewportSuppressed=false;ctx.list.hidden=false;ctx.input.setAttribute('aria-expanded','true')}restoreList(ctx);return}
+  const vv=window.visualViewport,r=ctx.input.getBoundingClientRect();
+  const top=vv?.offsetTop||0,left=vv?.offsetLeft||0,vh=vv?.height||innerHeight,vw=vv?.width||innerWidth,margin=6;
+  const above=Math.max(0,r.top-top-margin*2),below=Math.max(0,top+vh-r.bottom-margin*2),keyboard=Boolean(vv&&Math.max(innerHeight,document.documentElement.clientHeight)-vh>100);
+  // A fixed portal must never float at a viewport edge without its anchor.
+  // Suspend the current suggestions during a scroll outside the visible viewport.
+  if((keyboard||ctx.viewportSuppressed)&&(r.bottom<=top+margin||r.top>=top+vh-margin||r.right<=left+margin||r.left>=left+vw-margin)){
+    ctx.viewportSuppressed=true;ctx.list.hidden=true;ctx.input.setAttribute('aria-expanded','false');restoreList(ctx);return;
+  }
+  if(ctx.viewportSuppressed){
+    if(document.activeElement!==ctx.input){closeList(ctx);return}
+    ctx.viewportSuppressed=false;ctx.list.hidden=false;ctx.input.setAttribute('aria-expanded','true');
+  }
+  if(!keyboard){restoreList(ctx);return}
+  if(!ctx.list.classList.contains('vac-address-list-viewport')){ctx.list.classList.add('vac-address-list-viewport');document.body.appendChild(ctx.list)}
+  const width=Math.min(r.width,vw-margin*2);
+  // Measure the content at its final width, without reserving the maximum height.
+  Object.assign(ctx.list.style,{width:width+'px',left:Math.max(left+margin,Math.min(r.left,left+vw-width-margin))+'px',
+    height:'auto',maxHeight:'none',top:top+margin+'px'});
+  const natural=Math.ceil(ctx.list.getBoundingClientRect().height);
+  const wanted=Math.min(216,natural);
+  const placeAbove=above>=wanted||above>=Math.min(50,wanted)&&below<wanted&&above>=below;
+  const available=placeAbove?above:below;
+  const height=Math.min(wanted,Math.max(44,available),Math.max(44,vh-margin*2));
+  ctx.list.style.height=height+'px';ctx.list.style.maxHeight=height+'px';
+  const actual=ctx.list.getBoundingClientRect().height;
+  const desired=placeAbove?r.top-margin-actual:r.bottom+margin;
+  ctx.list.style.top=Math.max(top+margin,Math.min(desired,top+vh-actual-margin))+'px';
+}
+let positionFrame=0;
+function repositionLists(){if(positionFrame)return;positionFrame=requestAnimationFrame(()=>{positionFrame=0;for(const ctx of [activeAdmin,activePublic,activeCalculator])if(ctx&&(!ctx.list.hidden||ctx.viewportSuppressed))positionList(ctx)})}
+window.addEventListener('resize',repositionLists,{passive:true});
+window.addEventListener('scroll',repositionLists,{capture:true,passive:true});
+window.visualViewport?.addEventListener('resize',repositionLists,{passive:true});
+window.visualViewport?.addEventListener('scroll',repositionLists,{passive:true});
 function renderList(ctx,items){
-  ctx.items=items||[];ctx.active=-1;
+  ctx.items=items||[];ctx.active=-1;ctx.viewportSuppressed=false;
   if(!ctx.items.length){closeList(ctx);return}
   ctx.list.innerHTML=ctx.items.map((item,i)=>`<button type="button" role="option" data-vac-address-index="${i}" aria-selected="false"><strong>${esc(item.label)}</strong>${item.meta?`<small>${esc(item.meta)}</small>`:''}</button>`).join('');
-  ctx.list.hidden=false;ctx.input.setAttribute('aria-expanded','true');
+  ctx.list.hidden=false;ctx.input.setAttribute('aria-expanded','true');positionList(ctx);
   ctx.list.querySelectorAll('[data-vac-address-index]').forEach(btn=>{btn.addEventListener('mousedown',e=>{e.preventDefault();selectItem(ctx,Number(btn.dataset.vacAddressIndex))});btn.addEventListener('click',()=>selectItem(ctx,Number(btn.dataset.vacAddressIndex)))});
 }
 
@@ -136,6 +186,43 @@ async function hydrateDistanceQuote(ctx,item){
   const controller=new AbortController();ctx.quoteAbort=controller;
   const selectedAddress=ctx.input.value;
   const owns=()=>ctx.quoteAbort===controller&&!controller.signal.aborted&&ctx.input.isConnected&&ctx.input.value===selectedAddress&&ctx.input.dataset.vacAddressSelected==='1';
+  if(ctx.mode==='public'&&window.__VAC_DELIVERY_DISPLAY_MODE__?.()==='unavailable'){
+    ctx.quoteAbort=null;
+    setStatus(ctx,'manual','Адресу знайдено. Тариф тимчасово недоступний.',false);
+    return;
+  }
+  const usesZones=ctx.mode==='public'?Boolean(window.__VAC_DELIVERY_ZONE_PREVIEW__?.()):Boolean(window.__VAC_ADMIN_DELIVERY_ZONES__?.());
+  if(usesZones){
+    ctx.input.dataset.vacAddressRoutePending='1';
+    setStatus(ctx,'loading','Адресу знайдено. Розраховуємо…');
+    const timeout=setTimeout(()=>controller.abort(),16000);
+    try{
+      const response=await fetch(ENDPOINT.replace('vacleaner-address-v1','vacleaner-booking-v5'),{
+        method:'POST',headers:{'Content-Type':'application/json',apikey:APIKEY},
+        body:JSON.stringify({action:'delivery_quote',deliveryAddress:item.address}),signal:controller.signal,
+      });
+      const data=response.ok?await response.json():null;
+      if(!owns())return;
+      const quote=data?.deliveryQuote;
+      const ready=Number.isFinite(quote?.amount)&&Number.isFinite(quote?.routeKm);
+      if(ready){
+        ctx.input.dataset.vacAddressRouteKm=String(quote.routeKm);
+        ctx.input.dataset.vacAddressDistanceSource='road';
+      }
+      setStatus(ctx,ready?'ok':'manual',ready?'Адресу знайдено. Дорожній маршрут підтверджено.':'Узгодимо вартість доставки до передоплати.',false);
+    }catch{
+      if(ctx.quoteAbort===controller&&ctx.input.value===selectedAddress)
+        setStatus(ctx,'manual','Узгодимо вартість доставки до передоплати.',false);
+    }finally{
+      clearTimeout(timeout);
+      if(ctx.quoteAbort===controller&&ctx.input.isConnected&&ctx.input.value===selectedAddress){
+        ctx.quoteAbort=null;
+        delete ctx.input.dataset.vacAddressRoutePending;
+        document.dispatchEvent(new CustomEvent('vacleaner:address-selected',{detail:{mode:ctx.mode,...addressMeta(ctx)}}));
+      }
+    }
+    return;
+  }
   const local=localDeliverySettlement(item.settlement);
   const timer=setTimeout(()=>{
     if(!owns())return;
@@ -212,9 +299,10 @@ function selectItem(ctx,index){
     selectedAddress=splitStored(item.address).base;
   }
   ctx.setting=true;
-  setInputValue(ctx.input,selectedAddress);
+  const displayAddress=selectedAddress;
+  setInputValue(ctx.input,displayAddress);
   ctx.setting=false;
-  ctx.selected=item.houseNumber?selectedAddress:'';
+  ctx.selected=item.houseNumber?selectedAddress:'';ctx.selectedDisplay=item.houseNumber?displayAddress:'';
   if(item.houseNumber){
     clearMeta(ctx.input);
     const manual=Boolean(item.manualAddress||item.approximateCoordinates);
@@ -233,7 +321,7 @@ function selectItem(ctx,index){
       ctx.input.dataset.vacAddressAreaType=String(item.areaType||'');
       closeList(ctx);
       document.dispatchEvent(new CustomEvent('vacleaner:address-selected',{detail:{mode:ctx.mode,...addressMeta(ctx)}}));
-      hydrateDistanceQuote(ctx,item);
+      if(ctx.mode==='calculator')setStatus(ctx,'hint','Адресу вибрано.');else hydrateDistanceQuote(ctx,item);
     }
     ctx.setting=true;
     ctx.input.dispatchEvent(new Event('input',{bubbles:true}));
@@ -284,10 +372,11 @@ async function search(ctx){
   // The existing address-only lookup can also suggest an exact municipal
   // building to the admin. It is already available to this site's public form;
   // do not add privileges or send customer/entrance fields to the provider.
-  const parsed=parseDeliveryAddress(q);
+  const query=q;
+  const parsed=parseDeliveryAddress(query);
   const adminMunicipal=ctx.mode==='admin'&&parsed.safe&&Boolean(parsed.house)&&(!parsed.settlement||historicalRouteSettlement(parsed.settlement)==='полтава');
-  const addressOnlyLookup=ctx.mode==='public'||adminMunicipal;
-  const lookupQuery=adminMunicipal?[parsed.settlement,parsed.street,parsed.house].filter(Boolean).join(', '):q;
+  const addressOnlyLookup=ctx.mode==='public'||ctx.mode==='calculator'||adminMunicipal;
+  const lookupQuery=adminMunicipal?[parsed.settlement,parsed.street,parsed.house].filter(Boolean).join(', '):query;
   ctx.abort?.abort();const controller=new AbortController();ctx.abort=controller;
   const owns=()=>ctx.abort===controller&&ctx.input.isConnected&&String(ctx.input.value||'').trim()===q;
   const timer=setTimeout(()=>{
@@ -306,13 +395,14 @@ async function search(ctx){
       if(!res.ok)continue;
       data=await res.json();
       if(!owns()||controller.signal.aborted)return;
-      items=relevantSuggestions(q,data.suggestions);
+      items=relevantSuggestions(query,data.suggestions);
+      if(ctx.mode==='calculator')items=items.filter(item=>!item.manualAddress&&!item.approximateCoordinates&&item.settlement&&(!parsed.settlement||historicalRouteSettlement(item.settlement)===historicalRouteSettlement(parsed.settlement)));
       if(items.length)break;
       if(data.providerUnavailable)break;
     }
     if(!owns()||controller.signal.aborted)return;
     if(data?.providerUnavailable&&!items.length){closeList(ctx);setStatus(ctx,'manual','Пошук адрес тимчасово недоступний. Введіть адресу вручну — менеджер перевірить її до передоплати.',false);return}
-    if(!items.length){closeList(ctx);setStatus(ctx,'manual','Точного збігу немає. Введіть адресу вручну — менеджер перевірить її до передоплати. Бронювання можна завершити без вибору зі списку.',false);return}
+    if(!items.length){closeList(ctx);setStatus(ctx,'manual',ctx.mode==='calculator'?'Точного збігу немає.':'Точного збігу немає. Введіть адресу вручну — менеджер перевірить її до передоплати. Бронювання можна завершити без вибору зі списку.',false);return}
     if(document.activeElement!==ctx.input){closeList(ctx);validate(ctx,true);return}
     ctx.registryAttribution=items.some(item=>item.provider==='poltava_municipal_registry');
     renderList(ctx,items);
@@ -331,7 +421,7 @@ function validate(ctx,show=true){
     return false;
   }
   ctx.input.setCustomValidity('');
-  if(!ctx.input.dataset.vacAddressSelected&&show)setStatus(ctx,'manual','Адреса введена вручну — бронювання можна завершити. Менеджер перевірить її й підтвердить вартість доставки до передоплати.',false);
+  if(!ctx.input.dataset.vacAddressSelected&&show)setStatus(ctx,'manual',ctx.mode==='calculator'?'Точний будинок не підтверджено. Вартість узгодимо до передоплати.':'Адреса введена вручну — бронювання можна завершити. Менеджер перевірить її й підтвердить вартість доставки до передоплати.',false);
   return true;
 }
 function bindSubmit(ctx){
@@ -345,6 +435,13 @@ function bindSubmit(ctx){
     }
   },true);
 }
+function retryCalculatorSearch(ctx){
+  if(!ctx||ctx.mode!=='calculator'||!ctx.input.isConnected||ctx.setting||
+     ctx.input.dataset.vacAddressSelected==='1'||!hasHouseNumber(ctx.input.value))return;
+  clearTimeout(ctx.timer);
+  if(ctx.items.length){renderList(ctx,ctx.items);return}
+  if(!ctx.abort)void search(ctx);
+}
 function attach(input,mode){
   if(!input||attached.has(input))return;
   const original=splitStored(input.value);
@@ -355,7 +452,7 @@ function attach(input,mode){
 
   const wrap=document.createElement('div');wrap.className='vac-address-input-wrap';
   input.parentNode.insertBefore(wrap,input);wrap.appendChild(input);
-  const list=document.createElement('div');list.className='vac-address-list';list.setAttribute('role','listbox');list.hidden=true;wrap.appendChild(list);
+  const list=document.createElement('div');list.className='vac-address-list'+(mode==='calculator'||mode==='public'?' vac-address-list-light':'');list.setAttribute('role','listbox');list.hidden=true;wrap.appendChild(list);
   const status=document.createElement('div');status.className='vac-address-status hint';wrap.insertAdjacentElement('afterend',status);
   let detailBox=null,details=null;
   if(mode==='public'||mode==='admin'){
@@ -364,16 +461,16 @@ function attach(input,mode){
     status.insertAdjacentElement('afterend',detailBox);
     details=detailBox.querySelector('input');details.value=original.details;
   }
-  const ctx={input,mode,wrap,list,status,detailBox,details,items:[],active:-1,selected:'',timer:0,abort:null,quoteAbort:null,registryAttribution:false,setting:false};
-  attached.set(input,ctx);if(mode==='admin')activeAdmin=ctx;else activePublic=ctx;
+  const ctx={input,mode,wrap,list,status,detailBox,details,items:[],active:-1,selected:'',selectedDisplay:'',timer:0,abort:null,quoteAbort:null,registryAttribution:false,setting:false};
+  attached.set(input,ctx);if(mode==='admin')activeAdmin=ctx;else if(mode==='calculator')activeCalculator=ctx;else activePublic=ctx;
   setStatus(ctx,'hint','Введіть вулицю й номер будинку — знайдемо адресу та порахуємо доставку.');
   if(original.base&&hasHouseNumber(original.base))setStatus(ctx,'hint','Збережена адреса. За потреби оберіть її зі списку ще раз.');
   input.addEventListener('input',()=>{
     if(ctx.setting)return;
-    ctx.selected='';ctx.abort?.abort();ctx.abort=null;ctx.quoteAbort?.abort();ctx.quoteAbort=null;ctx.registryAttribution=false;closeList(ctx);clearMeta(input);input.setCustomValidity('');
+    ctx.selected='';ctx.selectedDisplay='';ctx.abort?.abort();ctx.abort=null;ctx.quoteAbort?.abort();ctx.quoteAbort=null;ctx.registryAttribution=false;closeList(ctx);clearMeta(input);input.setCustomValidity('');
     clearTimeout(ctx.timer);ctx.timer=setTimeout(()=>search(ctx),ctx.mode==='public'?(hasHouseNumber(input.value)?420:600):420);
   });
-  input.addEventListener('focus',()=>{if(ctx.items.length)renderList(ctx,ctx.items)});
+  input.addEventListener('focus',()=>{if(ctx.items.length)renderList(ctx,ctx.items);else retryCalculatorSearch(ctx)});
   input.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===input)return;clearTimeout(ctx.timer);ctx.abort?.abort();ctx.abort=null;closeList(ctx);if(input.value.trim())validate(ctx,ctx.mode==='public'&&!ctx.selected)},140));
   input.addEventListener('keydown',e=>{
     if(ctx.list.hidden)return;
@@ -382,9 +479,11 @@ function attach(input,mode){
     else if(e.key==='Enter'&&ctx.active>=0){e.preventDefault();selectItem(ctx,ctx.active)}
     else if(e.key==='Escape'){e.preventDefault();closeList(ctx)}
   });
-  bindSubmit(ctx);
+  if(mode!=='calculator')bindSubmit(ctx);
 }
 function scan(){
+  for(const ctx of [activeAdmin,activePublic,activeCalculator])if(ctx&&!ctx.input.isConnected&&!ctx.list.hidden)closeList(ctx);
+  document.querySelectorAll('#delivery-check-address').forEach(input=>attach(input,'calculator'));
   if(publicReady)document.querySelectorAll('.booking-delivery-address input[type="text"]:not([data-vac-address-detail])').forEach(input=>attach(input,'public'));
   document.querySelectorAll('.delivery-address-field input[name="deliveryAddress"]').forEach(input=>attach(input,'admin'));
 }
@@ -471,6 +570,13 @@ function installGlobals(){
   window.__VAC_DELIVERY_ADDRESS_PARTS__=(fallback='')=>addressParts(activePublic,fallback);
   window.__VAC_ADMIN_DELIVERY_ADDRESS_PARTS__=(fallback='')=>addressParts(activeAdmin,fallback);
   window.__VAC_DELIVERY_META__=()=>addressMeta(activePublic);
+  window.__VAC_DELIVERY_CALCULATOR_META__=()=>addressMeta(activeCalculator);
+  window.__VAC_DELIVERY_CALCULATOR_RETRY__=()=>{
+    const ctx=activeCalculator;
+    if(!ctx||ctx.input.dataset.vacAddressSelected==='1'||!hasHouseNumber(ctx.input.value))return;
+    ctx.input.focus();
+    retryCalculatorSearch(ctx);
+  };
   window.__VAC_ADMIN_DELIVERY_META__=()=>addressMeta(activeAdmin);
   window.__VAC_ROUTE_FOR_ADDRESS__=resolveRouteForAddress;
   window.__VAC_HISTORICAL_ROUTE_ADDRESS_INFO__=historicalRouteAddressInfo;
@@ -488,6 +594,6 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 const enablePublic=()=>setTimeout(()=>{publicReady=true;scan()},100);
 if(document.readyState==='complete')enablePublic();else window.addEventListener('load',enablePublic,{once:true});
 document.addEventListener('click',e=>{
-  for(const ctx of [activePublic,activeAdmin])if(ctx&&!ctx.wrap.contains(e.target))closeList(ctx);
+  for(const ctx of [activePublic,activeAdmin,activeCalculator])if(ctx&&!ctx.wrap.contains(e.target)&&!ctx.list.contains(e.target))closeList(ctx);
 });
 })();

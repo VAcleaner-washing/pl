@@ -824,7 +824,7 @@ html.native-test{
     color:#17130d!important;
     box-shadow:none!important;
   }
-  html.native-test input,
+  html.native-test input:not(:where(.delivery-zone-settings input)),
   html.native-test select,
   html.native-test textarea{
     min-height:46px!important;
@@ -1046,14 +1046,14 @@ html.native-test{
   html.native-test .settings-eyebrow{font-size:9px!important;letter-spacing:.12em!important;color:#c5a05d!important}
   html.native-test .settings-workspace-head h2{margin-top:5px!important;font-size:18px!important;line-height:1.2!important;font-weight:660!important}
   html.native-test .settings-workspace-head p{margin-top:6px!important;font-size:11px!important;line-height:1.45!important;color:#8e969a!important}
-  html.native-test .settings-section{padding:15px!important;border-bottom:1px solid var(--nt-stroke-soft)!important}
+  html.native-test .settings-section:not(:where(.delivery-zone-settings)){padding:15px!important;border-bottom:1px solid var(--nt-stroke-soft)!important}
   html.native-test .settings-section:last-child{border-bottom:0!important}
   html.native-test .settings-section-head{display:grid!important;gap:6px!important;margin-bottom:12px!important}
   html.native-test .settings-section-head h3{font-size:15px!important;font-weight:620!important}
   html.native-test .settings-section-head p{font-size:10.5px!important;line-height:1.4!important;color:#8e969a!important}
   html.native-test .slot-editor-row{grid-template-columns:36px minmax(0,1fr)!important;gap:10px!important;padding:12px 0!important;border-bottom:1px solid var(--nt-stroke-soft)!important}
   html.native-test .slot-editor-row>label{grid-column:2!important;width:100%!important}
-  html.native-test .deposit-rules-table,html.native-test .delivery-tariff-table,html.native-test .equipment-baseline-table{overflow-x:auto!important;border-radius:13px!important}
+  html.native-test .deposit-rules-table,html.native-test .delivery-tariff-table:not(:where(.delivery-zone-settings)),html.native-test .equipment-baseline-table{overflow-x:auto!important;border-radius:13px!important}
   html.native-test .settings-form-grid,html.native-test .settings-fuel-grid{grid-template-columns:1fr!important}
   html.native-test .settings-actions,html.native-test .settings-save-row{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
   html.native-test .settings-summary-strip{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
@@ -1293,7 +1293,7 @@ html.native-test{
     box-shadow:0 0 0 3px rgba(232,180,91,.07)!important;
   }
   html.native-v2 .settings-inline-field>div,
-  html.native-v2 .delivery-tariff-row label,
+  html.native-v2 .delivery-tariff-row:not(:where(.delivery-zone-settings .delivery-tariff-row)) label,
   html.native-v2 .settings-origin-row>div,
   html.native-v2 .settings-form-grid label>div,
   html.native-v2 .equipment-baseline-row label>div{
@@ -1304,7 +1304,7 @@ html.native-test{
     box-shadow:none!important;
   }
   html.native-v2 .settings-inline-field input,
-  html.native-v2 .delivery-tariff-row input,
+  html.native-v2 .delivery-tariff-row:not(:where(.delivery-zone-settings .delivery-tariff-row)) input,
   html.native-v2 .settings-origin-row input,
   html.native-v2 .settings-form-grid input,
   html.native-v2 .equipment-baseline-row input{
@@ -1355,7 +1355,7 @@ html.native-test{
   }
   html.native-v2 .settings-workspace-head h2{font-size:20px!important;line-height:1.16!important}
   html.native-v2 .settings-workspace-head p{max-width:34em!important;font-size:12px!important;line-height:1.45!important}
-  html.native-v2 .settings-section{
+  html.native-v2 .settings-section:not(:where(.delivery-zone-settings)){
     margin:0 0 12px!important;
     padding:15px!important;
     border:1px solid var(--v2-border)!important;
@@ -1602,7 +1602,7 @@ html.native-test{
   html.native-v21 .deposit-rule-field input,
   html.native-v21 .discount-fixed-row input,
   html.native-v21 .settings-inline-field input,
-  html.native-v21 .delivery-tariff-row input,
+  html.native-v21 .delivery-tariff-row:not(:where(.delivery-zone-settings .delivery-tariff-row)) input,
   html.native-v21 .settings-origin-row input,
   html.native-v21 .settings-form-grid input,
   html.native-v21 .equipment-baseline-row input{
@@ -2102,7 +2102,7 @@ html.native-test{
   html.native-v22 .settings-workspace-head{padding:15px 0 12px!important;border-bottom:1px solid var(--v22-soft)!important}
   html.native-v22 .settings-workspace-head h2{font-size:21px!important}
   html.native-v22 .settings-workspace-head p{margin-top:5px!important;font-size:12px!important;line-height:1.45!important;color:var(--v22-muted)!important}
-  html.native-v22 .settings-section{
+  html.native-v22 .settings-section:not(:where(.delivery-zone-settings)){
     margin:0!important;padding:16px 0!important;border:0!important;border-bottom:1px solid var(--v22-soft)!important;
     border-radius:0!important;background:transparent!important;box-shadow:none!important;
   }
@@ -2140,13 +2140,13 @@ html.native-test{
   /* Delivery/equipment rows: separators, not cards in a card. */
   html.native-v22 .delivery-tariff-table,
   html.native-v22 .equipment-baseline-table{border:0!important;background:transparent!important}
-  html.native-v22 .delivery-tariff-row,
+  html.native-v22 .delivery-tariff-row:not(:where(.delivery-zone-settings .delivery-tariff-row)),
   html.native-v22 .equipment-baseline-row{padding:12px 0!important;border:0!important;border-top:1px solid var(--v22-soft)!important;border-radius:0!important;background:transparent!important}
   html.native-v22 .delivery-tariff-row:first-child,
   html.native-v22 .equipment-baseline-row:first-child{border-top:0!important}
-  html.native-v22 .delivery-tariff-row label,
+  html.native-v22 .delivery-tariff-row:not(:where(.delivery-zone-settings .delivery-tariff-row)) label,
   html.native-v22 .equipment-baseline-row label{border:1px solid var(--v22-stroke)!important;border-radius:11px!important;background:#0c1215!important;overflow:hidden!important}
-  html.native-v22 .delivery-tariff-row input,
+  html.native-v22 .delivery-tariff-row:not(:where(.delivery-zone-settings .delivery-tariff-row)) input,
   html.native-v22 .equipment-baseline-row input{border:0!important;background:transparent!important;box-shadow:none!important}
 
   html.native-v22 .settings-actions,
@@ -4722,3 +4722,10 @@ html.native-test #financeForm.completed-receipt>footer .btn{grid-column:1/-1!imp
 .completed-receipt.receipt-customer .receipt-discount strong{color:#eac184}
 .completed-receipt.receipt-customer .receipt-extra-item span{font-size:13px}
 .completed-receipt.receipt-customer .receipt-confirm{margin-bottom:3px}
+
+/* R6: native-v25's important typography must not append both full and
+   shortened SMS wizard labels at 320px. Keep the complete accessible label. */
+@media(max-width:360px){
+ html.native-v25 .sms-campaign-modal .sms-stepper b{font-size:0!important;line-height:0!important}
+ html.native-v25 .sms-campaign-modal .sms-stepper b::after{font-size:10px!important;line-height:1.2!important}
+}

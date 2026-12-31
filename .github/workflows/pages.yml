@@ -62,6 +62,11 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/vacleaner-pglite" --no-audit --no-fund --ignore-scripts --save-exact @electric-sql/pglite@0.6.4
           VACLEANER_PGLITE_MODULE="$RUNNER_TEMP/vacleaner-pglite/node_modules/@electric-sql/pglite/dist/index.js" node scripts/test-exact-time-availability-sql.mjs
+          VACLEANER_PGLITE_MODULE="$RUNNER_TEMP/vacleaner-pglite/node_modules/@electric-sql/pglite/dist/index.js" node scripts/test-delivery-quote-write-sql.mjs
+          VACLEANER_PGLITE_MODULE="$RUNNER_TEMP/vacleaner-pglite/node_modules/@electric-sql/pglite/dist/index.js" node scripts/test-delivery-route-atomic-sql.mjs
+          VACLEANER_PGLITE_MODULE="$RUNNER_TEMP/vacleaner-pglite/node_modules/@electric-sql/pglite/dist/index.js" node scripts/test-public-create-atomic-sql.mjs
+          VACLEANER_PGLITE_MODULE="$RUNNER_TEMP/vacleaner-pglite/node_modules/@electric-sql/pglite/dist/index.js" node scripts/test-rental-extension-atomic-sql.mjs
+          VACLEANER_PGLITE_MODULE="$RUNNER_TEMP/vacleaner-pglite/node_modules/@electric-sql/pglite/dist/index.js" node scripts/test-status-correction-atomic-sql.mjs
       - name: Verify CI diagnostic fixtures and inspect suite inventory
         run: |
           node scripts/test-ci-diagnostics.mjs
@@ -355,6 +360,17 @@ jobs:
       - name: Verify public address recovery and one synthetic submission
         if: matrix.width == 440
         run: python scripts/public_address_qa.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --artifacts operations-test-results/${{ matrix.browser }}-public-address
+      - name: Verify R7 issue and package monetary layout at all approved widths
+        if: matrix.width == 440
+        run: python scripts/r7_amount_layout_qa.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --artifacts operations-test-results/${{ matrix.browser }}-r7-amounts
+      - name: Verify R7 durable public booking identity after lost response and reload
+        if: matrix.width == 440
+        run: python scripts/public_booking_idempotency_qa.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --artifacts operations-test-results/${{ matrix.browser }}-r7-idempotency
+      - name: Verify delivery zones and offline quote recovery
+        if: matrix.width == 440
+        run: |
+          python scripts/delivery_zones_qa.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --artifacts operations-test-results/${{ matrix.browser }}-delivery-zones
+          python scripts/public_address_qa.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --delivery-v2 --artifacts operations-test-results/${{ matrix.browser }}-delivery-booking
       - name: Test shipped admin startup on the production artifact
         if: matrix.width == 440
         run: python scripts/admin_startup_qa.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --artifacts operations-test-results/${{ matrix.browser }}-startup
@@ -406,10 +422,16 @@ jobs:
           path: .readiness-artifact
       - name: Verify reviewed artifact after all tests
         if: needs.classify.outputs.docs_only != 'true'
+        env:
+          REQUIRE_APPROVED_RECEIPT: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         run: |
           mkdir -p release-candidate-test-results/dist
           tar -xf .readiness-artifact/artifact.tar -C release-candidate-test-results/dist
-          npm run verify:production-artifact
+          if test "$REQUIRE_APPROVED_RECEIPT" = true; then
+            npm run verify:production-artifact -- --require-approval
+          else
+            npm run verify:production-artifact
+          fi
       - name: Verify the actual event, classified lane and all gate results
         id: decision
         if: ${{ !cancelled() && success() }}

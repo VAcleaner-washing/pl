@@ -476,8 +476,39 @@ def main():
                         unbooked = page.locator(f'[data-c4-select="{iso(3)}"]')
                         expect(tomorrow).to_have_attribute('data-booked','true')
                         expect(return_day).to_have_attribute('data-booked','true')
+                        # The shared fixture includes an ISSUED Puzzi whose due time
+                        # is already past the frozen business clock. That physical
+                        # unit must remain unavailable until a real return is recorded,
+                        # even on a date after every scheduled booking has ended.
+                        overdue = next(b for b in fixture['bookings'] if b['status']=='issued' and b['product_code']=='puzzi')
+                        assert datetime.datetime.fromisoformat(overdue['end_at']) < datetime.datetime.fromisoformat(fixture['fixedTime'])
+                        assert not overdue.get('returned_at') and not overdue.get('completed_at')
+                        expect(unbooked).to_have_attribute('data-booked','true')
+                        return_day.click()
+                        expect(cards.last).to_have_attribute('data-c4-card',iso(3))
+                        expect(cards.last.locator('.c4-booked-note')).to_have_text('Є бронювання')
+                        for window in ('morning','evening'):
+                            expect(cards.last.locator(f'[data-product="puzzi"][data-window="{window}"]')).to_have_text('Залишилось 1')
+                            expect(cards.last.locator(f'[data-product="abir"][data-window="{window}"]')).to_have_text('Вільно')
+                        capture(page,'c4-overdue-issued-following-day')
+                        check('overdue issued Puzzi occupies both future slots; unrelated returned-day ABIR is free',True)
+
+                        # Isolate the original confirmed-ABIR calendar assertions
+                        # using an explicit synthetic completion in the intercepted
+                        # LIST response, without submitting a write or changing the
+                        # shared fixture used by finance and booking tests.
+                        returned = dict(overdue,status='completed',returned_at=fixture['fixedTime'],completed_at=fixture['fixedTime'])
+                        dashboard_fixture[0] = {'bookings':[returned if b['id']==overdue['id'] else b for b in fixture['bookings']], 'expenses':[]}
+                        assert page.evaluate('()=>window.VACLEANER_REFRESH_DATA()') is True
                         expect(unbooked).to_have_attribute('data-booked','false')
+                        expect(cards.last.locator('.c4-booked-note')).to_have_count(0)
+                        for window in ('morning','evening'):
+                            expect(cards.last.locator(f'[data-product="puzzi"][data-window="{window}"]')).to_have_text('Вільно')
+                        capture(page,'c4-explicitly-returned-following-day')
+                        check('confirmed completion releases the previously overdue physical unit in both future slots',True)
                         today_button = page.locator('[data-c4-action=today]')
+                        today_button.click()
+                        expect(selected).to_have_attribute('data-c4-select',iso(0))
                         today_date = page.locator(f'[data-c4-select="{iso(0)}"]')
                         expect(today_date).to_have_attribute('aria-current','date')
                         expect(today_button).to_have_attribute('aria-pressed','true')
@@ -621,6 +652,13 @@ def main():
                         page.set_viewport_size({'width':440,'height':956})
                         expect(cards).to_have_count(2)
                         check('calendar restores all 14 desktop cards on resize and returns to two on mobile', True)
+                        # Restore the shared original fixture for all remaining Operations
+                        # checks. A fresh read must restore the overdue occupied marker,
+                        # so the test cannot pass by caching the completed replacement.
+                        dashboard_fixture[0] = None
+                        assert page.evaluate('()=>window.VACLEANER_REFRESH_DATA()') is True
+                        expect(unbooked).to_have_attribute('data-booked','true')
+                        check('restored original issued fixture again reserves the future day',True)
                     else:
                         expect(page.locator('.calendar-grid .day-card')).to_have_count(14)
                         expect(page.locator('.c4-calendar')).to_have_count(0)

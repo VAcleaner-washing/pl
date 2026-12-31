@@ -211,6 +211,15 @@ def main():
                 if action=='extend':
                     field.blur()
                     expect(field).to_have_value(value)
+                    # An extension must show the same incremental price as the
+                    # saved rental quote; the important amount must be readable.
+                    quote=page.evaluate("""()=>{const b=VA_LAB.getState().bookings.find(x=>x.id.endsWith('000000000007')),f=document.querySelector('#extendRentalForm');return VACLEANER_CORE.rentalExtensionQuote(b,VA_LAB.getState().settings.catalog.products[b.product_code],f.returnDate.value,f.returnWindow.value)}""")
+                    assert quote and quote['newBase'] == quote['oldBase'] + quote['added']
+                    preview=form.locator('#extendPreview')
+                    expect(preview).to_contain_text('Додано до оренди')
+                    assert preview.evaluate("""(el,q)=>{const numbers=[...el.querySelectorAll('strong')].map(n=>Number(n.textContent.replace(/[^0-9]/g,'')));return numbers[0]===q.newBase&&numbers[1]===q.added&&el.scrollWidth<=el.clientWidth+1}""",quote)
+                    checks.screenshot(page,f'{width}-extension-quote.png')
+                    checks.check(True,f'{width}: actual extension preview preserves old base and shows only the added charge')
                 close(form)
                 expect(page.locator('#labLeaveDialog')).to_be_visible();keep()
                 expect(form.locator(f'[name="{field_name}"]')).to_have_value(value)

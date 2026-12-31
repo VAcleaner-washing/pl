@@ -38,10 +38,61 @@ for(const file of variants){
     const before=structuredClone(db.tables),r=await call({action:'update',bookingId:row.id,status:'issued'});
     assert.equal(r.status,200);assert.equal(r.body.alreadyApplied,true);assert.deepEqual(db.tables,before,'stale retry must not rewrite historical issued data');checks++;
   }
+  // Simultaneous cancellation winning after our read must never be revived by
+  // an issue action. A same-status concurrent finance update is also protected.
+  for(const race of ['cancelled','finance']){
+    const {db,call,row}=await fixture();
+    Object.assign(row,{status:'confirmed',prepayment_paid:true,deposit_paid:true});
+    const beforeAudit=structuredClone(db.tables.vacleaner_booking_audit);
+    db.beforeBookingUpdate(winner=>{
+      winner.status=race==='cancelled'?'cancelled':'confirmed';
+      winner.updated_at=new Date(Date.parse(winner.updated_at)+1000).toISOString();
+      winner.admin_note='Concurrent winner';
+    });
+    const result=await call({action:'update',bookingId:row.id,status:'issued',adminNote:'Stale action'});
+    assert.equal(result.status,409);assert.equal(result.body.error,'booking_edit_conflict');
+    assert.equal(row.status,race==='cancelled'?'cancelled':'confirmed');
+    assert.equal(row.admin_note,'Concurrent winner');
+    assert.deepEqual(db.tables.vacleaner_booking_audit,beforeAudit);
+    checks++;
+  }
   for(const status of ['pending','waiting_payment','confirmed','issued','completed','cancelled']){
     const {db,call,row}=await fixture();Object.assign(row,{status,deposit_paid:true,deposit_amount:1000,prepayment_paid:true,prepayment_amount:200});
     const before=structuredClone(db.tables),r=await call({action:'update',bookingId:row.id,status:'completed',returned:true,settlementConfirmed:true,refundPaid:true,duePaid:true});
     assert.equal(r.status,409);assert.equal(r.body.error,'settlement_required');assert.deepEqual(db.tables,before,'general update must never bypass final settlement');checks++;
+  }
+  // Reproduce the independent audit against both real HTTP deployment variants.
+  // A pickup booking has no actual-delivery metadata to trigger the old guard.
+  for(const pickup of [true,false]){
+    const db=database(),call=handler(file,db),created=await call({...input,action:'create',...(pickup?{fulfillment:'pickup',deliveryOutboundMethod:'pickup',deliveryReturnMethod:'return_to_location'}:{})});
+    assert.equal(created.status,201);const row=db.tables.vacleaner_bookings[0];
+    const delivery=pickup?0:250;
+    assert.equal(row.delivery_amount,delivery);
+    Object.assign(row,{status:'issued',deposit_paid:true,deposit_amount:1000,prepayment_paid:true,prepayment_amount:200,deposit_returned:false});
+    const catalog={products:{},extras:{},puzziPacketPrice:50};
+    db.tables.vacleaner_settings.push({key:'catalog',value:catalog});
+    const payload={action:'save_finance',bookingId:row.id,usedPackets:4,storyMention:false};
+    let r=await call(payload);assert.equal(r.status,200,JSON.stringify(r.body));
+    assert.equal(row.extras.chemistry.price_per_packet,50);assert.equal(row.extras.chemistry.amount,200);
+    assert.equal(row.total_amount,900+delivery);assert.equal(r.body.finance.refundAmount,300-delivery);
+    catalog.puzziPacketPrice=70;
+    r=await call({...payload,usedPackets:5});assert.equal(r.status,200,JSON.stringify(r.body));
+    assert.equal(row.extras.chemistry.price_per_packet,50);assert.equal(row.total_amount,950+delivery);
+    r=await call(payload);assert.equal(r.status,200);assert.equal(row.total_amount,900+delivery);
+    const close={action:'save_deposit_return',bookingId:row.id,returned:true,settlementConfirmed:true,refundPaid:true};
+    r=await call(close);assert.equal(r.status,200,JSON.stringify(r.body));assert.equal(row.status,'completed');
+    const before=structuredClone(db.tables);
+    r=await call(payload);assert.equal(r.status,409);assert.equal(r.body.error,'settlement_already_completed');
+    assert.deepEqual(db.tables,before,'closed pickup finance cannot rewrite totals, refund or audit');
+    r=await call(close);assert.equal(r.status,200);assert.equal(r.body.alreadyApplied,true);assert.equal(r.body.finance.refundAmount,300-delivery);
+    assert.deepEqual(db.tables,before,'legacy close retry must read the immutable receipt, never recompute money');
+    checks+=6;
+  }
+  for(const [status,returned] of [['completed',false],['issued',true]]){
+    const {db,call,row}=await fixture();Object.assign(row,{status,deposit_returned:returned});
+    const before=structuredClone(db.tables);
+    const r=await call({action:'save_finance',bookingId:row.id,usedPackets:4,storyMention:false});
+    assert.equal(r.status,409);assert.equal(r.body.error,'settlement_already_completed');assert.deepEqual(db.tables,before);checks++;
   }
   for(const waived of [false,true]){
     const {db,call,row}=await fixture();Object.assign(row,{status:'confirmed',prepayment_paid:!waived,prepayment_amount:waived?0:200,deposit_paid:true,deposit_amount:1000});

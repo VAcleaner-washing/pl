@@ -100,8 +100,19 @@ function route(url,body,method,next){
  if(path.includes('extend-rental')){
   if(!row||row.status!=='issued')return failure('extension_only_for_issued');
   if(body.returnDate+'T'+body.returnTime<=row.return_date+'T'+row.extras.return_time)return failure('invalid_extension');
-  const prior=row.base_amount;row.return_date=body.returnDate;row.return_window=body.returnWindow;row.extras.return_time=body.returnTime;row.end_at=body.returnDate+'T'+body.returnTime+':00.000Z';row.rental_days=window.VACLEANER_CORE.rentalDays(row.start_date,row.return_date,row.pickup_window,row.return_window);price(row,{});row.updated_at=nextRevision(row);
-  return ok({booking:row,extension:{addedRentalAmount:row.base_amount-prior}});
+  if(typeof body.expectedUpdatedAt!=='string'||![body.expectedAddedRentalAmount,body.expectedNewBaseAmount,body.expectedTotalAmount].every(value=>Number.isSafeInteger(value)&&value>=0))return failure('extension_quote_refresh_required');
+  if(!revisionMatches(row,body.expectedUpdatedAt))return failure('extension_conflict');
+  const quote=window.VACLEANER_CORE.rentalExtensionQuote(row,next.settings.catalog.products[row.product_code],body.returnDate,body.returnWindow);
+  if(!quote)return failure('extension_price_conflict');
+  if(body.expectedAddedRentalAmount!==quote.added||body.expectedNewBaseAmount!==quote.newBase||body.expectedTotalAmount!==quote.newTotal)return failure('extension_price_changed');
+  const revision=nextRevision(row),history=Array.isArray(row.extras.rental_extensions)?row.extras.rental_extensions:[];
+  const event={extended_at:revision,old_return_date:row.return_date,new_return_date:body.returnDate,old_base_amount:quote.oldBase,new_base_amount:quote.newBase,old_total_amount:quote.oldTotal,new_total_amount:quote.newTotal,added_rental_amount:quote.added,added_paid_days:quote.addedDays,deposit_amount_preserved:row.deposit_amount,deposit_paid_preserved:row.deposit_paid};
+  row.return_date=body.returnDate;row.return_window=body.returnWindow;row.extras.return_time=body.returnTime;row.end_at=body.returnDate+'T'+body.returnTime+':00.000Z';row.rental_days=quote.days;
+  row.base_amount=quote.newBase;row.total_amount=quote.newTotal;row.extras.base_before_discount=quote.newGross;row.extras.rental_extensions=[...history,event];row.updated_at=revision;
+  if(row.extras.discount||quote.discountAmount>0)row.extras.discount={...row.extras.discount,amount:quote.discountAmount};
+  if(row.extras.manual_discount?.type==='percent'&&row.extras.discount?.source==='manual'&&quote.addedDiscount>0)row.extras.manual_discount={...row.extras.manual_discount,amount:quote.discountAmount};
+  if(row.extras.settlement){const received=Number(row.extras.settlement.received_amount||0),balance=received-quote.newTotal;row.extras.settlement={...row.extras.settlement,expenses_amount:quote.newTotal,refund_amount:Math.max(0,balance),due_amount:Math.max(0,-balance),calculated_at:revision}}
+  return ok({booking:row,extension:{addedRentalAmount:quote.added}});
  }
  if(action==='update'){
   if(!row)return failure('invalid_booking',404);
@@ -114,6 +125,7 @@ function route(url,body,method,next){
  }
  if(action==='save_finance'){
   if(!row)return failure('invalid_booking',404);
+  if(row.status==='completed'||row.deposit_returned===true)return failure('settlement_already_completed');
   const actualProvided=['actualDeliveryOutbound','actualDeliveryReturn','actualDeliveryRoundTripAmount'].some(k=>has(body,k));
   const hasActual=Boolean(row.extras.delivery?.actual&&typeof row.extras.delivery.actual==='object');
   if((actualProvided||hasActual)&&(row.status!=='issued'||row.deposit_returned===true))return failure('invalid_actual_delivery_status');
@@ -121,18 +133,19 @@ function route(url,body,method,next){
   const quote=actualProvided?window.VA_LAB_SETTLEMENT.returnDeliveryQuote(row,body.actualDeliveryOutbound,body.actualDeliveryReturn,body.actualDeliveryRoundTripAmount):null;
   if(quote&&!quote.ok)return failure(quote.error,400);
   if(Number(body.manualChargeAmount)>0&&!String(body.manualChargeReason||'').trim())return failure('manual_charge_reason_required');
+  const discount=window.VA_LAB_PRICING.financeDiscountDecision(body,row);if(!discount)return failure('finance_discount_snapshot_invalid');
   row.deposit_amount=Math.max(0,Math.min(100000,Number(body.depositAmount??row.deposit_amount)||0));row.deposit_paid=body.depositPaid===true||row.deposit_paid===true;
   const hasPuzzi=Number(next.settings.catalog.products[row.product_code]?.resources?.puzzi)>0,raw=row.extras.base_before_discount??row.base_amount,eligible=hasPuzzi||raw>=1000;
   const choice=body.storyMention&&eligible?(row.product_code==='elite'?'chemistry2':hasPuzzi&&raw<1000?'chemistry2':body.storyGiftChoice||'diffuser50'):'';
-  row.extras.chemistry={used_packets:hasPuzzi?Math.max(0,Math.min(100,Math.floor(Number(body.usedPackets)||0))):0,story_mention:choice==='chemistry2'};
+  row.extras.chemistry={used_packets:hasPuzzi?Math.max(0,Math.min(100,Math.floor(Number(body.usedPackets)||0))):0,story_mention:choice==='chemistry2',price_per_packet:row.extras.chemistry?.price_per_packet};
   row.extras.gifts={...row.extras.gifts,story:choice?{mention:true,eligible:true,choice}:null};
   row.extras.manual_charge=Number(body.manualChargeAmount)>0?{amount:Number(body.manualChargeAmount),reason:body.manualChargeReason}:null;
-  const discount=window.VA_LAB_PRICING.discountInfo(body,raw,row.extras);row.base_amount=discount.baseAmount;row.extras.discount={...discount,primary_source:discount.primarySource};row.extras.manual_discount=discount.manualType==='none'?null:{type:discount.manualType,value:discount.manualValue,reason:discount.manualReason};
+  row.base_amount=discount.baseAmount;row.extras.discount=discount.discountSnapshot;row.extras.manual_discount=discount.manualSnapshot;if(!discount.preserved&&discount.referralRewardAmount<=0)row.extras.referral_reward=null;
   if(quote){
    row.delivery_amount=quote.amount;row.fulfillment=quote.legs?'delivery':'pickup';
    row.extras.delivery={...row.extras.delivery,amount:quote.amount,round_trip_amount:quote.fullAmount,outbound_method:quote.actual.outbound?'delivery':'pickup',return_method:quote.actual.return?'pickup':'return_to_location',legs:quote.legs,factor:quote.legs/2,trip_multiplier:quote.legs*2,zone:quote.legs?(quote.actual.planned.zone==='pickup'?'manual':quote.actual.planned.zone||'snapshot'):'pickup',quote_required:false,actual:quote.actual};
   }
-  const f=finance(row),revision=nextRevision(row);row.total_amount=f.totalAmount;row.extras_amount=f.totalExtras;row.updated_at=revision;row.extras.settlement=settlementReceipt(f,revision,false);return ok({booking:row,finance:f});
+  const f=finance(row),revision=nextRevision(row);row.extras.chemistry={...row.extras.chemistry,free_packets:f.freePackets,paid_packets:f.paidPackets,price_per_packet:f.packetPrice,amount:f.chemistryAmount};row.total_amount=f.totalAmount;row.extras_amount=f.totalExtras;row.updated_at=revision;row.extras.settlement=settlementReceipt(f,revision,false);return ok({booking:row,finance:f});
  }
  if(action==='save_deposit_return'){
   if(!row||row.status!=='issued')return failure('settlement_only_for_issued');

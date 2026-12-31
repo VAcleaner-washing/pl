@@ -174,6 +174,16 @@ const premiumCleanHome=`<article class=""><small>М’які меблі + кух
   write(file,html);
 }
 
+// R7: bind the digits, thousands separator and currency within each public
+// package tariff; preserve normal wrapping between tariffs. Apply this to
+// the HTML and serialized route copies so SSR, hydration and navigation agree.
+const packageTariffCopy=/(?:Будні|Будній день) — [\d   ]+грн · (?:вихідний|один вихідний) — [\d   ]+грн(?: · субота \+ неділя — [\d   ]+грн)?/g;
+const packageMoneySpaces=value=>value.replace(/\d(?:[\d   ]*\d)?[   ]+грн/g,amount=>amount.replace(/[   ]+/g,' '));
+for(const file of packageFiles){
+  const original=read(file);
+  write(file,original.replace(packageTariffCopy,packageMoneySpaces));
+}
+
 {
   const file='bronuvannia/index.html';
   let html=read(file);
@@ -401,6 +411,17 @@ apply(['yak-tse-pratsiuie/index.html',...textFiles('yak-tse-pratsiuie')],[
 apply(publicTextFiles(),[
   ['Інше передмістя в межах зони доставки — 350 грн.','Інше передмістя в межах робочої зони до 30 км від Полтави — 350 грн.'],
   ['інше передмістя в межах зони доставки — 350 грн.','інше передмістя в межах робочої зони до 30 км від Полтави — 350 грн.'],
+]);
+
+// Keep booking, hydrated FAQ, and footer copy neutral until settings and
+// the authoritative quote have loaded.
+apply(publicTextFiles(),[
+  ['Так. Полтава, Розсошенці, Щербані та Горбанівка — 250 грн у два боки. Інше передмістя — від 350 грн; точну суму підтвердимо до передоплати.',
+    'Так. Доставляємо техніку по Полтаві та передмістю. Вкажіть населений пункт, вулицю й будинок. Точну суму підтвердимо до передоплати.'],
+  ['Полтава, Розсошенці, Щербані та Горбанівка — 250 грн. Інше передмістя — від 350 грн; точну суму підтвердимо до передоплати.',
+    'Доставляємо техніку по Полтаві та передмістю. Точну суму підтвердимо до передоплати.'],
+  ['доставка по Полтаві — 250 грн · самовивіз у Полтаві','доставка за адресою · самовивіз у Полтаві'],
+  ['до вас і назад · Полтава 250 грн','привезення й забір · вартість за адресою'],
 ]);
 
 console.log('Synchronized static public copy across HTML, RSC and hydrated chunks.');

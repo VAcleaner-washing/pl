@@ -420,6 +420,7 @@
   function syncPremiumCleanPrices(){
     const item=liveCatalog?.products?.puzzi_sc2_abir;if(!item)return;
     const money=n=>new Intl.NumberFormat('uk-UA').format(Number(n))+' грн';
+    const packageMoney=n=>money(n).replace(/[   ]+/g,' ');
     const homeMoney=n=>money(n).replaceAll(' ',' ');
     for(const link of document.querySelectorAll('a[href*="product=puzzi_sc2_abir"]')){
       const card=link.closest('article');if(!card)continue;
@@ -428,7 +429,7 @@
         setTextIfChanged(card.querySelector(':scope > b'),`Будні — ${homeMoney(item.weekday)} · вихідний — ${homeMoney(item.weekend)} · субота + неділя — ${homeMoney(item.saturdaySunday)}`);
       }else if(card.closest('.package-page-grid')){
         setTextIfChanged(card.querySelector('.package-price strong'),money(item.weekday));
-        setTextIfChanged(card.querySelector('.package-value'),`Будні — ${money(item.weekday)} · вихідний — ${money(item.weekend)} · субота + неділя — ${money(item.saturdaySunday)}`);
+        setTextIfChanged(card.querySelector('.package-value'),`Будні — ${packageMoney(item.weekday)} · вихідний — ${packageMoney(item.weekend)} · субота + неділя — ${packageMoney(item.saturdaySunday)}`);
       }
     }
   }
@@ -442,7 +443,7 @@
     if([...grid.querySelectorAll('.package-card h2')].some(h=>h.textContent.trim()==='Дивани + вікна'))return;
     const product=liveCatalog.products.puzzi_abir;if(!product)return;
     const article=document.createElement('article');article.className='package-card package-card-large';article.dataset.vxProduct='puzzi_abir';
-    article.innerHTML=`<p class="package-eyebrow">Дивани + вікна</p><h2>${PUBLIC_PRODUCT_LABELS.puzzi_abir}</h2><p class="package-items">Puzzi + робот для вікон</p><p class="package-purpose">Puzzi глибоко промиває дивани й матраци, а робот працює зі склом і дзеркалами.</p><ul><li>Дивани, матраци й крісла</li><li>Вікна й дзеркала</li><li>Гладкі скляні поверхні</li></ul><div class="package-price"><strong>${new Intl.NumberFormat('uk-UA').format(product.weekday)} грн</strong><span>будні / доба</span></div><p class="package-value">Будні — ${new Intl.NumberFormat('uk-UA').format(product.weekday)} грн · вихідний — ${new Intl.NumberFormat('uk-UA').format(product.weekend)} грн</p><a class="package-link" href="/bronuvannia?product=puzzi_abir">Перевірити вільну дату <svg aria-hidden="true" class="icon-arrow" focusable="false" viewBox="0 0 16 16"><path d="M4 12 12 4M6 4h6v6"></path></svg></a>`;
+    article.innerHTML=`<p class="package-eyebrow">Дивани + вікна</p><h2>${PUBLIC_PRODUCT_LABELS.puzzi_abir}</h2><p class="package-items">Puzzi + робот для вікон</p><p class="package-purpose">Puzzi глибоко промиває дивани й матраци, а робот працює зі склом і дзеркалами.</p><ul><li>Дивани, матраци й крісла</li><li>Вікна й дзеркала</li><li>Гладкі скляні поверхні</li></ul><div class="package-price"><strong>${new Intl.NumberFormat('uk-UA').format(product.weekday)} грн</strong><span>будні / доба</span></div><p class="package-value">Будні — ${new Intl.NumberFormat('uk-UA').format(product.weekday).replace(/[   ]+/g,' ')} грн · вихідний — ${new Intl.NumberFormat('uk-UA').format(product.weekend).replace(/[   ]+/g,' ')} грн</p><a class="package-link" href="/bronuvannia?product=puzzi_abir">Перевірити вільну дату <svg aria-hidden="true" class="icon-arrow" focusable="false" viewBox="0 0 16 16"><path d="M4 12 12 4M6 4h6v6"></path></svg></a>`;
     if(combo)combo.insertAdjacentElement('beforebegin',article);else grid.append(article);
   }
 

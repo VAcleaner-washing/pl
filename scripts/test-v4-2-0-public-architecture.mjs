@@ -42,7 +42,7 @@ ok('simple contacts route stays on shared CSS only',contacts.includes('/assets/p
 ok('editorial article stays on shared CSS only',article.includes('/assets/public-shared.css')&&!article.includes('/assets/public-booking.css')&&!article.includes('/assets/public-home.css'));
 ok('site attribution is public-wide while booking funnel analytics is booking-only',publicHtml.every(f=>fs.readFileSync(f,'utf8').includes('/assets/site-attribution.js'))&&booking.includes('/assets/booking-funnel-analytics.js')&&publicHtml.filter(f=>f!==path.join(root,'bronuvannia/index.html')).every(f=>!fs.readFileSync(f,'utf8').includes('/assets/booking-funnel-analytics.js')));
 
-const canonicalDeliveryFaq='Так. Полтава, Розсошенці, Щербані та Горбанівка — 250 грн у два боки. Інше передмістя — від 350 грн; точну суму підтвердимо до передоплати.';
+const canonicalDeliveryFaq='Так. Доставляємо техніку по Полтаві та передмістю. Вкажіть населений пункт, вулицю й будинок. Точну суму підтвердимо до передоплати.';
 const fullDeliveryFaqSurfaces={
   home,
   homeHydrated:read('_next/static/chunks/01pb0x0z72e41.js'),
@@ -53,8 +53,10 @@ const fullDeliveryFaqSurfaces={
 };
 ok('full delivery FAQ copy stays synchronized across home, FAQ and equipment pages',Object.values(fullDeliveryFaqSurfaces).every(value=>value.includes(canonicalDeliveryFaq)));
 const deliveryPage=read('dostavka/index.html');
-ok('delivery page carries the same suburb promise before prepayment',deliveryPage.includes('Полтава, Розсошенці, Щербані та Горбанівка — 250 грн у два боки')&&deliveryPage.includes('Інше передмістя — від 350 грн')&&deliveryPage.includes('Точну суму підтвердимо до передоплати'));
+ok('delivery page describes exact-address quoting before prepayment',deliveryPage.includes('Вкажіть населений пункт, вулицю й будинок')&&deliveryPage.includes('Ціну дізнайтеся за адресою до оплати бронювання.')&&deliveryPage.includes('id="delivery-check-address" name="address"')&&!deliveryPage.includes('id="delivery-check-locality"')&&read('assets/delivery-page.js').includes('selected.address')&&!deliveryPage.includes('від 350 грн'));
 const staleFullDeliveryAnswers=[
+  'Інше передмістя — від 350 грн',
+  'Полтава, Розсошенці, Щербані та Горбанівка — 250 грн',
   'Доставка в межах Полтави — 250 грн за привезення техніки до вас і повернення назад',
   'Доставка по Полтаві до вас і назад коштує 250 грн; також доступний самовивіз',
   'Доставка до вас і назад коштує 250 грн; також доступний самовивіз',

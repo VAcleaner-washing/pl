@@ -15,11 +15,28 @@ const fixture=(adminOnly=false)=>{
 };
 function database(catalog){
  const tables={vacleaner_settings:[{key:'catalog',value:catalog}],vacleaner_inventory:['puzzi','sc2','abir','jimmy'].map(resource_code=>({resource_code,capacity:1,active:true})),vacleaner_bookings:[],vacleaner_booking_resources:[],vacleaner_customers:[],vacleaner_referral_rewards:[],vacleaner_referral_codes:[],vacleaner_promo_codes:[],vacleaner_campaigns:[],vacleaner_promo_redemptions:[],vacleaner_push_config:[],vacleaner_push_subscriptions:[],admin_users:[{user_id:'owner'}]};
- const db={tables,rpc:async(name)=>{assert.equal(name,'consume_public_endpoint_rate_limit');return{data:true,error:null}},auth:{getUser:async token=>({data:{user:token==='owner'?{id:'owner'}:token==='other'?{id:'other'}:null},error:token==='bad'?{}:null})}};
+ const db={tables,rpc:async(name,args)=>{
+  if(name==='consume_public_endpoint_rate_limit')return{data:true,error:null};
+  assert.equal(name,'vacleaner_public_create_atomic');
+  const {p_booking:input,p_resources:resources,p_benefit:benefit}=args;
+  if(db.beforePublicCommit)await db.beforePublicCommit();
+  const prior=input.client_request_id&&tables.vacleaner_bookings.find(row=>row.client_request_id===input.client_request_id);
+  if(prior)return prior.customer_phone!==input.customer_phone?{error:{message:'idempotency_conflict'}}:prior.public_create_committed?{data:{booking:structuredClone(prior),idempotent:true},error:null}:{error:{message:'booking_request_unverified'}};
+  if(db.failPublicCommit)return{error:{message:'fixture_resource_write_failed'}};
+  const booking={id:crypto.randomUUID(),...structuredClone(input),public_create_committed:true};
+  if(benefit?.kind==='promo'){
+   const promo=await db.rpc('vacleaner_redeem_promo',{p_promo_code_id:benefit.promoCodeId,p_campaign_id:benefit.campaignId,p_customer_phone:booking.customer_phone,p_discount_amount:benefit.discountAmount,p_base_before_discount:benefit.baseBeforeDiscount});
+   if(promo.error)return{error:{message:'promo_unavailable'}};
+  }
+  tables.vacleaner_bookings.push(booking);tables.vacleaner_booking_resources.push(...resources.map(row=>({booking_id:booking.id,...row})));
+  const cust=tables.vacleaner_customers.find(row=>row.phone===booking.customer_phone);
+  if(!cust)tables.vacleaner_customers.push({phone:booking.customer_phone,name:booking.customer_name});
+  return{data:{booking:structuredClone(booking),idempotent:false},error:null};
+ },auth:{getUser:async token=>({data:{user:token==='owner'?{id:'owner'}:token==='other'?{id:'other'}:null},error:token==='bad'?{}:null})}};
  db.from=name=>{
   assert.ok(Object.hasOwn(tables,name),name);
   let filters=[],op='select',payload,one=false,executed;
-  const q={select(){return q},ilike(k,v){filters.push(r=>String(r[k]||'').toLowerCase()===String(v).toLowerCase());return q},eq(k,v){filters.push(r=>r[k]===v);return q},in(k,v){filters.push(r=>v.includes(r[k]));return q},is(k,v){filters.push(r=>(r[k]??null)===v);return q},gte(){return q},lte(){return q},gt(){return q},order(){return q},limit(){return q},insert(v){payload=v;op='insert';return q},update(v){payload=v;op='update';return q},upsert(v){payload=v;op='upsert';return q},delete(){op='delete';return q},single(){one=true;return q},maybeSingle(){one=true;return q},
+  const q={select(){return q},ilike(k,v){filters.push(r=>String(r[k]||'').toLowerCase()===String(v).toLowerCase());return q},eq(k,v){filters.push(r=>k==="value"&&typeof r[k]==="object"?JSON.stringify(r[k])===v:r[k]===v);return q},in(k,v){filters.push(r=>v.includes(r[k]));return q},is(k,v){filters.push(r=>(r[k]??null)===v);return q},gte(){return q},lte(){return q},gt(){return q},order(){return q},limit(){return q},insert(v){payload=v;op='insert';return q},update(v){payload=v;op='update';return q},upsert(v){payload=v;op='upsert';return q},delete(){op='delete';return q},single(){one=true;return q},maybeSingle(){one=true;return q},
    then(resolve,reject){if(!executed)executed=Promise.resolve().then(()=>{
     let rows=tables[name].filter(r=>filters.every(f=>f(r)));
     if(op==='insert'){rows=(Array.isArray(payload)?payload:[payload]).map(v=>({id:crypto.randomUUID(),...structuredClone(v)}));tables[name].push(...rows)}
@@ -31,12 +48,12 @@ function database(catalog){
   };return q;
  };return db;
 }
-function handler(file,db){
+function handler(file,db,{deliveryTestMode=false,resolveRoute}={}){
  let serve,source=fs.readFileSync(file,'utf8');
  if(file.endsWith('.ts'))source=stripTypeScriptTypes(source,{mode:'transform'});
  source=source.replace(/^import [\s\S]*?;\r?\n/gm,'');
- vm.runInNewContext(source,{...config,...referral,structuredClone,crypto,TextEncoder,Request,Response,URL,createClient:()=>db,
- Deno:{env:{get:key=>['SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY'].includes(key)?'fixture-only':undefined},serve:fn=>serve=fn},fetch:()=>{throw Error('network forbidden')},console});
+ vm.runInNewContext(source,{...config,...referral,...(resolveRoute?{resolveConfirmedDeliveryRoute:resolveRoute}:{}),structuredClone,crypto,TextEncoder,Request,Response,URL,createClient:()=>db,
+ Deno:{env:{get:key=>key==='VACLEANER_DELIVERY_ZONES'?(deliveryTestMode?'test':undefined):['SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY'].includes(key)?'fixture-only':undefined},serve:fn=>serve=fn},fetch:()=>{throw Error('network forbidden')},console});
  return async(body,{method='POST',token='',scope=''}={})=>{const r=await serve(new Request('https://fixture.invalid/'+scope,{method,headers:{...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},...(method==='POST'?{body:JSON.stringify(body)}:{})}));return{status:r.status,body:await r.json()}};
 }
 const base={action:'availability',productCode:sku,startDate:'2026-12-22',returnDate:'2026-12-23',pickupWindow:'morning',returnWindow:'morning'};
@@ -54,6 +71,27 @@ for(const ext of ['ts','deploy.js']){
  exactDb.tables.vacleaner_bookings[0].hold_expires_at='2000-01-01T00:00:00Z';
  assert.equal((await exactRun(nextMorning)).body.available,true);
  console.log('PASS '+ext+' public exact morning blocked, evening available, expired hold released');
+ // Same real route as the public booking page: an unreturned issued rental
+ // cannot advertise another free reservation or nearest date after its deadline.
+ const overdue=exactDb.tables.vacleaner_bookings[0];
+ overdue.status='issued';
+ overdue.start_at='2000-01-01T08:00:00Z';overdue.end_at='2000-01-02T08:00:00Z';
+ overdue.start_date='2000-01-01';overdue.return_date='2000-01-02';
+ delete overdue.hold_expires_at;
+ const tomorrow=new Date(config.exactBusinessNow()+86400000).toISOString().slice(0,10);
+ const following=new Date(config.exactBusinessNow()+2*86400000).toISOString().slice(0,10);
+ const futureRequest={...nextMorning,startDate:tomorrow,returnDate:following};
+ let overdueAnswer=await exactRun(futureRequest);
+ assert.equal(overdueAnswer.status,200);assert.equal(overdueAnswer.body.available,false);
+ assert.equal(overdueAnswer.body.remaining.puzzi,0);assert.equal(overdueAnswer.body.nextAvailable,null);
+ const blockedCreate=await exactRun({...futureRequest,action:'create'});
+ assert.equal(blockedCreate.status,409);assert.equal(blockedCreate.body.error,'not_available');
+ assert.equal(exactDb.tables.vacleaner_bookings.length,1);
+ overdue.status='completed';
+ overdueAnswer=await exactRun(futureRequest);
+ assert.equal(overdueAnswer.status,200);assert.equal(overdueAnswer.body.available,true);assert.equal(overdueAnswer.body.remaining.puzzi,1);
+ console.log('PASS '+ext+' public availability/create/nearest date respect overdue issued occupancy; completion releases');
+
 
  for(const [startDate,returnDate,returnWindow,price,deposit] of [['2026-12-22','2026-12-23','morning',1700,2000],['2026-12-26','2026-12-27','morning',1800,2000],['2026-12-26','2026-12-27','evening',2900,3000]]){
   const r=await run({...base,startDate,returnDate,returnWindow});assert.equal(r.status,200,JSON.stringify(r.body));assert.equal(r.body.available,true);assert.equal(r.body.estimate.baseAmount,price);assert.equal(r.body.estimate.depositAmount,deposit);assert.equal(r.body.estimate.prepaymentAmount,200);assert.deepEqual(r.body.remaining,{puzzi:1,sc2:1,abir:1});
@@ -121,4 +159,129 @@ for(const ext of ['ts','deploy.js']){
  q=await settings({catalog:changed},{token:'owner'});assert.equal(q.status,200);assert.equal(q.body.catalog.products[sku].adminOnly,false);assert.deepEqual(q.body.catalog.products[sku].resources,{puzzi:1,sc2:1,abir:1});assert.equal(q.body.catalog.products[sku].saturdaySunday,2950);
  changed.products[sku].weekday=1.5;assert.equal((await settings({catalog:changed},{token:'owner'})).status,400);
  console.log('PASS '+ext+' public/owner settings activation, strict admin authentication, editable tariff validation, immutable composition');
+}
+
+for (const ext of ['ts','deploy.js']) {
+ const db=database(fixture());
+ const policy=structuredClone(config.VACLEANER_CONFIG.deliveryZonesV2);
+ const savedFee={...structuredClone(config.DEFAULT_DELIVERY_PRICING),deliveryZonesV2:policy};
+ db.tables.vacleaner_settings.push({key:'delivery_fee',value:savedFee,updated_at:'2026-12-30T00:00:00Z'});
+ const address='Полтава, Небесної Сотні, 81';
+ const resolveRoute=async(url,key,building)=>building===address?{canonicalAddress:address,verified:true,routeKm:6.5,distanceSource:'road_city'}:null;
+ const call=handler('supabase/functions/vacleaner-booking-v5/index.'+ext,db,{deliveryTestMode:true,resolveRoute});
+ const settings=handler('supabase/functions/vacleaner-settings/index.'+ext,db,{deliveryTestMode:true});
+ const read=await settings(null,{method:'GET'});
+ assert.equal(read.body.deliveryPolicy.zones[2].amount,350);
+ assert.equal(read.body.deliveryPricing.fuel,undefined);
+ assert.equal(read.body.deliveryPricing.originLabel,undefined);
+ const changed=structuredClone(policy);changed.zones[2].amount=360;
+ assert.equal((await settings({deliveryZonesV2:changed})).status,401);
+ assert.equal((await settings({deliveryZonesV2:changed},{token:'other'})).status,403);
+ const invalid=structuredClone(changed);invalid.zones[2].maxKm=6;
+ assert.equal((await settings({deliveryZonesV2:invalid},{token:'owner'})).status,400);
+ const payload={...base,fulfillment:'delivery',deliveryAddress:address,deliveryRouteKm:1,deliveryAddressVerified:true,deliveryLat:0,deliveryLon:0};
+ const quote=await call(payload);
+ assert.equal(quote.body.estimate.deliveryAmount,350);
+ const accepted={policyVersion:2,address,amount:350,revision:read.body.deliveryPolicy.revision};
+ const create={...payload,action:'create',customerName:'Fixture Name',customerPhone:'0501234567',privacyAccepted:true,deliveryQuoteAcceptance:accepted};
+ db.tables.vacleaner_settings[1].updated_at='2026-12-30T00:01:00Z';
+ const samePrice=await call(create);
+ assert.equal(samePrice.status,409);
+ assert.equal(samePrice.body.estimate.deliveryAmount,350);
+ assert.equal(samePrice.body.estimate.deliveryTariffRevision,'2026-12-30T00:01:00Z');
+ assert.equal(db.tables.vacleaner_bookings.length,0);
+
+ assert.equal((await settings({deliveryZonesV2:changed},{token:'owner'})).status,200);
+ assert.deepEqual(db.tables.vacleaner_settings[1].value.fuel,savedFee.fuel);
+ const updatedFuel={...savedFee.fuel,petrolPerL:80};
+ const ops=await settings({deliveryZonesV2:changed,deliveryOperations:{fuel:updatedFuel}},{token:'owner'});
+ assert.equal(ops.status,200,JSON.stringify(ops.body));
+ assert.equal(ops.body.deliveryPricing.fuel.petrolPerL,80);
+ assert.deepEqual(db.tables.vacleaner_settings[1].value.deliveryZonesV2,changed);
+ const offSettings=handler('supabase/functions/vacleaner-settings/index.'+ext,db);
+ const offWrite=await offSettings({deliveryPricing:{...savedFee,deliveryZonesV2:undefined,fuel:{...updatedFuel,lpgPerL:55}}},{token:'owner'});
+ assert.equal(offWrite.status,200,JSON.stringify(offWrite.body));
+ assert.equal(offWrite.body.deliveryPricing.fuel.lpgPerL,55);
+ assert.deepEqual(db.tables.vacleaner_settings[1].value.deliveryZonesV2,changed);
+ assert.equal((await offSettings({deliveryPricing:{originLabel:'Unverified new origin'}},{token:'owner'})).body.error,'delivery_origin_requires_verified_coordinates');
+
+ const reprice=await call(create);
+ assert.equal(reprice.status,409);
+ assert.equal(reprice.body.estimate.deliveryAmount,360);
+ assert.equal(db.tables.vacleaner_bookings.length,0);
+ const saved=await call({...create,deliveryQuoteAcceptance:{...accepted,amount:360,revision:reprice.body.estimate.deliveryTariffRevision}});
+ assert.equal(saved.status,201,JSON.stringify(saved.body));
+ assert.equal(db.tables.vacleaner_bookings[0].extras.delivery.quote_route.routeKm,6.5);
+ assert.equal(db.tables.vacleaner_bookings[0].delivery_amount,360);
+ const unresolved='Полтава, невідома вулиця, 99';
+ const awaiting=await call({...create,deliveryAddress:unresolved,deliveryQuoteAcceptance:{policyVersion:2,address:unresolved,amount:null,revision:reprice.body.estimate.deliveryTariffRevision}});
+ assert.equal(awaiting.status,201,JSON.stringify(awaiting.body));
+ assert.equal(awaiting.body.estimate.deliveryAmount,null);
+ assert.equal(awaiting.body.estimate.totalAmount,null);
+ assert.equal(db.tables.vacleaner_bookings[1].extras.delivery.quote_required,true);
+ assert.equal(db.tables.vacleaner_bookings[1].prepayment_paid,false);
+ console.log('PASS '+ext+' public v2 authorization, active grid, forged route, re-quote and pending booking');
+}
+
+for(const ext of ['ts','deploy.js']){
+ const db=database(fixture()),call=handler('supabase/functions/vacleaner-booking-v5/index.'+ext,db);
+ const req={...base,action:'create',customerName:'Synthetic',customerPhone:'0500000001',fulfillment:'pickup',privacyAccepted:true,clientRequestId:crypto.randomUUID()};
+ let enter,release;const entered=new Promise(r=>enter=r),gate=new Promise(r=>release=r);
+ let arrivals=0;db.beforePublicCommit=async()=>{arrivals++;if(arrivals===1){enter();await gate;}};
+ const first=call(req);await entered;
+ db.failPublicCommit=true;const second=await call(req);
+ assert.equal(second.status,500);assert.equal(db.tables.vacleaner_bookings.length,0);
+ release();assert.equal((await first).status,500);assert.equal(db.tables.vacleaner_booking_resources.length,0);
+ db.beforePublicCommit=null;db.failPublicCommit=false;
+ assert.equal((await call(req)).status,201);
+ assert.equal((await call(req)).body.idempotent,true);assert.equal(db.tables.vacleaner_bookings.length,1);
+ db.tables.vacleaner_bookings[0].public_create_committed=false;
+ const historical=await call(req);assert.equal(historical.status,409);assert.equal(historical.body.error,'booking_request_unverified');
+ const concurrent=database(fixture()),runConcurrent=handler('supabase/functions/vacleaner-booking-v5/index.'+ext,concurrent);
+ let enteredSecond,releaseSecond;
+ const waitSecond=new Promise(r=>enteredSecond=r),gateSecond=new Promise(r=>releaseSecond=r);
+ let calls=0;concurrent.beforePublicCommit=async()=>{if(++calls===1){enteredSecond();await gateSecond;}};
+ const blocked=runConcurrent(req);await waitSecond;
+ const wins=await runConcurrent(req);assert.equal(wins.status,201);
+ releaseSecond();const completes=await blocked;assert.equal(completes.status,200);assert.equal(completes.body.bookingCode,wins.body.bookingCode);
+ assert.equal(concurrent.tables.vacleaner_bookings.length,1);
+ assert.equal(concurrent.tables.vacleaner_booking_resources.length,3);
+ console.log('PASS '+ext+' no successful response on unfinished/failed create; committed retry once; legacy unverified fail closed; concurrent success returns one booking');
+}
+
+// Independent-audit privacy regression: ordinary quote endpoints must not
+// leak someone's exact history by changing the action away from the existing
+// rate-limited loyalty lookup. Preserve the correct tier/discount for quotes.
+for(const ext of ['ts','deploy.js']){
+ const db=database(fixture()),call=handler('supabase/functions/vacleaner-booking-v5/index.'+ext,db);
+ const phone='0500000002',normalized='+380500000002';
+ for(let number=0;number<4;number++)db.tables.vacleaner_bookings.push({customer_phone:normalized,status:'completed',return_date:'2026-12-15'});
+ const counts=new Map(),oldRpc=db.rpc;
+ db.rpc=async(name,args)=>{
+  if(name!=='consume_public_endpoint_rate_limit')return oldRpc(name,args);
+  const key=args.p_scope+':'+args.p_ip_hash;
+  const count=(counts.get(key)||0)+1;counts.set(key,count);
+  return {data:count<=args.p_limit,error:null};
+ };
+ for(const action of ['availability','promo_lookup']){
+  const r=await call({...base,action,customerPhone:phone});
+  assert.equal(r.status,200,JSON.stringify(r.body));
+  assert.deepEqual(r.body.estimate.loyalty,{level:'Regular',percent:5});
+  assert.equal(r.body.estimate.loyaltyDiscountAmount,85);
+  assert.equal(r.body.estimate.baseAmount,1615);
+  assert.ok(!JSON.stringify(r.body).includes('completedOrders'));
+ }
+ for(let number=0;number<10;number++){
+  const r=await call({action:'loyalty_lookup',customerPhone:phone});
+  assert.equal(r.status,200,JSON.stringify(r.body));
+  assert.deepEqual(r.body.loyalty,{level:'Regular',percent:5,completedOrders:4});
+ }
+ const throttled=await call({action:'loyalty_lookup',customerPhone:phone});
+ assert.equal(throttled.status,429);
+ // The bypass formerly returned exact counts even after rate limiting.
+ for(const action of ['availability','promo_lookup']){
+  const r=await call({...base,action,customerPhone:phone});
+  assert.equal(r.status,200);assert.ok(!JSON.stringify(r.body).includes('completedOrders'));
+ }
+ console.log('PASS '+ext+' no unthrottled exact rental count via availability/promo; legitimate loyalty progress and pricing preserved');
 }

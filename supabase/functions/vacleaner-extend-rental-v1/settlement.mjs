@@ -30,7 +30,11 @@ export function settlementFromBooking(current, catalog, defaultCatalog = {}) {
   const storyMention = packetLimit > 0 && chemistry.story_mention === true;
   const freePackets = storyMention ? Math.min(2, usedPackets) : 0;
   const paidPackets = Math.max(0, usedPackets - freePackets);
-  const packetPrice = Math.max(0, Number(catalog?.puzziPacketPrice || defaultCatalog?.puzziPacketPrice || 50));
+  // The first recorded unit price is the booking's agreement. A later
+  // catalog change must not reprice packets on an existing rental. Zero
+  // is a valid agreed price, whereas missing/null/invalid is not.
+  const packetPrice = [chemistry.price_per_packet, catalog?.puzziPacketPrice, defaultCatalog?.puzziPacketPrice, 50]
+    .find(value => typeof value === "number" && Number.isFinite(value) && value >= 0);
   const chemistryAmount = paidPackets * packetPrice;
   const manualChargeAmount = cleanInt(currentExtras?.manual_charge?.amount, 100000);
   const totalExtras = selectedAmount + chemistryAmount + manualChargeAmount;
@@ -109,7 +113,6 @@ export function returnDeliveryPlan(booking) {
   if(legs&&d.quote_required!==true){
     if(legs===2)fullAmount=amount;
     else if(whole(roundTrip)&&Math.round(roundTrip/2)===amount)fullAmount=roundTrip;
-    else if(whole(amount*2))fullAmount=amount*2;
   }
   return {outbound:plannedOutbound,return:plannedReturn,planned:{outbound:plannedOutbound,return:plannedReturn,amount,fulfillment:booking?.fulfillment==="delivery"?"delivery":"pickup",zone:typeof d.zone==="string"?d.zone:"snapshot"},fullAmount};
 }
@@ -119,6 +122,14 @@ export function returnDeliveryQuote(booking,outbound,back,enteredFullAmount) {
   if(typeof outbound!=="boolean"||typeof back!=="boolean")return {ok:false,error:"invalid_actual_delivery"};
   const legs=Number(outbound)+Number(back);
   let full=plan.fullAmount;
+  const plannedLegs=Number(plan.planned.outbound)+Number(plan.planned.return);
+  // An agreed one-way amount still applies to one actual service. A new
+  // number of services requires an explicit full-cycle rate.
+  if(full===null&&legs===plannedLegs&&legs===1&&plan.planned.amount>0&&
+      (enteredFullAmount===undefined||enteredFullAmount===null)){
+    const amount=plan.planned.amount;
+    return {ok:true,amount,legs,fullAmount:null,actual:{outbound,return:back,amount,full_amount:null,planned:plan.planned}};
+  }
   if(full===null&&legs){
     if(typeof enteredFullAmount!=="number"||!Number.isSafeInteger(enteredFullAmount)||enteredFullAmount<=0||enteredFullAmount>100000)return {ok:false,error:"actual_delivery_tariff_required"};
     full=enteredFullAmount;

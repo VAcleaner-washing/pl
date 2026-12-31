@@ -1,9 +1,9 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.132
-**Baseline build:** 4432
-**Останнє оновлення:** 2026-12-28
+**Baseline version:** 4.3.133
+**Baseline build:** 4433
+**Останнє оновлення:** 2026-12-30
 **Власник логіки:** VAcleaner  
 
 > Якщо поведінка коду суперечить цьому документу, це вважається regression, доки зміна не була окремо погоджена, внесена сюди та захищена тестом.
@@ -1133,6 +1133,8 @@ Public site має виглядати як **спокійний premium service*
 
 На вузьких екранах padding зменшується, але content не торкається країв і не створює horizontal overflow.
 
+Службова public-форма відмови від рекламних SMS «/s/» теж не розширює layout viewport при 320px. Статичні noindex-сторінки 404 зберігають посилання на головну та не запускають React hydration для відсутнього маршруту.
+
 ## PUBVIS-003 — mobile header/menu
 
 На `≤620px`:
@@ -1173,6 +1175,8 @@ Booking перевіряється мінімум на:
 - progress compact;
 - один active step не має показувати частини іншого кроку;
 - mobile summary не перекриває CTA;
+- прямий reload бронювання з параметрами prefill (у тому числі пізня React hydration після DOMContentLoaded) синхронізує mobile суму залогового платежу з авторитетним desktop-підсумком після зміни дати, техніки чи кроку без повторного підключення address/delivery handlers;
+- суму та повну назву залогового платежу видно без ellipsis; на 320px-класі (≤360px) summary/CTA йде в нормальному потоці після активного кроку, на ширших mobile scroll має достатній safe-area резерв під fixed summary;
 - keyboard не ховає focused input;
 - address suggestion list не виходить за viewport;
 - довгі product/extras labels wrapping без горизонтального scroll.
@@ -1192,6 +1196,7 @@ Smart Guide modal/page:
 - body scroll — усередині modal;
 - footer/result CTA не перекриває content;
 - 320/390 px не обрізають тексти й prices;
+- короткий progress-label повністю видимий в один рядок у 320 px, без ellipsis;
 - selected option state чітко читається;
 - кнопка Back/Close залишається доступною;
 - Escape закриває modal там, де це не standalone `/pidbir/`.
@@ -1199,6 +1204,8 @@ Smart Guide modal/page:
 На standalone `/pidbir/` закриття повертає на головну, а не залишає пусту сторінку.
 
 ## PUBVIS-007 — equipment pages
+
+Сума і валюта тарифа Puzzi залишаються в одному рядку; на вузькому екрані (≤420px) одиницю «/ доба» можна перенести під суму.
 
 Equipment page не повинна виглядати як нескінченний SEO-текст.
 
@@ -1685,6 +1692,8 @@ Canonical приклади:
 
 Повторний submit зі старої вкладки/модалки після вже успішної видачі не є бізнес-помилкою: UI перед записом звіряє актуальний статус, а backend трактує повторний `issued → issued` як idempotent retry. Сирий `invalid_transition` користувачу не показується.
 
+Звичайна зміна на `waiting_payment` або `confirmed` у менеджерському API v4 перевіряє прочитані `status` та `updated_at` під тим самим транзакційним блокуванням резервування. Якщо між читанням і записом інший менеджер скасував або змінив бронювання, повертається 409 (`booking_edit_conflict`) без зміни ресурсів, статусу або оплати. Нове бронювання та окрема дозволена ручна корекція статусу зберігають власні існуючі маршрути.
+
 ## BOOK-006 — повернення
 
 Return workflow повинен фіксувати:
@@ -1713,7 +1722,7 @@ Return workflow повинен фіксувати:
 
 Доступність бронювання визначається не лише `product_code`, а фактичними `resources`, щоб комплект не міг подвійно зайняти ту саму фізичну техніку.
 
-Для резервування використовуються точні моменти видачі й повернення (напіввідкритий інтервал [start_at, end_at)); максимальна одночасна зайнятість у кожному ресурсі не перевищує його capacity. Повернення о 16:00 блокує ранковий слот 08:00–10:00, але не вечірній 17:30–20:00. Для календаря «Вільно» означає повну доступність упродовж усього показаного слота; «Залишилось N» — мінімальну доступність за цей інтервал. Активний hold резервує, прострочений hold звільняє ресурс. Тарифи та тривалість оренди зберігають погоджену логіку.
+Для резервування використовуються точні моменти видачі й повернення (напіввідкритий інтервал [start_at, end_at)); максимальна одночасна зайнятість у кожному ресурсі не перевищує його capacity. Повернення о 16:00 блокує ранковий слот 08:00–10:00, але не вечірній 17:30–20:00. Для календаря «Вільно» означає повну доступність упродовж усього показаного слота; «Залишилось N» — мінімальну доступність за цей інтервал. Активний hold резервує, прострочений hold звільняє ресурс. Якщо погоджений час повернення вже настав за київським діловим годинником, але бронювання досі має статус `issued`, техніка лишається зайнятою до фактичного повернення або нового підтвердженого часу повернення; розклад не вигадує вільний залишок. Однакова логіка SQL, публічної перевірки, адмінської перевірки та календаря. Для непрострочених видач зберігається точна запланована межа. Тарифи та тривалість оренди зберігають погоджену логіку.
 
 
 ---
@@ -7338,3 +7347,100 @@ Normal Operations на точному candidate запускає `admin_payment_
 
 ### 4432 · compact completed receipt detail (R2 candidate)
 - Render the stored discount source and reason, selected item labels and prices, chemistry quantity/rate and saved amount, and actual delivery on the immutable completed receipt. Missing or inconsistent breakdown preserves authoritative totals; unknown amounts are never derived. Escape saved text. Compact layout remains scrollable on narrow screens; final outcome and close stay accessible. No settlement logic, API, or historical booking changes.
+
+# Change record — v4.3.133 / 4433 (R1 candidate; not deployed)
+
+### ADDED
+- Версійна тарифна політика за підтвердженою автомобільною відстанню; тестова п'ятизонна сітка, погодження невідомих маршрутів, статична карта й калькулятор на /dostavka/, фактичний пробіг із журналом.
+
+### CHANGED
+- Тарифні налаштування, клієнтське бронювання, backend public/admin, SEO та фінансове відображення використовують узгоджений контракт. Відображення статичної карти залежить від відповідності діючим межам зон.
+
+### FIXED
+- Захист від застарілої квитанції або зміни тарифу під час запису, від блокування клієнта помилковою ціною, від передоплати непогодженої доставки та від повторного розрахунку історичної ставки.
+
+### PRESERVED
+- Legacy/OFF за замовчуванням, реальні бронювання й оплати, підтверджені історичні суми та чинна модель доступів; main/production не змінюються до окремого погодження.
+
+### TESTS
+- Static QA, ізольований SQL та Chromium/WebKit Operations на точному кандидатові; лише фактично завершені перевірки вважати PASS. Обов'язкове незалежне рев'ю, повний CI та фізичний iPhone як окремі гейти.
+
+### R1 delivery zones · isolated test implementation
+
+- The default runtime continues to read the legacy tariff. The isolated test environment can set `VACLEANER_DELIVERY_ZONES=test`. Only a validated version 2 policy in `vacleaner_settings.delivery_fee.deliveryZonesV2` provides test rates. Config carries the proposed five-zone grid. The authorized settings action updates only the staged grid using the record revision. The test flag and staged grid require a coordinated rollout decision.
+- Test quotes match a canonical house through the server-owned address resolver and price only a confirmed one-way road route, rounded to one decimal place. Missing routes, estimates, invalid grids and distances over 15 km require agreement. The private resolver ignores coordinates supplied with booking requests. The bounded per-instance cache holds confirmed routes, with five-minute expiry and request coalescing.
+- Website creation re-resolves the route and re-reads the tariff before insert. Changed prices require new acceptance. Pending quotes carry an explicit unknown delivery price in the estimate, while the existing storage schema still holds the rental subtotal. Administrative progression through the v4 update action requires agreement. Financial settling uses the recorded full cycle when present.
+- The settings, booking and admin changes are local development evidence. Release acceptance requires review of all payment entry points, a database-atomic tariff check, pending reservation/quote behavior, current PWA rollout, complete visual and browser matrices, and independent review.
+
+#### R1 delivery quote write protection and mileage
+
+- Isolated R1 verification applies the delivery quote write-guard migration before enabling the test flag. The API binds explicit acceptance to the active settings revision as well as amount, address and directions. PostgreSQL locks the tariff row during a new quote write and compares the revision and pricing policy in the same transaction. It removes the compare payload and retains the agreed version and receipt. A changed tariff requires a fresh quote. A saved quote remains valid for unchanged delivery terms.
+- An unresolved v2 quote cannot enter payment, confirmation, issue, or completion through a booking write. The guard also checks recorded prepayment and payment waivers. The customer frontend suppresses numeric delivery preview when settings are unavailable and recovers on reconnect without replaying the booking write.
+- Actual mileage at return is an optional manager-reported total across delivery trips, validated and stored with the recording actor and timestamp. It is separate from the priced route. Reported total mileage does not establish a city/highway split. Fuel costs remain estimates and never mutate the agreed charge.
+- Rollback disables the test flag and uses the verified compatible Edge/Pages versions. Keep the database guard and stored v2 receipts while existing v2 bookings are open. Verify compatibility before switching live functions, and do not use a stale inventory as a rollback receipt.
+
+- Delivery page map: approved fixed 4/6/8/10/15 km contours from the measured roadmap, with price-free legend and attribution. Start hidden; show only when the returned v2 policy matches every map zone ID and distance limit. A price-only change leaves the map valid; if distance limits change, keep the current live settings table and hide the old map. No precise pickup address is displayed. Accessible zoom link and responsive image dimensions; the image is illustrative, not the authoritative quote.
+- Production read-only reconciliation 30 Dec: v3 deployed source predates the repository exact-time availability correction and newer catalog defaults; candidate extends the reviewed repository version with v2 client-upgrade guards, not the outdated live slot algorithm. Extend-rental active index and pricing match the base; its older settlement module has the common settlement functions, while the repository adds actual-delivery helpers and R1 protects historical one-way amounts. The extension entrypoint remains byte-identical and spreads saved extras. Keep current active function snapshots/permissions for rollback. No cloud changes occurred during this reconciliation.
+
+
+#### R2 candidate 4433 — independent HOLD remediation (30.12.2026)
+
+- UI sends a delivery override only for genuine manual entry in v2 (including existing v2 records while OFF); automatic and pending quotes omit it. A legacy echo matching the existing sum without a reason preserves the accepted snapshot. A changed v2 delivery while OFF is blocked explicitly, never downgraded. Pending delivery is an inquiry, not a reservation or authorization to collect a prepayment; normal reservation follows price agreement.
+- Zonal settings save the grid and separate fuel fields atomically with a compare-and-set on the existing settings row. The actual route origin stays server-owned at the approved coordinates; its label is visible but deliberately not editable in v2 until a verified origin change is implemented and approved. Legacy/OFF writes preserve the stored v2 policy and reject unverified origin changes. Fuel never enters the customer tariff.
+- Apply both isolated migrations before enabling v2: quote write guard, then route quote identity. A new accepted quote must retain its own road distance instead of inheriting a prior same-address route. Static contacts/equipment/hydration copy uses the address-based tariff.
+- Receipt is an exact candidate artifact digest, **not** independent approval. No merge, deployment or production mutation until full exact-head CI, independent Claude review and device acceptance.
+
+#### R3 candidate 4433 — settings readback
+- Compare the returned v2 policy after strict normalization; PostgreSQL jsonb key ordering is not a tariff change. Missing, invalid or genuinely changed tariffs still fail confirmation, and fuel must match the saved response.
+- Planned OFF rollback: resolve outstanding pending v2 quote inquiries before switching OFF. While OFF, unchanged v2 snapshots may be edited without recalculation, but agreeing a pending quote or changing its price/terms is blocked. Leave both database guards installed. Apply migrations in order 20261230150000 then 20261230153000 before enabling the test flag.
+- Candidate verification checks artifact bytes, not the review verdict; do not merge or deploy until the independent APPROVE, exact-head CI and owner release authorization are recorded.
+
+
+#### R4 candidate 4433 — remediation from full independent audit (31.12.2026)
+- Public create now commits booking, resource rows, customer registry, and promo/referral writes together through service-role-only `vacleaner_public_create_atomic`. Only a committed receipt can be a successful same-key retry; historical requests without proof fail closed with an actionable manager-contact prompt. Pending requests do not reserve inventory. Valid +380 referral phone checks replace double-escaped regexes (active constraint metadata and zero invalid historical values verified read-only).
+- Extension commits exact date/resource reservation, incremental agreed price, settlement and history/audit in one service-role-only transaction. Preserve all stored amounts, actual issued resources, deposits, prepayments, delivery and prior discounts; add only extra paid-day moments at current day tariffs. Apply previously earned percentage to newly added days only; no fixed/referral reward reuse or re-bundling. The new preview and Edge share one quote helper, submit expected revision and exact amounts, and reject stale/legacy clients instead of charging a different sum.
+- Pending v2 delivery notifications explicitly distinguish the subtotal from delivery awaiting agreement. QUIZ positioning and exact extension regressions are part of the canonical static suite; the isolated SQL lane exercises both new transactions. No price, map geometry, or zone thresholds changed.
+- Delivery UI: accessible address field, clear result/zone/full cycle, compact mobile table, price and distance never collide; five admin rows fit a compact panel. Acceptance includes actual visual inspection of 320/390/440×894 and desktop screenshots, not merely absence of horizontal overflow, plus independent full product code and UI/UX audit.
+- Rollout HOLD: apply migrations in order 20261230150000, 20261230153000, 20261230235400, 20261230235500 in isolated verified database before new Edge. Deploy compatible Edge before new Pages (4432 extension clients fail closed with refresh instruction, no silent repricing). Keep DB guards and committed receipt history on rollback; do not reactivate an unsafe old extension or partially writing public create endpoint just to make old UI work. Verify exact live schema/Edge parity, flags OFF, hosted CI, independent full audit and physical iPhone. No merge/deploy until separately authorized.
+
+#### R5 candidate 4433 — preserve the agreed price and informed confirmation (31.12.2026)
+- After an atomic rental extension, saving or closing finance with unchanged manual discount type/value must preserve the recorded rental base, discount/reward and extension history. A reason-only edit does not recalculate; only an explicit changed manual discount type/value recalculates against the saved gross amount under the existing best-benefit contract. Browser, LAB and both Edge variants share the same decision. Regression covers extension → save → reopen → close and fixed/percent/reward rounding.
+- The extension quote, including incremental amount and resulting payment due, remains visible beside the confirmation action on narrow phones; missing or invalid quote blocks confirmation. In QUIZ at widths up to 360 CSS px, use a single column so full labels and checkboxes never overlap. No commercial tariff or zone changes.
+- Register the extension finance regression and real narrow-screen quote/QUIZ scenarios in canonical Chromium and WebKit lanes. R4 HOLD superseded by R5 candidate; no release until the exact R5 receives review, hosted CI and the prior rollout gates.
+
+### 4433 R6 — immutable settlement and minimized public loyalty estimate
+- `save_finance` rejects both completed bookings and any already-returned deposit with HTTP 409 (`settlement_already_completed`) before writes. Existing explicit audited status correction remains separate. A legacy ordinary successful-close retry may return a validated saved receipt read-only; it must never recalculate/write completed finance. Actual-delivery and revision-aware stale closing requests remain fail-closed.
+- The first recorded finite nonnegative numeric `extras.chemistry.price_per_packet`, including zero, is authoritative on the same rental. Subsequent finance recalculation, preview and extension preserve that price despite catalog updates. Only missing/invalid rates fall back to the current/default catalog. The active TypeScript, JS fallback, extension and LAB use the same rule. No historical finance migration or automatic record rewrite.
+- A direct status update checks the saved status and revision in its write, reporting HTTP 409 (`booking_edit_conflict`) if the row changed after the read. A losing write does not produce audit/notification/referral side effects.
+- Public availability/promo estimates expose the applicable loyalty tier/discount, not the exact number of another customer's completed rentals. The existing separately IP- and phone-rate-limited `loyalty_lookup` retains progress display; creation preserves its existing rate limits.
+- R6 static regressions exercise real TS and JS handlers against isolated database fixtures: closed pickup re-save, changed catalog, repeat-close readback, status/revision race, extension preserving recorded chemistry and availability/promo lookup privacy. Physical iPhone, live data and release approval are separate gates.
+
+### 4433 R6 — release artifact and approval
+- Candidate receipt pins the **normal Operations artifact** from `build-admin-release-candidate.mjs`, not the canonical regression `dist`. The R5 run 52855387731 failed readiness because the canonical receipt had 276 files but production intentionally adds three Operations assets and modifies the two admin shells plus service worker (279 files). Independently downloaded CI archive and rebuilt all 279 files byte-identically. Never replace a mismatching digest without investigating actual files.
+- PR readiness verifies exact artifact bytes even when the candidate review is pending. Main-push readiness additionally fails closed unless the independent exact-candidate receipt records overall, CODE and VISUAL APPROVE and matching source commit/tree identifiers. This does not authorize a merge or a release; physical device acceptance and owner authorization remain separate. Operations/browser acceptance must exercise the same production artifact, not substitute canonical or mock presentation.
+- Exact source approval uses a second SHA-256 over the committed Git tree records (`git ls-tree -r -z HEAD`), excluding only `config/admin-production-release.json`. Both the receipt and independent review must bind this digest to the checked-out main tree. A backend/SQL/CI-only edit cannot reuse a prior APPROVE merely because Pages bytes are unchanged. A receipt-only commit deliberately retains the source digest.
+
+### 4433 R7 — atomic manual correction (STATUS-CORR-002)
+- The dedicated status correction Edge remains administrator-only. A current admin modal submits the displayed status and booking revision. The service-role-only `vacleaner_correct_status_atomic` checks the exact expected booking row under the existing reservation advisory + row locks, rechecks the permitted manual transition/quote/payment prerequisites, and applies reservation, financial flag correction, related referral rollback and audit attribution in a single database transaction. A concurrent edit yields HTTP 409; a downstream failure rolls everything back, including audit and resources.
+- Issued → confirmed resets the received/returned deposit flags without changing agreed sums. Completed → issued reopens the saved settlement/return-payment status, leaving existing amount, chemistry, discount, extension, delivery and other history facts intact; an already-used referral reward blocks correction. Returning to confirmed preserves a legitimate waiver without manufacturing a prepayment receipt. No general status correction writes a completed state.
+- Regression executes the actual Edge handler + isolated PostgreSQL migration with injected failures at deposit, referral and audit writes; also checks stale UI/state, permissions, immutable financial facts and safe retry. R6 baseline fails the same deposit rollback assertion. Apply `20261231070600_vacleaner_atomic_status_correction.sql` after prior R6 migrations and before deploying the revised correction Edge; no production migration or release has occurred.
+
+### 4433 R7 — durable in-flight public booking identity
+- Before any public creation POST, the browser durably records only an opaque UUID and salted SHA-256 digest of the normalized meaningful booking payload (no raw customer details, contact, address, or booking fields in storage). A full reload/identical retry uses the same UUID. Refreshed route/quote evidence may be changed within one intent; server quote acceptance remains mandatory. A changed logical payload must be explicitly confirmed as a new booking, otherwise no POST and the original unresolved identity remains. Unavailable storage or digest fails closed before creating a booking.
+- Clear only the matching identity after a verified committed success containing a booking code, or explicit new intent. A network loss, malformed result, historical unverified response, or unsuccessful request cannot silently mint a second ID. Concurrent same-tab sends reuse the in-flight request; Web Locks serialize storage changes across tabs when supported. Existing database atomic create/unique key remains the server authority. Clearing site storage, using another device, or cross-tab races in browsers without Web Locks are outside this guarantee.
+- The exact public wizard regression simulates a server committing a request before losing the response, then performs a complete reload and re-enters identical inputs; Chromium/WebKit require one booking/one UUID. R6 reproduces two bookings. Existing PostgreSQL atomic-create, quote change, resilience and sensitive-data gates remain unchanged.
+
+### 4433 R7 — monetary amount/currency layout
+- The issue summary reserves intrinsic amount width (labels wrap normally). Package-rate digits and грн remain one group with non-breaking spaces in HTML/Flight and edited-catalog runtime. No changes to pricing, fonts/brand, or unrelated layouts. Reproduced baseline splitting; verify actual Operations and public package screens at 320/390/440/1440 in Chromium and WebKit. No claim of physical-device or untested UI coverage.
+
+### 4433 R12 — physical iPhone UX correction
+- The delivery calculator uses one address field, with broad Poltava/suburb public address-only suggestions. Select a street with its settlement, add the house number, select a verified canonical building, then request the server-confirmed quote. The mobile suggestion list uses visualViewport to stay above the keyboard when space permits and inside the visible viewport; no modal clipping or forced locality. Unknown, ambiguous, approximate or changed addresses remain pending before prepayment. Do not infer a price from text, coordinates, or an illustration; legacy/OFF and the existing delivery pricing and write protections remain unchanged.
+- Keep the delivery calculator directly after the concise hero, followed by the grouped live map and tariff table (map first on mobile, adjacent on desktop), compact delivery/payment terms, FAQ and booking CTA. Show prices only from the active policy; no fixed new tariff in OFF. The existing agreed prepayment/deposit terms remain unchanged.
+- When opening the payment waiver path from a payment-only confirmation, focus and reveal the unchecked waiver control, preserving saved processing checks. Focusing does not approve a waiver or record payment; explicit confirmation and existing backend guards still apply.
+- The opened mobile menu and header are opaque and meet without gaps, with an equal-height centered booking/Instagram action pair and original destinations. Closed header behavior remains unchanged. The public sticky action pair uses matching concise labels and icon style across the site; all existing destinations are preserved. No arbitrary offset is applied for host-browser chrome.
+- R12 targeted real browser cases cover focus/no-write, address selection and pending behavior, responsive copy/FAQ and open menu geometry; final physical iPhone check and exact candidate receipt approval remain required. No CI, live release or flag activation without separate authorization.
+
+### 4433 R13 — external review corrections
+- Delivery pricing calculator and zone guide are hidden by default; expose together only after a complete valid active v2 policy. OFF, unavailable or malformed settings keep existing ordinary delivery/terms/FAQ content available without an empty interactive card.
+- Refocusing an unselected complete calculator address, or pressing Calculate/Enter without a choice, reopens exact-building suggestions. Only a confirmed explicit selection may request the server quote; no guessed fallback price. Registry-only Poltava addresses use the existing bounded authenticated internal historical fallback with independent exact settlement/street/house identity, distinct coordinates, and road-only routing. Ambiguous/mismatching/offline addresses remain pending.
+- Waiver eligibility uses the current saved delivery state at Edge precheck and under the RPC row lock: unresolved legacy delivery without a positive agreed amount, or any unresolved v2 delivery, cannot be confirmed. Explicitly agreed delivery and self-pickup may still confirm without 200 UAH. Reject a stale changed delivery snapshot under that lock with HTTP 409; preserve current delivery and financial metadata (merge only waiver and processing), capacity checks, recorded zero prepayment, idempotent prior waiver, and service-role-only execution. Apply new migration before the updated Edge. No production write, deployment or approval.

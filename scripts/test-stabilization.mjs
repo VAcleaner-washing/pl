@@ -13,6 +13,7 @@ const publicResilience=read('assets/public-resilience.js');
 const rootRetireSw=read('sw.js');
 const adminEdge=read('supabase/functions/vacleaner-admin-bookings-v3/index.ts');
 const statusEdge=read('supabase/functions/vacleaner-status-correction-v1/index.ts');
+const statusSql=read('supabase/migrations/20261231070600_vacleaner_atomic_status_correction.sql');
 const adminDataEdge=read('supabase/functions/vacleaner-admin-data-v1/index.ts');
 const bookingEdge=read('supabase/functions/vacleaner-booking-v5/index.ts');
 const settingsEdge=read('supabase/functions/vacleaner-settings/index.ts');
@@ -35,9 +36,9 @@ for(const [name,text] of [['admin',adminEdge],['public booking',bookingEdge]]){
 }
 lacks(adminEdge,'/functions/v1/vacleaner-admin-bookings-v2','admin v3 never delegates to v2');
 lacks(adminEdge,'action === "correct_status"','status correction lives only in the dedicated Edge');
-has(statusEdge,'vacleaner_apply_reservation','status correction rechecks inventory through reservation authority');
+has(statusSql,'vacleaner_apply_reservation','status correction rechecks inventory through reservation authority');
 has(statusEdge,'admin_users','status correction verifies the admin whitelist');
-has(statusEdge,'edge:correct_status:','status correction writes an audit source');
+has(statusSql,'edge:correct_status:','status correction writes an audit source');
 
 lacks(adminEdge,'/functions/v1/vacleaner-admin-bookings"','admin v3 never delegates to legacy admin');
 lacks(bookingEdge,'/functions/v1/vacleaner-booking-v4','booking v5 never delegates to v4');
@@ -62,6 +63,12 @@ has(migration,"return public.vacleaner_apply_reservation(",'confirmation reuses 
 has(exactMigration,"pg_advisory_xact_lock(pg_catalog.hashtext('vacleaner-slot-reservation-v1'))",'exact capacity retains authority lock');
 has(exactMigration,'b.start_at < p_end_at and b.end_at > p_start_at','exact-time overlap remains half-open');
 has(exactMigration,'v_reserved + v_resource.quantity > v_capacity','exact simultaneous demand enforces capacity');
+const overdueMigration=read('supabase/migrations/20261231062100_vacleaner_overdue_issued_availability.sql');
+has(overdueMigration,"pg_advisory_xact_lock(pg_catalog.hashtext('vacleaner-slot-reservation-v1'))",'overdue confirmation retains authority lock');
+has(overdueMigration,"case when b.status='issued' and b.end_at<=v_now_exact",'only overdue issued return gets indefinite occupancy');
+has(overdueMigration,'where effective_end > p_start_at','effective overlap remains half-open for on-time handoff');
+has(overdueMigration,'v_reserved + v_resource.quantity > v_capacity','overdue capacity remains enforced');
+
 has(adminEdge,'nextStatus === \"confirmed\" ? [\"pending\", \"waiting_payment\", \"confirmed\"] : [\"pending\", \"waiting_payment\"]','confirmed bookings cannot downgrade to waiting payment');
 has(adminEdge,'if (![\"pending\", \"waiting_payment\", \"confirmed\"].includes(String(existing.status || \"\")))','editing is limited to pre-issue states');
 
@@ -132,9 +139,11 @@ has(pwaQa,'five cumulative funnel stages stay inside the panel','analytics cumul
 has(pwaQa,'returned historical booking shows mapped premium nozzles','returned historical extras have runtime coverage');
 has(admin,'function isHistoricalBooking(b)','historical booking presentation is explicit');
 has(admin,'у складі історичної суми','historical extras never invent a current price');
-has(bookingEdge,'db.from("vacleaner_customers").select("phone")','public booking syncs the customer registry');
-has(bookingEdge,'db.from("vacleaner_customers").insert','new public clients are persisted');
-has(bookingEdge,'db.from("vacleaner_customers").update(profilePatch)','repeat public clients update only safe profile fields');
+const publicCreateMigration=read('supabase/migrations/20261230235400_vacleaner_atomic_public_create.sql');
+has(bookingEdge,'db.rpc("vacleaner_public_create_atomic"','public booking delegates profile sync to the atomic create');
+has(publicCreateMigration,'insert into public.vacleaner_customers as current_customer','new public clients are persisted');
+has(publicCreateMigration,'on conflict(phone) do update set name=excluded.name','repeat public clients update only safe profile fields');
+lacks(publicCreateMigration,'document_number=','booking cannot overwrite verified document number');
 
 has(pwaQa,'settings has four focused tabs without duplicate equipment','mobile settings tab architecture is gated');
 has(pwaQa,'workspace uses mobile width without clipping','every active settings workspace is geometry-gated');

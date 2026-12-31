@@ -20,7 +20,8 @@ function assertWorkflow(source) {
   assert.match(deploy, /needs\.validate\.result == 'success' && needs\.engines\.result == 'success' && needs\.operations\.result == 'success'/);
   assert.match(deploy, /^    needs: \[validate, engines, operations, readiness\]$/m);
   assert.match(deploy, /needs\.readiness\.result == 'success'/);
-  assert.match(ready, /npm run verify:production-artifact/);
+  assert.match(ready, /^          REQUIRE_APPROVED_RECEIPT: \$\{\{ github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' \}\}$/m);
+  assert.match(ready, /^          if test "\$REQUIRE_APPROVED_RECEIPT" = true; then\n            npm run verify:production-artifact -- --require-approval\n          else\n            npm run verify:production-artifact\n          fi$/m);
   assert.match(deploy, /^          artifact_name: production-pages$/m);
 }
 assertWorkflow(workflow);
@@ -34,7 +35,10 @@ const mutations = [
   s=>s.replace("github.ref == 'refs/heads/main'","github.ref != 'refs/heads/main'"),
   s=>s.replace('needs: [validate, engines, operations, readiness]','needs: [validate, operations, readiness]'),
   s=>s.replace(" && needs.readiness.result == 'success'",''),
-  s=>s.replace('npm run verify:production-artifact\n      - name: Verify the actual','echo bypass\n      - name: Verify the actual'),
+  s=>s.replace('            npm run verify:production-artifact -- --require-approval','            echo bypass'),
+  s=>s.replace('            npm run verify:production-artifact\n          fi','            echo bypass\n          fi'),
+  s=>s.replace('            npm run verify:production-artifact -- --require-approval','            npm run verify:production-artifact'),
+  s=>s.replace("REQUIRE_APPROVED_RECEIPT: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}",'REQUIRE_APPROVED_RECEIPT: false'),
   s=>s.replace('artifact_name: production-pages','artifact_name: github-pages'),
 ];
 for (const mutate of mutations) {

@@ -393,6 +393,16 @@
       }
     }
   },
+  "deliveryZonesV2": {
+    "policyVersion": 2,
+    "zones": [
+      { "id": "green", "maxKm": 4, "amount": 250 },
+      { "id": "lime", "maxKm": 6, "amount": 300 },
+      { "id": "yellow", "maxKm": 8, "amount": 350 },
+      { "id": "orange", "maxKm": 10, "amount": 400 },
+      { "id": "red", "maxKm": 15, "amount": 500 }
+    ]
+  },
   "deliveryPricing": {
     "local": 250,
     "zones": [

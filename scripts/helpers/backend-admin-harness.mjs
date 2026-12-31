@@ -26,8 +26,8 @@ function database(){
     vacleaner_booking_audit:[],vacleaner_referral_codes:[],vacleaner_referral_uses:[],vacleaner_referral_rewards:[],vacleaner_promo_codes:[],
   };
   const reservations=[];
-  let conflict=false,beforeEdit=null,beforeBookingUpdate=null;
-  const db={tables,reservations,setConflict:value=>{conflict=value},beforeEdit:fn=>{beforeEdit=fn},beforeBookingUpdate:fn=>{beforeBookingUpdate=fn},auth:{getUser:async token=>({data:{user:token==='test-manager'?{id}:null},error:null})}};
+  let conflict=false,beforeEdit=null,beforeBookingUpdate=null,beforeReservation=null;
+  const db={tables,reservations,setConflict:value=>{conflict=value},beforeEdit:fn=>{beforeEdit=fn},beforeBookingUpdate:fn=>{beforeBookingUpdate=fn},beforeReservation:fn=>{beforeReservation=fn},auth:{getUser:async token=>({data:{user:token==='test-manager'?{id}:null},error:null})}};
   db.from=table=>{
     assert.ok(Object.hasOwn(tables,table),`unexpected table ${table}`);
     let op='select',payload,one=false,filters=[],executed;
@@ -73,11 +73,14 @@ function database(){
       Object.assign(row,patch,{vacleaner_booking_resources:structuredClone(args.p_resources),hold_expires_at:args.p_hold_expires_at});
       return{data:structuredClone(row),error:null};
     }
-    assert.equal(name,'vacleaner_apply_reservation','unexpected RPC');
+    assert.ok(['vacleaner_apply_reservation','vacleaner_apply_reservation_if_current'].includes(name),'unexpected RPC '+name);
     reservations.push(structuredClone(args));
-    if(conflict)return{data:null,error:{message:'inventory_conflict'}};
     const row=tables.vacleaner_bookings.find(r=>r.id===args.p_booking_id);
     assert.ok(row,'reservation must reference a stored booking');
+    if(beforeReservation){const hook=beforeReservation;beforeReservation=null;hook(row)}
+    if(name==='vacleaner_apply_reservation_if_current'&&
+      (row.status!==args.p_expected_status||(row.updated_at??null)!==args.p_expected_updated_at))return{data:null,error:{message:'booking_edit_conflict'}};
+    if(conflict)return{data:null,error:{message:'inventory_conflict'}};
     Object.assign(row,{status:args.p_target_status,hold_expires_at:args.p_hold_expires_at,
       vacleaner_booking_resources:structuredClone(args.p_resources),prepayment_paid:args.p_target_status==='confirmed'?true:row.prepayment_paid});
     return{data:structuredClone(row),error:null};
@@ -85,17 +88,18 @@ function database(){
   return db;
 }
 
-function handler(file,db){
+function handler(file,db,{deliveryTestMode=false,resolveRoute}={}){
   let serve;
   let code=fs.readFileSync(file,'utf8');
   if(file.endsWith('.ts'))code=stripTypeScriptTypes(code,{mode:'transform'});
   code=code.replace(/^import [\s\S]*?;\r?\n/gm,'');
   vm.runInNewContext(code,{
     ...config,...settlement,...pricing,...referral,
+    ...(resolveRoute ? {resolveConfirmedDeliveryRoute:resolveRoute} : {}),
     createClient:()=>db,Request,Response,URL,structuredClone,crypto,TextEncoder,
     console:{warn(){},error(){},log(){}},
     fetch:()=>{throw new Error('network forbidden in backend tests')},
-    Deno:{env:{get:key=>key==='SUPABASE_URL'?'https://example.invalid':'test-only'},serve:fn=>{serve=fn}},
+    Deno:{env:{get:key=>key==='VACLEANER_DELIVERY_ZONES'?(deliveryTestMode?'test':undefined):key==='SUPABASE_URL'?'https://example.invalid':'test-only'},serve:fn=>{serve=fn}},
   },{filename:file});
   return async(body,token='test-manager')=>{
     const response=await serve(new Request('https://example.invalid/functions/v1/vacleaner-admin-bookings-v4',{

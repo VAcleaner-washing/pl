@@ -117,6 +117,18 @@ export function browserRuntimePolicyErrors(workflow, requirements) {
   for (const id of byId.keys()) if (!owned.has(id)) errors.push('Unreviewed engine step ' + id);
   // Build validation and classifier fixtures must reject an unsafe consumer,
   // even when the engine producer itself is correctly pinned and complete.
+  const readiness = workflowJob(workflow, 'readiness');
+  const reviewSteps = workflowSteps(readiness).filter(step=>step.includes('name: Verify reviewed artifact after all tests'));
+  const reviewStep=reviewSteps[0]||'';
+  if(reviewSteps.length!==1 || field(reviewStep,'if')!=="needs.classify.outputs.docs_only != 'true'" ||
+     !reviewStep.includes("REQUIRE_APPROVED_RECEIPT: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}") ||
+     stepRun(reviewStep)!==`mkdir -p release-candidate-test-results/dist
+tar -xf .readiness-artifact/artifact.tar -C release-candidate-test-results/dist
+if test "$REQUIRE_APPROVED_RECEIPT" = true; then
+  npm run verify:production-artifact -- --require-approval
+else
+  npm run verify:production-artifact
+fi` || /continue-on-error/.test(readiness)) errors.push('Readiness must enforce exact receipt approval for main push without weakening artifact verification');
   const deploy = workflowJob(workflow, 'deploy');
   const deployIf = /^    if: (.*)$/m.exec(deploy)?.[1];
   if (!/^    needs: \[validate, engines, operations, readiness\]$/m.test(deploy) ||

@@ -1,8 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.112.0";
-import { availableReferralReward, claimReferralReward, registerReferralUse, validateFriendReferral } from "./referral.ts";
+import { availableReferralReward, validateFriendReferral } from "./referral.ts";
 import webpush from "npm:web-push@3.6.7";
-import { DEFAULT_CATALOG, DEFAULT_DELIVERY_FEE, DEFAULT_DELIVERY_PRICING, DEFAULT_DEPOSIT_RULES, DEFAULT_SLOTS, rentalDays, isWeekendDeposit, rentalBase, paidDayMoments, slotIndex, exactClock, peakReservedExact } from "./config.deploy.js";
+import { VACLEANER_CONFIG, quoteDeliveryZones, resolveConfirmedDeliveryRoute, DEFAULT_CATALOG, DEFAULT_DELIVERY_FEE, DEFAULT_DELIVERY_PRICING, DEFAULT_DEPOSIT_RULES, DEFAULT_SLOTS, rentalDays, isWeekendDeposit, rentalBase, paidDayMoments, slotIndex, exactClock, peakReservedExact } from "./config.deploy.js";
 const ADMIN_PRODUCT_LABELS = {
     puzzi: "Kärcher Puzzi",
     puzzi_jimmy: "Puzzi + Jimmy",
@@ -603,6 +603,9 @@ async function availability(db, product, startDate, returnDate, pickupWindow, re
         nextAvailable
     };
 }
+function publicBookingNotificationAmount(booking) {
+    return booking?.extras?.delivery?.tariff_version === 2 && booking.extras.delivery.quote_required === true ? `Оренда без доставки: ${booking.total_amount} грн · доставка за погодженням` : `Орієнтовно: ${booking.total_amount} грн`;
+}
 async function notifyTelegram(booking) {
     const token = Deno.env.get("VACLEANER_TELEGRAM_BOT_TOKEN"), chatId = Deno.env.get("VACLEANER_TELEGRAM_CHAT_ID");
     if (!token || !chatId) return;
@@ -611,7 +614,7 @@ async function notifyTelegram(booking) {
         adminProductLabel(booking.product_code, booking.product_label),
         `${booking.start_date} → ${booking.return_date}`,
         `${booking.customer_name} · ${booking.customer_phone}`,
-        `Орієнтовно: ${booking.total_amount} грн`
+        publicBookingNotificationAmount(booking)
     ].join("\n");
     await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
         method: "POST",
@@ -652,7 +655,7 @@ async function notifyWebPush(db, booking) {
     webpush.setVapidDetails("https://vacleaner.pp.ua", config.vapid_public_key, config.vapid_private_key);
     const payload = JSON.stringify({
         title: "Нове бронювання VAcleaner",
-        body: `${adminProductLabel(booking.product_code, booking.product_label)} · ${booking.start_date} · ${booking.total_amount} грн`,
+        body: `${adminProductLabel(booking.product_code, booking.product_label)} · ${booking.start_date} · ${publicBookingNotificationAmount(booking)}`,
         tag: String(booking.booking_code),
         data: {
             url: `/admin/bronuvannia/?booking=${booking.id}`,
@@ -692,6 +695,24 @@ async function notifyWebPush(db, booking) {
         await finishDispatch(db, eventKey, delivered > 0);
     }
 }
+async function committedPublicRequest(db, clientRequestId, phone) {
+    if (!clientRequestId) return null;
+    const { data: prior, error } = await db.from("vacleaner_bookings").select("id,booking_code,status,customer_phone,public_create_committed").eq("client_request_id", clientRequestId).maybeSingle();
+    if (error) throw error;
+    if (!prior) return null;
+    if (normalizePhone(prior.customer_phone) !== phone) return json({
+        error: "idempotency_conflict"
+    }, 409);
+    if (prior.public_create_committed !== true) return json({
+        error: "booking_request_unverified"
+    }, 409);
+    return json({
+        success: true,
+        bookingCode: prior.booking_code,
+        status: prior.status,
+        idempotent: true
+    }, 200);
+}
 Deno.serve(async (req)=>{
     if (req.method === "OPTIONS") return new Response("ok", {
         headers: cors
@@ -716,25 +737,14 @@ Deno.serve(async (req)=>{
         const phone = normalizePhone(body.customerPhone);
         const clientRequestId = publicAction === "create" && /^[0-9a-f-]{36}$/i.test(String(body.clientRequestId || "")) ? String(body.clientRequestId) : "";
         if (clientRequestId) {
-            const { data: prior, error: priorError } = await db.from("vacleaner_bookings").select("id,booking_code,status,customer_phone,total_amount").eq("client_request_id", clientRequestId).maybeSingle();
-            if (priorError) throw priorError;
-            if (prior) {
-                if (normalizePhone(prior.customer_phone) !== phone) return json({
-                    error: "idempotency_conflict"
-                }, 409);
-                return json({
-                    success: true,
-                    bookingCode: prior.booking_code,
-                    status: prior.status,
-                    idempotent: true
-                }, 200);
-            }
+            const prior = await committedPublicRequest(db, clientRequestId, phone);
+            if (prior) return prior;
         }
         const actionAllowed = await consumeRateLimit(db, `vacleaner-booking-v5:${publicAction || "unknown"}:ip`, ip, publicAction === "create" ? 5 : publicAction === "loyalty_lookup" ? 20 : 120, publicAction === "create" ? 3600 : 900);
-        if (!actionAllowed) return json({
+        if (!actionAllowed) return await committedPublicRequest(db, clientRequestId, phone) ?? json({
             error: "rate_limited"
         }, 429);
-        const { data: settings } = await db.from("vacleaner_settings").select("key,value").in("key", [
+        const { data: settings } = await db.from("vacleaner_settings").select("key,value,updated_at").in("key", [
             "catalog",
             "deposit_rules",
             "booking_slots",
@@ -745,10 +755,21 @@ Deno.serve(async (req)=>{
                 row.value
             ]));
         const catalog = mergeCatalog(map.catalog), rules = normalizeDepositRules(map.deposit_rules), slots = normalizeSlots(map.booking_slots), deliveryPricing = normalizeDeliveryPricing(map.delivery_fee);
+        if (publicAction === "delivery_quote") {
+            if (Deno.env.get("VACLEANER_DELIVERY_ZONES") !== "test") return json({
+                error: "delivery_quote_required"
+            }, 409);
+            const address = cleanText(body.deliveryAddress, 180).split(" · ")[0];
+            const route = await resolveConfirmedDeliveryRoute(url, key, address);
+            const quote = quoteDeliveryZones(map.delivery_fee?.deliveryZonesV2, route, 2, VACLEANER_CONFIG.deliveryZonesV2);
+            return json({
+                deliveryQuote: quote
+            });
+        }
         let completed = 0, lastCompleted = null;
         if ((publicAction === "create" || publicAction === "loyalty_lookup") && phone) {
             const phoneAllowed = await consumeRateLimit(db, `vacleaner-booking-v5:${publicAction}:phone`, phone, publicAction === "create" ? 5 : 10, publicAction === "create" ? 3600 : 900);
-            if (!phoneAllowed) return json({
+            if (!phoneAllowed) return await committedPublicRequest(db, clientRequestId, phone) ?? json({
                 error: "rate_limited"
             }, 429);
         }
@@ -840,10 +861,25 @@ Deno.serve(async (req)=>{
         const discountSource = promoApplied ? "promo" : referralRewardDiscount && loyaltyDiscount ? "loyalty_referral" : referralRewardDiscount ? "referral_reward" : loyalty.percent ? "loyalty" : "none";
         const fulfillmentForEstimate = body.fulfillment === "delivery" ? "delivery" : body.fulfillment === "pickup" ? "pickup" : "";
         const estimateAddress = fulfillmentForEstimate === "delivery" ? cleanText(body.deliveryAddress, 180) : "";
-        const delivery = deliveryQuote(fulfillmentForEstimate, estimateAddress, body.deliveryAddressVerified === true, body.deliveryRouteKm ?? body.deliveryDistanceKm, deliveryPricing);
-        const baseAmount = Math.max(0, rawBase - discount), deliveryAmount = delivery.amount, totalAmount = baseAmount + selected.amount + deliveryAmount;
+        const tariffRevision = settings?.find((row)=>row.key === "delivery_fee")?.updated_at ?? null;
+        const useZones = Deno.env.get("VACLEANER_DELIVERY_ZONES") === "test" && fulfillmentForEstimate === "delivery";
+        const confirmedRoute = useZones ? await resolveConfirmedDeliveryRoute(url, key, estimateAddress) : null;
+        const zonedQuote = useZones ? quoteDeliveryZones(map.delivery_fee?.deliveryZonesV2, confirmedRoute, 2, VACLEANER_CONFIG.deliveryZonesV2) : null;
+        const delivery = zonedQuote ? {
+            ...zonedQuote,
+            pending: false,
+            settlement: parseDeliveryAddress(estimateAddress).settlement,
+            distanceKm: zonedQuote.routeKm,
+            extraKm: 0
+        } : deliveryQuote(fulfillmentForEstimate, estimateAddress, body.deliveryAddressVerified === true, body.deliveryRouteKm ?? body.deliveryDistanceKm, deliveryPricing);
+        const baseAmount = Math.max(0, rawBase - discount), deliveryAmount = delivery.amount, totalAmount = deliveryAmount === null ? null : baseAmount + selected.amount + deliveryAmount;
         const securityDeposit = depositAmount(productCode, startDate, returnDate, pickupWindow, returnWindow, rules, catalog);
         const estimate = {
+            ...useZones ? {
+                deliveryPolicyVersion: 2,
+                deliveryTariffRevision: tariffRevision,
+                subtotalAmount: baseAmount + selected.amount
+            } : {},
             rentalDays: days,
             baseBeforeDiscount: rawBase,
             baseAmount,
@@ -872,10 +908,7 @@ Deno.serve(async (req)=>{
                 applied: true
             } : null,
             depositAmount: securityDeposit,
-            loyalty: {
-                ...loyalty,
-                completedOrders: completed
-            },
+            loyalty,
             hasPuzzi,
             storyGiftEligible,
             homeResetGiftIncluded: productCode === "elite",
@@ -893,7 +926,7 @@ Deno.serve(async (req)=>{
             error: "gift_choice_required",
             estimate
         }, 400);
-        if (body.promoCode && !promo?.valid) return json({
+        if (body.promoCode && !promo?.valid) return await committedPublicRequest(db, clientRequestId, phone) ?? json({
             error: "invalid_promo",
             promo: promo || {
                 valid: false,
@@ -901,7 +934,7 @@ Deno.serve(async (req)=>{
             },
             estimate
         }, 400);
-        if (!av.available) return json({
+        if (!av.available) return await committedPublicRequest(db, clientRequestId, phone) ?? json({
             error: "not_available",
             ...av,
             estimate
@@ -913,7 +946,35 @@ Deno.serve(async (req)=>{
         let finalDistanceKm = body.deliveryDistanceKm;
         let finalRouteKm = body.deliveryRouteKm != null && body.deliveryRouteKm !== "" && Number.isFinite(Number(body.deliveryRouteKm)) && Number(body.deliveryRouteKm) > 0 ? Number(body.deliveryRouteKm) : null;
         let finalDistanceSource = cleanText(body.deliveryDistanceSource, 24);
-        if (fulfillment === "delivery" && body.deliveryAddressVerified === true) {
+        let finalTariff = null;
+        if (useZones) {
+            const { data: currentFee, error: feeError } = await db.from("vacleaner_settings").select("value,updated_at").eq("key", "delivery_fee").maybeSingle();
+            if (feeError || !currentFee?.updated_at) return json({
+                error: "delivery_settings_unavailable"
+            }, 503);
+            const currentQuote = quoteDeliveryZones(currentFee?.value?.deliveryZonesV2, confirmedRoute, 2, VACLEANER_CONFIG.deliveryZonesV2);
+            const accepted = body.deliveryQuoteAcceptance;
+            if (currentQuote.amount !== zonedQuote?.amount || tariffRevision !== currentFee.updated_at || accepted?.revision !== currentFee.updated_at || accepted?.policyVersion !== 2 || accepted?.address !== address || accepted?.amount !== currentQuote.amount) {
+                return json({
+                    error: "delivery_quote_changed",
+                    estimate: {
+                        ...estimate,
+                        deliveryTariffRevision: currentFee.updated_at,
+                        deliveryAmount: currentQuote.amount,
+                        deliveryZone: currentQuote.zone,
+                        deliveryQuoteRequired: currentQuote.quoteRequired,
+                        totalAmount: currentQuote.amount === null ? null : baseAmount + selected.amount + currentQuote.amount
+                    }
+                }, 409);
+            }
+            finalTariff = {
+                revision: currentFee.updated_at,
+                policy: currentFee.value?.deliveryZonesV2 ?? null
+            };
+            finalRouteKm = confirmedRoute?.routeKm ?? null;
+            finalDistanceKm = finalRouteKm;
+            finalDistanceSource = confirmedRoute?.distanceSource ?? "";
+        } else if (fulfillment === "delivery" && body.deliveryAddressVerified === true) {
             const normalizedSettlement = normalizeSettlement(inferredDeliverySettlement(address, deliveryPricing));
             const isLocal = (deliveryPricing.localSettlements || []).some((item)=>normalizeSettlement(item) === normalizedSettlement);
             if (!isLocal) {
@@ -925,8 +986,8 @@ Deno.serve(async (req)=>{
                 }
             }
         }
-        const finalDelivery = deliveryQuote(fulfillment, address, body.deliveryAddressVerified === true, finalRouteKm ?? finalDistanceKm, deliveryPricing);
-        const finalDeliveryAmount = finalDelivery.amount;
+        const finalDelivery = useZones ? delivery : deliveryQuote(fulfillment, address, body.deliveryAddressVerified === true, finalRouteKm ?? finalDistanceKm, deliveryPricing);
+        const finalDeliveryAmount = finalDelivery.amount ?? 0;
         const finalTotalAmount = baseAmount + selected.amount + finalDeliveryAmount;
         const chemistry = hasPuzzi ? [
             {
@@ -977,9 +1038,24 @@ Deno.serve(async (req)=>{
                 ...giftItems
             ],
             delivery: {
+                ...zonedQuote && finalTariff ? {
+                    tariff_version: 2,
+                    quote_id: crypto.randomUUID(),
+                    tariff_revision: finalTariff.revision,
+                    quote_policy: finalTariff.policy,
+                    canonical_address: confirmedRoute?.canonicalAddress ?? null,
+                    calculated_at: new Date().toISOString(),
+                    round_trip_amount: zonedQuote.fullCycleAmount,
+                    quote_route: confirmedRoute,
+                    outbound_method: "delivery",
+                    return_method: "pickup",
+                    legs: 2,
+                    factor: 1,
+                    trip_multiplier: 4
+                } : {},
                 zone: finalDelivery.zone,
                 quote_required: finalDelivery.quoteRequired,
-                verified: body.deliveryAddressVerified === true,
+                verified: useZones ? confirmedRoute?.verified === true : body.deliveryAddressVerified === true,
                 settlement: finalDelivery.settlement,
                 amount: finalDeliveryAmount,
                 pricing_distance_km: finalDelivery.distanceKm,
@@ -1046,7 +1122,7 @@ Deno.serve(async (req)=>{
         };
         const suffix = crypto.randomUUID().replaceAll("-", "").slice(0, 5).toUpperCase(), bookingCode = `VAC-${startDate.replaceAll("-", "").slice(2)}-${suffix}`;
         const pickupTime = pickupWindow === "morning" ? slots.morningStart : slots.eveningStart, returnTime = returnWindow === "morning" ? slots.morningEnd : slots.eveningEnd;
-        const { data: booking, error } = await db.from("vacleaner_bookings").insert({
+        const bookingInput = {
             booking_code: bookingCode,
             product_code: productCode,
             product_label: product.label || productCode,
@@ -1083,121 +1159,71 @@ Deno.serve(async (req)=>{
             status: "pending",
             source: "vacleaner_website",
             client_request_id: clientRequestId || null
-        }).select("*").single();
-        if (error || !booking) {
-            if (clientRequestId && String(error?.code || "") === "23505") {
-                const { data: prior } = await db.from("vacleaner_bookings").select("booking_code,status,customer_phone").eq("client_request_id", clientRequestId).maybeSingle();
-                if (prior && normalizePhone(prior.customer_phone) === phone) return json({
-                    success: true,
-                    bookingCode: prior.booking_code,
-                    status: prior.status,
-                    idempotent: true
-                }, 200);
-            }
-            throw error || new Error("insert_failed");
-        }
+        };
         const resources = Object.entries(product.resources || {}).map(([resource_code, quantity])=>({
-                booking_id: booking.id,
                 resource_code,
                 quantity: Number(quantity || 0)
             })).filter((row)=>row.quantity > 0);
-        const { error: resourceError } = await db.from("vacleaner_booking_resources").insert(resources);
-        if (resourceError) {
-            await db.from("vacleaner_bookings").delete().eq("id", booking.id);
-            throw resourceError;
-        }
-        const now = new Date().toISOString();
-        const telegram = cleanText(body.customerTelegram, 80), instagram = cleanText(body.customerInstagram, 80).replace(/^@/, "");
-        const preferredContact = [
-            "phone",
-            "telegram",
-            "instagram"
-        ].includes(String(body.preferredContact || "")) ? String(body.preferredContact) : "phone";
-        const profilePatch = {
-            name: customerName,
-            preferred_contact: preferredContact,
-            updated_at: now
-        };
-        if (telegram) profilePatch.telegram = telegram;
-        if (instagram) profilePatch.instagram = instagram;
-        if (fulfillment === "delivery" && address) {
-            profilePatch.address = address;
-            profilePatch.address_detail = addressDetail || null;
-        }
-        const { data: existingCustomer, error: customerReadError } = await db.from("vacleaner_customers").select("phone").eq("phone", phone).maybeSingle();
-        if (customerReadError) {
-            await db.from("vacleaner_bookings").delete().eq("id", booking.id);
-            throw customerReadError;
-        }
-        const customerWrite = existingCustomer ? db.from("vacleaner_customers").update(profilePatch).eq("phone", phone) : db.from("vacleaner_customers").insert({
-            phone,
-            ...profilePatch,
-            telegram: telegram || null,
-            instagram: instagram || null,
-            preferred_contact: preferredContact,
-            address: fulfillment === "delivery" ? address || null : null,
-            address_detail: fulfillment === "delivery" ? addressDetail || null : null,
-            created_at: now
+        const benefit = promoApplied && promo?.kind === "referral_friend" ? {
+            kind: "friend",
+            code: promo.code,
+            referrerPhone: promo.referrerPhone
+        } : referralRewardDiscount && referralReward?.id ? {
+            kind: "reward",
+            rewardId: referralReward.id
+        } : promoApplied && promo?.promoCodeId && promo?.campaignId ? {
+            kind: "promo",
+            promoCodeId: promo.promoCodeId,
+            campaignId: promo.campaignId,
+            discountAmount: discount,
+            baseBeforeDiscount: rawBase
+        } : null;
+        const { data: created, error } = await db.rpc("vacleaner_public_create_atomic", {
+            p_booking: bookingInput,
+            p_resources: resources,
+            p_benefit: benefit
         });
-        const { error: customerError } = await customerWrite;
-        if (customerError) {
-            await db.from("vacleaner_bookings").delete().eq("id", booking.id);
-            throw customerError;
+        if (error || !created?.booking) {
+            const message = String(error?.message || "");
+            if (message === "delivery_quote_changed") return json({
+                error: "delivery_quote_refresh_required"
+            }, 409);
+            if ([
+                "idempotency_conflict",
+                "booking_request_unverified",
+                "referral_reward_unavailable"
+            ].includes(message)) return json({
+                error: message
+            }, 409);
+            if ([
+                "referral_unavailable",
+                "referral_already_used"
+            ].includes(message)) return json({
+                error: message,
+                promo: {
+                    ...promo,
+                    valid: false,
+                    reason: "referral_already_used"
+                }
+            }, 409);
+            if (message === "promo_unavailable") return json({
+                error: message,
+                promo: {
+                    ...promo,
+                    valid: false,
+                    reason: "used_or_expired"
+                }
+            }, 409);
+            throw error || new Error("insert_failed");
         }
-        if (promoApplied && promo?.kind === "referral_friend") {
-            try {
-                await registerReferralUse(db, {
-                    code: promo.code,
-                    referrerPhone: promo.referrerPhone,
-                    referredPhone: phone,
-                    bookingId: booking.id
-                });
-            } catch (referralError) {
-                await db.from("vacleaner_booking_resources").delete().eq("booking_id", booking.id);
-                await db.from("vacleaner_bookings").delete().eq("id", booking.id);
-                return json({
-                    error: referralError instanceof Error ? referralError.message : "referral_unavailable",
-                    promo: {
-                        ...promo,
-                        valid: false,
-                        reason: "referral_already_used"
-                    }
-                }, 409);
-            }
-        }
-        if (referralRewardDiscount && referralReward?.id) {
-            try {
-                await claimReferralReward(db, referralReward.id, booking.id);
-            } catch  {
-                await db.from("vacleaner_booking_resources").delete().eq("booking_id", booking.id);
-                await db.from("vacleaner_bookings").delete().eq("id", booking.id);
-                return json({
-                    error: "referral_reward_unavailable"
-                }, 409);
-            }
-        }
-        if (promoApplied && promo?.promoCodeId && promo?.campaignId) {
-            const { error: promoError } = await db.rpc("vacleaner_redeem_promo", {
-                p_promo_code_id: promo.promoCodeId,
-                p_campaign_id: promo.campaignId,
-                p_booking_id: booking.id,
-                p_customer_phone: phone,
-                p_discount_amount: discount,
-                p_base_before_discount: rawBase
-            });
-            if (promoError) {
-                await db.from("vacleaner_booking_resources").delete().eq("booking_id", booking.id);
-                await db.from("vacleaner_bookings").delete().eq("id", booking.id);
-                return json({
-                    error: "promo_unavailable",
-                    promo: {
-                        ...promo,
-                        valid: false,
-                        reason: "used_or_expired"
-                    }
-                }, 409);
-            }
-        }
+        const booking = created.booking;
+        if (booking.public_create_committed !== true) throw new Error("public_create_commit_unverified");
+        if (created.idempotent === true) return json({
+            success: true,
+            bookingCode: booking.booking_code,
+            status: booking.status,
+            idempotent: true
+        }, 200);
         await Promise.allSettled([
             notifyTelegram(booking),
             notifyWebPush(db, booking)

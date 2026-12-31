@@ -389,6 +389,8 @@ Deno.serve(async (request: Request) => {
 
     const body = await request.json() as Record<string, any>;
     const action = String(body.action || "");
+    if (Deno.env.get("VACLEANER_DELIVERY_ZONES") === "test")
+      return json({ error: "admin_client_upgrade_required" }, 409);
     const actionStartedAt = new Date(Date.now() - 1500).toISOString();
     const { data: settingsRows } = await supabase.from("vacleaner_settings").select("key,value").in("key", ["deposit_rules", "catalog", "booking_slots", "delivery_fee"]);
     const settingsMap = Object.fromEntries((settingsRows || []).map((row: any) => [row.key, row.value]));
@@ -592,6 +594,7 @@ Deno.serve(async (request: Request) => {
       if (customerName.length < 2 || !customerPhone || (fulfillment === "delivery" && address.length < 8)) return json({ error: "invalid_customer_data" }, 400);
       const rawBase = rentalBase(product, period.startDate, period.returnDate, period.pickupWindow, period.returnWindow), existing = action === "edit" ? (await supabase.from("vacleaner_bookings").select("*").eq("id", bookingId).single()).data : null;
       if (action === "edit" && !existing) return json({ error: "invalid_booking" }, 404);
+      if (existing?.extras?.delivery?.tariff_version === 2) return json({ error: "admin_client_upgrade_required" }, 409);
       const currentExtras = existing?.extras && typeof existing.extras === "object" ? existing.extras : {};
       let enteredReferral: any = null;
       if (action === "create" && cleanText(body.referralCode, 32)) {
@@ -683,6 +686,7 @@ Deno.serve(async (request: Request) => {
     if (action === "update") {
       const bookingId = String(body.bookingId || ""), nextStatus = String(body.status || ""); if (!validBookingId(bookingId)) return json({ error: "invalid_booking" }, 400);
       const { data: current, error } = await supabase.from("vacleaner_bookings").select("*,vacleaner_booking_resources(resource_code,quantity)").eq("id", bookingId).single(); if (error || !current) return json({ error: "invalid_booking" }, 404);
+      if (current.extras?.delivery?.tariff_version === 2) return json({ error: "admin_client_upgrade_required" }, 409);
       if (nextStatus === "confirmed" || nextStatus === "waiting_payment") {
         const reservationAllowed = nextStatus === "confirmed" ? ["pending", "waiting_payment", "confirmed"] : ["pending", "waiting_payment"];
         if (!reservationAllowed.includes(String(current.status || ""))) return json({ error: "invalid_transition" }, 409);
@@ -724,6 +728,7 @@ Deno.serve(async (request: Request) => {
     if (action === "save_finance") {
       const bookingId = String(body.bookingId || ""); if (!validBookingId(bookingId)) return json({ error: "invalid_booking" }, 400);
       const { data: current, error: currentError } = await supabase.from("vacleaner_bookings").select("*").eq("id", bookingId).single(); if (currentError || !current) return json({ error: "invalid_booking" }, 404);
+      if (current.extras?.delivery?.tariff_version === 2) return json({ error: "admin_client_upgrade_required" }, 409);
       const packetLimit = productUsesPuzzi(String(current.product_code || ""), catalog, defaultCatalog) ? 8 : 0, usedPackets = cleanInt(body.usedPackets, packetLimit), storyMention = packetLimit > 0 && body.storyMention === true;
       const depositAmount = cleanInt(body.depositAmount ?? current.deposit_amount, 100000), depositPaid = body.depositPaid === true || current.deposit_paid === true;
       const currentExtras = current.extras && typeof current.extras === "object" ? current.extras : {};
@@ -749,6 +754,7 @@ Deno.serve(async (request: Request) => {
     if (action === "save_deposit_return") {
       const bookingId = String(body.bookingId || ""); if (!validBookingId(bookingId)) return json({ error: "invalid_booking" }, 400);
       const { data: current, error: currentError } = await supabase.from("vacleaner_bookings").select("*").eq("id", bookingId).single(); if (currentError || !current) return json({ error: "invalid_booking" }, 404);
+      if (current.extras?.delivery?.tariff_version === 2) return json({ error: "admin_client_upgrade_required" }, 409);
       if (current.deposit_paid !== true) return json({ error: "deposit_not_received" }, 409);
       if (!["confirmed", "issued", "completed"].includes(String(current.status || ""))) return json({ error: "invalid_transition" }, 409);
       const finance = settlementFromBooking(current, catalog, defaultCatalog), confirmation = settlementConfirmation(body, finance); if (!confirmation.ok) return json({ error: confirmation.error, finance }, 409);

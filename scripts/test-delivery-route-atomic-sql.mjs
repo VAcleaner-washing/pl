@@ -32,6 +32,7 @@ grant select,update on public.vacleaner_bookings to service_role;
 `);
 await db.exec(fs.readFileSync('supabase/migrations/20260807110000_vacleaner_slot_reservation_authority.sql','utf8'));
 await db.exec(fs.readFileSync('supabase/migrations/20261214130000_vacleaner_atomic_booking_edit_route.sql','utf8'));
+await db.exec(fs.readFileSync('supabase/migrations/20261230153000_vacleaner_v2_route_quote_identity.sql','utf8'));
 const id='00000000-0000-4000-8000-000000004406';
 const select=async()=> (await db.query('select to_jsonb(b) as row from public.vacleaner_bookings b where id=$1',[id])).rows[0].row;
 const resources=[{resource_code:'puzzi',quantity:1}];
@@ -74,6 +75,11 @@ await reset();before=await select();const invalid=makePatch(before,{start_date:'
 await assert.rejects(edit(before,invalid),/null value/);assert.deepEqual(await select(),before);
 assert.equal((await db.query('select count(*)::int as n from public.vacleaner_booking_resources where booking_id=$1',[id])).rows[0].n,1);
 console.log('PASS failed patch rolls back successful reservation in same transaction');
+await reset({delivery:{amount:250,legs:2,tariff_version:2,quote_id:'old',...route('road_city',8.7)},financial_snapshot:{rental:700}});
+before=await select();
+const requote=await edit(before,makePatch(before,{extras:{...before.extras,delivery:{...before.extras.delivery,quote_id:'new',route_km:6.5,pricing_distance_km:6.5,distance_source:'road_city'}}}));
+assert.equal(requote.extras.delivery.route_km,6.5);assert.equal(requote.extras.delivery.quote_id,'new');
+console.log('PASS new v2 quote retains its newly accepted route');
 const perms=(await db.query(`select has_function_privilege('anon','public.vacleaner_admin_edit_booking(uuid,jsonb,jsonb,jsonb,timestamptz)','execute') anon,
 has_function_privilege('authenticated','public.vacleaner_admin_edit_booking(uuid,jsonb,jsonb,jsonb,timestamptz)','execute') authenticated,
 has_function_privilege('service_role','public.vacleaner_admin_edit_booking(uuid,jsonb,jsonb,jsonb,timestamptz)','execute') service_role`)).rows[0];

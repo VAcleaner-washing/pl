@@ -53,6 +53,20 @@ for(const url of urls){
   check(!/<img(?![^>]*\balt=)[^>]*>/i.test(html),`${pathname} images have alt text`);
 }
 
+const deliveryHtml=fs.readFileSync(path.join(root,'dostavka/index.html'),'utf8');
+check(deliveryHtml.includes('<h1>Доставка техніки по Полтаві та передмістю</h1>'), 'delivery page names its service and area');
+check(deliveryHtml.indexOf('delivery-pricing-grid') < deliveryHtml.indexOf('delivery-terms-grid') && !/<span>0[1-4]<\/span>/.test(deliveryHtml.split('delivery-terms-grid')[1]?.split('</section>')[0] || ''), 'calculator precedes the compact, unnumbered terms cards');
+check(!/250 грн|від 350 грн|146[ЕE]/iu.test(deliveryHtml), 'delivery page keeps prices dynamic and pickup address private');
+check(deliveryHtml.includes('id="delivery-check" hidden') && deliveryHtml.includes('/assets/delivery-page.js'), 'delivery calculator starts with a safe no-script state');
+check(deliveryHtml.includes('role="status"'), 'delivery calculator announces quote status');
+check(deliveryHtml.indexOf('delivery-quote-card') < deliveryHtml.indexOf('delivery-zone-guide') && deliveryHtml.indexOf('id="delivery-map"') < deliveryHtml.indexOf('id="delivery-zone-grid"') && deliveryHtml.indexOf('id="delivery-zone-grid"') < deliveryHtml.indexOf('delivery-terms-grid'), 'map and live tariff table follow calculator and precede terms');
+const deliveryMapFile=path.join(root,'assets/VAcleaner-delivery-map-premium.webp');
+check(deliveryHtml.includes('id="delivery-map"') && /id="delivery-map"[^>]*hidden/.test(deliveryHtml), 'map starts hidden until matching active policy');
+check(deliveryHtml.includes('src="/assets/VAcleaner-delivery-map-premium.webp"') && deliveryHtml.includes('width="1920" height="2400"'), 'delivery map has explicit dimensions and stable asset path');
+const mapBytes=fs.readFileSync(deliveryMapFile);
+check(mapBytes.toString('ascii',0,4)==='RIFF' && mapBytes.toString('ascii',8,12)==='WEBP' && mapBytes.length<500000, 'map is compact WebP');
+check(deliveryHtml.includes('OpenStreetMap contributors') && deliveryHtml.includes('https://www.openstreetmap.org/copyright'), 'map attribution retained');
+
 const urlset=sitemap.match(/^<\?xml version="1\.0" encoding="UTF-8"\?>\s*<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">([\s\S]*?)<\/urlset>\s*$/);
 const locEntry=/<url>\s*<loc>https:\/\/vacleaner\.pp\.ua\/(?:[a-z\d-]+\/)*<\/loc>\s*<\/url>/g;
 check(Boolean(urlset)&&!urlset[1].replace(locEntry,'').trim(), 'sitemap is a UTF-8 urlset containing only canonical HTTPS locations');
@@ -98,6 +112,29 @@ check((puzzi.match(/class="mobile-booking"/g)||[]).length===1,'Puzzi landing exp
 check(!/8 порцій хімії|хім(?:ія|ії)[^<"]{0,80}входить у комплект/i.test(puzzi),'Puzzi landing never presents paid chemistry as included');
 check(puzzi.includes('8 запечатаних порцій')&&puzzi.includes('не входять у вартість оренди'),'Puzzi landing explains packet payment before booking');
 check(!/доставка[^<"]{0,80}250 грн/i.test(puzzi.match(/<script type="application\/ld\+json">[\s\S]*?<\/script>/i)?.[0]||''),'Puzzi structured data does not freeze the admin-controlled delivery fee');
+
+// Exercise the actual page bootstrap with synthetic DOM/settings only.
+const {runInNewContext}=await import('node:vm');
+const mapScript=fs.readFileSync(path.join(root,'assets/delivery-page.js'),'utf8');
+const mapPolicy=JSON.parse(fs.readFileSync(path.join(root,'config/vacleaner.json'),'utf8')).deliveryZonesV2;
+async function mapScenario(policy, expected, label, valid=Boolean(policy), unavailable=false) {
+  const pricing={hidden:true};
+  const form={hidden:true,closest(selector){if(selector!=='.delivery-pricing-grid')throw Error('Wrong pricing container');return pricing},elements:{address:{addEventListener(){}}},addEventListener(){}};
+  const map={hidden:true}, status={dataset:{}}, rows=[];
+  const node=tag=>({tag,dataset:{},children:[],append(...children){this.children.push(...children);}});
+  const table={hidden:true,tBodies:[{insertRow(){const cells=[];rows.push(cells);return {dataset:{},cells,append(cell){cells.push(cell);},insertCell(){const cell=node('td');cells.push(cell);return cell;}};}}]};
+  const dom={'#delivery-check':form,'#delivery-check-status':status,'#delivery-zone-grid':table,'#delivery-map':map};
+  runInNewContext(mapScript,{document:{querySelector:id=>dom[id],createElement:node},fetch:async()=>{if(unavailable)throw Error('offline');return {ok:true,json:async()=>({deliveryPolicy:policy})}},AbortController});
+  await new Promise(resolve=>setImmediate(resolve));
+  check(!map.hidden===expected && !table.hidden===valid && !form.hidden===valid && !pricing.hidden===valid && (valid?rows.length===6:rows.length===0),label);
+  if(valid)check(rows.slice(0,5).every(row=>row.length===3&&row[0].scope==='row'&&row[0].children.length===2)&&rows[5].length===2&&rows[5][1].colSpan===2,label+' semantic zone/price rows');
+}
+await mapScenario(mapPolicy,true,'matching map boundaries load the image');
+await mapScenario({...mapPolicy,zones:mapPolicy.zones.map((v,i)=>i?v:{...v,amount:v.amount+50})},true,'price-only revision preserves map');
+await mapScenario({...mapPolicy,zones:mapPolicy.zones.map((v,i)=>i?v:{...v,maxKm:3.9})},false,'boundary revision hides map and retains live table');
+await mapScenario(null,false,'legacy settings keeps the unavailable calculator and map hidden');
+await mapScenario({policyVersion:2,zones:[]},false,'malformed policy does not expose partial calculator',false);
+await mapScenario(null,false,'offline settings does not expose partial calculator',false,true);
 
 console.log(JSON.stringify({passed,failed:failures.length,failures},null,2));
 if(failures.length)process.exit(1);

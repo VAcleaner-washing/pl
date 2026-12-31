@@ -1,44 +1,378 @@
 {
-  "version": "4.3.132",
-  "build": 4432,
-  "reviewMode": "admin-4432-independent-local-exact-artifact-and-source-review",
-  "baselineApplicationSourceCommit": "39f6144464fb5b3c3697d61016ffa772634a4ceb",
-  "reviewedCandidateCommit": "5c4783d0a2e4bc2d895e3f702676243abcae9442",
-  "reviewedCandidateTree": "777f0d6a5da5922954af9809b98c3bf9507c814e",
-  "candidatePullRequest": 176,
+  "version": "4.3.133",
+  "build": 4433,
+  "reviewMode": "independent-exact-r13-source-artifact-and-owner-approved-release-4433",
+  "baselineApplicationSourceCommit": "ccd4bb1b1b8f24d5ea78594f876262fa727b617d",
+  "reviewedCandidateCommit": "ab0bd9bb36b0d18525d4043074b8c80efd5d52c2",
+  "reviewedCandidateTree": "61e4a597235e9b4bbc6106fa6ca897009e9b3b6e",
+  "candidatePullRequest": 178,
   "applicationFixes": [
     {
+      "path": "404.html",
+      "sha256": "56fd0ec29338b91cf5bda9f50a695e9542f3700130db25dacd4b096d76e7c575",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "404/index.html",
+      "sha256": "56fd0ec29338b91cf5bda9f50a695e9542f3700130db25dacd4b096d76e7c575",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "_not-found/index.html",
+      "sha256": "cda0e46a85b2a00729377393ab08a21018f633abd50302d743d764ada93aef9a",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "assets/admin-v250.css",
+      "sha256": "7b45b98bdfb3513a5bf2453b2de3a670d2ac0307a22e812fa727a701245d3898",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
       "path": "assets/admin-v250.js",
-      "sha256": "fe90ccdf057d6123a8bef26be55038c65a286c8e43041b936c5eb58c7d4c64fc",
-      "reason": "Immutable saved receipt detail and truthful compact outcome, single-currency discount input; no settlement computations or mutations"
+      "sha256": "4ccb1a83be621e908b1d939d32310fbf7d34f461b574d9c71162f56cddcdd7cd",
+      "reason": "R13 external audit correction; exact candidate review pending"
     },
     {
       "path": "assets/admin-v430.css",
-      "sha256": "d165f83fa954ff8a3caf024195495780c3707de3aeeef6ce2ce3e91025acc77f",
-      "reason": "Compact saved receipt sections fit the exact requested 440x894 preview; accessible smaller scroll, 48px close and normal 54px finance button"
+      "sha256": "4f835a5797ff7b50a31a273e62b01f02ea1e456ea37fa338d612b4d23e8d4cd9",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "assets/public-booking-slots.js",
+      "sha256": "0114f839a5ff878ba390668cdee6d1d316b89ab1b0572cfe8a11ae84772c369b",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "assets/public-booking.css",
+      "sha256": "2f2f1b7ac0520058bdfb7f717614880a38715fb3cb252a6465c881f1a8e5d910",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "assets/public-experience-runtime.js",
+      "sha256": "0a4780fc49e55dc7ea6fc1bcc14bfd835b64f8ce2a6056b78b6629ae5bb15d37",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "assets/public-experience.js",
+      "sha256": "168254c03f86f5d4c916b27efc6e58edd2c894c7bdf86315857f4c8047cccea4",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "assets/public-guide.css",
+      "sha256": "6629ff9a6fd47bcad8db3245c0ba1bc7f304af4164e4d58507be083a131027ff",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "assets/public-shared.css",
+      "sha256": "910143f89207b4ff942d5479995ed0a8931df230f5c10fa05f3b1bdbb2113509",
+      "reason": "R12 owner-approved physical iPhone UX correction"
+    },
+    {
+      "path": "assets/puzzi-seo.css",
+      "sha256": "6ed298ba57068df11bb5fdef80243ccad21555b5413427d36fb29459b46f34d3",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "assets/site-v400.css",
+      "sha256": "fe402dc95cc37d41ac50f47c0cbfc6321e9460f5313285b7aadb75b2f0bd629b",
+      "reason": "R13 external audit correction; exact candidate review pending"
+    },
+    {
+      "path": "assets/vacleaner-core.js",
+      "sha256": "2f3be522406cf7f1d63bfdcfb1d8bfba2ef53508cb053881a8fe6f35c9de295f",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "komplekty/__next._full.txt",
+      "sha256": "9d086dc16b253067cde1f9cde7436ceed2d7418151a4b30bcc7ccba5e0e4ce00",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "komplekty/__next.komplekty.__PAGE__.txt",
+      "sha256": "a1dac412d5586450216eb05902139c9f70ef0f6475dadc892f495e592d811bbb",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "komplekty/index.html",
+      "sha256": "36f9eefaafbd3b5a38d1a2c0d56cd07f95d8744a0590078122069f8f86e0f4da",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "komplekty/index.txt",
+      "sha256": "9d086dc16b253067cde1f9cde7436ceed2d7418151a4b30bcc7ccba5e0e4ce00",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "s/index.html",
+      "sha256": "b5113aa64bec0811fd3e98dbb3f01dd2b6f034076a2bdce0b55d461ffae39b46",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "sandbox/adapter.js",
+      "sha256": "2a7e602d6d92baafb921a671b00f73ec62fe23459d0665a02f2ba4c65b1ef8bf",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "sandbox/ui.css",
+      "sha256": "0196ab208ac9bb6cd0bcc7fea66a287f34682b478f01e221f1c1e9493086bafa",
+      "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
+    },
+    {
+      "path": "_next/static/chunks/01pb0x0z72e41.js",
+      "sha256": "a1224e1637650681370a45d4921a260eb66583d67ec2c622445f72ad4b6ae893",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "_next/static/chunks/0x2bx8kerxrmz.js",
+      "sha256": "44cdc1294ab54ed117d6e9905fb156f52f4ee1d6c71eb1cf77849bae201686c1",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "_next/static/chunks/146ntlcv_t6~w-v4041.js",
+      "sha256": "a0ba45cfae40b57fb26b5af71d8d263b26aaa6cb177ef288cae9cac522e1e3fc",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "assets/address-autocomplete.js",
+      "sha256": "850abcc1c2cb46892708a2c877f47e8e86590cdb773e8e1e8fd10b0f7f4473dd",
+      "reason": "R13 external audit correction; exact candidate review pending"
+    },
+    {
+      "path": "assets/admin-v4319-prepayment-waiver.js",
+      "sha256": "59df193a00ba0780372fafe121c3a9c692b779b0b99bfb69af891f73c70b0e70",
+      "reason": "R13 external audit correction; exact candidate review pending"
+    },
+    {
+      "path": "assets/delivery-page.js",
+      "sha256": "fff1ebc536958e7601666a81dbbffc67a9d944ff8d889530574f927ab54008e7",
+      "reason": "Owner physical iPhone feedback; customer copy only, exact text review pending"
+    },
+    {
+      "path": "assets/public-experience.css",
+      "sha256": "8e303c447d1535ce90c47028d473df50b7aaef044af8d522452f17b2222dcd49",
+      "reason": "R12 owner-approved physical iPhone UX correction"
+    },
+    {
+      "path": "blog/index.html",
+      "sha256": "71ebeb91ff668037721d5c6f133db94e7742d25cc56b6a59947a3a926c5ab0ac",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "blog/shcho-mozhna-i-ne-mozhna-chystyty-paroochysnykom/index.html",
+      "sha256": "7d07a8c79588f53a1bfe201a83e5ec294f77b89aa3389ac9d32d23bd783916a3",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "blog/skilky-sokhne-dyvan-pislia-chyshchennia/index.html",
+      "sha256": "ed80380efa2ab9b9fca7348926b9b305d1bf25dc8eb81afb0e60eb6a976cda70",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "blog/yak-pochystyty-dyvan-vdoma/index.html",
+      "sha256": "a4f41bbacb5fa4cdcf0719029591fde9b3369b42e2f4a49caad38b770f7fb209",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "blog/yak-pochystyty-kylym-vdoma/index.html",
+      "sha256": "70f6341f83c3de22d9dd106294ec3a6471a3552d4e71b073d8eed570c8a594cc",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "blog/yak-pochystyty-matrats-pislia-dytyny/index.html",
+      "sha256": "f11f2d86eaa75537b6787bedb633d85651f5bf5520efeb7f7efff2c2b490c633",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "blog/yak-pochystyty-matrats-vdoma/index.html",
+      "sha256": "78e1d05ca6e7d702ea17c4dfd0dbf4e5cfe9465a5d96b29e8149cd6f07423470",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "blog/yak-pochystyty-sydinnia-avto/index.html",
+      "sha256": "633d64700abc5c5354fabe87961a77243e6ace4935ab80161651138559b365ae",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "blog/yak-pomyty-vikna-robotom/index.html",
+      "sha256": "521d6274a6f6f8bf1dc0bc773cdc6758e1caa5af16d802628ffed24fae836dca",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "blog/yak-prybraty-zapakh-z-dyvana/index.html",
+      "sha256": "f43a8e623d024951ce71463bc33979b660c772d18cf894587fc5cd4129fdd377",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "blog/yak-vyvesty-plyamu-z-dyvana/index.html",
+      "sha256": "41d7f4fa4f7f44dcdb0d09696eac69f28eab90e2303234a93478188380ecae0f",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "bronuvannia/index.html",
+      "sha256": "9a9316e705dcc2a041d6703d669f53a72f28ed015d73ce14bfc42f46222c9c41",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "dostavka/index.html",
+      "sha256": "cdfbd63e543d2682c5d5cb6a5ae8892a44753bee7a02e648f3b219bb2cce9ca3",
+      "reason": "Owner physical iPhone feedback; customer copy only, exact text review pending"
+    },
+    {
+      "path": "faq/index.html",
+      "sha256": "75b445a8899f576ce17644718fc68788cc4da56b1dfcaffdd816b0e2d1af39f6",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "index.html",
+      "sha256": "66b0c3087e1be1b33d12fa947317cd5ec4a29890530d61bb5a6e935eb81beddc",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "kontakty/index.html",
+      "sha256": "224c4f93958285fbb1319bcdd15eba55367255155650ddd760fb4a6a78f97a97",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "pidbir/index.html",
+      "sha256": "73e446c4b029715fc1a5b136068cad18086f2554ac6f979a665f43d3579f3973",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "polityka-konfidenciynosti/index.html",
+      "sha256": "daf3c70bef7864d4e3b04d36d7c02432c86197ea2efbbbbde1d1f9cd88b65e39",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "pro-nas/index.html",
+      "sha256": "4f3adf7b1151ebcdb35c579407e64008fd4d5877267b394dfa38ae52fb330eb2",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "rishennia/index.html",
+      "sha256": "b4a7f88c9300d8c1d48e95fd042ea505696a76f31479a280eb6a802919e555c5",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "rishennia/mattress/index.html",
+      "sha256": "ae9deffa9e412c9c25d313f6953a611c8a5357fcbc3ef882f675a876c1d2f582",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "rishennia/steam/index.html",
+      "sha256": "e2013ad29793539c6d2873680c384ac71a68651094210d2e055be60b2967f1d9",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "rishennia/textile/index.html",
+      "sha256": "3496659cc0ca623d70150cd6e10f656dfc3e921198238317b5c31c61acc09ec0",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "rishennia/windows/index.html",
+      "sha256": "60c36babb5d3693d288f01e6244fb5a699f94d26aae17305ccbb6a03b946b377",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "tekhnika/karcher-puzzi-8-1/index.html",
+      "sha256": "e085025990556d24597e6ee7c45100b14b30a04d4544e82dd43cec8b5e44c40c",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "tekhnika/karcher-sc-2-deluxe/index.html",
+      "sha256": "c63deda5a768481a11cef8aef9e3ac47acba4cb1f1e30ba10c11e4725052337c",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "tekhnika/robot-dlia-vikon-abir/index.html",
+      "sha256": "faac2ec04fdd60478296a1fb4cf3b1d0b0c680522769e31b1d22c8c8c868a5a4",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "umovy/index.html",
+      "sha256": "22f34c621e566c8924e3f54dc884e08654d850fcd10dfd14bbfecdf791e5fab8",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "vidhuky/index.html",
+      "sha256": "f6ae4f0c96521f80e252c15d3e4846d17cff3c49149355e9a9d8360dd74f34c0",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "yak-tse-pratsiuie/index.html",
+      "sha256": "66d03884920b011b4d493da5aa536c1fbe8db9d53f07e9311c43656056a48b10",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "assets/address-autocomplete.css",
+      "sha256": "dde340d25c3e0c56a6d13db0b79330710b7d6af5553c78341c06865a01539523",
+      "reason": "R12 final owner-approved delivery and global sticky UX"
+    },
+    {
+      "path": "assets/site-v400.js",
+      "sha256": "2524fd69e825bfc20f8db0980b047ef47a30a53849b33b634cfc10454041a486",
+      "reason": "R12 owner physical iPhone keyboard dropdown and sticky CTA correction"
+    },
+    {
+      "path": "scripts/address_keyboard_viewport_qa.py",
+      "sha256": "3d53c75f48072c5dc42e0a17469eb645920cb6c7598a1a3db184e967b64ad0c1",
+      "reason": "R12 owner physical iPhone keyboard dropdown and sticky CTA correction"
+    },
+    {
+      "path": "config/seo-map.json",
+      "sha256": "d5e8d0b7cf543446c29fd6c2c1e7f7f14a98b707deaa574e528eabd636fa6558",
+      "reason": "Owner physical iPhone feedback; customer copy only, exact text review pending"
+    },
+    {
+      "path": "scripts/test-v4-2-0-public-architecture.mjs",
+      "sha256": "43762612010a21fed8dd62d7985295a0b86ab87cff523928a1cd5751970677fb",
+      "reason": "Owner physical iPhone feedback; customer copy only, exact text review pending"
     }
   ],
-  "artifactFiles": 277,
-  "artifactTreeSha256": "0f94e9fe5a5723a83c95412809b28d9ca1cd4c8aa1dd2a949cbf248aa3521c6c",
+  "artifactFiles": 279,
+  "artifactTreeSha256": "154d79875823373d4a4b0595e9140c7d5336326fd605a5c1f88d29650eca7132",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "150f82cb6aee45218bcddfea02477fac1256f536ca51d09ff9ca3449dcaabfdf",
+  "reviewArchiveSha256": null,
   "artifactEvidence": {
-    "provenance": "Exact deterministic locally reviewed R2; prior R1 #176 CI is not evidence for R2.",
-    "workflowRun": null,
+    "provenance": "Exact locally rebuilt R13 after customer copy refinement and matching GitHub CI PR #178; 279-file normal Operations artifact.",
+    "workflowRun": 52976026917,
     "productionPagesArtifactId": null,
     "productionPagesZipSha256": null,
     "reviewEvidenceArtifactId": null,
     "reviewEvidenceZipSha256": null,
     "codexSourceReview": null,
     "independentSourceReview": {
-      "method": "Separate independent local reviewer, not external Codex Review",
+      "method": "Independent Sol 6.2 High (gpt-6.2-sol) final copy-only review, prior independent R13 code and visual review; no claim external Claude approved final R13.",
       "verdict": "APPROVE",
-      "reviewedCandidateCommit": "5c4783d0a2e4bc2d895e3f702676243abcae9442",
-      "reviewedCandidateTree": "777f0d6a5da5922954af9809b98c3bf9507c814e",
-      "reviewedChanges": "Exact local R2 independent GO on four-file scope; saved text escaped, aggregate independent mismatch warning, no financial calculations or mutations; 101 actual browser checks plus 72 canonical static checks passed; canonical 277-file tree independently verified."
+      "codeVerdict": "APPROVE",
+      "visualVerdict": "APPROVE",
+      "reviewedCandidateCommit": "ab0bd9bb36b0d18525d4043074b8c80efd5d52c2",
+      "reviewedCandidateTree": "61e4a597235e9b4bbc6106fa6ca897009e9b3b6e",
+      "reviewedSourceTreeSha256": "7f1b3d112c86e13839c2e1640eeb1f0529fadce28ea356394f1e3776b2fd5d8d",
+      "reviewedChanges": "Exact final R13 copy-only candidate ab0bd9bb and full artifact digest verified; CODE APPROVE, VISUAL APPROVE, 390px Chromium/WebKit text readability; unchanged financial logic; SEO 529/529. Prior independent R13 corrections approved on b8062e28; remaining physical/CI/release gates subsequently satisfied.",
+      "remoteEquivalentReviewedCommit": "66bf072fb4534aa7d24bd58fe3e9b13280d56385"
+    },
+    "hostedPullRequestCheck": {
+      "headCommit": "66bf072fb4534aa7d24bd58fe3e9b13280d56385",
+      "tree": "61e4a597235e9b4bbc6106fa6ca897009e9b3b6e",
+      "pagesRun": 52976026917,
+      "roadmapRun": 52976026918,
+      "conclusion": "SUCCESS",
+      "productionDeploy": "skipped as expected on PR"
+    },
+    "ownerAcceptance": {
+      "date": "2026-12-31",
+      "timeKyiv": "16:29",
+      "explicitSelection": "Так, iPhone ОК, реліз 4433",
+      "scope": "Physical iPhone accepted; release in planned order migrations → Edge → Pages, new tariffs remain OFF."
+    },
+    "backendRelease": {
+      "migrationHistory": "8/8 exact approved SQL, one verified history-only repair after connector duplicate timestamp; 9/9 function bodies and service-role-only ACL, 2/2 triggers, constraints verified.",
+      "edgeRuntime": "9/9 required functions active; all 24 reachable files verified exact; unused extension pricing.mjs pruned by Supabase bundler.",
+      "futureActivationBlocker": "Live reminders-v1 v12 intentionally preserved due pre-existing drift; v2 pending-notification text is not deployed and needs independent parity resolution before v2 activation.",
+      "liveSmoke": "Settings 4.3.133 legacy rates unchanged, no deliveryPolicy; delivery_quote rejected 409 OFF; anonymous one-day pickup estimate 700 UAH, delivery 0, no v2 or loyalty-count leakage. No customer transactions."
     }
   },
-  "releaseGatePolicy": "Owner explicitly authorized 4432 R2 publication after PASS at 10:29:38 Kyiv on 29 Dec 2026. One exact PR update CI and one ordinary main release CI only after required PASS, no extra rerun, and publication only after successful gates. Independent exact final R2 GO. Prior R1 CI does not establish R2 readiness.",
+  "releaseGatePolicy": "Owner explicitly accepted physical iPhone preview and authorized 4433 release at 16:29 Kyiv on 31 Dec 2026 with new tariffs OFF. Final exact-source independent CODE/VISUAL and PR hosted CI PASS. Database then required Edge verified before Pages. Main push must pass all ordinary production readiness gates; no bypass, rerun or flag activation. Release success remains pending actual Pages deployment and readback.",
   "privateLabOrR4OriginInstallation": "prohibited",
   "preservedProductDecision": "Two-finger pinch zoom remains blocked as explicitly required by the owner.",
   "integratedPullRequests": [
@@ -95,9 +429,23 @@
     174,
     175
   ],
-  "backendFixes": [],
-  "generatedBackendVersionStamp": "Deterministic version stamps only; no migration or Edge deploy.",
-  "reviewEvidence": "Independent exact final R2 GO; canonical 277-file tree verified, 76/76 actual synthetic Operations Chromium mobile and 25/25 desktop, 72/72 static. One-screen 440, 320/390 accessible scroll, truthful legacy missing values, manual/promo/loyalty discount source, stored items and chemistry, first and independent aggregate mismatch warning, escaping and no writes. Prior R1 CI is not R2 evidence.",
+  "backendFixes": [
+    "v4 price intent and legacy snapshot retention",
+    "settings v2 fuel CAS and OFF merge",
+    "admin-data rejects historical v2 route backfill",
+    "isolated route quote identity migration",
+    "R5 preserve agreed rental base/discount/reward across extension finance save and close",
+    "R6 immutable completed/returned-deposit settlement and historical chemistry rate",
+    "R6 status and revision CAS including reservation path",
+    "R6 overdue issued stock reserved until physical return",
+    "R6 public estimate excludes completed rental count",
+    "R7 atomic manual status correction, guarded expected row, reservation, deposit, referral and audit rollback",
+    "R7 durable public create identity across lost response/reload and explicit changed intent",
+    "R13 exact canonical registry-only road route; contradictory provider results remain unresolved and existing timeout budget retained",
+    "R13 unresolved legacy/v2 waiver quote guard with locked quote CAS and current financial snapshot preservation; migration before Edge"
+  ],
+  "generatedBackendVersionStamp": "Candidate only; no Edge deploy or production SQL.",
+  "reviewEvidence": "R12: calculator canonical building autocomplete with Poltava default and pending unknown, compact delivery page and native FAQ, opaque open menu/header and balanced actions, payment-modal waiver focus without writes. Targeted pinned Chromium/WebKit four-width checks and local static suite; exact hosted CI and physical iPhone acceptance pending. No backend/price rules or production changes. Compact locality control and visible street/building omit duplicated city; canonical selected address remains separate. Both browsers at four widths confirm edit invalidation, reselection and suburb. Final owner feedback: single shared address field with broad city/suburb street-to-house selection, keyboard-safe visualViewport suggestions; map and dynamic zone table immediately after calculator; global sticky pair consistent with open menu. Both engines targeted actual browser and shared keyboard tests PASS; no production or CI. Final keyboard correction: natural one-item height and 6px gap, explicit light public versus dark admin surfaces, sticky CTA hidden in editable keyboard viewport, multi-option scroll and fallback; targeted two-engine viewport tests. Independent visual review P2: suspend and detach the portal when the anchor is outside the reduced visual viewport; restore only when visible and focused, direct reproduction in 320/390/440 both engines. R13 re-executed actual external-audit regressions: OFF/unavailable/malformed policy hides the entire unavailable calculator region, unselected complete address can re-search after Enter/Done/refocus, exact municipal-only internal road route with ambiguity guards and fixed timeout, unresolved legacy/v2 delivery blocks confirmation in Edge and row-locked SQL with stale quote CAS, no fake prepayment and no finance replacement. Both browser engines four widths and shared viewport regressions passed; exact external review and hosted/physical device acceptance remain pending. Owner requested clearer physical iPhone delivery-page copy after R13 code/visual review. Changed wording and synchronized SEO metadata/text assertion only; normal artifact rebuilt, no business logic or style changes.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
@@ -107,5 +455,9 @@
     "path": "sitemap.txt",
     "sha256": "d509465fe5421c7ec5695414c9b834a4ea033a8de36f799a11d298274c47810e",
     "urls": 31
-  }
+  },
+  "candidateApplicationCommit": "d03d837698979814280c426deb7bd88b5f70e232",
+  "candidateApplicationTree": "7a01d940e4a7ce76cbe973213b2171e7b2806301",
+  "reviewedSourceTreeSha256": "7f1b3d112c86e13839c2e1640eeb1f0529fadce28ea356394f1e3776b2fd5d8d",
+  "candidateSourceTreeSha256": "7f1b3d112c86e13839c2e1640eeb1f0529fadce28ea356394f1e3776b2fd5d8d"
 }

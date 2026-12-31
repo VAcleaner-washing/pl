@@ -3,6 +3,7 @@ import argparse
 import json
 import traceback
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright, expect
@@ -25,6 +26,14 @@ def main():
     flags = {'fail': False, 'hold': False}
     pending, reads = [], []
 
+    def release_held_reads():
+        # These bodies are serialized when intercepted, not read from the
+        # fixture after it changes. Therefore they genuinely return old data.
+        flags['hold'] = False
+        for held_route, response in pending:
+            held_route.fulfill(**response)
+        pending.clear()
+
     def check(name, passed, **evidence):
         checks.append({'name': name, 'passed': bool(passed), **evidence})
         assert passed, name
@@ -39,6 +48,22 @@ def main():
         device.update(viewport={'width': args.width, 'height': 956}, service_workers='block', timezone_id='Europe/Kyiv')
         context = browser.new_context(**device)
         context.add_init_script(smoke.session_script())
+        # Isolate focus-triggered refresh from the normal 15-second poll.
+        # The real interval is still installed; suppress its ticks only
+        # during the coalescing/protected-draft scenarios, never the events
+        # under test. A periodic refresh cannot make the lost-focus bug pass.
+        context.add_init_script('''(()=>{
+          window.__qaHoldLivePoll=true;window.__qaLivePollInstalled=0;
+          const original=window.setInterval.bind(window);
+          window.setInterval=(callback,delay,...args)=>{
+            if(Number(delay)!==15000||typeof callback!=='function'||
+               !String(callback).includes('syncBookingsLive'))return original(callback,delay,...args);
+            window.__qaLivePollInstalled++;
+            return original((...values)=>{
+              if(!window.__qaHoldLivePoll)callback(...values)
+            },delay,...args);
+          };
+        })();''')
         if args.width <= 900:
             context.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})")
         api = idle.fixtures(config, 21, 7, forbidden)
@@ -56,7 +81,9 @@ def main():
             if (payload or {}).get('action') == 'list':
                 reads.append('list')
                 if flags['hold']:
-                    pending.append(route)
+                    # Ask the same synthetic API to construct the response now,
+                    # but hold its real Playwright route until explicitly released.
+                    api(SimpleNamespace(request=request, fulfill=lambda **response: pending.append((route,response))))
                     return
                 if flags['fail']:
                     return route.fulfill(status=503, headers={'Access-Control-Allow-Origin': '*'}, content_type='application/json', body='{"error":"service_error"}')
@@ -76,6 +103,52 @@ def main():
             if args.width <= 900:
                 page.evaluate("()=>{document.documentElement.style.setProperty('--pwa-safe-top','59px');document.documentElement.style.setProperty('--pwa-safe-bottom','34px')}")
             idle.navigate(page, 'bookings')
+            # Reproduce the lost-focus race in a live list. The first response
+            # is serialized and held BEFORE the peer changes the booking.
+            assert page.evaluate('()=>window.__qaLivePollInstalled') >= 1
+            page.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
+            # The compact mobile card deliberately hides its phone link.
+            # Exercise the real Full list mode so the observed phone is visible.
+            compact=page.get_by_role('button',name='Стисло',exact=True)
+            full=page.get_by_role('button',name='Повністю',exact=True)
+            restore_compact=compact.count()>0 and compact.first.get_attribute('aria-pressed')=='true'
+            if restore_compact:
+                full.first.click()
+                expect(full.first).to_have_attribute('aria-pressed','true')
+            target=next(row for row in api.bookings if row['status']=='pending')
+            target_card=page.locator(f'.booking-card[data-id="{target["id"]}"]')
+            old_phone=target['customer_phone']
+            new_phone='+380952222222'
+            expect(target_card.locator(f'a[href="tel:{old_phone}"]')).to_be_visible()
+            before=len(reads)
+            flags['hold']=True
+            with page.expect_request(lambda request: request.post_data and (request.post_data_json or {}).get('action')=='list'):
+                page.evaluate("()=>window.dispatchEvent(new Event('focus'))")
+            page.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
+            check('one real authoritative LIST is held with the old target phone',len(pending)==1 and len(reads)==before+1 and
+                  next(row for row in json.loads(pending[0][1]['body'])['bookings'] if row['id']==target['id'])['customer_phone']==old_phone)
+            target.update(customer_phone=new_phone,updated_at=smoke.iso()+'T15:00:00Z')
+            page.evaluate("()=>{window.dispatchEvent(new Event('focus'));window.dispatchEvent(new Event('focus'))}")
+            page.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
+            check('two focus events during the held LIST do not start parallel reads',len(reads)==before+1 and len(pending)==1)
+            release_held_reads()
+            try:
+                expect(target_card.locator(f'a[href="tel:{new_phone}"]')).to_be_visible(timeout=5000)
+            except Exception:
+                print('COALESCED FOCUS DIAGNOSTICS',json.dumps({'before':before,'after':len(reads),'oldPhone':old_phone,'newPhone':new_phone,
+                    'actualPhone':target_card.locator('a[href^="tel:"]').first.get_attribute('href'),
+                    'pollSuppressed':page.evaluate('()=>window.__qaHoldLivePoll')}),flush=True)
+                raise
+            page.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
+            check('settling the old response coalesces both focus events into exactly one fresh read',
+                  len(reads)==before+2 and not pending and target_card.locator(f'a[href="tel:{old_phone}"]').count()==0,
+                  heldReads=1,deferredReads=len(reads)-before-1)
+            page.screenshot(path=str(out/'coalesced-focus-phone.png'))
+            if restore_compact:
+                compact.first.click()
+                expect(compact.first).to_have_attribute('aria-pressed','true')
+            page.evaluate('()=>{window.__qaHoldLivePoll=false}')
+
             booking = next(row for row in api.bookings if row['status'] == 'issued')
             card = page.locator(f'.booking-card[data-id="{booking["id"]}"]')
             card.locator('.lab-open-detail').click()
@@ -122,23 +195,27 @@ def main():
             check('successful retry restores the delegated action availability', True)
 
             # Begin a real delayed fixture read, then navigate to a changed draft.
+            page.evaluate('()=>{window.__qaHoldLivePoll=true}')
             flags['hold'] = True
             with page.expect_request(lambda request: request.post_data and (request.post_data_json or {}).get('action') == 'list'):
                 page.evaluate("()=>window.dispatchEvent(new Event('focus'))")
+            page.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
+            before_dirty=len(reads)
+            # Queue another visible focus event, then replace the read-only
+            # detail with a dirty form before the in-flight read is released.
+            page.evaluate("()=>{window.dispatchEvent(new Event('focus'));window.dispatchEvent(new Event('focus'))}")
             page.locator('.detail .back').click()
             page.locator('#mobileNewBooking:visible,#newBooking:visible').first.click()
             form = page.locator('#bookingForm')
             expect(form).to_be_visible()
             form.locator('[name=source]').select_option('telegram')
             check('the fixture captured the in-flight authoritative read', bool(pending))
-            flags['hold'] = False
-            for route in pending:
-                api(route)
-            pending.clear()
+            release_held_reads()
             page.wait_for_function("()=>document.querySelector('#bookingForm [name=source]')?.value==='telegram'")
             page.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
             check('a late read cannot replace the new form or its edited value',
                   form.is_visible() and form.locator('[name=source]').input_value() == 'telegram' and not page.locator('.detail').count())
+            check('a queued refresh is discarded while the new form is dirty',len(reads)==before_dirty)
             before = len(reads)
             page.evaluate("()=>{window.dispatchEvent(new Event('focus'));document.dispatchEvent(new Event('visibilitychange'))}")
             page.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
@@ -149,7 +226,7 @@ def main():
             failure = {'message': str(error), 'traceback': traceback.format_exc()[-3500:]}
             page.screenshot(path=str(out / 'failure.png'))
         finally:
-            for route in pending:
+            for route, _response in pending:
                 route.abort()
             context.tracing.stop(path=str(out / 'trace.zip'))
             context.close()

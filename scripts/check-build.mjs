@@ -91,7 +91,7 @@ if(bookingEntry.includes('function injectHelp')||bookingEntry.includes("box.clas
 const solutionsPicker=fs.readFileSync(path.join(root,'rishennia','__next.rishennia.__PAGE__.txt'),'utf8');
 for(const token of ['Кілька задач одразу?','Підібрати за 30 сек','/pidbir/'])if(!solutionsPicker.includes(token))errors.push(`solutions picker server parity missing: ${token}`);
 const siteV400Css=fs.readFileSync(path.join(root,'assets','site-v400.css'),'utf8');
-for(const token of ['html.v4-mobile-cta-visible .mobile-booking','grid-template-columns:minmax(0,2.15fr) minmax(92px,.85fr)','v4-review-proof__mark'])if(!siteV400Css.includes(token))errors.push(`public UX CSS missing: ${token}`);
+for(const token of ['html.v4-mobile-cta-visible .mobile-booking','grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)','v4-review-proof__mark'])if(!siteV400Css.includes(token))errors.push(`public UX CSS missing: ${token}`);
 
 
 const raw=fs.readFileSync(path.join(root,'config','vacleaner.json'),'utf8');
@@ -146,6 +146,7 @@ if(!fs.existsSync(classicManifestPath))errors.push('classic reserve manifest is 
 else if(JSON.parse(fs.readFileSync(classicManifestPath,'utf8')).start_url!=='/admin/bronuvannia-classic/')errors.push('classic reserve manifest start_url is invalid');
 const adminEdge=fs.readFileSync(path.join(root,'supabase','functions','vacleaner-admin-bookings-v3','index.ts'),'utf8');
 const statusEdge=fs.readFileSync(path.join(root,'supabase','functions','vacleaner-status-correction-v1','index.ts'),'utf8');
+const statusSql=fs.readFileSync(path.join(root,'supabase/migrations/20261231070600_vacleaner_atomic_status_correction.sql'),'utf8');
 const settlementModule=fs.readFileSync(path.join(root,'supabase','functions','vacleaner-admin-bookings-v3','settlement.mjs'),'utf8');
 const publicReactBundle=fs.readFileSync(path.join(root,'_next','static','chunks','146ntlcv_t6~w-v4041.js'),'utf8');
 const publicChunkDir=path.join(root,'_next','static','chunks');
@@ -232,8 +233,8 @@ for(const rel of ['tekhnika/karcher-sc-2-deluxe/index.html','tekhnika/robot-dlia
  for(const legacy of ['puzzi-breadcrumbs','puzzi-price-row','puzzi-prepay-note','puzzi-visual-label','puzzi-use-grid','puzzi-process-list','puzzi-terms-grid'])if(html.includes(legacy))errors.push(`stale one-off equipment markup remains in ${rel}: ${legacy}`);
 }
 
-if(!adminRuntime.includes('vacleaner-status-correction-v1')||!adminRuntime.includes('Виправити статус')||!adminRuntime.includes('invokeStatus({bookingId:b.id,status:target,reason})'))errors.push('admin status correction UI/endpoint binding is missing');
-if(!statusEdge.includes('edge:correct_status:')||!statusEdge.includes('vacleaner_apply_reservation')||!statusEdge.includes('admin_users'))errors.push('dedicated server-side controlled status correction is missing');
+if(!adminRuntime.includes('vacleaner-status-correction-v1')||!adminRuntime.includes('Виправити статус')||!adminRuntime.includes('invokeStatus({bookingId:b.id,status:target,reason,expectedStatus:b.status,expectedUpdatedAt:b.updated_at??null})'))errors.push('admin status correction UI/endpoint binding is missing');
+if(!statusEdge.includes('vacleaner_correct_status_atomic')||!statusEdge.includes('admin_users')||!statusSql.includes('edge:correct_status:')||!statusSql.includes('vacleaner_apply_reservation')||!statusSql.includes('booking_edit_conflict'))errors.push('dedicated server-side controlled status correction is missing');
 if(adminEdge.includes('action === "correct_status"'))errors.push('status correction logic is duplicated inside vacleaner-admin-bookings-v3');
 if(/\["pending", "waiting_payment", "confirmed", "issued", "completed"\]\.includes\(nextStatus\)/.test(statusEdge))errors.push('manual status correction must never target completed; use settlement flow');
 if(!adminCss.includes('--pwa-safe-bottom:env(safe-area-inset-bottom,0px)')||adminCss.includes('--pwa-safe-bottom-raw')||adminCss.includes('min(var(--pwa-safe-bottom-raw),34px)'))errors.push('admin PWA must use the native safe-area contract without the failed v3.0.54 clamp');
@@ -276,7 +277,10 @@ for(const token of ['export function settlementFromBooking','export function sel
 
 for(const token of ['code:"spot_lifter"','VA SPOT FIX · 50 мл','code:"stain_exit"','VA STAIN OX · 30 мл'])if(!publicReactBundle.includes(token))errors.push(`stain-care product is missing from the hydrated public booking bundle: ${token}`);
 if(publicReactBundle.includes('code:"carp_deta"')||bookingHtml.includes('Carp-Deta'))errors.push('legacy Carp-Deta remains in the public booking experience');
-if(!bookingEdgeV5.includes('selected_items: selected.items.map')||!bookingEdgeV5.includes('db.from("vacleaner_booking_resources").insert(resources)'))errors.push('booking v5 does not persist extras/resources directly');
+const atomicPublicCreate=fs.readFileSync(path.join(root,'supabase','migrations','20261230235400_vacleaner_atomic_public_create.sql'),'utf8');
+if(!bookingEdgeV5.includes('selected_items: selected.items.map')||!bookingEdgeV5.includes('db.rpc("vacleaner_public_create_atomic"')||
+   !atomicPublicCreate.includes('insert into public.vacleaner_bookings(')||!atomicPublicCreate.includes('insert into public.vacleaner_booking_resources(')||
+   bookingEdgeV5.includes('db.from("vacleaner_booking_resources").insert(resources)'))errors.push('booking v5 must persist extras/resources in the same committed transaction');
 if(!adminEdge.includes('normalizeSelectedExtras(body.selectedExtras')||!adminEdge.includes('extras_amount: selectedAmount'))errors.push('admin v3 does not persist selected extras independently of admin v2');
 for(const token of ['payment_mode: "upfront"','selected_items: selectedItems','const selectedAmount = selected.amount'])if(!adminEdge.includes(token))errors.push(`immediate extra-sale settlement guard missing: ${token}`);
 for(const token of ['on_open','openedExtraCodes','Пломбу відкрито','Оплата лише при відкритті пломби'])if(adminEdge.includes(token)||adminRuntime.includes(token)||publicExperience.includes(token)||publicReactBundle.includes(token)||bookingHtml.includes(token))errors.push(`obsolete sealed-extra logic remains: ${token}`);
