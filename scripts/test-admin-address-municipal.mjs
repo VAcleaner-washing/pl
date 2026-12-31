@@ -108,8 +108,8 @@ await check('deadline abort ignores late result and leaves manual status',async(
 });
 // Run the actual selection and composed-booking-address path, not just search rendering.
 function choose(q,detail,item,mode='admin'){
- const input={value:q,dataset:{},isConnected:true,dispatchEvent(){},focus(){},setSelectionRange(){}};
- const details={value:detail,focus(){}};
+ const input={value:q,dataset:{},isConnected:true,dispatchEvent(){},focus(){},blur(){this.blurred=(this.blurred||0)+1},setSelectionRange(){}};
+ const details={value:detail,focus(){this.focused=(this.focused||0)+1}};
  const ctx={mode,input,details,items:[item],abort:null,quoteAbort:null};
  const statuses=[],quotes=[],events=[];
  const sandbox={DETAILS_SEPARATOR:' · ',clearTimeout(){},Event:class{},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail}},
@@ -127,7 +127,7 @@ await check('separately typed and pasted details retained, identical detail not 
  const a=choose('вул. Прикладна 30 · під’їзд 2','зі двору',verified);
  assert.equal(a.details.value,'зі двору; під’їзд 2');assert.equal(a.parts.detail,a.details.value);
  const b=choose('вул. Прикладна 30 · під’їзд 2','під’їзд 2',verified,'public');
- assert.equal(b.details.value,'під’їзд 2');assert.equal(b.stored,verified.address+' · під’їзд 2');
+ assert.equal(b.details.value,'під’їзд 2');assert.equal(b.stored,verified.address+' · під’їзд 2');assert.equal(b.input.blurred,1);assert.equal(b.details.focused,undefined);
 });
 await check('manual row retains pasted detail once and does not verify or quote',async()=>{
  const q='вул. Прикладна 30 · під’їзд 2';const a=choose(q,'',{...verified,address:q,manualAddress:true,lat:null,lon:null});

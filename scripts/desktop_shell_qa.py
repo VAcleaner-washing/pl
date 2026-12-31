@@ -9,7 +9,7 @@ def shell_geometry(page):
       const rect = selector => document.querySelector(selector).getBoundingClientRect();
       const top = rect('.topbar'), main = rect('.main'), brand = rect('.sidebar .brand');
       const nav = [...document.querySelectorAll('.nav button[data-view]')];
-      const selectors = ['#globalSearch', '.top-profile-copy strong', '.top-logout', '#newBooking'];
+      const selectors = ['#globalSearch', '.top-profile-copy strong', '.top-logout', '#adminQuickDelivery', '#newBooking'];
       const hits = selectors.map(selector => {
         const el = document.querySelector(selector), r = el.getBoundingClientRect();
         const target = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
@@ -19,7 +19,7 @@ def shell_geometry(page):
       return {sidebar: rect('.sidebar').width, header: top.height, mainTop: main.top,
         mainLeft: main.left, logoHeight: brand.height, nav: nav.map(b => b.getBoundingClientRect().height),
         hits, search: rect('.search').height, action: rect('#newBooking').height,
-        logout: rect('.top-logout').height, docWidth: document.documentElement.scrollWidth,
+        logout: rect('.top-logout').height, quickDelivery: rect('#adminQuickDelivery').height, docWidth: document.documentElement.scrollWidth,
         overflow: document.querySelector('.main').scrollWidth - document.querySelector('.main').clientWidth};
     }""")
 
@@ -40,7 +40,7 @@ def verify_desktop_shell(page):
         assert g['sidebar'] == g['mainLeft'] == (208 if low else 216), g
         assert g['header'] == g['mainTop'] == g['logoHeight'] == (60 if low else 64), g
         assert len(g['nav']) == 10 and min(g['nav']) == (44 if touch else 40 if low else 42), g
-        assert g['search'] == (44 if touch else 40) and min(g['action'], g['logout']) >= 44, g
+        assert g['search'] == (44 if touch else 40) and min(g['action'], g['logout'], g['quickDelivery']) >= 44, g
         assert all(g['hits']) and g['docWidth'] <= width and g['overflow'] <= 1, g
 
     # Exercise both keyboard scrolling in a constrained rail and actual focus order.
@@ -71,6 +71,17 @@ def verify_desktop_shell(page):
     page.once('dialog', dismiss_logout)
     page.keyboard.press('Enter')
     assert len(dialogs) == 1 and 'Вийти' in dialogs[0]
+    # The user-approved inline manager calculator is a real keyboard action,
+    # not a tab-order shortcut around the existing new-booking control.
+    page.keyboard.press('Tab')
+    quick = page.locator('#adminQuickDelivery')
+    expect(quick).to_be_focused()
+    page.keyboard.press('Enter')
+    quote = page.locator('#delivery-check.admin-delivery-quick-form')
+    expect(quote).to_be_visible()
+    page.keyboard.press('Escape')
+    expect(quote).to_be_hidden()
+    expect(quick).to_be_focused()
     page.keyboard.press('Tab')
     expect(page.locator('#newBooking')).to_be_focused()
     page.keyboard.press('Enter')

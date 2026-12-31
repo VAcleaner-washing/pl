@@ -12,7 +12,43 @@ function publicKeyboardOpen(){
   if(!focused&&(!vv||pageFullViewport.height-vv.height<100))pageFullViewport.height=layout;
   return Boolean(focused&&vv&&Math.max(layout,pageFullViewport.height)-vv.height>100);
 }
-function syncPublicAddressKeyboard(){document.documentElement.classList.toggle('vac-public-address-keyboard',publicKeyboardOpen()&&Boolean(document.activeElement?.closest?.('.booking-delivery-address')))}
+let bookingEditing=false,bookingKeyboardPoll=0,bookingReleasedAt=0;
+let bookingFullHeight=Math.max(innerHeight,document.documentElement.clientHeight,window.visualViewport?.height||0);
+const phoneBooking=()=>window.matchMedia('(max-width:620px)').matches;
+function bookingEditable(){
+  const el=document.activeElement;
+  return el?.closest?.('.booking-form')&&el.matches('textarea,select,input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="hidden"]):not([type="reset"]):not([type="range"]),[contenteditable="true"]')&&!el.disabled&&!el.readOnly?el:null;
+}
+function syncPublicAddressKeyboard(){
+  const root=document.documentElement,form=document.querySelector('.booking-form'),focused=phoneBooking()&&form&&bookingEditable();
+  const layout=Math.max(innerHeight,root.clientHeight),visual=window.visualViewport?.height||layout;
+  if(!phoneBooking()||!form){bookingEditing=false;bookingReleasedAt=0;clearInterval(bookingKeyboardPoll);bookingKeyboardPoll=0;root.classList.remove('vac-public-address-keyboard');return}
+  if(focused){
+    // A WKWebView can resize both height values together or retain its native
+    // accessory while reporting full height. Every editable field owns the
+    // editing session; viewport geometry alone cannot dismiss it.
+    bookingEditing=true;bookingReleasedAt=0;root.classList.add('vac-public-address-keyboard');
+    if(!bookingKeyboardPoll)bookingKeyboardPoll=setInterval(syncPublicAddressKeyboard,120);
+    return;
+  }
+  if(!bookingEditing){bookingFullHeight=Math.max(layout,visual);root.classList.remove('vac-public-address-keyboard');return}
+  // Poll as well as listen: native Done can lose focus without a reliable
+  // visualViewport event. Remount the fixed dock only after blur/settling.
+  if(!bookingReleasedAt)bookingReleasedAt=Date.now();
+  const elapsed=Date.now()-bookingReleasedAt,shrunk=bookingFullHeight-Math.min(layout,visual)>100;
+  if(elapsed<280||(shrunk&&elapsed<1100))return;
+  bookingEditing=false;bookingReleasedAt=0;clearInterval(bookingKeyboardPoll);bookingKeyboardPoll=0;
+  root.classList.remove('vac-public-address-keyboard');bookingFullHeight=Math.max(layout,visual);
+}
+// Native Done/Enter on a single-line editor ends editing instead of causing a
+// premature booking submit. Address option Enter is already handled on target;
+// multi-line comments retain normal new-line behavior.
+document.addEventListener('keydown',event=>{
+  const el=bookingEditable();if(!phoneBooking()||!el||event.defaultPrevented||event.key!=='Enter'||!el.matches('input:not([type="date"]):not([type="time"])'))return;
+  event.preventDefault();el.blur();syncPublicAddressKeyboard();
+});
+document.addEventListener('change',event=>{const el=bookingEditable();if(phoneBooking()&&el===event.target&&el.matches('select,input[type="date"],input[type="time"]')){el.blur();syncPublicAddressKeyboard()}});
+
 
 
 const nativeValueSetter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set;
@@ -129,8 +165,10 @@ function setStatus(ctx,type,text,showAttribution=true){
     const detail=ctx.adminCalculator?'':type==='loading'?'Розраховуємо маршрут…':type==='manual'?'Маршрут або вартість доставки не підтверджено. Погодьте вартість вручну.':text.replace(/^Адресу знайдено[.]?\s*/,'');
     copy=`<span class="manager-address-copy"><strong>Адресу підтверджено</strong>${detail?`<small class="${type==='manual'?'is-unresolved':''}">${esc(detail)}</small>`:''}</span>`;
   }else if(unresolved)copy='<span class="manager-address-copy"><strong>Адресу не підтверджено</strong><small>Перевірте адресу або погодьте вартість доставки вручну.</small></span>';
-  ctx.status.className=`vac-address-status ${type||''}${verified?' manager-address-confirmed':unresolved?' manager-address-unconfirmed':''}`.trim();
-  ctx.status.innerHTML=`${copy}${showAttribution?(ctx.registryAttribution?'<a href="https://mbk.rada-poltava.gov.ua/" target="_blank" rel="noopener noreferrer">Адресний реєстр Полтави</a> ':'')+'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>':''}`;
+  const className=`vac-address-status ${type||''}${verified?' manager-address-confirmed':unresolved?' manager-address-unconfirmed':''}`.trim();
+  const html=`${copy}${showAttribution?(ctx.registryAttribution?'<a href="https://mbk.rada-poltava.gov.ua/" target="_blank" rel="noopener noreferrer">Адресний реєстр Полтави</a> ':'')+'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>':''}`;
+  if(ctx.status.className!==className)ctx.status.className=className;
+  if(ctx.mode!=='public'||ctx.status.innerHTML!==html)ctx.status.innerHTML=html;
 }
 function restoreList(ctx){
   if(!ctx.list.classList.contains('vac-address-list-viewport'))return;
@@ -138,11 +176,50 @@ function restoreList(ctx){
   if(ctx.wrap.isConnected)ctx.wrap.appendChild(ctx.list);else ctx.list.remove();
 }
 function closeList(ctx){
-  ctx.items=[];ctx.active=-1;ctx.viewportSuppressed=false;ctx.list.hidden=true;ctx.input.setAttribute('aria-expanded','false');ctx.list.innerHTML='';restoreList(ctx);
+  ctx.items=[];ctx.active=-1;ctx.viewportSuppressed=false;ctx.publicAnchorSide='';ctx.list.hidden=true;ctx.input.setAttribute('aria-expanded','false');ctx.list.innerHTML='';restoreList(ctx);
+  ctx.list.classList.remove('vac-address-list-public-anchor','vac-address-list-public-below');ctx.wrap.classList.remove('vac-address-wrap-public-open');ctx.list.style.removeProperty('--vac-address-height');
+}
+function publicBookingViewport(inputRect){
+  const vv=window.visualViewport,height=vv?.height||innerHeight;
+  // WKWebView reports pageTop/offsetTop differently while native keyboard
+  // animation pans the page. They only guide available space; never decide
+  // whether a valid result is allowed to appear.
+  const pageOrigin=Number.isFinite(vv?.pageTop)?vv.pageTop-window.scrollY:null;
+  const origins=[pageOrigin,vv?.offsetTop,0].filter(Number.isFinite);
+  const containing=origins.find(y=>inputRect.bottom>y+2&&inputRect.top<y+height-2);
+  const origin=containing??0;let top=origin;
+  // A sticky header/progress strip is not usable space for a popup. If one
+  // is currently above the field in this coordinate range, keep clear of it.
+  for(const el of [document.querySelector('.site-header'),document.querySelector('.booking-progress')]){const b=el?.getBoundingClientRect();if(b&&b.bottom>top&&b.top<origin+height&&b.bottom<=inputRect.top)top=b.bottom}
+  // Keep below-list clear of the native input accessory when height is stale.
+  return {top,bottom:origin+height-28};
+}
+function positionPublicBookingList(ctx){
+  if(!ctx.items.length||document.activeElement!==ctx.input)return;
+  // Local absolute positioning uses the same CSS containing block as the actual
+  // field. A body portal must reconcile two uncertain viewport coordinate systems;
+  // a local anchor naturally follows every browser pan and scroll without jumps.
+  restoreList(ctx);if(ctx.list.parentElement!==ctx.wrap)ctx.wrap.appendChild(ctx.list);
+  ctx.viewportSuppressed=false;ctx.list.hidden=false;ctx.input.setAttribute('aria-expanded','true');
+  ctx.wrap.classList.add('vac-address-wrap-public-open');ctx.list.classList.add('vac-address-list-public-anchor');
+  const r=ctx.input.getBoundingClientRect(),v=publicBookingViewport(r),gap=6;
+  const above=Math.max(0,r.top-v.top-gap),below=Math.max(0,v.bottom-r.bottom-gap);
+  const wanted=Math.max(60,Math.min(216,ctx.list.scrollHeight+2));
+  // Prefer above. Keep the chosen side until it truly cannot fit one tappable
+  // row; avoid flipping on every small viewport/keyboard accessory change.
+  let side=ctx.publicAnchorSide;
+  if(!side)side=above>=Math.min(wanted,70)||above>=below?'above':'below';
+  else if(side==='above'&&above<54&&below>above+30)side='below';
+  else if(side==='below'&&below<54&&above>below+30)side='above';
+  ctx.publicAnchorSide=side;ctx.list.classList.toggle('vac-address-list-public-below',side==='below');
+  const maxHeight=Math.round(Math.max(Math.min(wanted,side==='above'?above:below),Math.min(wanted,60)));
+  const value=maxHeight+'px';if(ctx.list.style.getPropertyValue('--vac-address-height')!==value)ctx.list.style.setProperty('--vac-address-height',value);
 }
 function positionList(ctx){
   if(!ctx?.list||ctx.list.hidden&&!ctx.viewportSuppressed)return;
   if(!ctx.input.isConnected){closeList(ctx);return}
+  if(ctx.mode==='public'&&phoneBooking()){positionPublicBookingList(ctx);return}
+  if(ctx.list.classList.contains('vac-address-list-public-anchor')){ctx.list.classList.remove('vac-address-list-public-anchor','vac-address-list-public-below');ctx.wrap.classList.remove('vac-address-wrap-public-open');ctx.list.style.removeProperty('--vac-address-height');ctx.publicAnchorSide=''}
   if(!window.matchMedia('(max-width:900px)').matches){if(ctx.viewportSuppressed){ctx.viewportSuppressed=false;ctx.list.hidden=false;ctx.input.setAttribute('aria-expanded','true')}restoreList(ctx);return}
   const vv=window.visualViewport,r=ctx.input.getBoundingClientRect(),margin=6;
   const keyboard=(ctx.mode!=='admin'&&publicKeyboardOpen())||Boolean(vv&&Math.max(innerHeight,document.documentElement.clientHeight)-vv.height>100)||document.documentElement.classList.contains('keyboard-open');
@@ -174,6 +251,8 @@ function positionList(ctx){
   }
   if(!keyboard){restoreList(ctx);return}
   const portal=card||document.body;
+  const stablePublic=ctx.mode==='public'&&!ctx.adminCalculator;
+  const changePx=(prop,value)=>{if(Math.abs((parseFloat(ctx.list.style[prop])||0)-value)>.5||!ctx.list.style[prop])ctx.list.style[prop]=value+'px'};
   ctx.list.classList.add('vac-address-list-viewport');
   ctx.list.classList.toggle('vac-address-list-modal',Boolean(card));
   // On a panned iOS page, body-fixed layers may be shifted by the browser
@@ -184,33 +263,39 @@ function positionList(ctx){
   const width=Math.min(r.width,vw-margin*2);
   // Measure actual CSS positioning origin, not an assumed viewport offset.
   // This also tolerates an inset, border or translated modal containing block.
-  Object.assign(ctx.list.style,{width:width+'px',left:'0px',height:'auto',maxHeight:'none',top:'0px'});
-  const origin=ctx.list.getBoundingClientRect(),natural=Math.ceil(origin.height),wanted=Math.min(216,natural);
+  if(stablePublic){
+    changePx('width',width);
+    if(!ctx.list.style.left)ctx.list.style.left='0px';
+    if(!ctx.list.style.top)ctx.list.style.top='0px';
+    if(ctx.publicListNeedsMeasure){ctx.list.style.height='auto';ctx.list.style.maxHeight='none';ctx.publicListNeedsMeasure=false}
+  }else Object.assign(ctx.list.style,{width:width+'px',left:'0px',height:'auto',maxHeight:'none',top:'0px'});
+  const origin=ctx.list.getBoundingClientRect();
+  const priorLeft=stablePublic?(parseFloat(ctx.list.style.left)||0):0,priorTop=stablePublic?(parseFloat(ctx.list.style.top)||0):0;
+  const natural=stablePublic?Math.ceil(Math.max(origin.height,ctx.list.scrollHeight+origin.height-ctx.list.clientHeight)):Math.ceil(origin.height),wanted=Math.min(216,natural);
   const placeAbove=above>=wanted||above>=Math.min(50,wanted)&&below<wanted&&above>=below;
   const available=placeAbove?above:below;
   if(available<Math.min(44,wanted)){
     ctx.viewportSuppressed=true;ctx.list.hidden=true;ctx.input.setAttribute('aria-expanded','false');restoreList(ctx);return;
   }
   const height=Math.min(wanted,available);
-  ctx.list.style.height=height+'px';ctx.list.style.maxHeight=height+'px';
+  if(stablePublic){changePx('height',height);changePx('maxHeight',height)}else{ctx.list.style.height=height+'px';ctx.list.style.maxHeight=height+'px'}
   const actual=ctx.list.getBoundingClientRect().height;
   const desired=placeAbove?r.top-margin-actual:r.bottom+margin;
   const alignedLeft=Math.max(left+margin,Math.min(r.left,right-width-margin));
-  ctx.list.style.left=(alignedLeft-origin.left)+'px';
-  ctx.list.style.top=(desired-origin.top)+'px';
+  if(stablePublic){changePx('left',alignedLeft-origin.left+priorLeft);changePx('top',desired-origin.top+priorTop)}else{ctx.list.style.left=(alignedLeft-origin.left)+'px';ctx.list.style.top=(desired-origin.top)+'px'}
 }
 let positionFrame=0;
-function repositionLists(){if(positionFrame)return;positionFrame=requestAnimationFrame(()=>{positionFrame=0;syncPublicAddressKeyboard();for(const ctx of [activeAdmin,activePublic,activeCalculator])if(ctx&&(!ctx.list.hidden||ctx.viewportSuppressed))positionList(ctx)})}
+function repositionLists(event){if(event?.type==='scroll'&&event.target instanceof Node&&activePublic?.list?.contains?.(event.target))return;if(positionFrame)return;positionFrame=requestAnimationFrame(()=>{positionFrame=0;syncPublicAddressKeyboard();for(const ctx of [activeAdmin,activePublic,activeCalculator])if(ctx&&(!ctx.list.hidden||ctx.viewportSuppressed))positionList(ctx)})}
 window.addEventListener('resize',repositionLists,{passive:true});
 window.addEventListener('scroll',repositionLists,{capture:true,passive:true});
 window.visualViewport?.addEventListener('resize',repositionLists,{passive:true});
 window.visualViewport?.addEventListener('scroll',repositionLists,{passive:true});
-document.addEventListener('focusin',repositionLists);document.addEventListener('focusout',repositionLists);
+document.addEventListener('focusin',()=>{syncPublicAddressKeyboard();repositionLists()});document.addEventListener('focusout',()=>{repositionLists()});
 function renderList(ctx,items){
   ctx.items=items||[];ctx.active=-1;ctx.viewportSuppressed=false;
   if(!ctx.items.length){closeList(ctx);return}
   ctx.list.innerHTML=ctx.items.map((item,i)=>`<button type="button" role="option" data-vac-address-index="${i}" aria-selected="false"><strong>${esc(item.label)}</strong>${item.meta?`<small>${esc(item.meta)}</small>`:''}</button>`).join('');
-  ctx.list.hidden=false;ctx.input.setAttribute('aria-expanded','true');positionList(ctx);
+  ctx.publicListNeedsMeasure=true;if(ctx.mode!=='public'||!phoneBooking())ctx.publicAnchorSide='';ctx.list.hidden=false;ctx.input.setAttribute('aria-expanded','true');positionList(ctx);
   ctx.list.querySelectorAll('[data-vac-address-index]').forEach(btn=>{
     // Keep keyboard focus on the address during a touch. Select once on click,
     // not while the pointer is still down and removing the target under it.
@@ -386,7 +471,7 @@ function selectItem(ctx,index){
       // Dismiss the keyboard once; the PWA owns its settled viewport/anchor.
       ctx.input.blur();bookingScroll.scrollTop=bookingScrollTop;
       ctx.input.dispatchEvent(new CustomEvent('vacleaner:admin-address-commit',{bubbles:true,detail:{scrollTop:bookingScrollTop}}));
-    }else if(ctx.mode==='public'&&typeof window!=='undefined'&&window.matchMedia('(max-width:900px)').matches)ctx.input.blur();else ctx.details?.focus();
+    }else if(ctx.mode==='public')ctx.input.blur();else ctx.details?.focus();
   }
   else{clearMeta(ctx.input);setStatus(ctx,'hint','Вулицю знайшли — допишіть номер будинку.');closeList(ctx);if(bookingScroll){if(document.activeElement!==ctx.input)ctx.input.focus({preventScroll:true});bookingScroll.scrollTop=bookingScrollTop}else ctx.input.focus();const len=ctx.input.value.length;ctx.input.setSelectionRange?.(len,len)}
 }
@@ -527,12 +612,12 @@ function attach(input,mode){
   if(original.base&&hasHouseNumber(original.base))setStatus(ctx,'hint','Збережена адреса. За потреби оберіть її зі списку ще раз.');
   input.addEventListener('input',()=>{
     if(ctx.setting)return;
-    ctx.selected='';ctx.selectedDisplay='';ctx.abort?.abort();ctx.abort=null;ctx.quoteAbort?.abort();ctx.quoteAbort=null;ctx.registryAttribution=false;closeList(ctx);clearMeta(input);input.setCustomValidity('');
+    ctx.selected='';ctx.selectedDisplay='';ctx.abort?.abort();ctx.abort=null;ctx.quoteAbort?.abort();ctx.quoteAbort=null;ctx.registryAttribution=false;if(ctx.mode==='public'&&window.matchMedia('(max-width:900px)').matches&&document.activeElement===input&&(ctx.list.classList.contains('vac-address-list-viewport')||ctx.list.classList.contains('vac-address-list-public-anchor'))){ctx.items=[];ctx.active=-1;ctx.viewportSuppressed=false;ctx.list.hidden=true;ctx.list.replaceChildren();ctx.input.setAttribute('aria-expanded','false')}else closeList(ctx);clearMeta(input);input.setCustomValidity('');
     // Editing a manager address invalidates the green label synchronously, not after debounce.
     if(ctx.mode==='admin'||ctx.adminCalculator)setStatus(ctx,hasHouseNumber(input.value)?'manual':'hint','Введіть або оберіть точну адресу.',false);
     clearTimeout(ctx.timer);ctx.timer=setTimeout(()=>search(ctx),ctx.mode==='public'?(hasHouseNumber(input.value)?420:600):420);
   });
-  input.addEventListener('focus',()=>{if(ctx.items.length)renderList(ctx,ctx.items);else retryCalculatorSearch(ctx)});
+  input.addEventListener('focus',()=>{if(ctx.items.length)renderList(ctx,ctx.items);else if(ctx.mode==='public'&&!ctx.setting&&!ctx.abort&&input.dataset.vacAddressSelected!=='1'&&input.value.trim().length>=3){clearTimeout(ctx.timer);ctx.timer=setTimeout(()=>search(ctx),80)}else retryCalculatorSearch(ctx)});
   input.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===input)return;clearTimeout(ctx.timer);ctx.abort?.abort();ctx.abort=null;closeList(ctx);if(input.value.trim()){validate(ctx,ctx.mode==='public'&&!ctx.selected);if((ctx.mode==='admin'||ctx.adminCalculator)&&hasHouseNumber(input.value)&&!ctx.input.dataset.vacAddressSelected)setStatus(ctx,'manual','',false)}},140));
   input.addEventListener('keydown',e=>{
     if(ctx.list.hidden)return;

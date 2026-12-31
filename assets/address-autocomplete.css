@@ -52,7 +52,14 @@
 .booking-delivery-address .vac-address-status.ok{color:#286b4c}
 .booking-delivery-address .vac-address-status.error{color:#a33333}
 .booking-delivery-address .vac-address-details input::placeholder{font-weight:400;color:#68635b}
-@media(max-width:620px){html.vac-public-address-keyboard .booking-mobile-summary{visibility:hidden!important;pointer-events:none!important;transition:none!important}}
+@media(max-width:620px){
+  html.vac-public-address-keyboard .booking-mobile-summary{visibility:hidden!important;pointer-events:none!important;transition:none!important}
+  @media(min-width:361px){html.vac-public-address-keyboard .booking-mobile-summary{position:absolute!important;top:0!important;bottom:auto!important}}
+  .booking-delivery-address .vac-address-wrap-public-open{z-index:1200}
+  .booking-delivery-address .vac-address-list.vac-address-list-public-anchor{position:absolute;inset:auto 0 calc(100% + 6px);width:auto;max-height:var(--vac-address-height,216px);box-sizing:border-box;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;z-index:1201}
+  .booking-delivery-address .vac-address-list.vac-address-list-public-below{inset:calc(100% + 6px) 0 auto}
+  .booking-delivery-address .vac-address-list-public-anchor button{min-height:44px}
+}
 
 /* Manager messages distinguish verified address from a separately verified route. */
 .manager-address-copy{display:grid;gap:3px;line-height:1.4}

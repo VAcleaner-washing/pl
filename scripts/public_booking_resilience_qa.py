@@ -127,12 +127,21 @@ def main():
         # Regression: generic delivery-copy normalization must never overwrite React booking totals.
         total_page=browser.new_page(viewport={'width':390,'height':844})
         total_page.set_content('''<!doctype html><html><body><form class="booking-form"><div class="booking-mobile-summary"><div><span>Разом · 1 доба</span><strong>1 250 грн</strong><small class="vx-mobile-delivery">Доставка: 250 грн</small></div></div><div class="booking-summary"><div class="booking-summary-total"><span>Разом</span><strong>1 250 грн</strong></div><p>Доставка: 250 грн</p></div></form></body></html>''',wait_until='domcontentloaded')
+        total_page.add_style_tag(path=str(ROOT/'assets/booking-hardening-v4144.css'))
+        # The minimal fixture represents the already initialized mobile stepper.
+        total_page.locator('.booking-form').evaluate("e=>e.classList.add('vx-mobile-stepper')")
         total_page.add_script_tag(path=str(ROOT/'assets/vacleaner-core.js'))
         total_page.add_script_tag(path=str(ROOT/'assets/public-booking-slots.js'))
         total_page.add_script_tag(path=str(ROOT/'assets/public-experience.js'))
         total_page.evaluate("document.dispatchEvent(new Event('DOMContentLoaded'))")
         total_page.wait_for_timeout(260)
-        mobile_total=total_page.locator('.booking-mobile-summary strong').inner_text().strip()
+        active_total=total_page.get_by_role('button',name='Деталі розрахунку · 1 250 грн',exact=True)
+        assert active_total.count()==1 and active_total.is_visible(), 'Accessible mobile total was not visible exactly once'
+        assert active_total.get_attribute('aria-haspopup')=='dialog', 'Mobile total does not expose the details dialog'
+        mobile_total=active_total.locator(':scope > .vx-total-number > strong').inner_text().strip()
+        legacy_total=total_page.locator('.booking-mobile-summary > div > strong')
+        assert not legacy_total.is_visible(), 'Legacy mobile total must not duplicate the active visible total'
+        assert legacy_total.text_content().strip()==mobile_total, 'Legacy and active mobile totals diverged'
         desktop_total=total_page.locator('.booking-summary-total strong').inner_text().strip()
         assert mobile_total=='1 250 грн', f'Delivery normalizer overwrote mobile booking total: {mobile_total!r}'
         assert desktop_total=='1 250 грн', f'Delivery normalizer overwrote desktop booking total: {desktop_total!r}'

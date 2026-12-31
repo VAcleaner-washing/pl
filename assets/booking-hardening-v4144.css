@@ -16,3 +16,84 @@
 #booking-products .vx-smart-entry__guide small{color:#625b52}
 #booking-products .vx-smart-entry__guide>a{color:#885313}
 #booking-products .vx-smart-entry__guide>a:hover{color:#6f410d}
+
+ .vx-address-price,.vx-total-trigger{display:none}
+/* Public mobile confirmation: address price first and a separate, native summary sheet. */
+@media(max-width:620px){
+ .booking-delivery-address:has(.vx-address-price)>small:not(.vac-address-delivery-note){display:none}
+ .booking-delivery-address .vx-address-price{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;margin:8px 0 0;padding:12px;border:1px solid #d9c9af;border-radius:12px;background:#f8f2e8;color:#4e432e}
+ .vx-address-price span{display:grid;gap:4px;min-width:0}
+ .vx-address-price span b{font-size:12px;line-height:1.35;font-weight:650}
+ .vx-address-price span small{font-size:11px;line-height:1.35;color:#60594f}
+ .vx-address-price>strong{font-size:clamp(17px,4.8vw,21px);color:#8c662e;white-space:nowrap}
+ .vx-address-price[data-state="pending"]>strong{color:#7c7468}
+ html.vx-booking-standalone-mobile body,html.vx-booking-standalone-mobile main,html.vx-booking-standalone-mobile .booking-form{overflow:visible!important}
+ html.vx-booking-standalone-mobile .booking-form{overflow-anchor:none}
+ .booking-form.vx-mobile-stepper .booking-progress{position:sticky;top:68px;z-index:45;align-self:start;background:#f8f6f2}
+ .booking-form.vx-mobile-stepper .booking-progress button:not(.is-vx-active):not(.is-complete){color:#827f79}
+ .booking-form.vx-mobile-stepper .booking-progress button:not(.is-vx-active):not(.is-complete) span{color:#827f79;background:transparent;border-color:#17191b2e}
+ .booking-form.vx-mobile-stepper .booking-progress button.is-vx-active.is-complete{color:#17191b}
+ .booking-form.vx-mobile-stepper .booking-progress button.is-vx-active.is-complete span{background:#8c6a3f;border-color:#8c6a3f;color:#fff}
+ .booking-form.vx-mobile-stepper:is([data-vx-active-step="0"]) .booking-progress button:nth-child(1),.booking-form.vx-mobile-stepper:is([data-vx-active-step="1"]) .booking-progress button:nth-child(2),.booking-form.vx-mobile-stepper:is([data-vx-active-step="2"]) .booking-progress button:nth-child(3),.booking-form.vx-mobile-stepper:is([data-vx-active-step="3"]) .booking-progress button:nth-child(4){color:#17191b}
+ .booking-form.vx-mobile-stepper[data-vx-active-step="0"] .booking-progress button:nth-child(1) span,.booking-form.vx-mobile-stepper[data-vx-active-step="1"] .booking-progress button:nth-child(2) span,.booking-form.vx-mobile-stepper[data-vx-active-step="2"] .booking-progress button:nth-child(3) span,.booking-form.vx-mobile-stepper[data-vx-active-step="3"] .booking-progress button:nth-child(4) span{background:#8c6a3f;border-color:#8c6a3f;color:#fff}
+ html.vx-booking-standalone-mobile body.booking-page-active{background:#f0ede7}
+ /* The mobile wizard deliberately uses the light surface in either device theme.
+    Keep all introductory copy readable on that same surface. */
+ html.vx-booking-standalone-mobile body.booking-page-active .booking-hero{background:#f0ede7;border-bottom-color:#d9d2c8;color:#1b1c1e}
+ html.vx-booking-standalone-mobile body.booking-page-active .booking-hero h1{color:#1b1c1e}
+ html.vx-booking-standalone-mobile body.booking-page-active .booking-hero h1 em,
+ html.vx-booking-standalone-mobile body.booking-page-active .booking-hero .eyebrow{color:#805b2b}
+ html.vx-booking-standalone-mobile body.booking-page-active .booking-hero>p{color:#534b42}
+ body:has(.booking-form) .site-header{background:#202123!important}
+ .booking-form.vx-mobile-stepper .booking-mobile-summary.vx-total-ready{row-gap:3px;column-gap:10px;padding:10px 12px;align-items:center;background:#1b1c1e!important;backdrop-filter:none!important;border:1px solid #474138;border-radius:18px;box-shadow:0 8px 26px #15110c26}
+ .booking-mobile-summary.vx-total-ready>div>span,.booking-mobile-summary.vx-total-ready>div>strong{display:none}
+ .booking-form.vx-mobile-stepper .booking-mobile-summary .vx-total-trigger{display:grid;grid-column:1;grid-row:1;align-content:center;gap:3px;text-align:left;min-width:0;min-height:44px;border:0;background:none;color:#e7c58b;padding:0 3px;cursor:pointer}
+ .vx-total-trigger>span{font-size:11px;line-height:1.25;color:#bab6ad}
+ .vx-total-number{display:flex;align-items:center;gap:11px;min-width:0}
+ .vx-total-number>strong{font-size:clamp(19px,5.8vw,24px);line-height:1.15;color:#e7c58b;white-space:nowrap;font-weight:700}
+ .vx-total-number>i{width:9px;height:9px;flex:none;border:solid #e7c58b;border-width:1.8px 1.8px 0 0;transform:rotate(-45deg) translateY(2px);margin-top:3px}
+ .booking-form.vx-mobile-stepper .booking-mobile-summary.vx-total-ready .button{grid-column:2;grid-row:1/span 2;min-height:50px;min-width:116px;padding:0 13px;border-radius:10px;font-size:12px;letter-spacing:.01em;box-shadow:inset 0 1px 0 #ffedbe66}
+ .booking-form.vx-mobile-stepper .booking-mobile-summary.vx-total-ready .vx-mobile-deposit{grid-column:1;grid-row:2;padding-left:3px;font-size:10px;line-height:1.25;color:#c7b59a}
+ .booking-form.vx-mobile-stepper .booking-mobile-summary.vx-total-ready .vx-mobile-delivery{grid-row:3}
+ .booking-form.vx-mobile-stepper .booking-mobile-summary .button[data-vx-contact-cta]{font-size:0;gap:0;min-width:126px;justify-content:center}
+ .booking-form.vx-mobile-stepper .booking-mobile-summary .button[data-vx-contact-cta] svg{display:none}
+ .booking-form.vx-mobile-stepper .booking-mobile-summary .button[data-vx-contact-cta]::before{content:'Оформити заявку';font-size:12px;white-space:nowrap;font-weight:700}
+ .booking-form.vx-mobile-stepper .booking-mobile-summary .button[data-vx-contact-cta="busy"]::before{content:'Оформлюємо…'}
+ .booking-form.vx-mobile-stepper .booking-mobile-summary .button[data-vx-contact-cta][aria-disabled="true"]{opacity:.62;cursor:not-allowed;box-shadow:none;transform:none}
+ .booking-contact-grid .vx-promo-body>input{display:block;margin-top:9px;margin-bottom:0;scroll-margin-block:12px}
+ .booking-contact-grid .vx-promo-body>input:focus-visible{outline-offset:1px}
+ .booking-contact-grid .vx-promo-body>.booking-promo-hint{margin-top:9px}
+ .vx-total-trigger:focus-visible,.vx-total-close:focus-visible{outline:2px solid #e7c58b;outline-offset:3px;border-radius:5px}
+}
+.booking-promo-field[data-vx-promo-status] .booking-promo-hint{display:none}
+.vx-promo-live{display:block;margin-top:9px;color:#6e6251;font-size:11px;line-height:1.4}.vx-promo-live[hidden]{display:none}
+.booking-form[data-vx-promo-pending="1"] .booking-summary-discount{visibility:hidden}
+.booking-form[data-vx-promo-pending="1"] .booking-summary-total strong{display:none}
+.booking-form[data-vx-promo-pending="1"] .booking-summary-total::after{content:'—';color:#e7c58b;font-weight:700;font-size:24px}
+.vx-total-sheet{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,620px);max-width:100%;max-height:calc(100dvh - 64px);border:1px solid #494237;border-radius:22px 22px 0 0;background:#1b1c1e;color:#f7f1e7;box-sizing:border-box;padding:0;overflow:hidden;box-shadow:0 -12px 50px #0006}
+.vx-total-sheet[open]{display:flex;flex-direction:column;animation:vx-total-up .22s ease-out}
+.vx-total-sheet::backdrop{background:#15130fc0}
+.vx-total-sheet-head{padding:10px 20px 12px;border-bottom:1px solid #ffffff15}
+.vx-total-sheet-head>i{display:block;width:36px;height:4px;background:#6d6658;border-radius:6px;margin:0 auto 10px}
+.vx-total-sheet-head>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.vx-total-sheet h2{margin:0;font-size:20px;line-height:1.25;color:#f7f1e7}.vx-total-sheet h2:focus{outline:none}
+.vx-total-sheet .vx-total-close{display:grid;place-items:center;width:44px;height:44px;min-width:44px;border-radius:50%;border:1px solid #ffffff24;background:#ffffff08;color:#f7f1e7;font-size:26px;cursor:pointer}
+.vx-total-sheet .vx-total-product{font-size:13px;line-height:1.35;color:#bdb5a7;margin:2px 0 0}
+.vx-total-sheet-scroll{padding:4px 20px calc(18px + env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;min-height:0}
+.vx-total-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:baseline;gap:10px;padding:11px 0;border-bottom:1px solid #ffffff12;font-size:13px;line-height:1.4}
+.vx-total-row span{display:grid;gap:3px}
+.vx-total-row b{font-weight:500;color:#e7dfd2}
+.vx-total-row small{font-size:11px;color:#bdb5a7}
+.vx-total-row strong{max-width:145px;text-align:right;overflow-wrap:anywhere;color:#f7f1e7;font-weight:650}
+.vx-total-final{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;font-size:14px;color:#e7c58b;border-bottom:1px solid #c49a5844}
+.vx-total-final strong{color:#e7c58b;font-size:22px;white-space:nowrap}
+.vx-total-facts,.vx-total-finance{margin-top:9px}
+.vx-total-finance .vx-total-row strong{color:#e7c58b}
+.vx-total-facts[hidden],.vx-total-finance[hidden]{display:none}
+html.vx-total-sheet-open{overflow:hidden}
+@keyframes vx-total-up{from{transform:translateY(45px);opacity:0}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.vx-total-sheet[open]{animation:none}}
+
+/* Promo disclosure is one button, including its decorative +/×. Avoid the
+   enclosing React label's forwarded activation when tapping a descendant. */
+.vx-promo-toggle > *,.vx-promo-toggle > * *{pointer-events:none}

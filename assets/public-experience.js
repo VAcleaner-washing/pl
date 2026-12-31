@@ -327,6 +327,7 @@
     // Never rewrite a bare money node there: a parent may also contain the word
     // “Доставка”, which previously turned the whole booking total into the fee.
     if(origin?.closest?.('.booking-summary,.booking-mobile-summary,.booking-choice-row'))return false;
+    if(origin?.closest?.('.booking-delivery-address,.vx-total-sheet'))return false;
     let el=origin;
     for(let depth=0;el&&depth<2;depth+=1,el=el.parentElement){
       const text=String(el.textContent||'').toLowerCase();
@@ -612,6 +613,19 @@
     const buttons=progress?[...progress.querySelectorAll('button')]:[];
     return steps.length===mobileBookingStepIds.length?{form,steps,progress,buttons}:null;
   }
+  function syncMobileContactCta(parts){
+    const button=parts.form.querySelector('.booking-mobile-summary button');if(!button)return;
+    const contacts=mobileBookingMedia.matches&&Number(parts.form.dataset.vxActiveStep)===3;
+    if(!contacts){if(button.hasAttribute('data-vx-contact-cta')){button.removeAttribute('data-vx-contact-cta');button.removeAttribute('aria-label');button.removeAttribute('aria-disabled')}return}
+    // Keep React's native type=submit readiness and disabled/busy state. The
+    // incomplete contact CTA is non-submitting and blocked below; no second
+    // submit handler or alternate booking action.
+    const state=button.disabled?'busy':'ready';
+    if(button.dataset.vxContactCta!==state)button.dataset.vxContactCta=state;
+    const label=state==='busy'?'Оформлюємо…':'Оформити заявку';
+    if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
+    if(button.type!=='submit'||button.disabled){if(button.getAttribute('aria-disabled')!=='true')button.setAttribute('aria-disabled','true')}else button.removeAttribute('aria-disabled');
+  }
   function setMobileBookingStep(index,{scroll=false}={}){
     const parts=mobileBookingParts();
     if(!parts||!mobileBookingMedia.matches)return;
@@ -626,11 +640,16 @@
       button.classList.toggle('is-vx-active',buttonIndex===next);
       if(buttonIndex===next)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');
     });
+    syncMobileContactCta(parts);
     if(scroll){
-      requestAnimationFrame(()=>{
-        const top=parts.progress?.getBoundingClientRect().top||0;
-        if(Math.abs(top-68)>4)window.scrollBy({top:top-68,behavior:'smooth'});
-      });
+      // Scroll to the wizard's stable document anchor, not a sticky bar whose
+      // viewport position changes while the newly active step is laid out.
+      // Reading layout flushes the active-step change immediately. Do not
+      // queue a second scroll: the user may already be typing an address.
+      const header=document.querySelector('.site-header');
+      const headerHeight=header?.getBoundingClientRect().height||68;
+      const formTop=parts.form.getBoundingClientRect().top+window.scrollY;
+      window.scrollTo({top:Math.max(0,formTop-headerHeight),behavior:'instant'});
     }
   }
   function mobileStepFromCta(button){
@@ -648,12 +667,14 @@
     document.documentElement.classList.toggle('vx-booking-standalone-mobile',mobile);
     parts.form.classList.toggle('vx-mobile-stepper',mobile);
     if(!mobile){
+      syncMobileContactCta(parts);
       parts.steps.forEach(step=>{step.classList.remove('is-vx-active');step.removeAttribute('aria-hidden')});
       parts.buttons.forEach(button=>{button.classList.remove('is-vx-active');button.removeAttribute('aria-current')});
       return;
     }
     if(!parts.form.dataset.vxMobileStepperBound){
       parts.form.dataset.vxMobileStepperBound='1';
+      const dock=parts.form.querySelector('.booking-mobile-summary');if(dock)new MutationObserver(()=>syncMobileContactCta(parts)).observe(dock,{subtree:true,childList:true,attributes:true,attributeFilter:['type','disabled']});
       parts.form.addEventListener('click',event=>{
         const progressButton=event.target.closest('.booking-progress button');
         if(progressButton){
@@ -667,7 +688,11 @@
           return;
         }
         const button=event.target.closest('.booking-mobile-summary button');
-        if(!button||button.type==='submit')return;
+        if(!button)return;
+        if(Number(parts.form.dataset.vxActiveStep)===3&&button.type!=='submit'){
+          event.preventDefault();event.stopImmediatePropagation();return;
+        }
+        if(button.type==='submit')return;
         const target=mobileStepFromCta(button);
         const liveButtons=[...parts.form.querySelectorAll('.booking-progress button')];
         const active=Number(parts.form.dataset.vxActiveStep||0);
