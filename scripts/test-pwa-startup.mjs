@@ -21,7 +21,8 @@ function startupHarness(){
   const initial=source.slice(source.indexOf('async function load('),source.indexOf('let referralAnalyticsPromise='));
   const live=source.slice(source.indexOf('const liveDetailNotices='),source.indexOf('const ico='));
   const fingerprint=source.match(/^function liveBookingFingerprint.*$/m)[0];
-  vm.runInContext(`${initial}\n${fingerprint}\n${live}\nglobalThis.api={loadStartupData,syncBookingsLive,startLiveBookingSync};`,context);
+  const full=source.slice(source.indexOf('let fullDataRefreshPromise='),source.indexOf('window.VACLEANER_CONFIRM_WITHOUT_PREPAYMENT='));
+  vm.runInContext(`${initial}\n${fingerprint}\n${full}\n${live}\nglobalThis.api={loadStartupData,refreshAllData,syncBookingsLive,startLiveBookingSync};`,context);
   return{...context.api,context,settings,reads,listeners,timers,get settingsCalls(){return settingsCalls},get recalculations(){return recalculations},get renders(){return renders},complete(){settings.ready=true;settings.resolve();for(const read of reads)read.resolve({bookings:[{id:'fixture',status:'confirmed'}],expenses:[{amount:10}],days:[{date:'2026-10-21'}],customers:[{id:'customer'}],campaigns:[],rewards:[]})}};
 }
 
@@ -34,14 +35,15 @@ await test('settings and all five reads begin together; repeated startup joins o
   h.settings.ready=true;h.settings.resolve();await first;
   assert.equal(h.context.state.dataLoaded,true);assert.equal(h.recalculations,1);
 });
-await test('focus and pageshow during startup coalesce into one live read after initial data settles',async()=>{
+await test('focus and pageshow during startup are covered by one coherent load; later focus remains live',async()=>{
   const h=startupHarness();h.startLiveBookingSync();const loading=h.loadStartupData();
   for(const [,listener]of h.listeners)listener();for(const timer of h.timers)timer();
   await h.syncBookingsLive();assert.equal(h.reads.length,5);assert.equal(h.settingsCalls,1);
   h.complete();await loading;
-  assert.equal(h.reads.length,6,'queued focus re-reads without a second manual event');assert.equal(h.reads.at(-1).body.action,'list');
+  await Promise.resolve();assert.equal(h.reads.length,5,'initial authoritative load must not trigger a second automatic LIST');assert.equal(h.context.liveBookingPendingFocusSession,'');
+  const live=h.syncBookingsLive();assert.equal(h.reads.length,6);assert.equal(h.reads.at(-1).body.action,'list');
   await h.syncBookingsLive();assert.equal(h.reads.length,6,'live sync remains single-flight');
-  h.reads.at(-1).resolve({bookings:h.context.state.bookings,expenses:h.context.state.expenses});await Promise.resolve();await Promise.resolve();
+  h.reads.at(-1).resolve({bookings:h.context.state.bookings,expenses:h.context.state.expenses});await live;
   assert.equal(h.renders,0,'unchanged first live response must not redraw the initial view');
 });
 await test('repeated startup binds one set of activation handlers and one interval',async()=>{
@@ -49,12 +51,14 @@ await test('repeated startup binds one set of activation handlers and one interv
   assert.equal(h.listeners.length,3);assert.equal(h.timers.size,1);
 });
 await test('failed initial read preserves last good state and permits a complete retry',async()=>{
-  const h=startupHarness(),first=h.loadStartupData();h.settings.ready=true;h.settings.resolve();
+  const h=startupHarness();h.startLiveBookingSync();const first=h.loadStartupData();h.settings.ready=true;h.settings.resolve();
+  for(const [,listener]of h.listeners)listener();assert.equal(h.reads.length,5);
   h.reads[0].reject(new Error('outage'));for(const read of h.reads.slice(1))read.resolve({});
-  await assert.rejects(first,/outage/);assert.equal(h.context.state.dataLoaded,false);
+  await assert.rejects(first,/outage/);await Promise.resolve();await Promise.resolve();assert.equal(h.context.state.dataLoaded,false);assert.equal(h.reads.length,5,'failed initial read must not trigger a queued implicit retry');assert.equal(h.context.liveBookingPendingFocusSession,'');
   const retry=h.loadStartupData();assert.equal(h.reads.length,10);assert.equal(h.settingsCalls,2);h.complete();await retry;
   assert.equal(h.context.state.dataLoaded,true);
 });
+await test('failed full refresh drops queued foreground events; explicit retry remains available',async()=>{const h=startupHarness();h.startLiveBookingSync();const initial=h.loadStartupData();h.complete();await initial;const old=h.context.state.bookings;const full=h.refreshAllData({notify:false});for(const [,listener]of h.listeners)listener();assert.equal(h.reads.length,10);h.reads[5].reject(new Error('auth outage'));for(const read of h.reads.slice(6))read.resolve({});await assert.rejects(full,/auth outage/);await Promise.resolve();await Promise.resolve();assert.equal(h.reads.length,10,'failed full refresh must not silently repeat');assert.equal(h.context.state.bookings,old);assert.equal(h.context.liveBookingPendingFocusSession,'');const retry=h.refreshAllData({notify:false});assert.equal(h.reads.length,15);h.complete();assert.equal(await retry,true)});
 await test('optional campaign/referral outages retain the established fallback',async()=>{
   const h=startupHarness(),loading=h.loadStartupData();h.settings.ready=true;h.settings.resolve();
   for(const read of h.reads)if(['campaigns','referrals_expiring'].includes(read.body.action))read.reject(new Error('optional outage'));else read.resolve({});

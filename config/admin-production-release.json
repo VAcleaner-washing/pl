@@ -1,7 +1,7 @@
 {
   "version": "4.3.133",
   "build": 4433,
-  "reviewMode": "candidate-only-awaiting-r9-final-release-acceptance",
+  "reviewMode": "candidate-only-awaiting-r10-final-release-acceptance",
   "baselineApplicationSourceCommit": "ccd4bb1b1b8f24d5ea78594f876262fa727b617d",
   "reviewedCandidateCommit": null,
   "reviewedCandidateTree": null,
@@ -29,7 +29,7 @@
     },
     {
       "path": "assets/admin-v250.js",
-      "sha256": "720b8d8b63acc70209d71744dd0d7943b4ddd8218eda594f35b27679c92f1e88",
+      "sha256": "5447569c9b18c2c36d035b23ae1d36ce2053c1425d196fa5925673312cf30963",
       "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
     },
     {
@@ -119,11 +119,11 @@
     }
   ],
   "artifactFiles": 279,
-  "artifactTreeSha256": "88b8d937fd8856dbe7a1742ac2c7a5647b345305b91217e1b07f7c32db8a03d3",
+  "artifactTreeSha256": "4eb185d9ddd5704fac3e98f4c4f410d5751f086b6e859c2adef76498bda1526a",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
   "reviewArchiveSha256": null,
   "artifactEvidence": {
-    "provenance": "Exact locally built normal Operations production artifact for R9; review and release remain pending.",
+    "provenance": "Exact locally built normal Operations production artifact for R10; release approval remains pending.",
     "workflowRun": null,
     "productionPagesArtifactId": null,
     "productionPagesZipSha256": null,
@@ -208,7 +208,7 @@
     "R7 durable public create identity across lost response/reload and explicit changed intent"
   ],
   "generatedBackendVersionStamp": "Candidate only; no Edge deploy or production SQL.",
-  "reviewEvidence": "R9 observed calendar/hero/short-screen finance geometry and lost foreground read race corrections. Held-list browser tests and source-level guards passed; complete release matrix/independent approval remain pending.",
+  "reviewEvidence": "R10 observed R9 authentication recovery and startup coherent-read regressions: foreground events during initial/full are covered by that load; queue only ordinary in-flight live reads and settle on success, discard on failure or invalidation. Final release approval remains pending.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
@@ -219,8 +219,8 @@
     "sha256": "d509465fe5421c7ec5695414c9b834a4ea033a8de36f799a11d298274c47810e",
     "urls": 31
   },
-  "candidateApplicationCommit": "ff1d983d11ff1907fb1573b5a2e671d6ecd1c677",
-  "candidateApplicationTree": "8578209d4d91f23b54ba14fda2c1e43f2e72206a",
+  "candidateApplicationCommit": "b409f20398849d935c9bac26afd2222c2cfb71ef",
+  "candidateApplicationTree": "4bf56a757c8b0026d60fc2c4460784e54c8422ba",
   "reviewedSourceTreeSha256": null,
-  "candidateSourceTreeSha256": "21de9006c59a7c92cc2d6d64c2935801bb614155ef24be43502f03ddd7ca576a"
+  "candidateSourceTreeSha256": "6152c83434be84c18c78631183d3ed41f6e8dc50c3f191fd18efaf5955936c33"
 }
