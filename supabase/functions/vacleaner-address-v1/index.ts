@@ -341,11 +341,11 @@ function localBuildingSearch(street:string,settlement:string,house:string,allowE
     });
   const safe=withoutAmbiguousHouses(addressed);
   const unique=[...new Map(safe.map(item=>[JSON.stringify([routeSettlement(item.settlement),routeStreet(item.street).name,routeHouse(item.houseNumber),item.lat.toFixed(5),item.lon.toFixed(5)]),item])).values()];
-  // A city-only hit continues through the established city/municipal providers.
-  // Bare exact suburban input must display explicit settlement choices; it is
-  // never silently converted to a verified address by the frontend.
+  // Bare exact input may display an unambiguous city candidate as an explicit
+  // settlement choice. It must never be silently selected by the frontend.
+  // Preserve existing external fallback for ambiguous city-only matches.
   const suburban=addressed.some(item=>routeSettlement(item.settlement)!=="полтава");
-  if(!town&&!suburban)return {suggestions:[],ambiguous:false};
+  if(!town&&!suburban&&(!allowExplicitCity||unique.length!==1||addressed.some(item=>!safe.includes(item))))return {suggestions:[],ambiguous:false};
   if(town&&unique.length!==1)return {suggestions:[],ambiguous:addressed.length>0};
   const ambiguous=addressed.some(item=>routeSettlement(item.settlement)!=="полтава"&&!safe.includes(item));
   return {suggestions:unique.sort((a,b)=>a.distanceKm-b.distanceKm).slice(0,8),ambiguous};
@@ -567,8 +567,11 @@ Deno.serve(async (req: Request) => {
     if(streets.length)return json(req,{suggestions:streets,provider:"OpenStreetMap / local street index",quoteProvider:"OSRM",addressSearchRadiusKm:ADDRESS_SEARCH_RADIUS_KM,providerDegraded:false});
   }
   if(intent.safe&&intent.houseNumber){
-    const indexed=localBuildingSearch(intent.street,intent.settlement,intent.houseNumber);
-    if(indexed.suggestions.length||indexed.ambiguous){
+    const indexed=localBuildingSearch(intent.street,intent.settlement,intent.houseNumber,true);
+    // Exact local city records are already accepted by confirmed_house_route.
+    // A conflicting city snapshot still uses the existing independent provider
+    // fallback; an ambiguous suburb retains its existing manual-only behavior.
+    if(indexed.suggestions.length||(indexed.ambiguous&&routeSettlement(intent.settlement)!=="полтава")){
       const suggestions=indexed.suggestions.length?indexed.suggestions:[manualHouseSuggestion(intent,q)];
       return json(req,{suggestions,provider:"OpenStreetMap / local address index",quoteProvider:"OSRM",addressSearchRadiusKm:ADDRESS_SEARCH_RADIUS_KM,providerDegraded:false});
     }

@@ -1,9 +1,9 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.133
-**Baseline build:** 4433
-**Останнє оновлення:** 2026-12-30
+**Baseline version:** 4.3.134
+**Baseline build:** 4434
+**Останнє оновлення:** 2026-12-31
 **Власник логіки:** VAcleaner  
 
 > Якщо поведінка коду суперечить цьому документу, це вважається regression, доки зміна не була окремо погоджена, внесена сюди та захищена тестом.
@@ -7444,3 +7444,23 @@ Normal Operations на точному candidate запускає `admin_payment_
 - Delivery pricing calculator and zone guide are hidden by default; expose together only after a complete valid active v2 policy. OFF, unavailable or malformed settings keep existing ordinary delivery/terms/FAQ content available without an empty interactive card.
 - Refocusing an unselected complete calculator address, or pressing Calculate/Enter without a choice, reopens exact-building suggestions. Only a confirmed explicit selection may request the server quote; no guessed fallback price. Registry-only Poltava addresses use the existing bounded authenticated internal historical fallback with independent exact settlement/street/house identity, distinct coordinates, and road-only routing. Ambiguous/mismatching/offline addresses remain pending.
 - Waiver eligibility uses the current saved delivery state at Edge precheck and under the RPC row lock: unresolved legacy delivery without a positive agreed amount, or any unresolved v2 delivery, cannot be confirmed. Explicitly agreed delivery and self-pickup may still confirm without 200 UAH. Reject a stale changed delivery snapshot under that lock with HTTP 409; preserve current delivery and financial metadata (merge only waiver and processing), capacity checks, recorded zero prepayment, idempotent prior waiver, and service-role-only execution. Apply new migration before the updated Edge. No production write, deployment or approval.
+
+
+# Change record — v4.3.134 (4434) — address keyboard anchor + live source parity
+
+### ADDED
+- Actual Operations admin wizard regression on Chromium and WebKit at 320/402/440 widths. The synthetic panned visual viewport (offset 58 to 110) and nested modal scroll exercise a body-fixed offset reproduction, close/selection, exact street and house suggestions without recording a booking. The ordinary hosted browser matrix now runs it against the **built** artifact.
+- Preserve the already-applied historical `20261213160223_vacleaner_batch_reminder_reads.sql` in source control, byte-for-byte from the live migration history; the RPC is invoker, service-role only. No migration replay. Whole-handler fixture validates pending v2 notice, resolved/legacy amounts, auth and deduplication dispatch.
+
+### CHANGED
+- 4434 cache stamps apply only the standard release version/cache-bust and generated config version; no changed delivery rates or booking logic.
+- Source reconciliation matches already-active `vacleaner-address-v1` v24 (SHA-256 `e046ceb4659cf8b2784408b244d0b4926553adb9e5f7bc9a64caaa8cefdf97d1`), `vacleaner-reminders-v1` v14 (`60e5f6038759f473233c9ae83f094958f418dddb02c14cee56f5661ff99ab259`); index unchanged, existing JWT policy unchanged. Reminder preserves live compact product labels, batch reads, pending quote wording and prior event claims. These are source-only parity, not instructions to redeploy or apply SQL.
+
+### FIXED
+- With iPhone keyboard active, admin address options live in the same positioned modal card as the anchor, not a body-fixed portal. Use real measured coordinate origin and the visible scroll area, prefer above with 6px gap, below when available, constrain scrollable height and restore on nested scroll; hide only if offscreen/insufficient space. Keep ordinary desktop and public surfaces, existing selection and canonical address/quote safeguards. The owner accepted the isolated physical iPhone preview of the exact JS/CSS candidate.
+
+### PRESERVED
+- Five-zone tariffs stay active; existing bookings, prices, finance, real customer records and all production Edge/DB/settings are unchanged by this frontend release. Source reconciliation does not trigger a new backend deployment. No new provider, access, or payment.
+
+### TESTS
+- Baseline reproduces 216px wrong gap; corrected actual modal 6px, street and 3-А selection. Local shared keyboard viewport tests Chromium/WebKit 18/18; actual modal tests on both engines; exact hosted CI and independent source/artifact approval remain separate required release gates. Physical acceptance is limited to the exact private test candidate.

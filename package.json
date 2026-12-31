@@ -1,7 +1,7 @@
 {
   "name": "vacleaner-static",
   "private": true,
-  "version": "4.3.133",
+  "version": "4.3.134",
   "scripts": {
     "stamp": "node scripts/stamp-build.mjs",
     "check": "node scripts/check-system-spec.mjs && node scripts/check-build.mjs",
@@ -53,7 +53,7 @@
     "test:calendar-live": "node scripts/test-calendar-live-consistency.mjs",
     "test:growth-content": "node scripts/test-growth-content.mjs",
     "test:booking-gifts": "node scripts/test-booking-gift-policy.mjs",
-    "test:auth-refresh": "node scripts/test-admin-refresh-singleflight.mjs && node scripts/test-admin-session-recovery.mjs && node scripts/test-reminder-dispatch.mjs",
+    "test:auth-refresh": "node scripts/test-admin-refresh-singleflight.mjs && node scripts/test-admin-session-recovery.mjs && node scripts/test-reminder-dispatch.mjs && node scripts/test-reminder-batch-live-parity.mjs",
     "test:current-contracts": "node scripts/test-current-contracts.mjs",
     "test:ci-pipeline": "node scripts/test-ci-pipeline-contract.mjs",
     "test:e2e": "python scripts/e2e_smoke.py --root dist --artifacts test-results",

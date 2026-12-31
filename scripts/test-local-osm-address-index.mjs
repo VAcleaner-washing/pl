@@ -32,6 +32,14 @@ for(const house of ['2','8']){
  const r=await h.send({action:'route_search',settlement:'Розсошенці',street:'Перспективна',houseNumber:house});
  assert.equal(r.suggestions.length,1);assert.equal(r.suggestions[0].houseNumber,house);assert.equal(h.calls(),0);count++;
 }
+// Production regression: the snapshot contains 3 and 3-А as distinct buildings.
+for(const q of ['Полтава, вулиця Кузьми Скрябіна 3а','Полтава, вулиця Кузьми Скрябіна 3-А','Полтава, вулиця Кузьми Скрябіна 3a','Кузьми Скрябіна 3а','Кузьми Скрябіна 3-А, Полтава']){
+ const start=performance.now();const r=await h.send({q,publicLookup:true});
+ assert.equal(r.suggestions.length,1,q);const row=r.suggestions[0];assert.equal(row.provider,'osm_local_index');assert.equal(row.houseNumber,'3-А');assert.equal(row.settlement,'Полтава');assert.equal(row.lat,49.5838373);assert.equal(row.lon,34.4839961);assert.equal(h.calls(),0);count++;
+ console.log('PASS local city exact: '+q+' · '+(performance.now()-start).toFixed(1)+' ms (in-process, no network)');
+}
+const city3=await h.send({q:'Полтава, Кузьми Скрябіна 3',publicLookup:true});assert.equal(city3.suggestions[0].houseNumber,'3');assert.notEqual(city3.suggestions[0].lon,34.4839961);assert.equal(h.calls(),0);count++;
+const route=await h.send({action:'route_search',street:'Кузьми Скрябіна',settlement:'Полтава',houseNumber:'3a'});assert.equal(route.suggestions.length,1);assert.equal(route.suggestions[0].houseNumber,'3-А');assert.equal(h.calls(),0);count++;
 for(const q of ['Розсошенці, Перспективна 99999','Розсошенці, пров. Перспективна 2','Терешки, Перспективна 2']){
  const r=await h.send({q,publicLookup:true});
  assert(r.suggestions.every(x=>x.manualAddress||!x.houseNumber),q);count++;
@@ -56,6 +64,9 @@ const choices=await f.send({q:'Тестова 1',publicLookup:true});
 assert.deepEqual(new Set(choices.suggestions.map(x=>x.settlement)),new Set(['Щербані','Полтава']));assert.equal(f.calls(),0);count++;
 const suffix=await f.send({q:'Розсошенці, Тестова 7a',publicLookup:true});
 assert.equal(suffix.suggestions.length,1);assert.equal(suffix.suggestions[0].houseNumber,'7А');assert.equal(f.calls(),0);count++;
+const cityConflict=harness({...fixture,rows:[['Полтава','вулиця Тестова','1',49.58,34.55,'w1'],['Полтава','вулиця Тестова','1',49.581,34.551,'w2']]});
+for(const q of ['Полтава, Тестова 1','Тестова 1']){const r=await cityConflict.send({q,publicLookup:true});assert(r.suggestions.every(x=>x.manualAddress||!x.houseNumber),q);count++;}
+assert(cityConflict.calls()>0,'ambiguous city still falls through to independent providers');
 // Verify against the shipped public index, without querying a house or provider.
 const streetOnly=harness();
 const hints=await streetOnly.send({q:'Гулака',publicLookup:true});

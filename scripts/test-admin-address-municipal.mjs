@@ -43,6 +43,12 @@ await check('explicit Полтава exact number uses registry while public beh
  registry=[addr()];const a=await run('Полтава, вул. Прикладна 30');assert(exact(a.rendered[0]));assert.equal(a.requests.length,1);
  reset();registry=[addr()];const p=await run('Полтава, вул. Прикладна 30','public');assert(exact(p.rendered[0]));assert.equal(p.requests.length,1);
 });
+await check('known exact local city building is selectable in calculator, public booking and admin',async()=>{
+ for(const mode of ['calculator','public','admin'])for(const q of ['Полтава, вул. Прикладна 25','Прикладна 25']){
+  const a=await run(q,mode);assert.equal(a.rendered.length,1);assert.equal(a.rendered[0].provider,'osm_local_index');assert.equal(a.rendered[0].houseNumber,'25');assert.equal(a.rendered[0].settlement,'Полтава');assert.equal(a.rendered[0].manualAddress,undefined);
+ }
+ assert.equal(providerCalls.length,0);
+});
 await check('address-only query strips separate entrance detail and never forwards it',async()=>{
  registry=[addr()];const a=await run('вул. Прикладна 30 · під’їзд 2');assert(exact(a.rendered[0]));assert.equal(a.requests[0].q,'вул. Прикладна, 30');assert(providerCalls.every(u=>!u.href.includes(encodeURIComponent('під’їзд'))));
 });

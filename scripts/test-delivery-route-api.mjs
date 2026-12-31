@@ -93,14 +93,15 @@ fixture='municipal';municipalFixture=[];const publicMiss=await (await publicSear
 requests=[];await search({q:'Тестова 7a'});assert(!requests.some(u=>u.hostname==='mbk.rada-poltava.gov.ua'));
 console.log('PASS public fallback: exact full Poltava house, no personal fields, incomplete/other/invalid address guard, allowed origin, primary-first, ambiguity/offline/miss remain manual, legacy isolation');
 
-// Existing Poltava index is now used for qualified historical lookups only.
+// Existing Poltava index is used for exact historical and public lookups.
 requests=[];fixture='municipal-offline';
 const cityLocal=await (await authSearch({...target,street:'вул. Прикладна',houseNumber:'42a',municipalFallback:true})).json();
 assert.equal(cityLocal.suggestions.length,1);assert.equal(cityLocal.suggestions[0].provider,'osm_local_index');assert.equal(cityLocal.suggestions[0].settlement,'Полтава');assert.equal(requests.length,0);
 requests=[];await authSearch({...target,street:'вул. Прикладна',houseNumber:'42',municipalFallback:true});assert(requests.length>0,'a different house never matches the city index');
 requests=[];await authSearch({...target,street:'пров. Прикладна',houseNumber:'42А',municipalFallback:true});assert(requests.length>0,'street type must match');
 requests=[];await authSearch({...target,street:'Неоднозначна',houseNumber:'5',municipalFallback:true});assert(requests.length>0,'ambiguous city index retains previous provider path');
-requests=[];await publicSearch('Полтава, Прикладна 42А');assert(requests.length>0,'public city lookup remains unchanged');
+requests=[];const publicCity=await (await publicSearch('Полтава, Прикладна 42А')).json();assert.equal(publicCity.suggestions.length,1);assert.equal(publicCity.suggestions[0].provider,'osm_local_index');assert.equal(publicCity.suggestions[0].houseNumber,'42А');assert.equal(requests.length,0);
+requests=[];const ambCity=await (await publicSearch('Полтава, Неоднозначна 5')).json();assert(ambCity.suggestions.every(x=>x.manualAddress||!x.houseNumber));assert(requests.length>0,'ambiguous city public lookup retains independent fallback');
 requests=[];const missingTown=await (await search({...target,settlement:'',street:'Прикладна',houseNumber:'42А'})).json();assert.equal(missingTown.suggestions.length,0);assert.equal(requests.length,0);
 console.log('PASS local city historical path, exact suffix/type, ambiguous fallback, public parity and missing town');
 

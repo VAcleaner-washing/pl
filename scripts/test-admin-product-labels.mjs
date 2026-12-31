@@ -31,7 +31,8 @@ for(const [name,source] of [['reminders',reminders],['peer push',push],['public 
   ok(source.includes('adminProductLabel'),`${name} resolves manager-facing product names`);
   ok(source.includes('combo: "Puzzi + SC 2"'),`${name} maps combo to Puzzi + SC 2`);
 }
-ok(reminders.includes('select("id,status,product_code,product_label'),'reminders fetch product_code for reliable mapping');
+const reminderReads=read('supabase/migrations/20261213160223_vacleaner_batch_reminder_reads.sql');
+ok(reminders.includes('db.rpc("vacleaner_reminder_reads")')&&reminderReads.includes('select id,status,product_code,product_label,customer_name')&&reminderReads.includes('revoke all on function public.vacleaner_reminder_reads() from public,anon,authenticated')&&reminderReads.includes('grant execute on function public.vacleaner_reminder_reads() to service_role'),'reminders fetch product_code through the existing service-role-only batch RPC');
 ok(push.includes('select("id,status,product_code,product_label'),'peer push fetches product_code for reliable mapping');
 ok(reminders.includes('slots?.morningStart || "08:00"')&&reminders.includes('slots?.morningEnd || "10:00"'),'reminder fallbacks preserve approved morning slot');
 ok(push.includes('kind === "pickup" ? "08:00" : "10:00"')&&push.includes('kind === "pickup" ? "17:30" : "20:00"'),'peer push fallbacks preserve approved slot windows');
