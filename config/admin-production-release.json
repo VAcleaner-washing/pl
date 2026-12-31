@@ -1,7 +1,7 @@
 {
   "version": "4.3.133",
   "build": 4433,
-  "reviewMode": "candidate-only-awaiting-r10-final-release-acceptance",
+  "reviewMode": "candidate-only-awaiting-r11-final-release-acceptance",
   "baselineApplicationSourceCommit": "ccd4bb1b1b8f24d5ea78594f876262fa727b617d",
   "reviewedCandidateCommit": null,
   "reviewedCandidateTree": null,
@@ -123,7 +123,7 @@
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
   "reviewArchiveSha256": null,
   "artifactEvidence": {
-    "provenance": "Exact locally built normal Operations production artifact for R10; release approval remains pending.",
+    "provenance": "R11 test-only update; exact R10 normal Operations production artifact unchanged, locally rebuilt and verified.",
     "workflowRun": null,
     "productionPagesArtifactId": null,
     "productionPagesZipSha256": null,
@@ -134,7 +134,7 @@
       "verdict": "PENDING",
       "codeVerdict": "PENDING",
       "visualVerdict": "PENDING",
-      "scope": "R7 independent targeted review remains historical evidence; complete final R9 code and visual review pending."
+      "scope": "R10 application evidence unchanged; R11 corrects two obsolete editable-closed settlement fixtures. Final independent and release acceptance remain pending."
     }
   },
   "releaseGatePolicy": "HOLD: exact independent CODE and VISUAL APPROVE source-tree binding, final hosted CI, verified migration/Edge/Pages order, physical iPhone and owner authorization. No merge/deploy/flag activation/production writes.",
@@ -208,7 +208,7 @@
     "R7 durable public create identity across lost response/reload and explicit changed intent"
   ],
   "generatedBackendVersionStamp": "Candidate only; no Edge deploy or production SQL.",
-  "reviewEvidence": "R10 observed R9 authentication recovery and startup coherent-read regressions: foreground events during initial/full are covered by that load; queue only ordinary in-flight live reads and settle on success, discard on failure or invalidation. Final release approval remains pending.",
+  "reviewEvidence": "R11 reproduces two stale QA fixtures expecting finance writes on completed/deposit-returned rentals, contradicting immutable settlement. Preserve editable issued-rental gift, quantities, charge reason, totals and geometry; add frozen receipt reopening and no-write tests. Both affected suites pass Chromium/WebKit (90 assertions); every remaining canonical tail command passed once. No application or artifact change.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
@@ -219,8 +219,8 @@
     "sha256": "d509465fe5421c7ec5695414c9b834a4ea033a8de36f799a11d298274c47810e",
     "urls": 31
   },
-  "candidateApplicationCommit": "b409f20398849d935c9bac26afd2222c2cfb71ef",
-  "candidateApplicationTree": "4bf56a757c8b0026d60fc2c4460784e54c8422ba",
+  "candidateApplicationCommit": "ae2cdcf508dab535a8ebbe5778fcfeea57d88385",
+  "candidateApplicationTree": "83d6264a523f6e4ab5b6871f32d1dc5e012b0bfe",
   "reviewedSourceTreeSha256": null,
-  "candidateSourceTreeSha256": "6152c83434be84c18c78631183d3ed41f6e8dc50c3f191fd18efaf5955936c33"
+  "candidateSourceTreeSha256": "7ac4098454379882a5655a84dfcb8acff551b119e19a9fdd0de8284bdc9bdd88"
 }
