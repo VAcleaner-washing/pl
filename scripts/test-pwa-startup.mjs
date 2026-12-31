@@ -10,7 +10,7 @@ function startupHarness(){
   const settings=deferred(),reads=[],listeners=[],timers=new Set();let settingsCalls=0,recalculations=0,renders=0;
   const context={console,Date,JSON,Promise,
     state:{moduleErrors:{},bookings:[],expenses:[],calendar:[],customers:[],campaigns:[],referrals:{},dataLoaded:false,view:'bookings'},
-    initialDataLoadPromise:null,fullDataRefreshPromise:null,liveBookingSyncBusy:false,lastLiveBookingFingerprint:'',liveBookingSyncTimer:0,LIVE_BOOKING_SYNC_MS:15000,
+    initialDataLoadPromise:null,fullDataRefreshPromise:null,liveBookingSyncBusy:false,lastLiveBookingFingerprint:'',liveBookingPendingFocusSession:'',queueMicrotask,liveBookingSyncTimer:0,LIVE_BOOKING_SYNC_MS:15000,
     document:{visibilityState:'visible',querySelector:()=>null,addEventListener:(...args)=>listeners.push(args)},navigator:{onLine:true},
     window:{setInterval:fn=>{timers.add(fn);return fn},addEventListener:(...args)=>listeners.push(args)},clearInterval:fn=>timers.delete(fn),
     $:()=>null,getSession:()=>({access_token:'fixture'}),todayIso:()=> '2026-10-21',calendarBusinessClock:()=>({date:'2026-10-22',minutes:30}),
@@ -34,13 +34,14 @@ await test('settings and all five reads begin together; repeated startup joins o
   h.settings.ready=true;h.settings.resolve();await first;
   assert.equal(h.context.state.dataLoaded,true);assert.equal(h.recalculations,1);
 });
-await test('focus, pageshow and interval cannot overlap startup; later focus remains live',async()=>{
+await test('focus and pageshow during startup coalesce into one live read after initial data settles',async()=>{
   const h=startupHarness();h.startLiveBookingSync();const loading=h.loadStartupData();
   for(const [,listener]of h.listeners)listener();for(const timer of h.timers)timer();
   await h.syncBookingsLive();assert.equal(h.reads.length,5);assert.equal(h.settingsCalls,1);
   h.complete();await loading;
-  const live=h.syncBookingsLive();assert.equal(h.reads.length,6);assert.equal(h.reads.at(-1).body.action,'list');
-  h.reads.at(-1).resolve({bookings:h.context.state.bookings,expenses:h.context.state.expenses});await live;
+  assert.equal(h.reads.length,6,'queued focus re-reads without a second manual event');assert.equal(h.reads.at(-1).body.action,'list');
+  await h.syncBookingsLive();assert.equal(h.reads.length,6,'live sync remains single-flight');
+  h.reads.at(-1).resolve({bookings:h.context.state.bookings,expenses:h.context.state.expenses});await Promise.resolve();await Promise.resolve();
   assert.equal(h.renders,0,'unchanged first live response must not redraw the initial view');
 });
 await test('repeated startup binds one set of activation handlers and one interval',async()=>{

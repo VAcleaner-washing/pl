@@ -377,6 +377,7 @@ footer.v4-footer .footer-bottom{display:flex;max-width:1280px;margin:0 auto!impo
 @media(max-width:360px){
   .product-copy h1{font-size:clamp(33px,10vw,40px);overflow-wrap:normal}
   .product-copy:has(a[href*="product=sc2"]) h1{font-size:clamp(29px,9.2vw,34px)}
-  .home-v21 .v21-hero h1{font-size:clamp(36px,12vw,42px)}
+  /* The legacy fallback has an important mobile heading size. Keep the approved narrow layout in either CSS bundle. */
+  .home-v21 .v21-hero h1{font-size:clamp(36px,12vw,42px)!important}
   main:has(.delivery-hero) .v4-service-grid article h2{font-size:21px;text-wrap:balance}
 }

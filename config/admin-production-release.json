@@ -1,7 +1,7 @@
 {
   "version": "4.3.133",
   "build": 4433,
-  "reviewMode": "candidate-only-awaiting-r7-final-release-acceptance",
+  "reviewMode": "candidate-only-awaiting-r9-final-release-acceptance",
   "baselineApplicationSourceCommit": "ccd4bb1b1b8f24d5ea78594f876262fa727b617d",
   "reviewedCandidateCommit": null,
   "reviewedCandidateTree": null,
@@ -29,7 +29,7 @@
     },
     {
       "path": "assets/admin-v250.js",
-      "sha256": "4fc39f241384282e6285593c13e06cfe73f23e1225633a75def639c075c208af",
+      "sha256": "720b8d8b63acc70209d71744dd0d7943b4ddd8218eda594f35b27679c92f1e88",
       "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
     },
     {
@@ -74,7 +74,7 @@
     },
     {
       "path": "assets/site-v400.css",
-      "sha256": "8531c77d28f34aaf37f6feb7b2d130fceb2604a5dae10d40e403db7529588d7e",
+      "sha256": "ccdb17d4c40131aaae2a00a2352b09480cb962ab32d6380b81c3035344d6f4c3",
       "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
     },
     {
@@ -114,16 +114,16 @@
     },
     {
       "path": "sandbox/ui.css",
-      "sha256": "06ecb209b219a5810f25d2c85128a8ec12667b4f190c92934ec4630a44e15a0e",
+      "sha256": "0196ab208ac9bb6cd0bcc7fea66a287f34682b478f01e221f1c1e9493086bafa",
       "reason": "R6/R7 local functional or visual remediation; verify exact candidate"
     }
   ],
   "artifactFiles": 279,
-  "artifactTreeSha256": "f3289151751e7cde3ad18266b501b129a035850790826a71ccc0a5270f7ec024",
+  "artifactTreeSha256": "88b8d937fd8856dbe7a1742ac2c7a5647b345305b91217e1b07f7c32db8a03d3",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
   "reviewArchiveSha256": null,
   "artifactEvidence": {
-    "provenance": "Exact locally built normal Operations production artifact; R5 hosted CI mismatch reproduced 279/279 because canonical dist was incorrectly pinned. R7 exact targeted evidence reviewed locally; whole release approval remains pending. Not a release approval.",
+    "provenance": "Exact locally built normal Operations production artifact for R9; review and release remain pending.",
     "workflowRun": null,
     "productionPagesArtifactId": null,
     "productionPagesZipSha256": null,
@@ -134,7 +134,7 @@
       "verdict": "PENDING",
       "codeVerdict": "PENDING",
       "visualVerdict": "PENDING",
-      "scope": "Exact R7 targeted independent CODE and VISUAL APPROVE are documented separately; complete source-bound release approval remains PENDING."
+      "scope": "R7 independent targeted review remains historical evidence; complete final R9 code and visual review pending."
     }
   },
   "releaseGatePolicy": "HOLD: exact independent CODE and VISUAL APPROVE source-tree binding, final hosted CI, verified migration/Edge/Pages order, physical iPhone and owner authorization. No merge/deploy/flag activation/production writes.",
@@ -208,7 +208,7 @@
     "R7 durable public create identity across lost response/reload and explicit changed intent"
   ],
   "generatedBackendVersionStamp": "Candidate only; no Edge deploy or production SQL.",
-  "reviewEvidence": "R7 exact local candidate and independent targeted approval evidence; full hosted CI, migration/Edge/Pages, actual iPhone and owner approval remain pending. Receipt PENDING, not release permission.",
+  "reviewEvidence": "R9 observed calendar/hero/short-screen finance geometry and lost foreground read race corrections. Held-list browser tests and source-level guards passed; complete release matrix/independent approval remain pending.",
   "publicSitemapUpdate": {
     "path": "sitemap.xml",
     "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
@@ -219,8 +219,8 @@
     "sha256": "d509465fe5421c7ec5695414c9b834a4ea033a8de36f799a11d298274c47810e",
     "urls": 31
   },
-  "candidateApplicationCommit": "3e5bf3fa68555dc2e7749308e3e160dad87ca88f",
-  "candidateApplicationTree": "52810064e3c94bd267680630f8af9c5e829d3d85",
+  "candidateApplicationCommit": "ff1d983d11ff1907fb1573b5a2e671d6ecd1c677",
+  "candidateApplicationTree": "8578209d4d91f23b54ba14fda2c1e43f2e72206a",
   "reviewedSourceTreeSha256": null,
-  "candidateSourceTreeSha256": "e24ee638d1284cc0c81a7c834ef08b719565062ccc0e29015f27ef75c008d65e"
+  "candidateSourceTreeSha256": "21de9006c59a7c92cc2d6d64c2935801bb614155ef24be43502f03ddd7ca576a"
 }
