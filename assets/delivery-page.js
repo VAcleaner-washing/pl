@@ -4,11 +4,12 @@
   const status = document.querySelector('#delivery-check-status');
   const table = document.querySelector('#delivery-zone-grid');
   const map = document.querySelector('#delivery-map');
-  if (!form || !status || !table || !map) return;
+  const pricing = form?.closest('.delivery-pricing-grid');
+  if (!form || !status || !table || !map || !pricing) return;
   const root = 'https://yweluzclearwrazdkahu.supabase.co/functions/v1/';
   const labels = { green: 'Зелена', lime: 'Салатова', yellow: 'Жовта', orange: 'Помаранчева', red: 'Червона' };
   const format = amount => amount.toLocaleString('uk-UA') + ' грн';
-  const pending = 'Узгодимо вартість доставки до передоплати.';
+  const pending = 'Узгодимо вартість доставки до оплати бронювання.';
   const address = form.elements.address;
   let request;
   const showMessage = (message, state) => {
@@ -56,6 +57,14 @@
   form.addEventListener('submit', async event => {
     event.preventDefault();
     request?.abort();
+    const selected=window.__VAC_DELIVERY_CALCULATOR_META__?.();
+    if(!selected?.verified||!selected.settlement||!selected.address||selected.displayAddress!==address.value.trim()){
+      showMessage(pending,'pending');
+      // Enter/Done or an ordinary button click may have closed the suggestions.
+      // Reopen the address lookup; never request a price for unselected text.
+      window.__VAC_DELIVERY_CALCULATOR_RETRY__?.();
+      return;
+    }
     const current = new AbortController();
     request = current;
     showMessage('Розраховуємо…', 'loading');
@@ -63,12 +72,12 @@
       const response = await fetch(root + 'vacleaner-booking-v5', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'delivery_quote', deliveryAddress: address.value.trim() }),
+        body: JSON.stringify({ action: 'delivery_quote', deliveryAddress: selected.address }),
         signal: current.signal,
       });
       const { deliveryQuote: quote } = response.ok ? await response.json() : {};
       if (current.signal.aborted) return;
-      if (quote && Number.isFinite(quote.amount)) showQuote(quote);
+      if (quote && Number.isFinite(quote.amount) && quote.amount>=0 && Number.isFinite(quote.routeKm) && quote.routeKm>0 && Object.hasOwn(labels,quote.zone)) showQuote(quote);
       else showMessage(pending, 'pending');
     } catch {
       if (!current.signal.aborted) showMessage(pending, 'pending');
@@ -76,9 +85,17 @@
   });
   fetch(root + 'vacleaner-settings', { cache: 'no-store' }).then(response => response.ok ? response.json() : null).then(settings => {
     const policy = settings?.deliveryPolicy;
-    if (policy?.policyVersion !== 2) return;
-    form.hidden = false;
-    if (!Array.isArray(policy.zones)) return;
+    if (policy?.policyVersion !== 2 || !Array.isArray(policy.zones) ||
+        policy.zones.length !== Object.keys(labels).length) return;
+    let previousKm = 0;
+    const validIds = new Set();
+    for (const zone of policy.zones) {
+      if (!zone || !Object.hasOwn(labels, zone.id) || validIds.has(zone.id) ||
+          !Number.isFinite(zone.maxKm) || zone.maxKm <= previousKm ||
+          !Number.isFinite(zone.amount) || zone.amount < 0) return;
+      validIds.add(zone.id);
+      previousKm = zone.maxKm;
+    }
     const body = table.tBodies[0];
     let previous = 0;
     for (const zone of policy.zones) {
@@ -94,5 +111,7 @@
     map.hidden = policy.zones.length !== mapBounds.length ||
       !mapBounds.every(([id, maxKm], i) => policy.zones[i]?.id === id &&
         policy.zones[i]?.maxKm === maxKm);
-  }).catch(() => { showMessage(pending, 'pending'); });
+    form.hidden = false;
+    pricing.hidden = false;
+  }).catch(() => { pricing.hidden = true; });
 })();

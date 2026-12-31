@@ -11,6 +11,10 @@ for(const file of htmls){
  const nav=s.match(/<nav[^>]*class="desktop-nav"[^>]*>([\s\S]*?)<\/nav>/)?.[1]||'';
  const labels=[...nav.matchAll(/<a[^>]*>([^<]+)<\/a>/g)].map(m=>m[1].trim());
  ok(JSON.stringify(labels)===JSON.stringify(expected),`${path.relative(root,file)} has canonical 5-item desktop nav`);
+ const sticky=s.match(/<div class="mobile-booking">([\s\S]*?)<\/div>/)?.[1]||'';
+ const stickyLinks=[...sticky.matchAll(/<a[^>]*href="([^"]+)"[^>]*>([^<]+)/g)];
+ const ctaHref=path.relative(root,file).replaceAll("\\","/")==="tekhnika/karcher-puzzi-8-1/index.html"?"/bronuvannia/?product=puzzi":"/bronuvannia/";
+ ok(stickyLinks.length===2&&stickyLinks[0][1]===ctaHref&&stickyLinks[0][2].trim()==='Забронювати'&&stickyLinks[1][1].startsWith('https://www.instagram.com/')&&stickyLinks[1][2].trim()==='Instagram',`${path.relative(root,file)} has one compact sticky action pair preserving booking context`);
  ok(/class="header-cta"[^>]*>Забронювати онлайн/.test(s),`${path.relative(root,file)} has canonical booking CTA`);
 }
 const fixes=fs.readFileSync(path.join(root,'assets/public-fixes.css'),'utf8');

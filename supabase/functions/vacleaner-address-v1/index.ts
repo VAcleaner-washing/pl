@@ -378,8 +378,8 @@ function municipalInputAllowed(street: string, house: string) {
   // No raw address, access instructions, identity or phone fields are forwarded.
   return street.length<=100 && !/\d{6,}/u.test(street) && /^[\p{L}\p{N} .’'ʼ`«»"()-]+$/u.test(street) && /^\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?$/u.test(house);
 }
-async function municipalHistoricalSearch(street: string, house: string, publicLookup=false) {
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),publicLookup?11000:8500);
+async function municipalHistoricalSearch(street: string, house: string, publicLookup=false, budgetMs=publicLookup?11000:8500) {
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),budgetMs);
   try {
     // Search the official register using the street name (without street type)
     // and exact house. The response must independently match all fields.
@@ -436,7 +436,7 @@ async function publicMunicipalSearch(street:string,house:string){
   try{const value=await pending;if(!house&&!value.providerUnavailable){if(publicStreetHintCache.size>=100)publicStreetHintCache.delete(publicStreetHintCache.keys().next().value!);publicStreetHintCache.set(key,{until:Date.now()+300000,value})}return value}finally{publicMunicipalPending.delete(key)}
 }
 // A bounded primary search; the old route_search contract remains compatible.
-async function historicalRouteSearch(body: any, municipalFallback=false) {
+async function historicalRouteSearch(body: any, municipalFallback=false, municipalBudgetMs=8500, canonicalRoute=false) {
   const street = cleanQuery(body?.street), settlement = cleanQuery(body?.settlement), house = cleanQuery(body?.houseNumber);
   if (!street || !settlement || !/^\d+[\p{L}\p{N}/-]*$/u.test(house)) return { suggestions: [] };
   const indexed=localBuildingSearch(street,settlement,house,true);
@@ -468,8 +468,10 @@ async function historicalRouteSearch(body: any, municipalFallback=false) {
     suggestions=uniqueExactRoutes(validFeatures(features),street,settlement,house);
   } finally { clearTimeout(timer); }
   if(suggestions.length===1)return {suggestions,providerUnavailable:false};
-  if(allowMunicipal){
-    const municipal=await municipalHistoricalSearch(street,house);
+  // An internal customer-facing quote may recover a missing building, not
+  // choose between contradictory candidate coordinates.
+  if(allowMunicipal&&(!canonicalRoute||(!indexed.ambiguous&&!suggestions.length))){
+    const municipal=await municipalHistoricalSearch(street,house,false,municipalBudgetMs);
     // If the registry cannot positively identify one exact building, never
     // invent a point. A successful lookup with no exact match is a miss, not
     // a global outage (finance can continue with subsequent addresses).
@@ -501,7 +503,9 @@ async function confirmedHouseRoute(address: string) {
   if (pending) return pending;
   if (houseRoutesInFlight.size >= 24) return null;
   const resolve = async (): Promise<ConfirmedHouseRoute | null> => {
-    const result = await historicalRouteSearch(parsed);
+    // Keep primary (5s), registry (4s), and OSRM (4.2s) within the
+    // existing 14.5s internal caller budget, without changing public/manual lookup.
+    const result = await historicalRouteSearch(parsed, true, 4000, true);
     const [house] = result.suggestions;
     if (result.suggestions.length !== 1 || !Number.isFinite(house.lat) || !Number.isFinite(house.lon)) return null;
     const route = await pricingDistance(house.lat, house.lon);

@@ -45,8 +45,8 @@ const stubFetch=async(url,opts)=>{
    return Response.json({routes:[{distance:6480,geometry:{coordinates:[[34.5220309,49.5590151],[34.55,49.58]]}}]});
  }
  if(u.hostname==='mbk.rada-poltava.gov.ua'){assert.equal(opts.redirect,'error');if(fixture==='municipal-offline')return Response.json({}, {status:503});return Response.json({data:municipalFixture});}
- if(u.pathname==='/structured'){if(fixture.startsWith('municipal'))return Response.json({}, {status:503});return Response.json({features:fixture==='structured'?[feature()]:fixture==='ambiguous'?[feature('2')]:[]});}
- if(u.pathname==='/api/'){if(fixture.startsWith('municipal'))return Response.json({}, {status:503});return Response.json({features:[feature(),feature('1',{city:'',locality:'',town:'',village:'',district:'Полтавський'})]});}
+ if(u.pathname==='/structured'){if(fixture==='contradictory'){return Response.json({features:[feature('76'),{...feature('76'),geometry:{coordinates:[34.551,49.581]}}]})}if(fixture.startsWith('municipal'))return Response.json({}, {status:503});return Response.json({features:fixture==='structured'?[feature()]:fixture==='ambiguous'?[feature('2')]:[]});}
+ if(u.pathname==='/api/'){if(fixture==='contradictory')return Response.json({features:[]});if(fixture.startsWith('municipal'))return Response.json({}, {status:503});return Response.json({features:[feature(),feature('1',{city:'',locality:'',town:'',village:'',district:'Полтавський'})]});}
  throw new Error('unexpected provider');
 };
 vm.runInNewContext(compile('supabase/functions/vacleaner-address-v1/index.ts'),{localAddressIndex:{rows:[['Полтава','вулиця Прикладна','42А',49.58,34.55,'fixture-1'],['Полтава','вулиця Неоднозначна','5',49.58,34.55,'fixture-2'],['Полтава','вулиця Неоднозначна','5',49.581,34.551,'fixture-3']],radiusKm:20},Deno:{env:{get:()=> 'fixture'},serve:fn=>{addressHandler=fn}},createClient:()=>db,Request,Response,URL,AbortController,setTimeout,clearTimeout,fetch:stubFetch,console});
@@ -131,3 +131,28 @@ assert.equal((await (await houseRoute('Полтава, Прикладна, 42А'
 fixture='structured';
 assert.equal((await (await houseRoute('Полтава, Прикладна, 42А')).json()).route.routeKm,6.5);
 console.log('PASS internal exact house routing: authorization, privacy, forged coordinates, singleflight, cache, and estimate rejection');
+
+// The public suggestion and the service-only canonical route must agree for a
+// unique exact Poltava municipal registry building absent from OSM.
+fixture='municipal';municipalFixture=[{text:'Полтава, Тестова, 73-А',x:34.55,y:49.58}];requests=[];
+const municipalCanonical=await (await houseRoute('Полтава, Тестова, 73А')).json();
+assert.equal(municipalCanonical.route?.routeKm,6.5,'municipal-only exact house must get a confirmed road route');
+assert.equal(municipalCanonical.route.canonicalAddress,'Полтава, Тестова, 73-А');
+assert.equal(requests.filter(u=>u.hostname==='mbk.rada-poltava.gov.ua').length,1);
+assert.equal(requests.filter(u=>u.hostname==='router.project-osrm.org').length,1);
+municipalFixture=[{text:'Полтава, Тестова, 74-А',x:34.55,y:49.58},{text:'Полтава, Тестова, 74А',x:34.551,y:49.581}];requests=[];
+assert.equal((await (await houseRoute('Полтава, Тестова, 74А')).json()).route,null);
+assert(!requests.some(u=>u.hostname==='router.project-osrm.org'));
+municipalFixture=[{text:'Полтава, Тестова, 750',x:34.55,y:49.58},{text:'Розсошенці, Тестова, 75',x:34.55,y:49.58}];requests=[];
+assert.equal((await (await houseRoute('Полтава, Тестова, 75')).json()).route,null);
+assert(!requests.some(u=>u.hostname==='router.project-osrm.org'));
+requests=[];assert.equal((await (await houseRoute('Розсошенці, Тестова, 75')).json()).route,null);
+assert(!requests.some(u=>u.hostname==='mbk.rada-poltava.gov.ua'));
+fixture='contradictory';municipalFixture=[{text:'Полтава, Тестова, 76',x:34.55,y:49.58}];requests=[];
+assert.equal((await (await houseRoute('Полтава, Тестова, 76')).json()).route,null);
+assert(!requests.some(u=>u.hostname==='mbk.rada-poltava.gov.ua'));
+assert(!requests.some(u=>u.hostname==='router.project-osrm.org'));
+fixture='municipal';municipalFixture=[{text:'Полтава, Неоднозначна, 5',x:34.55,y:49.58}];requests=[];
+assert.equal((await (await houseRoute('Полтава, Неоднозначна, 5')).json()).route,null);
+assert(!requests.some(u=>u.hostname==='mbk.rada-poltava.gov.ua'));
+console.log('PASS exact registry-only canonical route, ambiguity/mismatch and non-city guard');

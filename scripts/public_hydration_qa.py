@@ -281,6 +281,75 @@ def retry_journey_passed(*, response, pending, errors, python_failure, create_ca
             and not errors and not python_failure and not create_calls)
 
 
+def check_menu_surface(page):
+    button = page.locator('.site-header .menu-button')
+    if not button.is_visible():
+        return
+    header = page.locator('.site-header')
+    initial = header.evaluate('(e)=>getComputedStyle(e).backgroundColor')
+    page.evaluate('window.scrollTo(0,400)')
+    button.click()
+    menu = page.locator('.mobile-menu.is-open')
+    expect(menu).to_be_visible()
+    page.wait_for_function("""() => {
+      const menu = document.querySelector('.mobile-menu.is-open');
+      return menu && getComputedStyle(menu).opacity === '1';
+    }""")
+    assert header.evaluate('(e)=>getComputedStyle(e).backgroundColor') == 'rgb(8, 10, 12)'
+    assert menu.evaluate('(e)=>getComputedStyle(e).backgroundColor') == 'rgb(8, 10, 12)'
+    boxes = page.evaluate("""() => {
+      const h = document.querySelector('.site-header').getBoundingClientRect();
+      const m = document.querySelector('.mobile-menu.is-open').getBoundingClientRect();
+      return [h.top,h.bottom,m.top,m.bottom];
+    }""")
+    assert abs(boxes[0]) < 1 and abs(boxes[1]-boxes[2]) < 1 and boxes[3] >= page.viewport_size['height']-1, boxes
+    actions=menu.locator('.mobile-menu-actions a')
+    assert actions.count() == 2
+    assert actions.nth(0).inner_text().strip() == 'Забронювати'
+    assert actions.nth(0).get_attribute('href') == page.locator('.site-header .header-cta').get_attribute('href')
+    assert actions.nth(1).inner_text().strip() == 'Instagram'
+    assert actions.nth(1).get_attribute('href').startswith('https://www.instagram.com/')
+    a,b=[actions.nth(i).bounding_box() for i in range(2)]
+    assert a['height'] >= 44 and abs(a['height']-b['height']) < 1 and a['x']+a['width'] <= b['x'], (a,b)
+    assert actions.evaluate_all("(links)=>links.every(a=>a.scrollWidth<=a.clientWidth+1 && getComputedStyle(a.querySelector('.icon-arrow')).display==='none')")
+    assert menu.locator('.button-outline').evaluate("(e)=>getComputedStyle(e,'::before').maskImage !== 'none'")
+    button.click()
+    expect(menu).to_have_count(0)
+    assert header.evaluate('(e)=>getComputedStyle(e).backgroundColor') == initial
+    page.evaluate('window.scrollTo(0,0)')
+
+def check_sticky_actions(page):
+    bar = page.locator('.mobile-booking')
+    if bar.count() != 1:
+        return
+    if page.viewport_size['width'] > 620:
+        expect(bar).to_be_hidden()
+        return
+    actions = bar.locator('a')
+    assert actions.count() == 2
+    assert actions.nth(0).inner_text().strip() == 'Забронювати'
+    expected = '/bronuvannia/?product=puzzi' if urlparse(page.url).path == '/tekhnika/karcher-puzzi-8-1/' else '/bronuvannia/'
+    assert actions.nth(0).get_attribute('href') == expected
+    assert actions.nth(1).inner_text().strip() == 'Instagram'
+    assert actions.nth(1).get_attribute('href').startswith('https://www.instagram.com/')
+    page.evaluate("""() => {
+      const hero=document.querySelector('.v21-hero,.inner-hero,.product-hero,.puzzi-hero,.booking-hero');
+      scrollTo(0,hero?hero.getBoundingClientRect().bottom+scrollY+48:240);
+    }""")
+    page.wait_for_function("()=>{const e=document.querySelector('.mobile-booking');return e && getComputedStyle(e).opacity==='1' && getComputedStyle(e).pointerEvents==='auto'}")
+    a,b=[actions.nth(i).bounding_box() for i in range(2)]
+    assert a['height']>=44 and abs(a['height']-b['height'])<1 and a['x']+a['width']<=b['x'], (a,b)
+    assert a['x']>=0 and b['x']+b['width']<=page.viewport_size['width']+1
+    assert a['y']+a['height']<=page.viewport_size['height'] and b['y']+b['height']<=page.viewport_size['height']
+    assert actions.evaluate_all("(links)=>links.every(a=>a.scrollWidth<=a.clientWidth+1 && getComputedStyle(a.querySelector('.icon-arrow')).display==='none')")
+    assert actions.nth(1).evaluate("(e)=>getComputedStyle(e,'::before').maskImage !== 'none'")
+    assert actions.nth(0).evaluate("(e)=>getComputedStyle(e).backgroundImage.includes('linear-gradient')")
+    page.locator('.site-header .menu-button').click()
+    expect(bar).to_be_hidden()
+    page.locator('.site-header .menu-button').click()
+    page.wait_for_function("()=>getComputedStyle(document.querySelector('.mobile-menu')).visibility==='hidden'")
+    page.evaluate('window.scrollTo(0,0)')
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument('--root', default='dist')
@@ -373,6 +442,8 @@ def main() -> int:
                     if page.locator('script[src*="/assets/public-hydration.js"]').count():
                         page.wait_for_selector('html[data-vacleaner-hydrated="1"]', state='attached')
                     if route in ('/', '/kontakty/', '/tekhnika/karcher-puzzi-8-1/'):
+                        check_menu_surface(page)
+                        check_sticky_actions(page)
                         footer_evidence = check_footer(page, width)
                     if route == '/bronuvannia/':
                         booking_fulfillment_case(page, width, booking_evidence)

@@ -53,7 +53,7 @@ const fullDeliveryFaqSurfaces={
 };
 ok('full delivery FAQ copy stays synchronized across home, FAQ and equipment pages',Object.values(fullDeliveryFaqSurfaces).every(value=>value.includes(canonicalDeliveryFaq)));
 const deliveryPage=read('dostavka/index.html');
-ok('delivery page describes exact-address quoting before prepayment',deliveryPage.includes('Вкажіть населений пункт, вулицю та будинок')&&deliveryPage.includes('підтвердимо до передоплати')&&!deliveryPage.includes('від 350 грн'));
+ok('delivery page describes exact-address quoting before prepayment',deliveryPage.includes('Вкажіть населений пункт, вулицю й будинок')&&deliveryPage.includes('Ціну дізнайтеся за адресою до оплати бронювання.')&&deliveryPage.includes('id="delivery-check-address" name="address"')&&!deliveryPage.includes('id="delivery-check-locality"')&&read('assets/delivery-page.js').includes('selected.address')&&!deliveryPage.includes('від 350 грн'));
 const staleFullDeliveryAnswers=[
   'Інше передмістя — від 350 грн',
   'Полтава, Розсошенці, Щербані та Горбанівка — 250 грн',

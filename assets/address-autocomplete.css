@@ -31,3 +31,13 @@
 .delivery-address-field .vac-address-status.manual>span{opacity:.92}
 .delivery-address-field .vac-address-details{margin-top:9px}
 .delivery-address-field .vac-address-delivery-note{margin-top:5px}
+
+/* Mobile suggestion surface is portalled to the visual viewport, above keyboard. */
+.vac-address-list.vac-address-list-viewport{position:fixed;right:auto;bottom:auto;box-sizing:border-box;z-index:99999;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.vac-address-list-viewport button{min-height:44px}
+
+/* Public address suggestions retain their light surface when portalled to body. */
+.vac-address-list.vac-address-list-light{background:#f4efe8;border-color:rgba(122,87,42,.28);box-shadow:0 12px 32px rgba(39,32,24,.17);color:#20201e}
+.vac-address-list-light button{color:#20201e}
+.vac-address-list-light small{color:#655c50}
+.vac-address-list-light button:hover,.vac-address-list-light button.active{background:rgba(181,141,89,.16)}

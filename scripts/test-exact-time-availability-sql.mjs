@@ -337,7 +337,7 @@ await db.exec(fs.readFileSync('supabase/migrations/20260909104500_vacleaner_prep
 await clear();
 await db.exec("update public.vacleaner_inventory set capacity=1 where resource_code='puzzi'");
 const waiverExtras={processing:{contacted:true,confirmation_sent:true,documents_required:false,identity_verified:true,customer_kind:'known'},prepayment_waiver:{active:true,reason:'same_day_or_agreement'}};
-const waive=n=>db.query('select (public.vacleaner_confirm_without_prepayment_v1($1,$2::jsonb)).*',[id(n),JSON.stringify(waiverExtras)]);
+const waive=(n,extra=waiverExtras)=>db.query('select (public.vacleaner_confirm_without_prepayment_v1($1,$2::jsonb)).*',[id(n),JSON.stringify(extra)]);
 const checkWaived=async n=>{
  const q=await db.query('select status,prepayment_paid,prepayment_amount,prepayment_paid_at,hold_expires_at,extras from public.vacleaner_bookings where id=$1',[id(n)]);
  const b=q.rows[0];assert.equal(b.status,'confirmed');assert.equal(b.prepayment_paid,false);assert.equal(b.prepayment_amount,0);assert.equal(b.prepayment_paid_at,null);assert.equal(b.hold_expires_at,null);assert.equal(b.extras.processing.contacted,true);assert.equal(b.extras.processing.confirmation_sent,true);assert.equal(b.extras.prepayment_waiver.active,true);
@@ -353,4 +353,39 @@ const beforeWaive=(await db.query('select status,prepayment_paid,prepayment_amou
 await assert.rejects(waive(1),/inventory_conflict/);
 assert.deepEqual((await db.query('select status,prepayment_paid,prepayment_amount,hold_expires_at,extras from public.vacleaner_bookings where id=$1',[id(1)])).rows[0],beforeWaive);
 console.log('PASS actual waiver cannot confirm expired hold conflicting with new booking; original state unchanged');
+
+await clear();
+const deliveryQuote={delivery:{quote_required:true,amount:0,zone:'manual'}};
+const setupLegacy=async(n,extra,amount=0,fulfillment='delivery')=>{
+ await row(n,nextStart,nextEnd,'waiting_payment','2099-01-01T00:00:00Z');
+ await db.query('update public.vacleaner_bookings set fulfillment=$1,extras=$2,delivery_amount=$3,total_amount=700+$3 where id=$4',[fulfillment,extra,amount,id(n)]);
+};
+await setupLegacy(1,deliveryQuote);
+const beforeLegacy=await readReservation(1);
+{
+ const migration=fs.readdirSync('supabase/migrations').find(x=>x.endsWith('_vacleaner_waiver_delivery_quote_guard.sql'));
+ assert(migration,'R13 migration required');
+ await db.exec(fs.readFileSync('supabase/migrations/'+migration,'utf8'));
+ const signature='public.vacleaner_confirm_without_prepayment_v1(uuid,jsonb,text,text)';
+ assert.deepEqual((await db.query("select has_function_privilege('anon',$1,'execute') anon,has_function_privilege('authenticated',$1,'execute') authenticated,has_function_privilege('service_role',$1,'execute') service_role",[signature])).rows[0],{anon:false,authenticated:false,service_role:true});
+ await assert.rejects(waive(1),/delivery_quote_required/);
+ assert.deepEqual(await readReservation(1),beforeLegacy);
+ await clear();
+ await setupLegacy(1,{delivery:{quote_required:false,amount:250,zone:'manual'},chemistry:{price_per_packet:50}},250);
+ const beforeAgreed=await readReservation(1);
+ await assert.rejects(waive(1,{...waiverExtras,delivery:{quote_required:false,amount:125,zone:'manual'}}),/booking_edit_conflict/);
+ assert.deepEqual(await readReservation(1),beforeAgreed);
+ await waive(1,{...waiverExtras,delivery:beforeAgreed.booking.extras.delivery});await checkWaived(1);
+ const agreed=(await readReservation(1)).booking;
+ assert.equal(agreed.delivery_amount,250);assert.equal(agreed.total_amount,950);
+ assert.deepEqual(agreed.extras.delivery,{quote_required:false,amount:250,zone:'manual'});
+ assert.equal(agreed.extras.chemistry.price_per_packet,50);
+ await clear();
+ await setupLegacy(1,{delivery:{tariff_version:2,quote_required:true,amount:250}},250);
+ await assert.rejects(waive(1),/delivery_quote_required/);
+ await clear();
+ await setupLegacy(1,{},0,'pickup');
+ await waive(1);await checkWaived(1);
+ console.log('PASS R13 quote guard: unresolved legacy/v2 denied, agreed delivery and pickup confirm unpaid, snapshot preserved');
+}
 } finally {await db.close()}

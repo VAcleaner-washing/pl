@@ -24,6 +24,8 @@ def main():
     active_policy = [policy]
     forbidden = []
     submitted = []
+    delivery_requests = []
+    address_requests = []
     fixture = idle.fixtures(config, 21, 7, forbidden)
     with pages_server(args.root.resolve()) as base, sync_playwright() as pw:
         options = {}
@@ -57,6 +59,8 @@ def main():
                     assert list(jsonb_policy) != list(submitted_policy)
                     return route.fulfill(json={'deliveryPolicy': jsonb_policy,
                                                'deliveryPricing': {**config['deliveryPricing'], **payload['deliveryOperations']}}, headers=headers)
+                if active_policy[0] == 'offline':
+                    return route.abort()
                 return route.fulfill(json={
                     'deliveryPolicy': active_policy[0], 'deliveryPricing': config['deliveryPricing'],
                     'settingsScope': 'admin', 'slots': config['slots'], 'catalog': config['catalog'],
@@ -65,10 +69,24 @@ def main():
             if url.path.endswith('/vacleaner-booking-v5'):
                 payload = request.post_data_json
                 assert set(payload) == {'action', 'deliveryAddress'} and payload['action'] == 'delivery_quote'
+                delivery_requests.append(payload['deliveryAddress'])
                 quote = {'zone': 'yellow', 'amount': 350, 'routeKm': 6.5} if payload['deliveryAddress'].endswith(', 81') else {'amount': None}
                 return route.fulfill(json={'deliveryQuote': quote}, headers=headers)
             if url.path.endswith('/vacleaner-address-v1'):
-                return route.fulfill(json={'suggestions': [], 'verified': False},headers=headers)
+                payload = request.post_data_json
+                address_requests.append(payload)
+                query = payload.get('q','')
+                candidates = [
+                    ('Полтава','Небесної Сотні','81'),
+                    ('Розсошенці','Перспективна вулиця','10'),
+                    ('Розсошенці','Степова вулиця','9'),
+                    ('Гожули','Степова вулиця','9'),
+                ]
+                if query=='Персп':
+                    suggestions=[{'label':'Перспективна вулиця · Розсошенці','address':'Розсошенці, Перспективна вулиця ','street':'Перспективна вулиця','houseNumber':'','settlement':'Розсошенці','lat':None,'lon':None,'provider':'osm_local_street_index','meta':'Вулиця · додайте номер будинку'}]
+                else:
+                    suggestions = [{'label':f'{street}, {house}','address':f'{city}, {street}, {house}','street':street,'houseNumber':house,'settlement':city,'lat':49.5,'lon':34.5,'provider':'osm_local_index','meta':f'{city} · точний будинок'} for city,street,house in candidates if street in query and house in query and (city in query or not any(c[0] in query for c in candidates))]
+                return route.fulfill(json={'suggestions': suggestions, 'verified': False},headers=headers)
             if url.path.endswith('/vacleaner-admin-bookings-v4') and request.method == 'POST':
                 payload = request.post_data_json
                 if payload.get('action') in ('create','edit'):
@@ -100,7 +118,7 @@ def main():
             expect(page.locator('#delivery-zone-grid tbody th[scope=row]')).to_have_count(6)
             assert page.locator('#delivery-check-address').evaluate(
                 'el => el.getBoundingClientRect().height >= 48 && parseFloat(getComputedStyle(el).borderTopWidth) >= 1')
-            assert page.locator('#delivery-check button').evaluate('el => el.getBoundingClientRect().height >= 48')
+            assert page.locator('#delivery-check button[type=submit]').evaluate('el => el.getBoundingClientRect().height >= 48')
             map_section = page.locator('#delivery-map')
             expect(map_section).to_be_visible()
             map_image = map_section.locator('img')
@@ -108,6 +126,14 @@ def main():
             page.wait_for_function("document.querySelector('#delivery-map img').complete && document.querySelector('#delivery-map img').naturalWidth === 1920")
             assert map_image.evaluate('(img) => img.getBoundingClientRect().width <= window.innerWidth')
             map_section.screenshot(path=str(screen) + '-map.png')
+            assert page.evaluate("""() => {
+                const guide=document.querySelector('.delivery-zone-guide'), map=document.querySelector('#delivery-map'), table=document.querySelector('#delivery-zone-grid'), quote=document.querySelector('.delivery-quote-card');
+                const m=map.getBoundingClientRect(), t=table.getBoundingClientRect();
+                const ink=getComputedStyle(table.querySelector('[data-zone=yellow] .delivery-zone-label')).color;
+                return quote.nextElementSibling===guide && guide.scrollWidth<=guide.clientWidth+1
+                    && ink==='rgb(132, 100, 21)' && (window.innerWidth<=900 ? m.bottom<=t.top+1 : m.right<=t.left+1);
+            }"""), f'map and live tariffs improperly grouped at {width}px'
+            page.locator('.delivery-zone-guide').screenshot(path=str(screen) + '-zones.png')
             # A changed boundary must retain the current tariff table, but not
             # present the old measured illustration as representing the new grid.
             active_policy[0] = {**policy, 'zones': [{**zone, 'maxKm': 3.9} if n == 0 else zone
@@ -115,6 +141,7 @@ def main():
             page.reload()
             expect(page.locator('#delivery-zone-grid tbody tr')).to_have_count(6)
             expect(page.locator('#delivery-map')).to_be_hidden()
+            expect(page.locator('.delivery-zone-guide')).to_be_visible()
             active_policy[0] = {**policy, 'zones': [{**zone, 'amount': zone['amount'] + 50} if n == 0 else zone
                                                     for n, zone in enumerate(policy['zones'])]}
             page.reload()
@@ -123,26 +150,109 @@ def main():
             active_policy[0] = None
             page.reload()
             expect(page.locator('#delivery-check')).to_be_hidden()
+            expect(page.locator('.delivery-quote-card')).to_be_hidden()
+            expect(page.locator('.delivery-pricing-grid')).to_be_hidden()
+            page.screenshot(path=str(screen) + '-off.png', full_page=True)
+            active_policy[0] = 'offline'
+            page.reload()
+            expect(page.locator('.delivery-quote-card')).to_be_hidden()
+            expect(page.locator('.delivery-pricing-grid')).to_be_hidden()
+            page.wait_for_timeout(100)
+            page.screenshot(path=str(screen) + '-offline.png', full_page=True)
+            active_policy[0] = {'policyVersion': 2, 'zones': []}
+            page.reload()
+            expect(page.locator('.delivery-quote-card')).to_be_hidden()
             expect(page.locator('#delivery-map')).to_be_hidden()
+            expect(page.locator('.delivery-zone-guide')).to_be_hidden()
             active_policy[0] = policy
             page.reload()
             expect(page.locator('#delivery-zone-grid tbody tr')).to_have_count(6)
             address = page.locator('#delivery-check-address')
-            address.fill('Полтава, Небесної Сотні, 81')
-            page.locator('#delivery-check button').click()
+            expect(page.locator('#delivery-check-locality')).to_have_count(0)
+            address.fill('Небесної Сотні 81')
+            options = page.locator('#delivery-check [role=option]')
+            expect(options).to_have_count(1)
+            before = len(delivery_requests)
+            address.press('Enter')
+            expect(options).to_have_count(1)
+            assert len(delivery_requests) == before
+            # iOS 'Done'/blur closes the list. Refocus the exact typed value
+            # and require re-search without having to delete/retype a character.
+            address.blur()
+            expect(options).to_have_count(0)
+            address.focus()
+            expect(options).to_have_count(1)
+            assert len(delivery_requests) == before
+            page.locator('#delivery-check [role=option]').first.click()
+            expect(address).to_have_value('Полтава, Небесної Сотні, 81')
+            assert page.evaluate('window.__VAC_DELIVERY_CALCULATOR_META__().address')=='Полтава, Небесної Сотні, 81'
+            page.locator('#delivery-check button[type=submit]').click()
+            assert delivery_requests[-1]=='Полтава, Небесної Сотні, 81'
             expect(page.locator('#delivery-check-status')).to_contain_text('350 грн')
             expect(page.locator('#delivery-check-status')).to_have_attribute('data-state', 'confirmed')
             expect(page.locator('#delivery-check-status')).to_have_attribute('data-zone', 'yellow')
             expect(page.locator('#delivery-check-status')).to_contain_text('Привезти й забрати')
             page.locator('.delivery-quote-card').evaluate("el => el.scrollIntoView({block: 'center'})")
             page.locator('.delivery-quote-card').screenshot(path=str(screen) + '-confirmed.png')
-            address.fill('Полтава, Невідома, 23')
+            count_before=len(delivery_requests)
+            address.fill('Небесної Сотні, 82')
+            page.locator('#delivery-check button[type=submit]').click()
+            expect(page.locator('#delivery-check-status')).to_contain_text('Узгодимо вартість')
+            assert len(delivery_requests)==count_before and not page.evaluate('window.__VAC_DELIVERY_CALCULATOR_META__().verified')
+            address.fill('Небесної Сотні 81')
+            page.locator('#delivery-check [role=option]').first.click()
+            expect(address).to_have_value('Полтава, Небесної Сотні, 81')
+            page.locator('#delivery-check button[type=submit]').click()
+            expect(page.locator('#delivery-check-status')).to_contain_text('350 грн')
+            assert len(delivery_requests)==count_before+1
+            count_before=len(delivery_requests)
+            address.fill('Невідома 23')
             expect(page.locator('#delivery-check-status')).to_be_empty()
             expect(page.locator('#delivery-check-status')).not_to_have_attribute('data-zone', 'yellow')
-            page.locator('#delivery-check button').click()
+            page.locator('#delivery-check button[type=submit]').click()
             expect(page.locator('#delivery-check-status')).to_contain_text('Узгодимо вартість')
+            assert len(delivery_requests)==count_before
+            address.fill('Персп')
+            option=page.locator('.vac-address-list [role=option]').first
+            expect(option).to_contain_text('Перспективна вулиця · Розсошенці')
+            expect(option).to_contain_text('Вулиця · додайте номер будинку')
+            option.click()
+            expect(address).to_have_value('Розсошенці, Перспективна вулиця ')
+            assert not page.evaluate('window.__VAC_DELIVERY_CALCULATOR_META__().verified')
+            assert len(delivery_requests)==count_before
+            address.fill('Розсошенці, Перспективна вулиця 10')
+            page.locator('.vac-address-list [role=option]').first.click()
+            expect(address).to_have_value('Розсошенці, Перспективна вулиця, 10')
+            assert page.evaluate('window.__VAC_DELIVERY_CALCULATOR_META__().address')=='Розсошенці, Перспективна вулиця, 10'
+            page.locator('#delivery-check button[type=submit]').click()
+            expect(page.locator('#delivery-check-status')).to_contain_text('Узгодимо вартість')
+            assert delivery_requests[-1]=='Розсошенці, Перспективна вулиця, 10'
+            address.fill('Степова вулиця 9')
+            options=page.locator('.vac-address-list [role=option]')
+            expect(options).to_have_count(2)
+            expect(options.filter(has_text='Гожули')).to_be_visible()
+            expect(options.filter(has_text='Розсошенці')).to_be_visible()
+            options.filter(has_text='Гожули').click()
+            expect(address).to_have_value('Гожули, Степова вулиця, 9')
+            assert page.evaluate('window.__VAC_DELIVERY_CALCULATOR_META__().address')=='Гожули, Степова вулиця, 9'
             page.locator('.delivery-quote-card').evaluate("el => el.scrollIntoView({block: 'center'})")
             page.locator('.delivery-quote-card').screenshot(path=str(screen) + '-pending.png')
+
+            assert page.evaluate("""() => {
+                const hero=document.querySelector('.delivery-hero'), calc=document.querySelector('.delivery-pricing-grid'), terms=document.querySelector('.delivery-terms-grid');
+                return hero.nextElementSibling===calc && calc.nextElementSibling===terms
+                    && terms.querySelectorAll('article').length===4
+                    && [...document.querySelectorAll('.delivery-terms-grid article,.delivery-quote-card,.delivery-faq-card,#delivery-map,footer')].every(el=>el.scrollWidth<=el.clientWidth+1);
+            }"""), f'delivery sections reordered or overflowing at {width}px'
+            faq = page.locator('.delivery-faq-card details').first
+            summary = faq.locator('summary')
+            assert summary.evaluate('el => el.getBoundingClientRect().height>=48 && el.scrollWidth<=el.clientWidth+1')
+            summary.focus()
+            summary.press('Enter')
+            expect(faq).to_have_attribute('open', '')
+            expect(faq.locator('p')).to_be_visible()
+            summary.press('Space')
+            expect(faq).not_to_have_attribute('open', '')
 
             page.goto(base + '/admin/bronuvannia/')
             page.wait_for_selector('#view .booking-card,#view .upcoming-row')
@@ -215,6 +325,8 @@ def main():
                 form.locator('button[type=submit]').click()
             assert len(submitted)==before+3 and submitted[-1]['deliveryAmountOverride']==420, submitted
             context.close()
+        from address_keyboard_viewport_qa import exercise
+        for width in (320,390,440):exercise(browser,width)
         browser.close()
     assert not forbidden, forbidden
     print(f'PASS {args.browser}: delivery calculator and settings at 320px, 390px, 440×894 and desktop')

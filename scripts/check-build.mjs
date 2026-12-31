@@ -91,7 +91,7 @@ if(bookingEntry.includes('function injectHelp')||bookingEntry.includes("box.clas
 const solutionsPicker=fs.readFileSync(path.join(root,'rishennia','__next.rishennia.__PAGE__.txt'),'utf8');
 for(const token of ['Кілька задач одразу?','Підібрати за 30 сек','/pidbir/'])if(!solutionsPicker.includes(token))errors.push(`solutions picker server parity missing: ${token}`);
 const siteV400Css=fs.readFileSync(path.join(root,'assets','site-v400.css'),'utf8');
-for(const token of ['html.v4-mobile-cta-visible .mobile-booking','grid-template-columns:minmax(0,2.15fr) minmax(92px,.85fr)','v4-review-proof__mark'])if(!siteV400Css.includes(token))errors.push(`public UX CSS missing: ${token}`);
+for(const token of ['html.v4-mobile-cta-visible .mobile-booking','grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)','v4-review-proof__mark'])if(!siteV400Css.includes(token))errors.push(`public UX CSS missing: ${token}`);
 
 
 const raw=fs.readFileSync(path.join(root,'config','vacleaner.json'),'utf8');

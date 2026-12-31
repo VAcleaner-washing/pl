@@ -12,9 +12,9 @@ import admin_idle_qa as idle
 from admin_entrypoint_finance_qa import pages_server
 
 
-def verify_payment_confirmation(browser, base, width, capture=lambda p, n: None):
+def verify_payment_confirmation(browser, base, width, capture=lambda p, n: None, scenarios=None):
     config = json.loads((smoke.PROJECT_ROOT / 'config/vacleaner.json').read_text())
-    for scenario in ('direct', 'list', 'detail', 'conflict', 'lost', 'edit', 'ordinary', 'ordinary-active', 'ordinary-crossed', 'edit-conflict', 'edit-lost', 'edit-unknown'):
+    for scenario in (scenarios if scenarios is not None else ('direct', 'list', 'detail', 'conflict', 'lost', 'edit', 'ordinary', 'ordinary-active', 'ordinary-crossed', 'edit-conflict', 'edit-lost', 'edit-unknown')):
         context = browser.new_context(viewport={'width': width, 'height': 956 if width <= 900 else 900},
                                       timezone_id='Europe/Kyiv', service_workers='block')
         context.add_init_script(smoke.session_script())
@@ -32,6 +32,8 @@ def verify_payment_confirmation(browser, base, width, capture=lambda p, n: None)
             target.update(fulfillment='delivery', delivery_amount=250, total_amount=950,
                           fulfillment_address='Полтава, Тестова, 7',
                           extras={**target['extras'], 'delivery': {'route_km': 6.5, 'distance_source': 'road_city', 'quote_required': False}})
+        if scenario=='direct':
+            target['extras']['processing']={**target['extras'].get('processing',{}),'contacted':True,'confirmation_sent':True}
         api.bookings[:] = [target]
         original = copy.deepcopy(target)
         mode = {'outcome': scenario}
@@ -110,7 +112,23 @@ def verify_payment_confirmation(browser, base, width, capture=lambda p, n: None)
                     assert card.evaluate('el=>{const r=el.getBoundingClientRect();return r.width<=innerWidth&&r.height>=180&&r.height<Math.min(460,innerHeight)&&r.left>=0&&r.right<=innerWidth+1}')
                 geometry=form.evaluate('el=>{const body=el.querySelector(".payment-confirm-body").getBoundingClientRect(),footer=el.querySelector("footer").getBoundingClientRect(),head=el.querySelector("header"),back=head.querySelector(".admin-screen-back").getBoundingClientRect(),label=head.querySelector("small").getBoundingClientRect();return {bodyBottom:body.bottom,footerTop:footer.top,scroll:el.scrollHeight,client:el.clientHeight,backRight:back.right,labelLeft:label.left}}');assert geometry['bodyBottom']<=geometry['footerTop']+1 and geometry['scroll']<=geometry['client']+1 and geometry['backRight']<=geometry['labelLeft']+1,geometry
                 capture(page, f'payment-{scenario}-{width}')
-                form.locator('footer [data-close]').click()
+                if scenario=='direct':
+                    form.locator('#paymentWaiverProcess').click()
+                    process=page.locator('#processForm')
+                    waiver=process.locator('input[name="prepaymentWaived"]')
+                    expect(waiver).to_be_focused()
+                    expect(waiver).not_to_be_checked()
+                    expect(process.locator('[name="prepaymentPaid"]')).not_to_be_checked()
+                    expect(process.locator('[name="contacted"]')).to_be_checked()
+                    expect(process.locator('[name="confirmationSent"]')).to_be_checked()
+                    label=process.locator('.prepayment-waiver-switch')
+                    geometry=label.evaluate('el=>{const r=el.getBoundingClientRect(),g=el.closest(".process-grid").getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,viewport:innerHeight,gridTop:g.top,gridBottom:g.bottom}}')
+                    assert geometry['top']>=max(0,geometry['gridTop'])-2 and geometry['bottom']<=min(geometry['viewport'],geometry['gridBottom'])+2,geometry
+                    assert not writes and target['prepayment_paid'] is False
+                    capture(page, f'payment-waiver-focus-{width}')
+                    process.locator('footer [data-close]').click()
+                else:
+                    form.locator('footer [data-close]').click()
                 assert not writes
                 if scenario=="detail":
                     expect(page.locator(".detail")).to_be_visible()

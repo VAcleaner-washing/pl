@@ -48,13 +48,15 @@ Deno.serve(async (request: Request) => {
     if (bookingError) throw bookingError;
     if (!booking) return json({ error: "invalid_booking" }, 404);
 
-    if (booking.extras?.delivery?.tariff_version === 2 && booking.extras.delivery.quote_required === true)
-      return json({ error: "delivery_quote_required" }, 409);
     const currentExtras = booking.extras && typeof booking.extras === "object" ? booking.extras : {};
     if (booking.status === "confirmed" && currentExtras?.prepayment_waiver?.active === true) {
       return json({ booking, prepaymentWaiver: true, alreadyApplied: true });
     }
     if (!["pending", "waiting_payment"].includes(String(booking.status || ""))) return json({ error: "invalid_transition" }, 409);
+    const delivery = currentExtras?.delivery;
+    if (booking.fulfillment === "delivery" && delivery?.quote_required === true &&
+        (delivery.tariff_version === 2 || !(Number(booking.delivery_amount) > 0)))
+      return json({ error: "delivery_quote_required" }, 409);
 
     const contacted = body.contacted === true;
     const confirmationSent = body.confirmationSent === true;
@@ -97,7 +99,7 @@ Deno.serve(async (request: Request) => {
     });
     if (confirmError) {
       const message = String(confirmError.message || "");
-      if (message === "delivery_quote_required") return json({ error: "delivery_quote_required" }, 409);
+      if (message === "delivery_quote_required" || message === "booking_edit_conflict") return json({ error: message }, 409);
       if (message.includes("inventory_conflict")) return json({ error: "inventory_conflict" }, 409);
       if (message.includes("invalid_transition")) return json({ error: "invalid_transition" }, 409);
       throw confirmError;
