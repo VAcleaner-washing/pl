@@ -386,6 +386,8 @@ jobs:
         run: |
           python scripts/delivery_zones_qa.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --artifacts operations-test-results/${{ matrix.browser }}-delivery-zones
           python scripts/public_address_qa.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --delivery-v2 --artifacts operations-test-results/${{ matrix.browser }}-delivery-booking
+          python scripts/test-4437-admin-estimate.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --widths 320,402,440,1440 --artifacts operations-test-results/${{ matrix.browser }}-manager-estimate-only
+          python scripts/test-4437-public-estimate.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --widths 320,402,440,1440 --artifacts operations-test-results/${{ matrix.browser }}-booking-estimate-only
       - name: Test shipped admin startup on the production artifact
         if: matrix.width == 440
         run: python scripts/admin_startup_qa.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --artifacts operations-test-results/${{ matrix.browser }}-startup

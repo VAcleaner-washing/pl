@@ -115,7 +115,7 @@ function addressMeta(ctx){
 // Keep this pure parser in sync across the autocomplete and booking Edge contract.
 function parseDeliveryAddress(value) {
   const raw=String(value||"").split(" · ")[0].trim().replace(/\s+/g," ");
-  const localityPrefix=/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu;
+  const localityPrefix=/^(?:(?:місто|село|селище|смт)\s+|(?:смт\.|[мс]\.)\s*)/iu;
   const streetPrefix=/^(?:вулиця|вул\.?|улица|ул\.?|провулок|пров\.?|переулок|пер\.?|проспект|просп\.?|бульвар|бул\.?|шосе|площа|майдан|набережна|узвіз|алея)\s+/iu;
   const housePattern=/^(.*?)[,\s]+(\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?)$/u;
   const houseOnly=/^\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?$/u;
@@ -149,6 +149,60 @@ function parseDeliveryAddress(value) {
 }
 
 window.__VAC_PARSE_DELIVERY_ADDRESS__=parseDeliveryAddress;
+
+// Display-only neighbour estimate. Never route through addressMeta, selection,
+// verification datasets, a quote ID, or a booking/financial payload.
+function displayEstimateHint(payload,policy,core){
+  const estimate=payload?.estimate;
+  if(!payload||Object.keys(payload).length!==1||!estimate||
+    Object.keys(estimate).sort().join(',')!=='distanceMaxKm,distanceMinKm,kind'||
+    estimate.kind!=='estimate_only')return null;
+  const min=estimate.distanceMinKm,max=estimate.distanceMaxKm;
+  if(typeof min!=='number'||typeof max!=='number'||!Number.isFinite(min)||!Number.isFinite(max)||
+    min<0||max<=0||max<min||max>15)return null;
+  const normalized=core?.normalizeDeliveryZones?.(policy,core.config?.deliveryZonesV2);
+  if(!normalized)return null;
+  // Use outward tenths so presentation never narrows a proven interval.
+  const lo=Math.floor(min*10)/10,hi=Math.ceil(max*10)/10;
+  if(hi>normalized.zones.at(-1).maxKm)return null;
+  const matches=normalized.zones.filter((z,i)=>lo<=z.maxKm&&(i===0||hi>normalized.zones[i-1].maxKm));
+  if(!matches.length)return null;
+  const amounts=matches.map(z=>z.amount),fullMinAmount=Math.min(...amounts),fullMaxAmount=Math.max(...amounts);
+  const oneMinAmount=Math.round(fullMinAmount/2),oneMaxAmount=Math.round(fullMaxAmount/2);
+  const fmt=n=>n.toLocaleString('uk-UA'),range=(a,b,unit)=>fmt(a)+(a===b?'':'–'+fmt(b))+' '+unit;
+  return Object.freeze({kind:'estimate_only',distanceMinKm:lo,distanceMaxKm:hi,fullMinAmount,fullMaxAmount,oneMinAmount,oneMaxAmount,
+    distanceText:range(lo,hi,'км'),fullText:range(fullMinAmount,fullMaxAmount,'грн'),oneText:range(oneMinAmount,oneMaxAmount,'грн'),
+    note:'Остаточну суму менеджер підтвердить до передоплати.'});
+}
+function canDeliveryEstimateHint(address,policy,core=window.VACLEANER_CORE){
+  const base=splitStored(address).base,parsed=parseDeliveryAddress(base);
+  const street=historicalRouteStreet(parsed.street,parsed.settlement);
+  return Boolean(parsed.safe&&base.length>=5&&base.length<=140&&
+    !/[<>\u0000-\u001f]/u.test(base)&&historicalRouteSettlement(parsed.settlement)==='полтава'&&
+    street.name&&street.type&&/^[1-9]\d{0,4}$/.test(parsed.house)&&
+    parsed.street.length<=100&&/^[\p{L}\p{N} .’'ʼ`«»"()-]+$/u.test(parsed.street)&&
+    core?.config?.deliveryZonesV2&&core.normalizeDeliveryZones?.(policy,core.config.deliveryZonesV2));
+}
+window.__VAC_CAN_DELIVERY_ESTIMATE_HINT__=canDeliveryEstimateHint;
+async function fetchDeliveryEstimateHint({address,policy,signal}={}){
+  const base=splitStored(address).base,core=window.VACLEANER_CORE;
+  if(signal?.aborted||!canDeliveryEstimateHint(base,policy,core))return null;
+  const controller=new AbortController(),abort=()=>controller.abort();
+  signal?.addEventListener('abort',abort,{once:true});
+  const timer=setTimeout(abort,16000);
+  try{
+    if(signal?.aborted)return null;
+    const response=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json',apikey:APIKEY},
+      body:JSON.stringify({action:'neighbor_estimate',q:base,publicLookup:true}),signal:controller.signal});
+    if(!response.ok||controller.signal.aborted||signal?.aborted)return null;
+    const payload=await response.json();
+    if(controller.signal.aborted||signal?.aborted)return null;
+    return displayEstimateHint(payload,policy,core);
+  }catch{return null}
+  finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
+}
+window.__VAC_DELIVERY_ESTIMATE_HINT__=fetchDeliveryEstimateHint;
+
 function hasHouseNumber(value){return Boolean(parseDeliveryAddress(splitStored(value).base).house)}
 function isDeliveryContext(ctx){
   if(ctx.mode==='calculator')return Boolean(ctx.input.closest('#delivery-check'));
@@ -297,17 +351,48 @@ function renderList(ctx,items){
   ctx.list.innerHTML=ctx.items.map((item,i)=>`<button type="button" role="option" data-vac-address-index="${i}" aria-selected="false"><strong>${esc(item.label)}</strong>${item.meta?`<small>${esc(item.meta)}</small>`:''}</button>`).join('');
   ctx.publicListNeedsMeasure=true;if(ctx.mode!=='public'||!phoneBooking())ctx.publicAnchorSide='';ctx.list.hidden=false;ctx.input.setAttribute('aria-expanded','true');positionList(ctx);
   ctx.list.querySelectorAll('[data-vac-address-index]').forEach(btn=>{
-    // Keep keyboard focus on the address during a touch. Select once on click,
-    // not while the pointer is still down and removing the target under it.
-    const mobileAdmin=(ctx.mode!=='admin'||ctx.input.closest('#bookingForm'))&&window.matchMedia('(max-width:900px)').matches;
-    if(mobileAdmin)btn.addEventListener('pointerdown',e=>{if(e.isPrimary)e.preventDefault()});
-    btn.addEventListener('mousedown',e=>{e.preventDefault();if(!mobileAdmin)selectItem(ctx,Number(btn.dataset.vacAddressIndex))});
-    btn.addEventListener('click',()=>selectItem(ctx,Number(btn.dataset.vacAddressIndex)));
+    const item=ctx.items[Number(btn.dataset.vacAddressIndex)];
+    const select=()=>{if(btn.isConnected&&ctx.items[Number(btn.dataset.vacAddressIndex)]===item&&!ctx.list.hidden)selectItem(ctx,Number(btn.dataset.vacAddressIndex))};
+    // Preserve focus while the suggestion is being pressed. A real touch
+    // completion must not depend on a compatibility click (WebKit can omit
+    // it); select only the same, still visible option after a stationary
+    // single-finger gesture. Scrolling, cancellation and multitouch do not
+    // commit. Cancel the touchend default before removing the option so the
+    // browser cannot synthesize a second activation on an underlying label.
+    let touch=null,lastTouchEnd=0;
+    btn.addEventListener('pointerdown',e=>{if(e.isPrimary)e.preventDefault()});
+    btn.addEventListener('mousedown',e=>e.preventDefault());
+    btn.addEventListener('touchstart',e=>{
+      const t=e.touches[0];
+      touch=e.touches.length===1?{id:t.identifier,x:t.clientX,y:t.clientY,scrollTop:ctx.list.scrollTop,valid:true}:null;
+    },{passive:true});
+    btn.addEventListener('touchmove',e=>{
+      if(!touch)return;
+      const t=e.touches[0];
+      if(e.touches.length!==1||t.identifier!==touch.id||Math.hypot(t.clientX-touch.x,t.clientY-touch.y)>10||Math.abs(ctx.list.scrollTop-touch.scrollTop)>1)touch.valid=false;
+    },{passive:true});
+    btn.addEventListener('touchcancel',()=>{touch=null;lastTouchEnd=Date.now()},{passive:true});
+    btn.addEventListener('touchend',e=>{
+      const start=touch;touch=null;lastTouchEnd=Date.now();
+      if(e.cancelable)e.preventDefault();
+      if(!start?.valid||e.touches.length||e.changedTouches.length!==1)return;
+      const t=e.changedTouches[0];
+      if(t.identifier!==start.id||Math.hypot(t.clientX-start.x,t.clientY-start.y)>10||Math.abs(ctx.list.scrollTop-start.scrollTop)>1)return;
+      if(!btn.contains(document.elementFromPoint(t.clientX,t.clientY)))return;
+      select();
+    },{passive:false});
+    btn.addEventListener('click',e=>{
+      // Cancel the enclosing label's default forwarding of focus to the
+      // address input (it would reopen editing after a completed selection).
+      e.preventDefault();
+      if(Date.now()-lastTouchEnd<500&&e.detail!==0)return;
+      select();
+    });
   });
 }
 
 function normalizeSettlement(value) {
-  const key=String(value||"").normalize("NFKC").trim().toLocaleLowerCase("uk-UA").replace(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu,"").replace(/[’ʼ`]/gu,"'").replace(/\s+/g," ").trim();
+  const key=String(value||"").normalize("NFKC").trim().toLocaleLowerCase("uk-UA").replace(/^(?:(?:місто|село|селище|смт)\s+|(?:смт\.|[мс]\.)\s*)/iu,"").replace(/[’ʼ`]/gu,"'").replace(/\s+/g," ").trim();
   const aliases={poltava:"полтава",rozsoshentsi:"розсошенці",shcherbani:"щербані",horbanivka:"горбанівка"};
   return Object.hasOwn(aliases,key)?aliases[key]:key;
 }
@@ -471,7 +556,7 @@ function selectItem(ctx,index){
       // Dismiss the keyboard once; the PWA owns its settled viewport/anchor.
       ctx.input.blur();bookingScroll.scrollTop=bookingScrollTop;
       ctx.input.dispatchEvent(new CustomEvent('vacleaner:admin-address-commit',{bubbles:true,detail:{scrollTop:bookingScrollTop}}));
-    }else if(ctx.mode==='public')ctx.input.blur();else ctx.details?.focus();
+    }else if(ctx.mode==='public'){ctx.input.blur();syncPublicAddressKeyboard()}else ctx.details?.focus();
   }
   else{clearMeta(ctx.input);setStatus(ctx,'hint','Вулицю знайшли — допишіть номер будинку.');closeList(ctx);if(bookingScroll){if(document.activeElement!==ctx.input)ctx.input.focus({preventScroll:true});bookingScroll.scrollTop=bookingScrollTop}else ctx.input.focus();const len=ctx.input.value.length;ctx.input.setSelectionRange?.(len,len)}
 }
@@ -481,10 +566,10 @@ function setActive(ctx,index){
   buttons.forEach((b,i)=>{b.classList.toggle('active',i===ctx.active);b.setAttribute('aria-selected',i===ctx.active?'true':'false')});
   buttons[ctx.active]?.scrollIntoView({block:'nearest'});
 }
-function normalizeAddressStreet(value){return historicalRouteStreet(value).name}
+function normalizeAddressStreet(value,settlement){return historicalRouteStreet(value,settlement).name}
 function parseTypedAddress(value){return parseDeliveryAddress(value)}
-function addressStreetScore(queryStreet,itemStreet){
-  const q=normalizeAddressStreet(queryStreet),item=normalizeAddressStreet(itemStreet);if(!q||!item)return 0;if(q===item)return 4;if(q.includes(item)||item.includes(q))return 3;
+function addressStreetScore(queryStreet,itemStreet,settlement){
+  const q=normalizeAddressStreet(queryStreet,settlement),item=normalizeAddressStreet(itemStreet,settlement);if(!q||!item)return 0;if(q===item)return 4;if(q.includes(item)||item.includes(q))return 3;
   const qt=q.split(' ').filter(v=>v.length>=2),it=new Set(item.split(' ').filter(v=>v.length>=2));if(!qt.length)return 0;return qt.filter(v=>it.has(v)).length/qt.length>=.67?2:0;
 }
 function relevantSuggestions(raw,items){
@@ -493,12 +578,11 @@ function relevantSuggestions(raw,items){
     if(item.manualAddress||item.approximateCoordinates){
       return {...item,label:[parsed.street,parsed.house].filter(Boolean).join(', '),address:String(raw).trim(),street:parsed.street,houseNumber:parsed.house,settlement:parsed.settlement,meta:'Введена адреса · менеджер перевірить',areaType:parsed.settlement?'outside':'unknown',lat:null,lon:null,distanceKm:null,manualAddress:true,_score:4};
     }
-    return {...item,_score:addressStreetScore(parsed.street,item.street||item.label)};
+    return {...item,_score:addressStreetScore(parsed.street,item.street||item.label,item.settlement)};
   }).filter(item=>(!parsed.street||item._score>0)&&(!parsed.settlement||historicalRouteSettlement(parsed.settlement)===historicalRouteSettlement(item.settlement)));
   if(!parsed.house)return rows.sort((a,b)=>b._score-a._score).map(({_score,...item})=>item);
   const house=historicalRouteHouse(parsed.house);
-  const target=historicalRouteStreet(parsed.street);
-  const exact=rows.filter(item=>{const candidate=historicalRouteStreet(item.street||item.label);return candidate.name===target.name&&(!target.type||!candidate.type||target.type===candidate.type)&&historicalRouteHouse(item.houseNumber)===house});
+  const exact=rows.filter(item=>{const target=historicalRouteStreet(parsed.street,item.settlement),candidate=historicalRouteStreet(item.street||item.label,item.settlement);return candidate.name===target.name&&(!target.type||target.type===candidate.type)&&historicalRouteHouse(item.houseNumber)===house});
   if(exact.length)return exact.sort((a,b)=>b._score-a._score).map(({_score,...item})=>item);
   // Never tempt the client to click a different nearby house number. If OSM knows
   // only the street, keep that helper; otherwise the typed street + house remains
@@ -644,20 +728,21 @@ function normalizeHistoricalRouteAddress(value){
     .replace(/\s+/g,' ').replace(/\s*[,;.]\s*$/,'').trim();
   return raw;
 }
-function historicalRouteStreet(value){
+function historicalRouteStreet(value,settlement=""){
   const types={вулиця:'street',вул:'street',улица:'street',ул:'street',провулок:'lane',пров:'lane',переулок:'lane',пер:'lane',проспект:'avenue',просп:'avenue',бульвар:'boulevard',бул:'boulevard',площа:'square',майдан:'square',шосе:'highway',набережна:'embankment',узвіз:'descent',алея:'alley'};
   const tokens=String(value||'').toLocaleLowerCase('uk-UA').replace(/[’'ʼ`]/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(/\s+/);
   const index=tokens.findIndex(token=>Object.hasOwn(types,token)),type=index<0?'':types[tokens.splice(index,1)[0]];
-  // Keep the exact street spelling alias aligned with the address proxy.
-  const name=tokens.join(' ');
-  return {name:name==='гулака артемовского'?'гулака артемовського':name,type};
+  // Keep city-scoped aliases aligned with the address proxy.
+  const name=tokens.join(' '),aliases={"гулака артемовского":"Гулака-Артемовського","гулака артемовського":"Гулака-Артемовського","богдана хмельницкого":"Богдана Хмельницького","свято макарівський":"Свято-Макаріївський","свято макаріївський":"Свято-Макаріївський","в івасюка":"Володимира Івасюка","г хоткевича":"Гната Хоткевича","небесної стоні":"Небесної Сотні","бідного":"Олександра Бідного","юрія тимошенка тарапуньки":"Юрія Тимошенка","зигіна":"Капітана Володимира Кісельова","кондратенка":"Вокзальна","степана кондратенка":"Вокзальна","вавілова":"Миколи Вавілова","вавілова миколи":"Миколи Вавілова"};
+  const town=historicalRouteSettlement(settlement),canonical=(!town||town==='полтава')&&Object.hasOwn(aliases,name)?aliases[name]:undefined;
+  return {name:canonical?canonical.normalize('NFKC').toLocaleLowerCase('uk-UA').replace(/[’'ʼ`]/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim():name,type};
 }
 function historicalRouteHouse(value){
   const aliases={a:'а',c:'с',e:'е',i:'і',o:'о',p:'р',x:'х',b:'в',h:'н',k:'к',m:'м',t:'т'};
   return String(value||'').normalize('NFKC').toLocaleLowerCase('uk-UA').replace(/\s+/gu,'').replace(/([0-9])-(?=\p{L}$)/u,'$1').replace(/[aceiopxbhkmt]/g,ch=>aliases[ch]||ch);
 }
 function historicalRouteSettlement(value){
-  const v=String(value||'').toLocaleLowerCase('uk-UA').replace(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/u,'').replace(/[’'ʼ`]/gu,'').trim();
+  const v=String(value||'').toLocaleLowerCase('uk-UA').replace(/^(?:(?:місто|село|селище|смт)\s+|(?:смт\.|[мс]\.)\s*)/u,'').replace(/[’'ʼ`]/gu,'').trim();
   return ({poltava:'полтава',rozsoshentsi:'розсошенці',shcherbani:'щербані',horbanivka:'горбанівка'})[v]||v;
 }
 function historicalRouteTarget(raw,p=parseDeliveryAddress(raw)){
@@ -669,7 +754,7 @@ function historicalRouteAddressInfo(value){
 }
 function historicalRouteExact(item,target){
   if(!item||item.manualAddress||item.approximateCoordinates||!item.houseNumber||!item.street||!item.settlement||item.lat==null||item.lon==null)return false;
-  const a=historicalRouteStreet(item.street),b=historicalRouteStreet(target.street),lat=Number(item.lat),lon=Number(item.lon);
+  const a=historicalRouteStreet(item.street,item.settlement),b=historicalRouteStreet(target.street,target.settlement),lat=Number(item.lat),lon=Number(item.lon);
   return a.name===b.name&&Boolean(a.name)&&(!a.type||!b.type||a.type===b.type)&&historicalRouteHouse(item.houseNumber)===historicalRouteHouse(target.houseNumber)&&historicalRouteSettlement(item.settlement)===historicalRouteSettlement(target.settlement)&&Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=48.8&&lat<=50.4&&lon>=33.2&&lon<=36.0;
 }
 async function historicalRouteRequest(body,{signal,request=fetch}={}){

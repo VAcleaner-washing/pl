@@ -121,5 +121,10 @@ for(const change of [x=>x.zones[0].amount++,x=>x.zones[0].maxKm=3.9,x=>x.zones[0
   ok(confirmedPolicy(browserContext.window.VACLEANER_CORE,{deliveryPolicy:invalid},next,policy)===null,'actual UI rejects different or invalid readback');
 }
 ok(confirmedPolicy(browserContext.window.VACLEANER_CORE,{},next,policy)===null,'missing policy fails closed');
-ok(admin.includes('const confirmedPolicy=confirmedDeliveryZonePolicy(core,result,next,defaults);')&&admin.includes('testDeliveryPolicy=confirmedPolicy;'),'normalized validation wired to submit and state');
-console.log('R3 jsonb readback: 10/10 checks passed');
+ok(admin.includes('const confirmedPolicy=confirmedDeliveryZonePolicy(core,result,next,defaults);')&&admin.includes('setAdminDeliveryPolicy(confirmedPolicy);'),'normalized validation wired to submit and state');
+const policySetter=admin.match(/function setAdminDeliveryPolicy\([\s\S]*?\n\}/)[0],eventLog=[];
+const observed=runInNewContext('let testDeliveryPolicy=null;'+policySetter+';({set:setAdminDeliveryPolicy,get:()=>testDeliveryPolicy})',{document:{dispatchEvent:e=>eventLog.push(e.type)},Event});
+observed.set(next);observed.set(structuredClone(next));observed.set({...next,zones:next.zones.map((z,i)=>i?z:{...z,amount:z.amount+1})});
+ok(observed.get().zones[0].amount===next.zones[0].amount+1&&eventLog.length===2&&eventLog.every(x=>x==='vacleaner:admin-delivery-policy-changed'),'actual setter stores confirmed policy and invalidates hint only on change');
+
+console.log('R3 jsonb readback: 11/11 checks passed');

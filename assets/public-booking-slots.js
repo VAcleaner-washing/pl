@@ -27,6 +27,9 @@ let deliverySettingsReady=false;
 let deliverySettingsRead=0;
 let serverDeliveryEstimate=null;
 let serverDeliveryIdentity='',lastQuoteRefreshKey='',serverDeliveryDispute=null;
+// Estimate-only display is deliberately independent of the server availability
+// estimate above, which owns real booking totals and quote reconciliation.
+let neighborHintState=null,neighborHintAbort=null;
 const label=(kind)=>kind==='morning'?`Ранок · ${slots.morningStart}–${slots.morningEnd}`:`Вечір · ${slots.eveningStart}–${slots.eveningEnd}`;
 function validSlots(value){
   const keys=['morningStart','morningEnd','eveningStart','eveningEnd'];
@@ -134,6 +137,104 @@ function deliveryIdentity(){
   return JSON.stringify([deliveryAddressInput()?.value.trim()||'',meta.verified===true,meta.routeKm??null,meta.distanceSource||'',meta.lat??null,meta.lon??null]);
 }
 function clearServerDeliveryEstimate(){serverDeliveryEstimate=null;serverDeliveryIdentity=''}
+function clearNeighborHint(){
+  neighborHintAbort?.abort();neighborHintAbort=null;neighborHintState=null;
+}
+function neighborHintScope(){
+  const input=deliveryAddressInput(),selected=document.querySelector('.booking-choice-row button.is-selected,.booking-choice-row button[aria-pressed="true"]');
+  const address=input?.value.trim()||'',meta=window.__VAC_DELIVERY_META__?.()||{};
+  const policy=deliveryPolicy;
+  if(!input?.isConnected||!selected||!/Доставка/.test(selected.textContent||'')||
+    !deliverySettingsReady||!policy||navigator.onLine===false||meta.verified===true||meta.pending===true||
+    !window.__VAC_CAN_DELIVERY_ESTIMATE_HINT__?.(address,policy))return null;
+  // Policy is captured in full, not just a revision which can be absent on
+  // older settings. Never allow a stale estimate to survive a tariff change.
+  return {input,address,policy,key:JSON.stringify([address,policy])};
+}
+function sameNeighborHintScope(a,b){return Boolean(a&&b&&a.input===b.input&&a.key===b.key)}
+async function requestNeighborHint(){
+  const scope=neighborHintScope(),helper=window.__VAC_DELIVERY_ESTIMATE_HINT__;
+  if(!scope||typeof helper!=='function'||sameNeighborHintScope(neighborHintState,scope))return;
+  // An explicit estimate tap ends editing this address only. Another field
+  // focused while the network request runs is never blurred by the result.
+  if(document.activeElement===scope.input)scope.input.blur();
+  clearNeighborHint();
+  const controller=new AbortController();neighborHintAbort=controller;
+  neighborHintState={...scope,pending:true,result:null};queueSummaryUX();
+  let result=null;
+  try{result=await helper({address:scope.address,policy:scope.policy,signal:controller.signal})}catch(_){}
+  if(neighborHintAbort!==controller||controller.signal.aborted||!sameNeighborHintScope(scope,neighborHintScope()))return;
+  neighborHintAbort=null;neighborHintState={...scope,pending:false,result:result?.kind==='estimate_only'?result:null,reveal:true};
+  queueSummaryUX();
+}
+// The action becomes a result in the same document. A hidden focused button
+// can move the browser's scroll anchor under the sticky wizard header. Reveal
+// only the completed, still-current result from that explicit action; never on
+// generic renders, later resize, or an address/step change.
+function revealNeighborHint(box,status,attempt){
+  let keyboardWait=0;
+  const reveal=(correct=false)=>{
+    if(neighborHintState!==attempt||!sameNeighborHintScope(attempt,neighborHintScope())||
+      !box.isConnected||status.hidden||box.closest('[aria-hidden="true"]'))return;
+    const active=document.activeElement;
+    if(active?.matches?.('input,textarea,select,[contenteditable="true"]'))return;
+    if(document.documentElement.classList.contains('vac-public-address-keyboard')){
+      if(keyboardWait++<16)setTimeout(reveal,80);
+      return;
+    }
+    const viewport=window.visualViewport,offset=viewport?.offsetTop||0;
+    let top=offset,bottom=offset+(viewport?.height||window.innerHeight);
+    const header=document.querySelector('.site-header'),progress=box.closest('.booking-form')?.querySelector('.booking-progress');
+    for(const panel of [header,progress]){
+      if(!panel||!['sticky','fixed'].includes(getComputedStyle(panel).position))continue;
+      const rect=panel.getBoundingClientRect();
+      if(rect.height>0)top=Math.max(top,rect.bottom,rect.height+Math.max(0,parseFloat(getComputedStyle(panel).top)||0));
+    }
+    const footer=box.closest('.booking-form')?.querySelector('.booking-mobile-summary');
+    if(footer&&['sticky','fixed'].includes(getComputedStyle(footer).position)){
+      const rect=footer.getBoundingClientRect();
+      if(rect.height>0&&rect.top<bottom)bottom=Math.min(bottom,rect.top);
+    }
+    top+=10;bottom-=10;
+    const rect=box.getBoundingClientRect();
+    if(rect.height<=0||bottom<=top)return;
+    // Prefer the nearest safe position, keeping the complete result and price
+    // explanation in view between both fixed panels without hiding the CTA.
+    const delta=rect.top<top||rect.height>bottom-top?rect.top-top:rect.bottom>bottom?rect.bottom-bottom:0;
+    if(Math.abs(delta)>1){
+      window.scrollBy({top:delta,behavior:'instant'});
+      if(!correct)requestAnimationFrame(()=>reveal(true));
+    }
+  };
+  requestAnimationFrame(()=>requestAnimationFrame(()=>reveal()));
+}
+function renderNeighborHint(field,anchor){
+  const scope=neighborHintScope();
+  if(neighborHintState&&!sameNeighborHintScope(neighborHintState,scope))clearNeighborHint();
+  let box=field.querySelector('.vx-neighbor-estimate');
+  if(!scope){if(box)box.remove();return}
+  if(!box){
+    box=document.createElement('section');box.className='vx-neighbor-estimate';box.setAttribute('aria-label','Орієнтовна вартість доставки');
+    const action=document.createElement('button');action.type='button';action.className='vx-neighbor-estimate-action';
+    action.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();void requestNeighborHint()});
+    const status=document.createElement('div');status.className='vx-neighbor-estimate-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    const title=document.createElement('b'),distance=document.createElement('small'),full=document.createElement('strong'),one=document.createElement('small'),note=document.createElement('small');
+    title.dataset.part='title';distance.dataset.part='distance';full.dataset.part='full';one.dataset.part='one';note.dataset.part='note';
+    status.append(title,distance,full,one,note);box.append(action,status);anchor.before(box);
+  }
+  const attempt=sameNeighborHintScope(neighborHintState,scope)?neighborHintState:null,result=attempt?.result;
+  const action=box.querySelector('button'),status=box.querySelector('.vx-neighbor-estimate-status');
+  action.hidden=Boolean(attempt&&!attempt.pending);action.disabled=Boolean(attempt?.pending);
+  setTextIfChanged(action,attempt?.pending?'Перевіряємо сусідні будинки…':'Дізнатися орієнтовну вартість');
+  status.hidden=!attempt||Boolean(attempt.pending);
+  setTextIfChanged(status.querySelector('[data-part="title"]'),result?'ОРІЄНТОВНО · не підтверджено':'Орієнтовна вартість недоступна');
+  setTextIfChanged(status.querySelector('[data-part="distance"]'),result?'Відстань в один бік: '+result.distanceText:'');
+  setTextIfChanged(status.querySelector('[data-part="full"]'),result?'Привезти й забрати: '+result.fullText:'');
+  setTextIfChanged(status.querySelector('[data-part="one"]'),result?'В один бік: '+result.oneText:'');
+  setTextIfChanged(status.querySelector('[data-part="note"]'),result?result.note:'Точну суму погодить менеджер.');
+  if(attempt?.reveal&&!status.hidden){attempt.reveal=false;revealNeighborHint(box,status,attempt)}
+}
+
 function deliveryDisplayState(){
   const quote=currentDeliveryQuote();
   const identity=deliveryIdentity();
@@ -167,11 +268,11 @@ window.__VAC_SET_DELIVERY_ESTIMATE__=(estimate,identity=deliveryIdentity())=>{
 };
 document.addEventListener('input',event=>{
   if(event.target!==deliveryAddressInput())return;
-  clearServerDeliveryEstimate();serverDeliveryDispute=null;
+  clearServerDeliveryEstimate();serverDeliveryDispute=null;clearNeighborHint();
   if(deliveryPolicy)requestAnimationFrame(renderDeliveryFee);
 },true);
 document.addEventListener('vacleaner:address-selected',event=>{
-  if(deliveryPolicy&&event.detail?.mode==='public')renderDeliveryFee();
+  if(deliveryPolicy&&event.detail?.mode==='public'){if(event.detail.verified)clearNeighborHint();renderDeliveryFee();}
 });
 function renderDeliveryFeeCore(){
   const row=document.querySelector('.booking-choice-row');if(!row)return;
@@ -299,6 +400,7 @@ function deliveryPriceCallout(){
   setTextIfChanged(card.querySelector('strong'),amount);
   setTextIfChanged(card.querySelector('small'),note);
   if(card.nextElementSibling!==field.querySelector('.vac-address-details')&&field.querySelector('.vac-address-details'))field.querySelector('.vac-address-details').before(card);
+  renderNeighborHint(field,card);
 }
 function readSummaryRow(el){
   const label=el.querySelector(':scope > span'),value=el.querySelector(':scope > strong');
@@ -392,7 +494,7 @@ function syncMobileTotal(){
   const aria='Деталі розрахунку · '+summary.total;if(trigger.getAttribute('aria-label')!==aria)trigger.setAttribute('aria-label',aria);
   renderTotalSheet(summary);
 }
-function syncSummaryUX(){if(deliveryPolicy&&document.querySelector('.booking-choice-row button.is-selected,.booking-choice-row button[aria-pressed="true"]')?.textContent.includes('Доставка'))renderDeliveryFeeCore();deliveryPriceCallout();syncMobileTotal()}
+function syncSummaryUX(){if(neighborHintState&&!sameNeighborHintScope(neighborHintState,neighborHintScope()))clearNeighborHint();if(deliveryPolicy&&document.querySelector('.booking-choice-row button.is-selected,.booking-choice-row button[aria-pressed="true"]')?.textContent.includes('Доставка'))renderDeliveryFeeCore();deliveryPriceCallout();syncMobileTotal()}
 function queueSummaryUX(){if(summaryFrame)return;summaryFrame=requestAnimationFrame(()=>{summaryFrame=0;syncSummaryUX()})}
 function renderDeliveryFee(){renderDeliveryFeeCore();queueSummaryUX()}
 function bindSummaryUX(){
@@ -646,15 +748,15 @@ function refreshDeliverySettings(){
   return fetch(API,{cache:'no-store'})
   .then(r=>r.ok?r.json():Promise.reject(new Error('settings_failed')))
   .then(d=>{if(read!==deliverySettingsRead)return;deliverySettingsReady=true;deliveryPolicy=d?.deliveryPolicy?.policyVersion===2?d.deliveryPolicy:null;const remoteSlots=validSlots(d?.slots);if(remoteSlots)slots=remoteSlots;if(d?.depositRules)depositRules={...depositRules,...d.depositRules};if(d?.deliveryPricing&&typeof d.deliveryPricing==='object')deliveryPricing=normalizeDeliveryPricing(d.deliveryPricing);else if(Number.isFinite(Number(d?.deliveryFee))&&Number(d.deliveryFee)>=0)deliveryPricing.local=Math.round(Number(d.deliveryFee));refreshBindings()})
-  .catch(()=>{if(read!==deliverySettingsRead)return;deliverySettingsReady=false;serverDeliveryEstimate=null;refreshBindings()});
+  .catch(()=>{if(read!==deliverySettingsRead)return;deliverySettingsReady=false;serverDeliveryEstimate=null;clearNeighborHint();refreshBindings()});
 }
 refreshDeliverySettings();
-window.addEventListener('offline',()=>{deliverySettingsRead++;deliverySettingsReady=false;serverDeliveryEstimate=null;renderDeliveryFee()});
+window.addEventListener('offline',()=>{deliverySettingsRead++;deliverySettingsReady=false;serverDeliveryEstimate=null;clearNeighborHint();renderDeliveryFee()});
 window.addEventListener('online',()=>{void refreshDeliverySettings()});
 window.addEventListener('pageshow',event=>{
   if(!event.persisted)return;
   deliverySettingsReady=false;
-  serverDeliveryEstimate=null;
+  serverDeliveryEstimate=null;clearNeighborHint();
   renderDeliveryFee();
   void refreshDeliverySettings();
 });

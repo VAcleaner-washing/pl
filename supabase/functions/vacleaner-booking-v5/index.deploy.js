@@ -157,7 +157,7 @@ function normalizeDeliveryPricing(value) {
     };
 }
 function normalizeSettlement(value) {
-    const key = String(value || "").normalize("NFKC").trim().toLocaleLowerCase("uk-UA").replace(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu, "").replace(/[’ʼ`]/gu, "'").replace(/\s+/g, " ").trim();
+    const key = String(value || "").normalize("NFKC").trim().toLocaleLowerCase("uk-UA").replace(/^(?:(?:місто|село|селище|смт)\s+|(?:смт\.|[мс]\.)\s*)/iu, "").replace(/[’ʼ`]/gu, "'").replace(/\s+/g, " ").trim();
     const aliases = {
         poltava: "полтава",
         rozsoshentsi: "розсошенці",
@@ -168,7 +168,7 @@ function normalizeSettlement(value) {
 }
 function parseDeliveryAddress(value) {
     const raw = String(value || "").split(" · ")[0].trim().replace(/\s+/g, " ");
-    const localityPrefix = /^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu;
+    const localityPrefix = /^(?:(?:місто|село|селище|смт)\s+|(?:смт\.|[мс]\.)\s*)/iu;
     const streetPrefix = /^(?:вулиця|вул\.?|улица|ул\.?|провулок|пров\.?|переулок|пер\.?|проспект|просп\.?|бульвар|бул\.?|шосе|площа|майдан|набережна|узвіз|алея)\s+/iu;
     const housePattern = /^(.*?)[,\s]+(\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?)$/u;
     const houseOnly = /^\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?$/u;

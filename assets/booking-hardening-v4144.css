@@ -97,3 +97,12 @@ html.vx-total-sheet-open{overflow:hidden}
 /* Promo disclosure is one button, including its decorative +/×. Avoid the
    enclosing React label's forwarded activation when tapping a descendant. */
 .vx-promo-toggle > *,.vx-promo-toggle > * *{pointer-events:none}
+
+/* Neighbour-only delivery hint; never styled as a confirmed quote. */
+.booking-delivery-address .vx-neighbor-estimate{width:100%;box-sizing:border-box;display:grid;gap:8px;overflow-anchor:none;margin:8px 0 0;padding:12px;border:1px solid #c7a46e;border-radius:12px;background:#fbf2df;color:#594326;text-align:left}
+.booking-delivery-address .vx-neighbor-estimate-action{min-height:44px;width:100%;border:1px solid #ad874d;border-radius:9px;padding:8px 10px;background:#f7e7c9;color:#594326;font:inherit;font-size:13px;font-weight:650;white-space:normal;cursor:pointer}
+.booking-delivery-address .vx-neighbor-estimate-status{display:grid;gap:5px;font-size:12px;line-height:1.4}
+.booking-delivery-address .vx-neighbor-estimate-status>b{font-size:11px;letter-spacing:.025em;color:#785622}
+.booking-delivery-address .vx-neighbor-estimate-status>strong{font-size:15px;color:#594326;overflow-wrap:anywhere}
+.booking-delivery-address .vx-neighbor-estimate-status>small{display:block;overflow-wrap:anywhere;color:#68573d}
+.booking-delivery-address .vx-neighbor-estimate [hidden],.booking-delivery-address .vx-neighbor-estimate-status>small:empty,.booking-delivery-address .vx-neighbor-estimate-status>strong:empty{display:none!important}

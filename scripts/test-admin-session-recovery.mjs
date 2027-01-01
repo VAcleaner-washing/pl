@@ -11,7 +11,7 @@ function harness(fetcher,initial={access_token:'old-access',refresh_token:'refre
   const storage=options.storage||{session:initial};
   const calls=[];
   const context={console,Response,Headers,Date,atob,setTimeout,navigator:{onLine:true,locks:options.locks},window:{},SUPABASE:'https://auth.example',KEY:'public-test-key',refreshPromise:null,
-    catalogReadReady:true, isCompleteAdminCatalog:()=>true, SETTINGS_API:'https://api.example/settings',DOCUMENT_API:'https://api.example/documents',PUSH_API:'https://api.example/push',
+    catalogReadReady:true, testDeliveryPolicy:null, Event, document:{dispatchEvent:()=>{}}, isCompleteAdminCatalog:()=>true, SETTINGS_API:'https://api.example/settings',DOCUMENT_API:'https://api.example/documents',PUSH_API:'https://api.example/push',
     getDeliveryPricing:()=>({local:250}),normalizeDeliveryPricingLocal:v=>v,getEquipmentBaselines:()=>({puzzi:{qty:2,unitCost:0}}),normalizeEquipmentBaselines:v=>v,
     saveCatalogLocal:()=>{},saveSlots:()=>{},saveDepositRulesLocal:()=>{},saveDeliveryPricingLocal:v=>v,saveEquipmentBaselinesLocal:v=>v,
     currentAdminAlias:()=> 'vacleaner',pushDeviceId:()=> 'fixture-device',normalizePhone:phone=>phone,validateDocumentFile:()=>'',documentMime:()=> 'image/jpeg',
@@ -20,9 +20,10 @@ function harness(fetcher,initial={access_token:'old-access',refresh_token:'refre
   vm.createContext(context);
   const adapters=['loadGlobalSlots','saveGlobalCatalog','saveGlobalSlots','saveGlobalDepositRules','saveGlobalDeliveryPricing','saveGlobalEquipmentBaselines','documentRequest','pushInvoke'];
   const source=adapters.map(name=>runtime.match(new RegExp(`^async function ${name}\\(.*$`,'m'))?.[0]).join('\n');
+  const policySetter=runtime.match(/function setAdminDeliveryPolicy\([\s\S]*?\n\}/)[0];
   const waiverExport=runtime.match(/^window.VACLEANER_CONFIRM_WITHOUT_PREPAYMENT=.*$/m)?.[0]||'';
   const waiverAdapter=waiverRuntime.match(/^async function confirmWithoutPrepayment\(.*$/m)?.[0]||'';
-  vm.runInContext(`${implementation};${source};${waiverExport};${waiverAdapter};globalThis.api={invokeAt,refresh,${adapters.join(',')},waiver:confirmWithoutPrepayment};`,context);
+  vm.runInContext(`${implementation};${policySetter};${source};${waiverExport};${waiverAdapter};globalThis.api={invokeAt,refresh,${adapters.join(',')},waiver:confirmWithoutPrepayment};`,context);
   return{...context.api,calls,getSession:()=>storage.session,setSession:next=>{storage.session=next}};
 }
 const cases=[];

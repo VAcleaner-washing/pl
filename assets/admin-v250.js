@@ -29,7 +29,7 @@ function cleanManagerNote(value){return String(value||'').split(/\r?\n/).map(x=>
 function managerNotePayload(value,booking){const clean=cleanManagerNote(value),marker=existingProcessMarker(booking?.admin_note);return[clean,marker].filter(Boolean).join('\n')}
 function bookingProcessingChecks(b){const saved=b?.extras?.processing||{},note=String(b?.admin_note||''),legacy=processMetaFromNote(note);const resolve=(key,phrase)=>typeof saved[key]==='boolean'?saved[key]:typeof legacy?.[key]==='boolean'?legacy[key]:note.includes(phrase);return{contacted:resolve('contacted','З клієнтом зв’язались'),confirmation_sent:resolve('confirmation_sent','Умови оренди та сума залогового платежу надіслані')}}
 function bookingDocumentsPending(booking){const direct=booking?.extras?.processing&&typeof booking.extras.processing==='object'?booking.extras.processing:null,meta=direct||processMetaFromNote(booking?.admin_note);return Boolean(meta?.documents_required===true&&meta?.identity_verified!==true)}
-const PWA_BUILD='4436',PWA_UPDATE_FALLBACK_MS=8000;let pwaRegistration=null,pwaWaitingWorker=null,pwaReloading=false,pwaUpdateRequested=false,pwaUpdateFallbackTimer=0,pendingBookingId='';
+const PWA_BUILD='4437',PWA_UPDATE_FALLBACK_MS=8000;let pwaRegistration=null,pwaWaitingWorker=null,pwaReloading=false,pwaUpdateRequested=false,pwaUpdateFallbackTimer=0,pendingBookingId='';
 const LIVE_BOOKING_SYNC_MS=15000;let liveBookingSyncTimer=0,liveBookingSyncBusy=false,lastLiveBookingFingerprint='',liveBookingPendingFocusSession='';
 
 const SUPABASE='https://yweluzclearwrazdkahu.supabase.co',API=SUPABASE+'/functions/v1/vacleaner-admin-bookings-v4',EXTEND_API=SUPABASE+'/functions/v1/vacleaner-extend-rental-v1',DATA_API=SUPABASE+'/functions/v1/vacleaner-admin-data-v1',CAMPAIGN_API=SUPABASE+'/functions/v1/vacleaner-campaigns-v1',SMS_API=SUPABASE+'/functions/v1/vacleaner-sms-v2',SMS_AUDIT_API=SUPABASE+'/functions/v1/vacleaner-sms-audit-v1',STATUS_API=SUPABASE+'/functions/v1/vacleaner-status-correction-v1',DOCUMENT_API=SUPABASE+'/functions/v1/vacleaner-customer-documents-v1',SETTINGS_API=SUPABASE+'/functions/v1/vacleaner-settings',BOOKING_PROMO_API=SUPABASE+'/functions/v1/vacleaner-booking-promo-v1',EQUIPMENT_API=SUPABASE+'/functions/v1/vacleaner-equipment-admin-v1',KEY='sb_publishable_-UdAKDf5jzIP6N9rBp927g_VhyJKeog';
@@ -271,7 +271,7 @@ function showPwaUpdatePrompt(worker=pwaWaitingWorker,announcedBuild,controllingB
   try{reloadWhenActivated();if(!pwaReloading)worker.postMessage({type:'SKIP_WAITING'})}catch(error){console.warn('pwa_update_activation_failed',error);recover()}
  };
 }
-async function registerPwa(){if(!('serviceWorker' in navigator))return;try{const list=await navigator.serviceWorker.getRegistrations();await Promise.all(list.filter(r=>r.scope===location.origin+'/').map(r=>r.unregister()));const existing=list.find(r=>{if(r.scope!==location.origin+'/admin/')return false;const workers=[r.active,r.waiting,r.installing].filter(Boolean);return workers.length>0&&workers.every(worker=>{try{const url=new URL(worker.scriptURL);return url.origin===location.origin&&url.pathname==='/admin/sw.js'}catch{return false}})});const registration=existing||await navigator.serviceWorker.register('/admin/sw.js?v=4436',{scope:'/admin/'});pwaRegistration=registration;const inspect=worker=>{if(worker?.state==='installed'&&navigator.serviceWorker.controller)showPwaUpdatePrompt(worker)};const watched=new WeakSet(),watch=worker=>{if(!worker||watched.has(worker))return;watched.add(worker);worker.addEventListener('statechange',()=>inspect(worker));inspect(worker)};registration.addEventListener('updatefound',()=>watch(registration.installing));watch(registration.installing);if(registration.waiting)showPwaUpdatePrompt(registration.waiting);navigator.serviceWorker.addEventListener('controllerchange',()=>{if(pwaUpdateRequested&&pwaWaitingWorker?.state==='activated'&&navigator.serviceWorker.controller===pwaWaitingWorker&&!document.querySelector('#layer form'))reloadPwaAfterUpdate()});navigator.serviceWorker.addEventListener('message',event=>{if(event.data?.type!=='VACLEANER_OPEN_BOOKING')return;const id=validBookingId(event.data.bookingId)?event.data.bookingId:bookingIdFromUrl(event.data.url);queueBookingDeepLink(id)});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')registration.update().catch(()=>{})});window.addEventListener('online',()=>registration.update().catch(()=>{}));registration.update().catch(()=>{})}catch(error){console.warn('pwa_registration_failed',error)}}
+async function registerPwa(){if(!('serviceWorker' in navigator))return;try{const list=await navigator.serviceWorker.getRegistrations();await Promise.all(list.filter(r=>r.scope===location.origin+'/').map(r=>r.unregister()));const existing=list.find(r=>{if(r.scope!==location.origin+'/admin/')return false;const workers=[r.active,r.waiting,r.installing].filter(Boolean);return workers.length>0&&workers.every(worker=>{try{const url=new URL(worker.scriptURL);return url.origin===location.origin&&url.pathname==='/admin/sw.js'}catch{return false}})});const registration=existing||await navigator.serviceWorker.register('/admin/sw.js?v=4437',{scope:'/admin/'});pwaRegistration=registration;const inspect=worker=>{if(worker?.state==='installed'&&navigator.serviceWorker.controller)showPwaUpdatePrompt(worker)};const watched=new WeakSet(),watch=worker=>{if(!worker||watched.has(worker))return;watched.add(worker);worker.addEventListener('statechange',()=>inspect(worker));inspect(worker)};registration.addEventListener('updatefound',()=>watch(registration.installing));watch(registration.installing);if(registration.waiting)showPwaUpdatePrompt(registration.waiting);navigator.serviceWorker.addEventListener('controllerchange',()=>{if(pwaUpdateRequested&&pwaWaitingWorker?.state==='activated'&&navigator.serviceWorker.controller===pwaWaitingWorker&&!document.querySelector('#layer form'))reloadPwaAfterUpdate()});navigator.serviceWorker.addEventListener('message',event=>{if(event.data?.type!=='VACLEANER_OPEN_BOOKING')return;const id=validBookingId(event.data.bookingId)?event.data.bookingId:bookingIdFromUrl(event.data.url);queueBookingDeepLink(id)});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')registration.update().catch(()=>{})});window.addEventListener('online',()=>registration.update().catch(()=>{}));registration.update().catch(()=>{})}catch(error){console.warn('pwa_registration_failed',error)}}
 const money=v=>new Intl.NumberFormat('uk-UA').format(Number(v)||0)+' грн';
 const date=v=>{const a=String(v||'').slice(0,10).split('-');return a.length===3?`${a[2]}.${a[1]}`:'—'};
 const dateFullNumeric=v=>{const a=String(v||'').slice(0,10).split('-');return a.length===3?`${a[2]}.${a[1]}.${a[0]}`:'—'};
@@ -294,8 +294,13 @@ function saveSlots(v){localStorage.setItem('vacleaner_slots',JSON.stringify(v))}
 let catalogReadReady=false;
 function isCompleteAdminCatalog(c){const valid=n=>typeof n==='number'&&Number.isInteger(n)&&n>=0&&n<=100000;return !!c?.products?.puzzi_sc2_abir&&[true,false].includes(c.products.puzzi_sc2_abir.adminOnly)&&Object.entries(DEFAULT_CATALOG.products).filter(([key])=>key!=='puzzi_jimmy_abir').every(([key,product])=>valid(c.products[key]?.weekday)&&valid(c.products[key]?.weekend)&&(product.saturdaySunday===undefined||valid(c.products[key]?.saturdaySunday)))&&Object.keys(DEFAULT_CATALOG.extras).every(key=>valid(c.extras?.[key]?.price))&&valid(c.puzziPacketPrice)}
 let testDeliveryPolicy=null;
+function setAdminDeliveryPolicy(policy){
+  const before=JSON.stringify(testDeliveryPolicy);
+  testDeliveryPolicy=policy;
+  if(JSON.stringify(policy)!==before)document.dispatchEvent(new Event('vacleaner:admin-delivery-policy-changed'));
+}
 window.__VAC_ADMIN_DELIVERY_ZONES__=()=>testDeliveryPolicy!==null;
-async function loadGlobalSlots(){catalogReadReady=false;try{const r=await adminFetch(SETTINGS_API+'?scope=admin',{cache:'no-store'}),d=await r.json();if(!r.ok||d.settingsScope!=='admin'||!isCompleteAdminCatalog(d.catalog)||!d.slots||!d.depositRules||!d.deliveryPricing)return false;testDeliveryPolicy=d.deliveryPolicy?.policyVersion===2?d.deliveryPolicy:null;saveSlots(d.slots);saveCatalogLocal(d.catalog);saveDepositRulesLocal(d.depositRules);saveDeliveryPricingLocal(d.deliveryPricing);if(d.equipmentBaselines)saveEquipmentBaselinesLocal(d.equipmentBaselines);catalogReadReady=true;return true}catch{return false}}
+async function loadGlobalSlots(){catalogReadReady=false;try{const r=await adminFetch(SETTINGS_API+'?scope=admin',{cache:'no-store'}),d=await r.json();if(!r.ok||d.settingsScope!=='admin'||!isCompleteAdminCatalog(d.catalog)||!d.slots||!d.depositRules||!d.deliveryPricing)return false;setAdminDeliveryPolicy(d.deliveryPolicy?.policyVersion===2?d.deliveryPolicy:null);saveSlots(d.slots);saveCatalogLocal(d.catalog);saveDepositRulesLocal(d.depositRules);saveDeliveryPricingLocal(d.deliveryPricing);if(d.equipmentBaselines)saveEquipmentBaselinesLocal(d.equipmentBaselines);catalogReadReady=true;return true}catch{return false}}
 async function saveGlobalSlots(v){const s=getSession();if(!s?.access_token)throw new Error('Потрібен повторний вхід');const r=await adminFetch(SETTINGS_API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+s.access_token,'apikey':KEY},body:JSON.stringify({slots:v})}),d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(settingsSaveErrorMessage(d.error||'Не вдалося зберегти слоти'));saveSlots(d.slots||v);return d.slots||v}
 const DEFAULT_DEPOSIT_RULES=CORE.clone(CORE.depositRules);
 function getDepositRules(){try{return {...DEFAULT_DEPOSIT_RULES,...JSON.parse(localStorage.getItem('vacleaner_deposit_rules')||'{}')}}catch{return structuredClone(DEFAULT_DEPOSIT_RULES)}}
@@ -345,7 +350,7 @@ function renderZoneSettings(form){
       const confirmedPolicy=confirmedDeliveryZonePolicy(core,result,next,defaults);
       if(!response.ok||!confirmedPolicy||!result.deliveryPricing||JSON.stringify(result.deliveryPricing.fuel)!==JSON.stringify(fuel))throw new Error('Не вдалося підтвердити збереження тарифів і пального');
       saveDeliveryPricingLocal(result.deliveryPricing);
-      testDeliveryPolicy=confirmedPolicy;
+      setAdminDeliveryPolicy(confirmedPolicy);
       announceFormSaved(form);
       toast('Тарифи й пальне збережено');
     }catch(error){toast(error.message)}finally{button.disabled=false}
@@ -732,7 +737,7 @@ const QUICK_DELIVERY_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="
 function openQuickDeliveryQuote(){
   modal(`<form class="modal-form admin-delivery-quick-form" id="delivery-check"><header><div><small>Швидкий розрахунок</small><h2>Вартість доставки</h2><p>Без створення бронювання</p></div><button class="close" type="button" data-close aria-label="Закрити">×</button></header><div class="booking-form-scroll delivery-quick-body"><label class="field delivery-quick-address"><span>Адреса доставки</span><input id="delivery-check-address" name="address" type="text" placeholder="Вулиця, номер будинку" autocomplete="street-address" enterkeyhint="done" maxlength="180"></label><div class="delivery-quick-result" id="adminQuickDeliveryResult" data-state="idle" role="status" aria-live="polite"><p class="delivery-quick-result-message">Оберіть точну адресу й розрахуйте вартість.</p></div><button class="btn delivery-quick-copy" type="button" id="adminQuickDeliveryCopy" hidden>Копіювати для клієнта</button></div><footer><button class="btn primary" type="submit">Розрахувати доставку</button></footer></form>`);
   const form=$('#delivery-check.admin-delivery-quick-form'),input=form.elements.address,result=$('#adminQuickDeliveryResult'),copy=$('#adminQuickDeliveryCopy'),submit=form.querySelector('[type=submit]');
-  let current=null,confirmed=null,viewportWatch=0,explicitSubmitAt=0;
+  let current=null,currentKind='',confirmed=null,viewportWatch=0,explicitSubmitAt=0;
   const mobile=window.matchMedia('(max-width:900px)').matches;
   if(mobile){
     // Capture the full layout at modal entry, before the keyboard can shrink
@@ -753,19 +758,46 @@ function openQuickDeliveryQuote(){
   const labels={green:'Зелена',lime:'Салатова',yellow:'Жовта',orange:'Помаранчева',red:'Червона'};
   const show=(message,state)=>{confirmed=null;copy.hidden=true;result.dataset.state=state;result.innerHTML='<p class="delivery-quick-result-message"></p>';result.firstElementChild.textContent=message};
   const pending='Вартість за погодженням.';
-  const clear=()=>{current?.abort();current=null;submit.disabled=false;show('Оберіть точну адресу й розрахуйте вартість.','idle')};
+  const clear=()=>{current?.abort();current=null;currentKind='';submit.disabled=false;show('Оберіть точну адресу й розрахуйте вартість.','idle')};
+  const estimateIsCurrent=()=>currentKind==='estimate'||result.dataset.state==='estimate_only';
+  const estimateIdentityChanged=event=>{if(event.detail?.mode==='calculator'&&estimateIsCurrent())clear()};
+  const estimatePolicyChanged=()=>{if(estimateIsCurrent())clear()};
   input.addEventListener('input',clear);input.addEventListener('change',clear);
-  modalCleanup=()=>{current?.abort();current=null;confirmed=null;clearInterval(viewportWatch);if(addressKeyboardSession?.form===form){input.blur();clearAddressViewportRecovery(addressKeyboardSession);addressKeyboardSession=null;pwaKeyboardLatched=false;const root=document.documentElement;root.classList.remove('keyboard-open');root.style.removeProperty('--keyboard-viewport-height');root.style.removeProperty('--keyboard-viewport-top')}};
+  document.addEventListener('vacleaner:address-selected',estimateIdentityChanged);
+  document.addEventListener('vacleaner:admin-delivery-policy-changed',estimatePolicyChanged);
+  modalCleanup=()=>{current?.abort();current=null;currentKind='';confirmed=null;document.removeEventListener('vacleaner:address-selected',estimateIdentityChanged);document.removeEventListener('vacleaner:admin-delivery-policy-changed',estimatePolicyChanged);clearInterval(viewportWatch);if(addressKeyboardSession?.form===form){input.blur();clearAddressViewportRecovery(addressKeyboardSession);addressKeyboardSession=null;pwaKeyboardLatched=false;const root=document.documentElement;root.classList.remove('keyboard-open');root.style.removeProperty('--keyboard-viewport-height');root.style.removeProperty('--keyboard-viewport-top')}};
   form.onsubmit=async event=>{
     event.preventDefault();
     // The native keyboard's implicit submit is Done, not a quote request.
     // An explicit button tap remains fully supported, even with iOS focus retained.
     if(mobile&&document.activeElement===input&&Date.now()-explicitSubmitAt>800){input.blur();startAddressKeyboardRecovery(input);return}
-    current?.abort();current=null;
+    current?.abort();current=null;currentKind='';
     const selected=window.__VAC_DELIVERY_CALCULATOR_META__?.();
-    if(!selected?.verified||!selected.settlement||!selected.address||selected.displayAddress!==input.value.trim()){submit.disabled=false;show(pending,'pending');window.__VAC_DELIVERY_CALCULATOR_RETRY__?.();return}
+    if(!selected?.verified||!selected.settlement||!selected.address||selected.displayAddress!==input.value.trim()){
+      const address=input.value.trim(),policy=testDeliveryPolicy;
+      const helper=window.__VAC_DELIVERY_ESTIMATE_HINT__;
+      const manual=()=>{submit.disabled=false;show(pending,'pending');window.__VAC_DELIVERY_CALCULATOR_RETRY__?.()};
+      if(!navigator.onLine){submit.disabled=false;show('Немає інтернету. '+pending,'pending');return}
+      if(selected?.verified||!policy||!catalogReadReady||typeof helper!=='function'||window.__VAC_CAN_DELIVERY_ESTIMATE_HINT__?.(address,policy)!==true){manual();return}
+      input.blur();
+      const controller=new AbortController(),policyKey=JSON.stringify(policy);
+      const identityKey=JSON.stringify(window.__VAC_DELIVERY_CALCULATOR_META__?.());
+      current=controller;currentKind='estimate';submit.disabled=true;
+      show('Перевіряємо можливість орієнтовного розрахунку…','loading');
+      const owns=()=>current===controller&&form.isConnected&&input.value.trim()===address&&JSON.stringify(testDeliveryPolicy)===policyKey&&JSON.stringify(window.__VAC_DELIVERY_CALCULATOR_META__?.())===identityKey;
+      const timer=setTimeout(()=>controller.abort(),16000);
+      try{
+        const estimate=await helper({address,policy,signal:controller.signal});
+        if(!owns())return;
+        if(controller.signal.aborted||estimate?.kind!=='estimate_only'){manual();return}
+        result.dataset.state='estimate_only';
+        result.innerHTML=`<div class="delivery-quick-estimate-head"><strong>ОРІЄНТОВНО</strong><span>${h(estimate.distanceText)}</span></div><div class="delivery-quick-prices"><section><span>Привезти й забрати</span><strong>${h(estimate.fullText)}</strong><small>В обидва боки</small></section><section><span>Привезти або забрати</span><strong>${h(estimate.oneText)}</strong><small>В один бік</small></section></div><p class="delivery-quick-estimate-note">Адресу й маршрут не підтверджено. Остаточна вартість — за погодженням вручну.</p>`;
+      }catch{if(owns())manual()}
+      finally{clearTimeout(timer);if(current===controller){const valid=owns();current=null;currentKind='';submit.disabled=false;if(!valid&&form.isConnected)clear()}}
+      return;
+    }
     if(!navigator.onLine){submit.disabled=false;show('Немає інтернету. '+pending,'pending');return}
-    input.blur();const controller=new AbortController();current=controller;submit.disabled=true;show('Розраховуємо маршрут…','loading');
+    input.blur();const controller=new AbortController();current=controller;currentKind='exact';submit.disabled=true;show('Розраховуємо маршрут…','loading');
     const owns=()=>current===controller&&form.isConnected&&input.value.trim()===selected.displayAddress;
     const timer=setTimeout(()=>controller.abort(),16000);
     try{
@@ -774,9 +806,9 @@ function openQuickDeliveryQuote(){
       if(!owns())return;
       if(!quote||quote.quoteRequired!==false||!Object.hasOwn(labels,quote.zone)||!Number.isInteger(quote.amount)||quote.amount<0||quote.fullCycleAmount!==quote.amount||!Number.isFinite(quote.routeKm)||quote.routeKm<=0){show(pending+' Автоматичний тариф не підтверджено.','pending');return}
       const one=Math.round(quote.amount/2);confirmed={address:selected.address,full:quote.amount,one};
-      result.dataset.state='confirmed';result.innerHTML=`<div class="delivery-quick-route"><span>Маршрут підтверджено</span><strong>${h(labels[quote.zone])} зона · ${h(quote.routeKm.toLocaleString('uk-UA'))} км</strong></div><div class="delivery-quick-prices"><section><span>Привезти й забрати</span><strong>${h(money(quote.amount))}</strong><small>В обидва боки</small></section><section><span>Привезти або забрати</span><strong>${h(money(one))}</strong><small>В один бік</small></section></div>`;copy.hidden=false;
+      result.dataset.state='confirmed';result.innerHTML=`<div class="delivery-quick-route"><span>Маршрут підтверджено</span><strong>${h(labels[quote.zone])} зона · ${h(quote.routeKm.toLocaleString('uk-UA'))} км</strong></div><p class="delivery-quick-confirmed-address"><small>Підтверджена адреса</small><span>${h(selected.address)}</span></p><div class="delivery-quick-prices"><section><span>Привезти й забрати</span><strong>${h(money(quote.amount))}</strong><small>В обидва боки</small></section><section><span>Привезти або забрати</span><strong>${h(money(one))}</strong><small>В один бік</small></section></div>`;copy.hidden=false;
     }catch{if(owns())show(pending,'pending')}
-    finally{clearTimeout(timer);if(owns()){current=null;submit.disabled=false}}
+    finally{clearTimeout(timer);if(owns()){current=null;currentKind='';submit.disabled=false}}
   };
   copy.onclick=async()=>{const quote=confirmed;if(!quote||quote.address!==input.value.trim())return;const message=`Доставка за адресою ${quote.address}: привезти й забрати — ${money(quote.full)}; привезти або забрати — ${money(quote.one)}.`;try{await navigator.clipboard.writeText(message);if(form.isConnected)toast('Вартість скопійовано','success')}catch{if(form.isConnected)toast('Не вдалося скопіювати. Суми залишаються на екрані.','warning')}};
 }
