@@ -421,7 +421,7 @@ function municipalInputAllowed(street: string, house: string) {
   // No raw address, access instructions, identity or phone fields are forwarded.
   return street.length<=100 && !/\d{6,}/u.test(street) && /^[\p{L}\p{N} .’'ʼ`«»"()-]+$/u.test(street) && /^\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?$/u.test(house);
 }
-async function municipalHistoricalSearch(street: string, house: string, publicLookup=false, budgetMs=publicLookup?11000:8500, signal?:AbortSignal, requireCleanMiss=false) {
+async function municipalHistoricalSearch(street: string, house: string, publicLookup=false, budgetMs=publicLookup?11000:8500, signal?:AbortSignal, requireCleanMiss:boolean|"saturated_photon"=false) {
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),budgetMs);
   const abort=()=>controller.abort();
   if(signal?.aborted)abort();else signal?.addEventListener("abort",abort,{once:true});
@@ -450,6 +450,12 @@ async function municipalHistoricalSearch(street: string, house: string, publicLo
         const parts=record.text.split(",").map(text);
         if(parts.length!==3||!parts.every(Boolean)||!Number.isFinite(record.y)||!Number.isFinite(record.x))return false;
         const name=routeStreet(parts[1],parts[0]).name;
+        // Exceptional capped Photon fallback also needs a fully interpretable
+        // independent registry miss. Keep ordinary exact searches unchanged.
+        if(requireCleanMiss==="saturated_photon"&&
+           (routeSettlement(parts[0])!=="полтава"||!validNeighborStreetIdentity(name)||
+            Math.abs(record.x)>180||Math.abs(record.y)>90||
+            !validNeighborHouseNumber(parts[2])||distanceKm(CENTER.lat,CENTER.lon,record.y,record.x)>ADDRESS_SEARCH_RADIUS_KM))return false;
         return name!==target.name||routeHouse(parts[2])!==number;
       });
       return {suggestions:[],providerUnavailable:!clean};
@@ -665,6 +671,37 @@ function neighborAnchors(parsed:ReturnType<typeof parseHouseQuery>){
   const gapMeters=distanceKm(a[3],a[4],b[3],b[4])*1000;
   return gapMeters>0&&gapMeters<=ESTIMATE_GAP_METERS+ESTIMATE_NUMERIC_EPSILON_METERS?[a,b]:null;
 }
+function validNeighborHouseNumber(value:unknown){
+  const typed=typeof value==="string"||typeof value==="number"&&Number.isSafeInteger(value);
+  return typed&&/^[1-9]\d{0,4}(?:[\p{L}]|[/-][1-9]\d{0,4}[\p{L}]?)?$/u.test(routeHouse(value));
+}
+function validNeighborStreetIdentity(name:string){
+  return Boolean(name&&/[\p{L}]/u.test(name)&&
+    !/^(?:unknown|unnamed|null|undefined|n\s*a|невідомо|невідома|без назви|безіменна|не визначено)$/u.test(name));
+}
+// A full Photon page is ranked, not an exhaustive absence proof. For a
+// display-only estimate it may be non-contradictory evidence only when every
+// row is a complete, explicitly different building and the independent
+// registry + two already certified local anchors still pass.
+function photonUnrelatedBuildings(features:any[],parsed:ReturnType<typeof parseHouseQuery>){
+  const target=routeStreet(parsed.street,parsed.settlement).name;
+  return features.length<=16&&features.every(feature=>{
+    const p=feature?.properties,coords=feature?.geometry?.coordinates;
+    if(!p||typeof p!=="object"||!exactBuildingFeature(feature)||!Array.isArray(coords)||
+       typeof coords[0]!=="number"||typeof coords[1]!=="number"||Math.abs(coords[0])>180||Math.abs(coords[1])>90||!inSearchArea(feature)||
+       !validNeighborHouseNumber(p.housenumber)||typeof p.street!=="string"||
+       (p.countrycode!==undefined&&(typeof p.countrycode!=="string"||p.countrycode.toUpperCase()!=="UA")))return false;
+    const localities=[p.village,p.hamlet,p.town,p.city].filter(value=>value!==undefined&&value!==null&&value!=="");
+    if(!localities.length||localities.some(value=>typeof value!=="string"||!/[\p{L}]/u.test(value)))return false;
+    const names=new Set(localities.map(routeSettlement));
+    if(names.size!==1||!names.has(routeSettlement(parsed.settlement)))return false;
+    const street=routeStreet(p.street,parsed.settlement).name;
+    // Unnamed/placeholder and partial matching identities are not evidence
+    // that this row belongs to a genuinely different street.
+    return Boolean(validNeighborStreetIdentity(street)&&
+      !(` ${street} `).includes(` ${target} `)&&!(` ${target} `).includes(` ${street} `));
+  });
+}
 function photonCleanMiss(features:any[],parsed:ReturnType<typeof parseHouseQuery>){
   const name=routeStreet(parsed.street,parsed.settlement).name,house=routeHouse(parsed.houseNumber);
   return features.length<16&&features.every(feature=>{
@@ -714,10 +751,11 @@ async function neighborEstimate(q:string):Promise<NeighborEstimate|null>{
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
     try{
       const structured=await photonStructuredBuilding(parsed.street,parsed.settlement,parsed.houseNumber,controller.signal);
-      if(!photonCleanMiss(structured,parsed))return null;
+      if(structured.length===16?!photonUnrelatedBuildings(structured,parsed):!photonCleanMiss(structured,parsed))return null;
       const free=await photonSearch(`${parsed.settlement}, ${parsed.street}, ${parsed.houseNumber}`,controller.signal,true,true);
-      if(!photonCleanMiss(free,parsed))return null;
-      const registry=await municipalHistoricalSearch(parsed.street,parsed.houseNumber,true,4000,controller.signal,true);
+      const capped=structured.length===16||free.length===16;
+      if(capped?(!photonUnrelatedBuildings(structured,parsed)||!photonUnrelatedBuildings(free,parsed)):!photonCleanMiss(free,parsed))return null;
+      const registry=await municipalHistoricalSearch(parsed.street,parsed.houseNumber,true,4000,controller.signal,capped?"saturated_photon":true);
       if(registry.providerUnavailable||controller.signal.aborted)return null;
     }finally{clearTimeout(timer)}
     const roads=new AbortController(),roadTimer=setTimeout(()=>roads.abort(),5500);
