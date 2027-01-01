@@ -125,4 +125,57 @@ await check('public origin or actual admin authorization required; no arbitrary 
  const notAdmin=fixture({admin:false});await denied(notAdmin,q,{publicLookup:false,auth:'Bearer fixture-admin'},403);assert.equal(notAdmin.calls.length,0);
  const member=fixture();assert((await member.call(q,{publicLookup:false,auth:'Bearer fixture-admin'})).body.estimate);
 });
-console.log(count+'/'+count+' R4 synthetic neighbor estimate tests passed');
+// R6: provider limit saturation with only unrelated Poltava buildings is
+// non-contradictory evidence, not proof of absence. Extra independent gates remain.
+const unrelated=Array.from({length:16},(_,i)=>feature(5,`вулиця Синтетична ${i+1}`));
+await check('R6 full two unrelated Photon pages + clean municipal miss + local neighboring roads returns display-only',async()=>{
+ const publicIndex=JSON.parse(fs.readFileSync('supabase/functions/vacleaner-address-v1/osm-address-index.json','utf8').replace(/^\uFEFF/,''));
+ const rows=publicIndex.rows.filter(r=>r[0]==='Полтава'&&r[1]==='Заячий провулок');
+ assert(!rows.some(r=>r[2]==='5'));const anchors=rows.filter(r=>['4','6'].includes(r[2]));assert.equal(anchors.length,2);
+ const f=fixture({rows,structured:unrelated,free:unrelated,registry:[],roads:[6770,6750]});
+ assert.deepEqual((await f.call('Полтава, Заячий провулок, 5')).body,{estimate:{kind:'estimate_only',distanceMinKm:6.2,distanceMaxKm:7.3}});
+ assert.equal(f.calls.length,5);assert.equal(f.count(REG),1);assert.equal(f.count(ROAD),2);
+ assert.deepEqual(f.calls.filter(url=>url.hostname===ROAD).map(url=>url.pathname.split(';')[1].split(',').map(Number)),anchors.map(r=>[r[4],r[3]]));
+});
+await check('R6 one full unrelated page and independently non-contradictory empty/short other page may estimate',async()=>{
+ for(const [structured,free] of [[unrelated,[]],[[],unrelated],[unrelated,unrelated.slice(0,15)],[unrelated.slice(0,15),unrelated]]){
+  const f=fixture({structured,free});assert((await f.call()).body.estimate);assert.equal(f.calls.length,5);
+ }
+});
+await check('R6 any capped matching, partial, untyped/malformed/ambiguous or oversized row denies before registry and roads',async()=>{
+ const p=unrelated[0].properties;
+ const anomalies=[feature(),feature(6),feature(5,'Тестовий вулиця'),feature(5,'Тестовий'),feature(5,'Тестовий провулок Північний'),feature(5,'невідома'),feature(5,'Тестовий', 'Щербані'),
+  {...unrelated[0],properties:{...p,city:'',street:'?'}},{...unrelated[0],properties:{...p,housenumber:'?'}},{...unrelated[0],properties:{...p,housenumber:[]}},
+  {...unrelated[0],properties:{...p,city:[],street:'Інша'}},{...unrelated[0],properties:{...p,village:'Щербані'}},
+  {...unrelated[0],properties:{...p,city:'Щербані'}},{...unrelated[0],properties:{...p,osm_key:'amenity',type:'house'}},{...unrelated[0],properties:{...p,countrycode:'PL'}},
+  {...unrelated[0],geometry:{coordinates:['34.5356',49.607]}},{...unrelated[0],geometry:{coordinates:[394.5356,49.607]}},{...unrelated[0],geometry:{coordinates:[0,0]}},{}];
+ for(const item of anomalies)for(const stage of ['structured','free']){
+  const f=fixture({structured:unrelated,free:unrelated,[stage]:[...unrelated.slice(0,15),item]});
+  await denied(f);assert.equal(f.count(REG),0);
+ }
+ for(const stage of ['structured','free']){const f=fixture({structured:unrelated,free:unrelated,[stage]:[...unrelated,unrelated[0]]});await denied(f);assert.equal(f.count(REG),0)}
+ // A capped page cannot override a short contradictory or malformed page.
+ for(const stage of ['structured','free'])for(const item of [feature(),feature(6),{...unrelated[0],properties:{...p,housenumber:'?'}}]){
+  const f=fixture({structured:unrelated,free:unrelated,[stage]:[item]});await denied(f);assert.equal(f.count(REG),0);
+ }
+});
+await check('R6 capped fallback retains independently complete municipal miss; exact, malformed, conflict, saturation, outage deny',async()=>{
+ for(const registry of [[record()], [record(5,'Тестовий')], [record('?')], [record('')], [record(5,'?')], [record(4,street,'Щербані')], [{...record(4),x:0,y:0}], Array(20).fill(record(6)),[{}],null,new Response(null,{status:503})]){
+  const f=fixture({structured:unrelated,free:unrelated,registry});await denied(f);assert.equal(f.count(REG),1);
+ }
+ const f=fixture({structured:unrelated,free:unrelated,registry:[record(4),record(6)]});assert((await f.call()).body.estimate);assert.equal(f.count(ROAD),2);
+});
+await check('R6 corrected: saturated registry placeholder streets and wrapped/invalid coordinates never trigger routing',async()=>{
+ for(const registry of [[record(5,'невідома')],[record(5,'unknown')],[record(5,'без назви')],[record(5,'не визначено')],[record(0,'Інша вулиця')],[{...record(4),x:394.5356}],[{...record(4),y:409.607}],[{...record(4),x:-325.4644}],[{...record(4),y:-310.393}]]){
+  const f=fixture({structured:unrelated,free:unrelated,registry});await denied(f);assert.equal(f.count(REG),1);assert.equal(f.count(ROAD),0);
+ }
+});
+await check('R6 capped fallback cannot override local target, anchor conflict or failed route',async()=>{
+ for(const rows of [[a,b,row(5,'w1005')],[a,b,row(5,'w1005'),row(5,'w1006',49.609)],[a,b,row(4,'w1009',49.6071)],[a]]){
+  const f=fixture({rows,structured:unrelated,free:unrelated});await denied(f);assert.equal(f.calls.length,0);
+ }
+ for(const opts of [{roads:[6770,7500]},{snap:true},{roads:[new Response(null,{status:503}),6750]}]){
+  const f=fixture({structured:unrelated,free:unrelated,...opts});assert.deepEqual((await f.call()).body,{estimate:null});assert.equal(f.count(ROAD),2);
+ }
+});
+console.log(count+'/'+count+' R4–R6 synthetic neighbor estimate tests passed');
