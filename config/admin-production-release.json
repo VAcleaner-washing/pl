@@ -1,11 +1,11 @@
 {
   "version": "4.3.137",
   "build": 4437,
-  "reviewMode": "4437-address-coverage-r3-estimate-only-local-candidate-pending-independent-review",
+  "reviewMode": "4437-address-coverage-r4-focused-local-candidate-pending-independent-review",
   "baselineApplicationSourceCommit": "371ec57667135131393cf1d3c81e5e97e3cf8ae5",
-  "candidateApplicationCommit": "2ef0869a4c248f0d484a3302ae6cf4729bb785e3",
-  "candidateApplicationTree": "0d771ad927b6284f829f124adbe1e5293f1507a5",
-  "candidateSourceTreeSha256": "72db3167c9a20f92cf5bb6e623421034f80b64010a38b4fdaa3bb28e5716cebb",
+  "candidateApplicationCommit": "2317f65ccd434f693ddcf77f6688d1bd218c482c",
+  "candidateApplicationTree": "75649b4ebdd14905b08ccee41363e8dd72cdcf00",
+  "candidateSourceTreeSha256": "8c26337e07d42e253799a66b95428a1723294887746958cf16f5b0482b5bd494",
   "reviewedCandidateCommit": null,
   "reviewedCandidateTree": null,
   "reviewedSourceTreeSha256": null,
@@ -13,8 +13,8 @@
   "applicationFixes": [
     {
       "path": ".github/workflows/pages.yml",
-      "sha256": "9e66fbbd10e296c1f55844244c73a15a4161452e235af61f3167305ae53e60aa",
-      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
+      "sha256": "90d18dc2c9e1cb58eb878102ad1b1e8acd020c2a2fde00820bd3a5d153421553",
+      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
     },
     {
       "path": "assets/address-autocomplete.js",
@@ -33,18 +33,18 @@
     },
     {
       "path": "assets/booking-hardening-v4144.css",
-      "sha256": "0d4015e464824bbf8b77138164f99306c65a77f5d02c1c395f53c8aed2eab4e3",
-      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
+      "sha256": "8a435d5f0fbbf6882507fd1178bbf1b129fb09ca705200e653c0c0a56fbd3a10",
+      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
     },
     {
       "path": "assets/delivery-page.js",
-      "sha256": "dae3e759cbc99eba3defc9ffc1d919b6e3b22437f08536f21d66baf66a3bf3b7",
-      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
+      "sha256": "60cc1bb94f6790c2d7fc9d928758dde2cd1e6a1d5027a4b1e2e3dac715ad3f05",
+      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
     },
     {
       "path": "assets/public-booking-slots.js",
-      "sha256": "6f896cc48289a078637ff9d909dc5f0167710d552cfc7fc0d521e94436bbe5b0",
-      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
+      "sha256": "b766eab022ae27ab249cd45cfbb0df3659c74a22e8eddd298b26b509d1970706",
+      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
     },
     {
       "path": "assets/site-v400.css",
@@ -53,8 +53,8 @@
     },
     {
       "path": "docs/VAcleaner-SYSTEM-SPEC.md",
-      "sha256": "bc1bd65d17a7ae6da08f8861e17fa7327aaab1bf6aaa811c5ce6a93b684b87d9",
-      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
+      "sha256": "2102ba710676485ff0271cbb661a0228b6fd9f1633c4d4cf6e750a4a737cf1fe",
+      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
     },
     {
       "path": "package.json",
@@ -68,8 +68,8 @@
     },
     {
       "path": "scripts/delivery_zones_qa.py",
-      "sha256": "b0cb53673cf4c1cd533060e939ea36e9fdd5e57a9800f607625bf03b76c710f0",
-      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
+      "sha256": "fb1ed31a7fcac4f7fe3ca4ddeb772ecd17eb8beb12ed2983b34aeb10f3f24bcc",
+      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
     },
     {
       "path": "scripts/generate-osm-address-index.py",
@@ -103,8 +103,8 @@
     },
     {
       "path": "scripts/test-4437-neighbor-estimate.mjs",
-      "sha256": "11f7f8da25fd9fb09c49a4a1cbc39800a029c7900bebc791e4c14299ad579f2c",
-      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
+      "sha256": "3b51b62d87dea5742250bdaadaa01a4c0647ac28fb659266995d4cda6ed0770b",
+      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
     },
     {
       "path": "scripts/test-4437-osm-generator-identity.py",
@@ -118,8 +118,8 @@
     },
     {
       "path": "scripts/test-4437-public-estimate.py",
-      "sha256": "faa83502c8119e15fabaf5d7c9cdf45cceb6ffdfc0d5f8d44f9714501f0d7133",
-      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
+      "sha256": "9903ae2169c3d46aede54c27610cc10d6855a85639570d7efecb63ee31247d29",
+      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
     },
     {
       "path": "scripts/test-admin-address-municipal.mjs",
@@ -152,9 +152,14 @@
       "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
     },
     {
+      "path": "scripts/test-public-seo-audit.mjs",
+      "sha256": "e407907ebf23c461858d934eee79b3135e07607667d3e87df765fa0e88d1575c",
+      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
+    },
+    {
       "path": "supabase/functions/vacleaner-address-v1/index.ts",
-      "sha256": "49128d42c6ac58fadf3a295781c67956ce3e6820e3d23dbefe9cfba74ca4141a",
-      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
+      "sha256": "a159d14dd7c4f9f0c913bf5fc22a0729fb54dc6760c960ed15e78c29f94030ad",
+      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
     },
     {
       "path": "supabase/functions/vacleaner-address-v1/osm-address-index.json",
@@ -173,11 +178,11 @@
     }
   ],
   "artifactFiles": 279,
-  "artifactTreeSha256": "379be7b500876ebf3bda9f4bb01c131df937e2864d12335514fb17f0df264624",
+  "artifactTreeSha256": "938d636c826c3f632b80c6beed7e58c3023c64f46e74b05f1b75a6fac85e506c",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
   "reviewArchiveSha256": null,
   "artifactEvidence": {
-    "provenance": "Exact local normal-path 279-file artifact built twice byte-identically. R2 independent checkpoint remains available. R3 tests mock all address provider, routing and booking requests; no actual customer/production calls or writes.",
+    "provenance": "Local normal-path exact 279-file artifact, manifest byte-identical on rebuild. R3/R2 checkpoints retained. Product application 29b6571; final subsequent changes solely test synchronization in scripts/delivery_zones_qa.py, no product/Edge/Pages delta.",
     "independentSourceReview": {
       "verdict": "PENDING",
       "codeVerdict": "PENDING",
@@ -186,14 +191,14 @@
     "ownerAcceptance": "pending",
     "hostedPullRequestCheck": "not launched",
     "localTests": {
-      "static": "76/76 full canonical groups PASS on exact R3 application 2ef0869; includes 917 build checks, R2 regression, new server 14/14 and helper 18 groups, CI selectors.",
-      "targeted": "Neighbor estimate action reason-gated and read-only; actual retained public OSM control 4/6 with synthetic roads; typed house 5 remains missing; no Google.",
-      "browser": "Admin estimate 8/8 at 320/402/440/1440; public booking 6/6 at 320/402/440 with actual intercepted create pending; /dostavka 8/8 at 320/390/440/1440; viewport 18/18; previous exact public real keyboard 2/2. Linux Chromium143/WPE WebKit26.5; emulated touchscreen/keyboard only. Final rebuild is byte-identical to tested artifact.",
-      "dataScope": "R1 historical 40/40 not repeated. Zayachyi lane 5 remains exact missing; display-only interval from hypothetical/synthetic road response for two actual OSM anchors. No actual source availability or house 5 road proof asserted. All tariffs/booking finance untouched."
+      "static": "76/76 full canonical groups PASS on exact product application 29b6571; final test-only application passed 917 build checks after previous sync, final one-line reset py_compile and direct same-geometry twice false/false/true fresh 3 count PASS.",
+      "targeted": "18/18 address Edge evidence groups incl missing/invalid Photon and 249.999/250/250.001m + integer/fractional 500m boundaries; R2 exact 17/17, independent R3 boundary probe nine checks corrected.",
+      "browser": "Public booking one-tap unoccluded 8/8 Chromium/WPE 320/402/440/1440; full card and text hit tests, keyboard/CTA and actual synthetic pending creates. Public exact keyboard regression 402 both engines PASS before minor latch-bound extension; final focused booking covers keyboard. /dostavka Chromium full four widths+9 viewport PASS; WPE exact staged 320/390 + bounded 440/1440 suffix and 9 viewport PASS, revision/grid races/missing/recovery. Initial WPE pre-submit idle and pre-tap hit timing failures retained; actual cause unconfirmed; final test settled manual/real hit+one submit, last reset direct fresh-frame regression only. Linux emulation, not physical iPhone.",
+      "dataScope": "R1 historical 40/40 not repeated. Zayachyi lane 5 remains exact missing/manual; nearby OSM anchors but route estimates in tests synthetic, no live source or customer query. No Google, paid calls, actual settings or finance mutation."
     }
   },
-  "releaseGatePolicy": "Do not merge/deploy until exact independent CODE/VISUAL APPROVE, physical acceptance where applicable, hosted CI PASS and owner release permission. Compatible address-v1 and booking-v5 R2 parser TS/deploy changes require separately authorized Edge deploys plus normal Pages publication. R3 estimate never authoritative. No SQL or settings/tariff writes.",
+  "releaseGatePolicy": "Do not merge/deploy until exact independent CODE/VISUAL APPROVE, physical acceptance where applicable, hosted CI PASS and owner permission. Compatible R2 booking-v5 parser and R4 address-v1 Edge updates require separately authorized deployment plus normal Pages publication. Estimate remains display-only; no SQL or settings/tariff writes.",
   "privateLabOrR4OriginInstallation": "prohibited",
   "preservedProductDecision": "Two-finger pinch zoom remains blocked as explicitly required by the owner.",
-  "reviewEvidence": "Engineer/coordinator local evidence only. Independent code/visual and owner acceptance PENDING; hosted CI/deploy not launched."
+  "reviewEvidence": "Engineer/coordinator local evidence only, approval PENDING. Initial WPE timing failures disclosed; no claimed root cause or physical acceptance."
 }
