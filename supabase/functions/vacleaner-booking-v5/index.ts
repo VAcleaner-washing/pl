@@ -197,6 +197,13 @@ function selectedExtras(value: unknown, productCode: string, catalog: any) {
   return { items, amount: items.reduce((sum, item) => sum + item.amount, 0) };
 }
 const loyaltyFor = (completed: number) => completed >= 6 ? { level: "VIP", percent: 10 } : completed >= 3 ? { level: "Regular", percent: 5 } : { level: "Start", percent: 0 };
+// Public discount DTO: never spread the internal campaign or referral record.
+const publicPromo = (promo: any, applied?: boolean) => promo ? {
+  valid: promo.valid, code: promo.code, kind: promo.kind, campaignType: promo.campaignType,
+  campaignName: promo.campaignName, discountType: promo.discountType, discountValue: promo.discountValue,
+  reason: promo.reason, applied,
+} : null;
+const publicLoyalty = (loyalty: ReturnType<typeof loyaltyFor>) => ({ level: loyalty.level, percent: loyalty.percent });
 const normalizePromoCode = (value: unknown) => cleanText(value, 32).toUpperCase().replace(/[^A-Z0-9_-]/g, "");
 const GIFT_SCENTS: Record<string, string> = {
   signature_relax: "Signature Relax",
@@ -415,7 +422,7 @@ Deno.serve(async (req: Request) => {
       if (error) throw error; completed = count || 0; lastCompleted = completedRows?.[0]?.return_date || null;
     }
     const loyalty = loyaltyFor(completed);
-    if (body.action === "loyalty_lookup") return json({ loyalty: { ...loyalty, completedOrders: completed } });
+    if (body.action === "loyalty_lookup") return json({ loyalty: publicLoyalty(loyalty) });
 
     const productCode = cleanText(body.productCode, 40), product = catalog.products?.[productCode];
     if (!product || !Object.hasOwn(defaults.products, productCode) || productCode === "puzzi_jimmy_abir" || product.adminOnly === true || (productCode === "puzzi_sc2_abir" && map.catalog?.products?.puzzi_sc2_abir?.adminOnly !== false)) return json({ error: "invalid_product" }, 400);
@@ -460,11 +467,11 @@ Deno.serve(async (req: Request) => {
       deliveryQuote(fulfillmentForEstimate, estimateAddress, body.deliveryAddressVerified === true, body.deliveryRouteKm ?? body.deliveryDistanceKm, deliveryPricing);
     const baseAmount = Math.max(0, rawBase - discount), deliveryAmount = delivery.amount, totalAmount = deliveryAmount === null ? null : baseAmount + selected.amount + deliveryAmount;
     const securityDeposit = depositAmount(productCode, startDate, returnDate, pickupWindow, returnWindow, rules, catalog);
-    const estimate = { ...(useZones ? { deliveryPolicyVersion: 2, deliveryTariffRevision: tariffRevision, subtotalAmount: baseAmount + selected.amount } : {}), rentalDays: days, baseBeforeDiscount: rawBase, baseAmount, extrasAmount: selected.amount, deliveryAmount, deliveryZone: delivery.zone, deliveryDistanceKm: delivery.distanceKm, deliveryExtraKm: delivery.extraKm, deliveryQuoteRequired: delivery.quoteRequired, deliveryQuotePending: delivery.pending, totalAmount, prepaymentAmount: 200, loyaltyDiscountAmount: loyaltyDiscount, promoDiscountAmount: promoDiscount, referralRewardDiscountAmount: referralRewardDiscount, discountAmount: discount, discountSource, promo: promo ? { ...promo, applied: promoApplied } : null, referralReward: referralRewardDiscount && referralReward ? { id: referralReward.id, amount: referralRewardDiscount, expiresAt: referralReward.expires_at, applied: true } : null, depositAmount: securityDeposit, loyalty, hasPuzzi, storyGiftEligible, homeResetGiftIncluded: productCode === "elite", storyGiftChoice: storyMention ? storyGiftChoice : "", storyChemistryFreePortions: storyMention && storyGiftChoice === "chemistry2" ? 2 : 0 };
+    const estimate = { ...(useZones ? { deliveryPolicyVersion: 2, deliveryTariffRevision: tariffRevision, subtotalAmount: baseAmount + selected.amount } : {}), rentalDays: days, baseBeforeDiscount: rawBase, baseAmount, extrasAmount: selected.amount, deliveryAmount, deliveryZone: delivery.zone, deliveryDistanceKm: delivery.distanceKm, deliveryExtraKm: delivery.extraKm, deliveryQuoteRequired: delivery.quoteRequired, deliveryQuotePending: delivery.pending, totalAmount, prepaymentAmount: 200, loyaltyDiscountAmount: loyaltyDiscount, promoDiscountAmount: promoDiscount, referralRewardDiscountAmount: referralRewardDiscount, discountAmount: discount, discountSource, promo: publicPromo(promo, promoApplied), referralReward: referralRewardDiscount && referralReward ? { amount: referralRewardDiscount, applied: true } : null, depositAmount: securityDeposit, loyalty: publicLoyalty(loyalty), hasPuzzi, storyGiftEligible, homeResetGiftIncluded: productCode === "elite", storyGiftChoice: storyMention ? storyGiftChoice : "", storyChemistryFreePortions: storyMention && storyGiftChoice === "chemistry2" ? 2 : 0 };
     if (body.action === "availability" || body.action === "promo_lookup") return json({ ...av, estimate });
     if (body.action !== "create") return json({ error: "invalid_action" }, 400);
     if (storyMention && hasPuzzi && productCode !== "elite" && !storyGiftChoice) return json({ error: "gift_choice_required", estimate }, 400);
-    if (body.promoCode && !promo?.valid) return await committedPublicRequest(db,clientRequestId,phone) ?? json({ error: "invalid_promo", promo: promo || { valid: false, reason: "invalid_code" }, estimate }, 400);
+    if (body.promoCode && !promo?.valid) return await committedPublicRequest(db,clientRequestId,phone) ?? json({ error: "invalid_promo", promo: publicPromo(promo) || { valid: false, reason: "invalid_code" }, estimate }, 400);
     if (!av.available) return await committedPublicRequest(db,clientRequestId,phone) ?? json({ error: "not_available", ...av, estimate }, 409);
 
     const customerName = cleanText(body.customerName, 80), fulfillment = body.fulfillment === "delivery" ? "delivery" : body.fulfillment === "pickup" ? "pickup" : "", address = fulfillment === "delivery" ? cleanText(body.deliveryAddress, 180) : fulfillment === "pickup" ? "Полтава, вул. Європейська, 146Е" : "", addressDetail = fulfillment === "delivery" ? cleanText(body.deliveryAddressDetail, 180) : "";
@@ -534,15 +541,15 @@ Deno.serve(async (req: Request) => {
       const message = String(error?.message || "");
       if (message === "delivery_quote_changed") return json({ error: "delivery_quote_refresh_required" }, 409);
       if (["idempotency_conflict","booking_request_unverified","referral_reward_unavailable"].includes(message)) return json({ error: message }, 409);
-      if (["referral_unavailable","referral_already_used"].includes(message)) return json({ error: message, promo: { ...promo, valid: false, reason: "referral_already_used" } }, 409);
-      if (message === "promo_unavailable") return json({ error: message, promo: { ...promo, valid: false, reason: "used_or_expired" } }, 409);
+      if (["referral_unavailable","referral_already_used"].includes(message)) return json({ error: message, promo: publicPromo({ ...promo, valid: false, reason: "referral_already_used" }) }, 409);
+      if (message === "promo_unavailable") return json({ error: message, promo: publicPromo({ ...promo, valid: false, reason: "used_or_expired" }) }, 409);
       throw error || new Error("insert_failed");
     }
     const booking = created.booking;
     if (booking.public_create_committed !== true) throw new Error("public_create_commit_unverified");
     if (created.idempotent === true) return json({ success: true, bookingCode: booking.booking_code, status: booking.status, idempotent: true }, 200);
     await Promise.allSettled([notifyTelegram(booking), notifyWebPush(db, booking)]);
-    return json({ success: true, bookingCode, status: "pending", estimate, loyalty: { ...loyalty, completedOrders: completed }, promo: estimate.promo, telegramText: `Вітаю! Створив(ла) заявку ${bookingCode} на ${product.label}. Прошу підтвердити дату.` }, 201);
+    return json({ success: true, bookingCode, status: "pending", estimate, loyalty: publicLoyalty(loyalty), promo: estimate.promo, telegramText: `Вітаю! Створив(ла) заявку ${bookingCode} на ${product.label}. Прошу підтвердити дату.` }, 201);
   } catch (error) {
     console.error("vacleaner-booking-v5", error instanceof Error ? error.message : error);
     return json({ error: "service_error" }, 500);

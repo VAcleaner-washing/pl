@@ -14,7 +14,7 @@ const fixture=(adminOnly=false)=>{
  return catalog;
 };
 function database(catalog){
- const tables={vacleaner_settings:[{key:'catalog',value:catalog}],vacleaner_inventory:['puzzi','sc2','abir','jimmy'].map(resource_code=>({resource_code,capacity:1,active:true})),vacleaner_bookings:[],vacleaner_booking_resources:[],vacleaner_customers:[],vacleaner_referral_rewards:[],vacleaner_referral_codes:[],vacleaner_promo_codes:[],vacleaner_campaigns:[],vacleaner_promo_redemptions:[],vacleaner_push_config:[],vacleaner_push_subscriptions:[],admin_users:[{user_id:'owner'}]};
+ const tables={vacleaner_settings:[{key:'catalog',value:catalog}],vacleaner_inventory:['puzzi','sc2','abir','jimmy'].map(resource_code=>({resource_code,capacity:1,active:true})),vacleaner_bookings:[],vacleaner_booking_resources:[],vacleaner_customers:[],vacleaner_referral_rewards:[],vacleaner_referral_codes:[],vacleaner_referral_uses:[],vacleaner_promo_codes:[],vacleaner_campaigns:[],vacleaner_promo_redemptions:[],vacleaner_push_config:[],vacleaner_push_subscriptions:[],admin_users:[{user_id:'owner'}]};
  const db={tables,rpc:async(name,args)=>{
   if(name==='consume_public_endpoint_rate_limit')return{data:true,error:null};
   assert.equal(name,'vacleaner_public_create_atomic');
@@ -36,7 +36,7 @@ function database(catalog){
  db.from=name=>{
   assert.ok(Object.hasOwn(tables,name),name);
   let filters=[],op='select',payload,one=false,executed;
-  const q={select(){return q},ilike(k,v){filters.push(r=>String(r[k]||'').toLowerCase()===String(v).toLowerCase());return q},eq(k,v){filters.push(r=>k==="value"&&typeof r[k]==="object"?JSON.stringify(r[k])===v:r[k]===v);return q},in(k,v){filters.push(r=>v.includes(r[k]));return q},is(k,v){filters.push(r=>(r[k]??null)===v);return q},gte(){return q},lte(){return q},gt(){return q},order(){return q},limit(){return q},insert(v){payload=v;op='insert';return q},update(v){payload=v;op='update';return q},upsert(v){payload=v;op='upsert';return q},delete(){op='delete';return q},single(){one=true;return q},maybeSingle(){one=true;return q},
+  const q={select(){return q},ilike(k,v){filters.push(r=>String(r[k]||'').toLowerCase()===String(v).toLowerCase());return q},eq(k,v){filters.push(r=>k==="value"&&typeof r[k]==="object"?JSON.stringify(r[k])===v:r[k]===v);return q},in(k,v){filters.push(r=>v.includes(r[k]));return q},is(k,v){filters.push(r=>(r[k]??null)===v);return q},gte(){return q},lte(k,v){if(k==="expires_at")filters.push(r=>r[k]<=v);return q},gt(k,v){if(k==="expires_at")filters.push(r=>r[k]>v);return q},order(){return q},limit(){return q},insert(v){payload=v;op='insert';return q},update(v){payload=v;op='update';return q},upsert(v){payload=v;op='upsert';return q},delete(){op='delete';return q},single(){one=true;return q},maybeSingle(){one=true;return q},
    then(resolve,reject){if(!executed)executed=Promise.resolve().then(()=>{
     let rows=tables[name].filter(r=>filters.every(f=>f(r)));
     if(op==='insert'){rows=(Array.isArray(payload)?payload:[payload]).map(v=>({id:crypto.randomUUID(),...structuredClone(v)}));tables[name].push(...rows)}
@@ -274,7 +274,7 @@ for(const ext of ['ts','deploy.js']){
  for(let number=0;number<10;number++){
   const r=await call({action:'loyalty_lookup',customerPhone:phone});
   assert.equal(r.status,200,JSON.stringify(r.body));
-  assert.deepEqual(r.body.loyalty,{level:'Regular',percent:5,completedOrders:4});
+  assert.deepEqual(r.body.loyalty,{level:'Regular',percent:5});
  }
  const throttled=await call({action:'loyalty_lookup',customerPhone:phone});
  assert.equal(throttled.status,429);
@@ -283,7 +283,7 @@ for(const ext of ['ts','deploy.js']){
   const r=await call({...base,action,customerPhone:phone});
   assert.equal(r.status,200);assert.ok(!JSON.stringify(r.body).includes('completedOrders'));
  }
- console.log('PASS '+ext+' no unthrottled exact rental count via availability/promo; legitimate loyalty progress and pricing preserved');
+ console.log('PASS '+ext+' no unthrottled exact rental count via availability/promo; public tier and pricing preserved');
 }
 
 // 4437 R2: actual public create handler keeps parser parity for glued locality
@@ -328,4 +328,55 @@ for(const ext of ['ts','deploy.js']){
   assert.equal(v2Saved.extras.delivery.canonical_address,null);assert.equal(v2Saved.prepayment_paid,false);
  }
  console.log('PASS '+ext+' 4437 R2 glued locality manual create; legacy tariff/settlement and v2 pending snapshot without invented route');
+}
+
+// Astra 01–02: real request handler, both source/deploy variants; private
+// calculation metadata persists solely in the synthetic atomic transaction.
+for(const ext of ['ts','deploy.js']){
+ const db=database(fixture()),call=handler('supabase/functions/vacleaner-booking-v5/index.'+ext,db);
+ const friendPhone='+380000000001',customerPhone='+380000000002',friendCode='VA-FIXTURE';
+ db.tables.vacleaner_referral_codes.push({owner_phone:friendPhone,code:friendCode,active:true});
+ const request={...base,action:'create',customerName:'Fixture',customerPhone,fulfillment:'pickup',privacyAccepted:true,promoCode:friendCode,clientRequestId:crypto.randomUUID()};
+ let capturedBenefit,commitFailure='';
+ const rpc=db.rpc;
+ db.rpc=async(name,args)=>{if(name==='vacleaner_public_create_atomic'){capturedBenefit=structuredClone(args.p_benefit);if(commitFailure)return{error:{message:commitFailure}}}return rpc(name,args)};
+ const assertPrivate=(result)=>{
+  const serialized=JSON.stringify(result.body);
+  for(const forbidden of [friendPhone,customerPhone,'referrerPhone','referrer_phone','owner_phone','completedOrders','completed_orders','promoCodeId','campaignId','private-reward-id','private-campaign-id','private-promo-id','lastCompleted','return_date','expiresAt'])assert.ok(!serialized.includes(forbidden),forbidden+' '+serialized);
+ };
+ for(const action of ['availability','promo_lookup']){
+  const r=await call({...request,action});assert.equal(r.status,200);assertPrivate(r);
+  assert.equal(r.body.estimate.promo.valid,true);assert.equal(r.body.estimate.promo.applied,true);
+  assert.equal(r.body.estimate.discountAmount,100);assert.equal(r.body.estimate.baseAmount,1600);
+ }
+ const inactive=db.tables.vacleaner_referral_codes[0];inactive.active=false;
+ let r=await call(request);assert.equal(r.status,400);assertPrivate(r);assert.equal(r.body.promo.reason,'referral_inactive');inactive.active=true;
+ r=await call({...request,customerPhone:friendPhone});assert.equal(r.status,400);assertPrivate(r);assert.equal(r.body.promo.reason,'self_referral');
+ for(const reason of ['referral_unavailable','referral_already_used','promo_unavailable']){
+  commitFailure=reason;r=await call(request);assert.equal(r.status,409);assertPrivate(r);assert.equal(r.body.promo.valid,false);
+ }
+ commitFailure='';
+ r=await call(request);assert.equal(r.status,201,JSON.stringify(r.body));assertPrivate(r);
+ assert.deepEqual(capturedBenefit,{kind:'friend',code:friendCode,referrerPhone:friendPhone});
+ assert.equal(db.tables.vacleaner_bookings.at(-1).extras.referral_friend.referrer_phone,friendPhone);
+ const retry=await call(request);assert.equal(retry.status,200);assertPrivate(retry);assert.equal(retry.body.idempotent,true);
+ const conflict=await call({...request,customerPhone:friendPhone});assert.equal(conflict.status,409);assertPrivate(conflict);assert.equal(conflict.body.error,'idempotency_conflict');
+ // Owner has four completed rentals and an earned reward; retain stack and
+ // transaction metadata while suppressing exact history and reward ID/date.
+ const rewardDb=database(fixture()),rewardCall=handler('supabase/functions/vacleaner-booking-v5/index.'+ext,rewardDb);
+ for(let i=0;i<4;i++)rewardDb.tables.vacleaner_bookings.push({customer_phone:friendPhone,status:'completed',return_date:'2026-12-15'});
+ rewardDb.tables.vacleaner_referral_rewards.push({id:'private-reward-id',referrer_phone:friendPhone,amount:150,status:'active',expires_at:'2099-01-01T00:00:00Z'});
+ const rewardRpc=rewardDb.rpc;
+ rewardDb.rpc=async(name,args)=>{if(name==='vacleaner_public_create_atomic')capturedBenefit=structuredClone(args.p_benefit);return rewardRpc(name,args)};
+ r=await rewardCall({action:'loyalty_lookup',customerPhone:friendPhone});assert.equal(r.status,200);assertPrivate(r);assert.deepEqual(r.body.loyalty,{level:'Regular',percent:5});
+ r=await rewardCall({...request,promoCode:'',customerPhone:friendPhone,clientRequestId:crypto.randomUUID()});assert.equal(r.status,201,JSON.stringify(r.body));assertPrivate(r);
+ assert.deepEqual(r.body.loyalty,{level:'Regular',percent:5});assert.deepEqual(r.body.estimate.referralReward,{amount:150,applied:true});
+ assert.equal(r.body.estimate.discountAmount,235);assert.deepEqual(capturedBenefit,{kind:'reward',rewardId:'private-reward-id'});
+ assert.equal(rewardDb.tables.vacleaner_bookings.at(-1).extras.loyalty.completed_orders,4);
+ // Normal promos also keep internal UUIDs out of a public response.
+ const promoDb=database(fixture()),promoCall=handler('supabase/functions/vacleaner-booking-v5/index.'+ext,promoDb);
+ promoDb.tables.vacleaner_campaigns.push({id:'private-campaign-id',name:'Public campaign',campaign_type:'quiz',status:'active',discount_type:'percent',discount_value:5,allowed_product_codes:[],allowed_weekdays:[],usage_limit_per_customer:1,usage_limit_total:10000});
+ promoDb.tables.vacleaner_promo_codes.push({id:'private-promo-id',campaign_id:'private-campaign-id',active:true,code:'PUBLIC5',usage_limit:10000});
+ r=await promoCall({...request,action:'promo_lookup',promoCode:'PUBLIC5'});assert.equal(r.status,200);assertPrivate(r);assert.equal(r.body.estimate.promo.discountValue,5);
+ console.log('PASS '+ext+' Astra privacy: valid/invalid referral, atomic error, create/replay/conflict, reward stacking, loyalty and campaign DTOs');
 }

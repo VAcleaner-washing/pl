@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.137
-**Baseline build:** 4437
+**Baseline version:** 4.3.138
+**Baseline build:** 4438
 **Останнє оновлення:** 2027-01-01
 **Власник логіки:** VAcleaner  
 
@@ -1840,6 +1840,12 @@ UI не повинен просто показувати зменшену сум
 Зароблений loyalty tier не повинен залежати від ручного toggle менеджера.
 
 Менеджер не може випадково «вимкнути» вже зароблену клієнтом лояльність.
+
+## DISC-004 — конфіденційність публічних знижок
+
+Без підтвердження володіння номером публічні відповіді booking-v5 віддають лише рівень та відсоток лояльності, необхідні для чинного розрахунку. Точний лічильник завершених оренд, дати та персональний прогрес не повертаються. Публічний інтерфейс показує рівень, знижку та загальні умови програми, без персонального лічильника.
+
+Об’єкти промокодів і referral у відповідях успіху та помилок мають явний перелік дозволених полів для розрахунку й пояснення знижки. Номер власника referral, внутрішні ID кампанії, коду і reward, дата дії персонального reward залишаються лише на сервері. Атомарний запис, правила знижок та історія для авторизованого менеджера не змінюються.
 
 ---
 
@@ -7568,3 +7574,20 @@ Normal Operations на точному candidate запускає `admin_payment_
 - Preserve the exact-address, manual agreement, current v2 tariff and financial contracts. The only behavior change is for the explicit read-only `neighbor_estimate` action. A capped (16-row) ranked Photon page is not evidence that a target building is absent. It may be accepted as non-contradictory evidence for an estimate only when every row in both structured and free results is a genuine, explicitly different, complete building in the requested locality, with a valid positive house number, named non-placeholder street independent of the target name, and bounded coordinates. Any conflicting, partial, malformed, ambiguous or unavailable evidence remains manual.
 - The capped exception additionally requires the independent municipal registry to return a clean miss with interpretable Poltava settlement, street identity, positive house number and in-area coordinates. Reject malformed, placeholder, wrong-locality, out-of-range and out-of-area records. Ordinary exact lookup and uncapped miss behavior remain unchanged. Existing two OSM neighbours, bracketing, road geometry, distance limits, time bounds and estimate-only rules remain mandatory; no calculated target coordinates or automatic tariff/booking confirmation.
 - No changes to UI, published version, booking, finance, settings, tariffs, data or any external paid provider. A synthetic estimate is not proof of live source availability. Targeted regression: capped unrelated results and fail-closed municipal/Photon negative controls, exact lookup and existing response parser. The same independent artifact/source review and hosted CI gate remain required before deploying only the address function. TomTom is not included.
+
+# Change record — v4.3.138 (4438) — public discount privacy
+
+### ADDED
+- DISC-004: explicit public discount/loyalty DTOs and synthetic request-handler controls for both Edge source variants.
+
+### CHANGED
+- Public contact section explains the tier, discount and general thresholds without showing personal rental counts.
+
+### FIXED
+- Removed referrer phone, internal campaign/promo/reward IDs, private reward expiration and exact rental history from public quote, create, lookup and conflict responses.
+
+### PRESERVED
+- Server-only referral/loyalty calculation, transaction metadata, rewards, booking idempotency, authorized manager history, delivery and existing financial rules. No schema or configuration changes beyond release stamping.
+
+### TESTS
+- Actual-handler synthetic TS and deploy.js cases, public contact DTO browser regression, loyalty copy and full static gate. Hosted CI and physical iPhone acceptance remain separate release requirements.

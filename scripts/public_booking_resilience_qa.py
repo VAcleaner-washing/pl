@@ -34,7 +34,7 @@ def route_handler(route):
         except Exception: body={}
         action=body.get('action')
         if action=='loyalty_lookup':
-            route.fulfill(status=200,content_type='application/json',body=json.dumps({'loyalty':{'level':'Start','percent':0,'completedOrders':0}})); return
+            route.fulfill(status=200,content_type='application/json',body=json.dumps({'loyalty':{'level':'Start','percent':0}})); return
         if body.get('productCode')=='sc2':
             route.fulfill(status=200,content_type='application/json',body=json.dumps({'available':True,'remaining':{'sc2':1},'estimate':{'totalAmount':500,'depositAmount':1000,'rentalDays':1}})); return
         payload={'available':False,'remaining':{'puzzi':0},'nextAvailable':{'startDate':'2026-08-08','pickupWindow':'morning','returnDate':'2026-08-09','returnWindow':'morning'},'estimate':{'totalAmount':700,'depositAmount':1000}}
@@ -60,6 +60,36 @@ def main():
         assert consent_page.locator('.vx-marketing-consent input').is_checked() is False, 'Marketing consent must default to unchecked'
         assert 'Отримувати персональні пропозиції та бонуси VAcleaner' in consent_page.locator('.vx-marketing-consent').inner_text()
         consent_page.close()
+
+        # Astra privacy DTO: render tier rules from exact new response shape,
+        # never fake progress when completedOrders is intentionally absent.
+        loyalty_page=browser.new_page(viewport={'width':390,'height':844})
+        tier={'level':'Start','percent':0}
+        def loyalty_route(route):
+            url=route.request.url
+            if url.startswith(BOOKING_API) and (route.request.post_data_json or {}).get('action')=='loyalty_lookup':
+                return route.fulfill(status=200,content_type='application/json',body=json.dumps({'loyalty':tier}))
+            if 'vacleaner-phone-promo-v1' in url:
+                return route.fulfill(status=200,content_type='application/json',body='{"promo":null}')
+            if url.startswith(SETTINGS_API) or url.startswith(BOOKING_API):
+                return route_handler(route)
+            return route.abort()
+        loyalty_page.route('**/*',loyalty_route)
+        loyalty_page.route('https://booking-fixture.invalid/loyalty',lambda route:route.fulfill(status=200,content_type='text/html; charset=utf-8',body=HTML))
+        loyalty_page.goto('https://booking-fixture.invalid/loyalty',wait_until='domcontentloaded')
+        loyalty_page.add_script_tag(path=str(ROOT/'assets/vacleaner-core.js'))
+        loyalty_page.add_script_tag(path=str(ROOT/'assets/public-booking-slots.js'))
+        loyalty_page.evaluate("document.dispatchEvent(new Event('DOMContentLoaded'))")
+        for num,(level,percent,expected) in enumerate([('Start',0,'Start'),('Regular',5,'Regular · −5%'),('VIP',10,'VIP · −10%')]):
+            tier.update(level=level,percent=percent)
+            loyalty_page.locator('input[type=tel]').fill('000000000'+str(num))
+            box=loyalty_page.locator('.public-loyalty-status')
+            box.locator('strong').filter(has_text=expected).wait_for(timeout=5000)
+            label=box.inner_text()
+            assert 'залишилось' not in label and '0 завершених' not in label, label
+        print('PASS Chromium public loyalty tier DTO in mobile contact UI')
+        loyalty_page.close()
+
 
         # Targeted calendar regression runs in its own short-lived page so the
         # existing mutation-plateau resilience scenario stays untouched.
