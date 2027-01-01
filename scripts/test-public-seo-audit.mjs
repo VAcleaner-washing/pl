@@ -122,9 +122,9 @@ async function mapScenario(policy, expected, label, valid=Boolean(policy), unava
   const form={hidden:true,closest(selector){if(selector!=='.delivery-pricing-grid')throw Error('Wrong pricing container');return pricing},elements:{address:{addEventListener(){}}},addEventListener(){}};
   const map={hidden:true}, status={dataset:{}}, rows=[];
   const node=tag=>({tag,dataset:{},children:[],append(...children){this.children.push(...children);}});
-  const table={hidden:true,tBodies:[{insertRow(){const cells=[];rows.push(cells);return {dataset:{},cells,append(cell){cells.push(cell);},insertCell(){const cell=node('td');cells.push(cell);return cell;}};}}]};
+  const table={hidden:true,tBodies:[{replaceChildren(){rows.length=0;},insertRow(){const cells=[];rows.push(cells);return {dataset:{},cells,append(cell){cells.push(cell);},insertCell(){const cell=node('td');cells.push(cell);return cell;}};}}]};
   const dom={'#delivery-check':form,'#delivery-check-status':status,'#delivery-zone-grid':table,'#delivery-map':map};
-  runInNewContext(mapScript,{document:{querySelector:id=>dom[id],createElement:node},fetch:async()=>{if(unavailable)throw Error('offline');return {ok:true,json:async()=>({deliveryPolicy:policy})}},AbortController});
+  runInNewContext(mapScript,{document:{querySelector:id=>dom[id],createElement:node},fetch:async()=>{if(unavailable)throw Error('offline');return {ok:true,json:async()=>({deliveryPolicy:policy})}},AbortController,setTimeout,clearTimeout});
   await new Promise(resolve=>setImmediate(resolve));
   check(!map.hidden===expected && !table.hidden===valid && !form.hidden===valid && !pricing.hidden===valid && (valid?rows.length===6:rows.length===0),label);
   if(valid)check(rows.slice(0,5).every(row=>row.length===3&&row[0].scope==='row'&&row[0].children.length===2)&&rows[5].length===2&&rows[5][1].colSpan===2,label+' semantic zone/price rows');

@@ -8,17 +8,17 @@ const root=process.argv[2]||process.cwd();
 const js=fs.readFileSync(root+'/assets/address-autocomplete.js','utf8');
 const ts=stripTypeScriptTypes(fs.readFileSync(root+'/supabase/functions/vacleaner-address-v1/index.ts','utf8').replace(/^import[^\n]+\n/gm,''),{mode:'transform'});
 const take=(source,a,b)=>{const start=source.indexOf(a),end=source.indexOf(b,start);assert(start>=0&&end>start);return source.slice(start,end)};
-let handler,registry=[],photon=[],offline=false,providerCalls=[];
+let handler,registry=[],photon=[],offline=false,providerCalls=[],photonDelay=0;
 vm.runInNewContext(ts,{localAddressIndex:{rows:[['Полтава','вулиця Прикладна','25',49.58,34.55,'fixture'],['Полтава','провулок Прикладна','27',49.58,34.55,'fixture2'],['Полтава','вулиця Гулака-Артемовського','9101',49.58,34.55,'fixture3'],['Полтава','провулок Гулака-Артемовського','9102',49.58,34.55,'fixture4'],['Розсошенці','вулиця Гулака-Контрольна','9103',49.55,34.51,'fixture5']],radiusKm:20},Deno:{env:{get:()=> 'fixture'},serve:fn=>{handler=fn}},createClient:()=>{throw Error('unexpected auth/db call')},Request,Response,URL,AbortController,setTimeout,clearTimeout,console,fetch:async url=>{
  const u=new URL(url);providerCalls.push(u);
  if(u.hostname==='mbk.rada-poltava.gov.ua')return offline?Response.json({}, {status:503}):Response.json({data:registry});
- if(u.hostname==='photon.komoot.io')return Response.json({features:photon});
+ if(u.hostname==='photon.komoot.io'){if(photonDelay)await new Promise(r=>setTimeout(r,photonDelay));return Response.json({features:photon})}
  throw Error('unexpected provider');
 }});
 const addr=(street='вулиця Прикладна',house='30',x=34.55,y=49.58)=>({text:`Полтава, ${street}, ${house}`,x,y});
 const feature=(settlement='Полтава',street='вулиця Прикладна',house='30')=>({geometry:{coordinates:[34.55,49.58]},properties:{osm_key:'building',osm_value:'yes',street,housenumber:house,city:settlement}});
 const registryCalls=()=>providerCalls.filter(u=>u.hostname==='mbk.rada-poltava.gov.ua');
-const reset=()=>{registry=[];photon=[];offline=false;providerCalls=[]};
+const reset=()=>{registry=[];photon=[];offline=false;providerCalls=[];photonDelay=0};
 async function run(q,mode='admin',overrideFetch){
  const input={value:q,isConnected:true};const ctx={mode,input,abort:null};let rendered=[],status=[],requests=[],timers=[];
  const sandbox={console,AbortController,document:{activeElement:input},ENDPOINT:'https://fixture.invalid',APIKEY:'fixture',
@@ -113,7 +113,7 @@ function choose(q,detail,item,mode='admin'){
  const ctx={mode,input,details,items:[item],abort:null,quoteAbort:null};
  const statuses=[],quotes=[],events=[];
  const sandbox={DETAILS_SEPARATOR:' · ',clearTimeout(){},Event:class{},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail}},
-   document:{dispatchEvent:e=>events.push(e)},setInputValue:(input,value)=>{input.value=value},closeList:c=>{c.items=[]},setStatus:(_ctx,type,message)=>statuses.push({type,message}),hydrateDistanceQuote:(_ctx,i)=>quotes.push(i)};
+   document:{dispatchEvent:e=>events.push(e)},setInputValue:(input,value)=>{input.value=value},closeList:c=>{c.items=[]},setStatus:(_ctx,type,message)=>statuses.push({type,message}),hydrateDistanceQuote:(_ctx,i)=>quotes.push(i),syncPublicAddressKeyboard(){} };
  vm.createContext(sandbox);vm.runInContext(take(js,'function splitStored(','// Parse only an explicit settlement.')+take(js,'function selectItem(','function setActive('),sandbox);
  sandbox.selectItem(ctx,0);
  return {input,details,ctx,quotes,events,statuses,stored:sandbox.compose(ctx),parts:JSON.parse(JSON.stringify(sandbox.addressParts(ctx)))};
@@ -179,5 +179,27 @@ await check('selecting street prefix clears prior verified metadata and never st
  assert.equal(result.input.value,'Полтава, вулиця Гулака-Артемовського ');
  assert.equal(result.input.dataset.vacAddressSelected,undefined);
  assert.equal(result.quotes.length,0);assert.equal(result.ctx.selected,'');
+});
+await check('municipal street types stripped at the end and glued abbreviations',async()=>{
+ for(const q of ['Прикладна вулиця 30','вул.Прикладна 30']){
+  reset();registry=[addr('вулиця Прикладна','30')];const a=await run(q,'calculator');
+  assert(exact(a.rendered[0]));assert.equal(registryCalls()[0].searchParams.get('key'),'Полтава, Прикладна, 30');
+ }
+});
+await check('old city street names and abbreviations produce exact canonical choices only',async()=>{
+ for(const [query,canonical] of [['Зигіна','Капітана Володимира Кісельова'],['Кондратенка','Вокзальна'],['В. Івасюка','Володимира Івасюка'],['Небесної стоні','Небесної Сотні'],['Бідного','Олександра Бідного']]){
+  reset();registry=[addr(canonical,'9100'),addr(canonical,'9101')];const a=await run(query+' 9100','calculator');
+  assert.equal(a.rendered.length,1,query);assert.equal(a.rendered[0].street,canonical);assert.equal(a.rendered[0].houseNumber,'9100');assert.equal(registryCalls()[0].searchParams.get('key'),'Полтава, '+canonical+', 9100');
+ }
+});
+await check('city alias cannot match unrelated similarly named suburb and village prefix is parsed',async()=>{
+ photon=[feature('Розсошенці','вулиця Капітана Володимира Кісельова','9100')];const a=await run('с.Розсошенці, Зигіна 9100','calculator');assert.equal(a.rendered.length,0);
+ reset();photon=[feature('Розсошенці','вулиця Прикладна','9100')];const b=await run('с.Розсошенці, Прикладна 9100','calculator');assert.equal(b.rendered[0].settlement,'Розсошенці');assert.equal(b.rendered[0].houseNumber,'9100');
+});
+await check('type-free registry row cannot verify street versus lane when both exist',async()=>{
+ registry=[addr('Гулака-Артемовського','9100')];const a=await run('пров. Гулака-Артемовського 9100','calculator');assert.equal(a.rendered.length,0);
+});
+await check('slow primary starts one official exact fallback concurrently, no duplicate request',async()=>{
+ photonDelay=600;registry=[addr('вулиця Прикладна','30')];const a=await run('Полтава, Прикладна вулиця 30','calculator');assert(exact(a.rendered[0]));assert.equal(registryCalls().length,1);assert.equal(providerCalls[0].hostname,'photon.komoot.io');
 });
 console.log(count+'/'+(count+failed)+' passed');if(failed)process.exitCode=1;

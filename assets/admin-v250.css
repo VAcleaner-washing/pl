@@ -7689,10 +7689,18 @@ html.keyboard-open #layer .modal .admin-screen-back{top:10px}
 .delivery-quick-result{border:1px solid rgba(214,164,95,.20);border-radius:16px;background:#11191d;padding:15px;min-height:70px;display:grid;gap:14px}
 .delivery-quick-result[data-state=pending]{border-color:rgba(214,164,95,.42);color:#f1cb82}
 .delivery-quick-result[data-state=confirmed]{border-color:rgba(113,199,159,.38)}
+.delivery-quick-result[data-state=estimate_only]{border-color:rgba(214,164,95,.42)}
+.delivery-quick-estimate-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;color:#f1cb82;font-size:12px}
+.delivery-quick-estimate-head>strong{letter-spacing:.055em}
+.delivery-quick-result[data-state=estimate_only] .delivery-quick-prices section>strong{white-space:normal;overflow-wrap:anywhere;font-size:clamp(17px,4.8vw,21px);line-height:1.25}
+.delivery-quick-estimate-note{margin:0;font-size:12px;line-height:1.5;color:#f1cb82}
+
 .delivery-quick-result-message{font-size:14px;line-height:1.5;margin:0;color:var(--muted)}
 .delivery-quick-result[data-state=pending] .delivery-quick-result-message{color:#f1cb82}
 .delivery-quick-route{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 10px;font-size:12px;color:#aeb5b6}
 .delivery-quick-route>span{color:#71c79f;font-weight:600}
+.delivery-quick-confirmed-address{display:grid;gap:5px;margin:0;padding:10px 12px;color:#e7e2d9;border:1px solid rgba(113,199,159,.18);border-radius:10px;background:#0e171a;min-width:0;font-size:13px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+.delivery-quick-confirmed-address small{color:#aeb5b6;font-size:11px;letter-spacing:.02em}
 .delivery-quick-prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .delivery-quick-prices section{display:grid;align-content:start;gap:7px;padding:12px 10px;background:#0c1417;border:1px solid rgba(255,255,255,.06);border-radius:12px;min-width:0}
 .delivery-quick-prices section>span{color:#bfc8c8;font-size:12px;line-height:1.35;min-height:2.7em}

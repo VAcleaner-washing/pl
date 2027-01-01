@@ -102,7 +102,7 @@ function normalizeDeliveryPricing(value: unknown) {
   return {local,zones:validZones,maxRouteKm,distanceBasis:'route_one_way',localSettlements:Array.isArray(defaultDeliveryPricing.localSettlements)?[...defaultDeliveryPricing.localSettlements]:["Полтава","Розсошенці","Щербані","Горбанівка"],outsideZone:'agreement',fuel:{petrolPerL:Number(fuelSource.petrolPerL??defaultDeliveryPricing.fuel?.petrolPerL??83)||83,lpgPerL:Number(fuelSource.lpgPerL??defaultDeliveryPricing.fuel?.lpgPerL??45)||45,consumptionL100:Number(fuelSource.consumptionL100??defaultDeliveryPricing.fuel?.consumptionL100??7)||7,tripMultiplier:4}};
 }
 function normalizeSettlement(value: unknown) {
-  const key=String(value||"").normalize("NFKC").trim().toLocaleLowerCase("uk-UA").replace(/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu,"").replace(/[’ʼ`]/gu,"'").replace(/\s+/g," ").trim();
+  const key=String(value||"").normalize("NFKC").trim().toLocaleLowerCase("uk-UA").replace(/^(?:(?:місто|село|селище|смт)\s+|(?:смт\.|[мс]\.)\s*)/iu,"").replace(/[’ʼ`]/gu,"'").replace(/\s+/g," ").trim();
   const aliases: Record<string,string>={poltava:"полтава",rozsoshentsi:"розсошенці",shcherbani:"щербані",horbanivka:"горбанівка"};
   return Object.hasOwn(aliases,key)?aliases[key]:key;
 }
@@ -110,7 +110,7 @@ function normalizeSettlement(value: unknown) {
 // Keep this pure parser in sync across the autocomplete and booking Edge contract.
 function parseDeliveryAddress(value:unknown) {
   const raw=String(value||"").split(" · ")[0].trim().replace(/\s+/g," ");
-  const localityPrefix=/^(?:місто|село|селище|смт\.?|[мс]\.)\s+/iu;
+  const localityPrefix=/^(?:(?:місто|село|селище|смт)\s+|(?:смт\.|[мс]\.)\s*)/iu;
   const streetPrefix=/^(?:вулиця|вул\.?|улица|ул\.?|провулок|пров\.?|переулок|пер\.?|проспект|просп\.?|бульвар|бул\.?|шосе|площа|майдан|набережна|узвіз|алея)\s+/iu;
   const housePattern=/^(.*?)[,\s]+(\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?)$/u;
   const houseOnly=/^\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?$/u;

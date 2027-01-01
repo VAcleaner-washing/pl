@@ -352,6 +352,10 @@ footer.v4-footer .footer-bottom{display:flex;max-width:1280px;margin:0 auto!impo
 #delivery-check-status{min-width:0;margin:12px 0 0;padding:12px 14px;border:1px solid #e2d7c6;border-radius:12px;background:#f3ece0;color:#6c5331;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
 #delivery-check-status:empty{display:none}
 #delivery-check-status[data-state="loading"]{color:#655a49}
+#delivery-check-status[data-state="estimate_only"]{display:grid;gap:5px;border-color:#bc914d;background:#fff7e5;color:#78551b}
+#delivery-check-status[data-state="estimate_only"] strong{grid-column:1;grid-row:auto;text-align:left;font-size:clamp(22px,3vw,27px)}
+#delivery-check-status .delivery-estimate-title{font-size:12px;font-weight:750;letter-spacing:.035em}
+#delivery-check-status .delivery-estimate-detail,#delivery-check-status .delivery-estimate-note{font-size:12px;line-height:1.4}
 #delivery-check-status[data-state="confirmed"]{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;align-items:center;padding:11px 12px;border-color:var(--delivery-zone-ink);background:var(--delivery-zone-bg);color:var(--delivery-zone-ink)}
 #delivery-check-status .delivery-result-zone{grid-column:1;grid-row:1;font-size:12px;font-weight:650;color:inherit;line-height:1.4}
 #delivery-check-status strong{grid-row:1 / 3;grid-column:2;text-align:right;color:inherit;font-size:clamp(23px,3vw,30px);font-weight:680;line-height:1.16;font-variant-numeric:tabular-nums}
@@ -428,4 +432,19 @@ main:has(.delivery-hero)>.v4-bridge{margin-top:24px;margin-bottom:36px}
   /* The legacy fallback has an important mobile heading size. Keep the approved narrow layout in either CSS bundle. */
   .home-v21 .v21-hero h1{font-size:clamp(36px,12vw,42px)!important}
   main:has(.delivery-hero) .v4-service-grid article h2{font-size:21px;text-wrap:balance}
+}
+
+/* Delivery: keep the floating CTA plate opaque over the map and page content. */
+@media(max-width:620px){
+  main:has(.delivery-zone-guide){padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  main:has(.delivery-zone-guide)>.mobile-booking{
+    padding:5px;
+    background:#111315;
+    border:1px solid #393631;
+    border-radius:14px;
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+    box-shadow:0 8px 24px rgba(0,0,0,.24);
+  }
+  main:has(.delivery-zone-guide)>.mobile-booking a{box-shadow:none}
 }

@@ -285,3 +285,47 @@ for(const ext of ['ts','deploy.js']){
  }
  console.log('PASS '+ext+' no unthrottled exact rental count via availability/promo; legitimate loyalty progress and pricing preserved');
 }
+
+// 4437 R2: actual public create handler keeps parser parity for glued locality
+// prefixes, including the pending v2 quote and legacy tariff branches. Only
+// synthetic addresses and in-memory DB/route fixtures; fetch is prohibited.
+for(const ext of ['ts','deploy.js']){
+ const file='supabase/functions/vacleaner-booking-v5/index.'+ext;
+ const revision='2026-12-30T00:00:00Z';
+ const local=Number(config.DEFAULT_DELIVERY_PRICING.local);
+ for(const [address,settlement,legacyAmount] of [
+  ['м.Полтава вул. Тестова 9123','Полтава',local],
+  ['с.Розсошенці, вул. Тестова 9123','Розсошенці',local],
+  ['с.Тестове, пров. Вигаданий 9123','Тестове',0],
+  ['вул. Тестова 9123','',0],
+ ]){
+  const payload={...base,fulfillment:'delivery',deliveryAddress:address,deliveryAddressVerified:false};
+  const create={...payload,action:'create',customerName:'Synthetic Fixture',customerPhone:'0500000010',privacyAccepted:true,clientRequestId:crypto.randomUUID()};
+  const legacyDb=database(fixture()),legacy=handler(file,legacyDb);
+  const legacyEstimate=await legacy(payload);
+  assert.equal(legacyEstimate.status,200);assert.equal(legacyEstimate.body.estimate.deliveryAmount,legacyAmount,address);
+  assert.equal(legacyEstimate.body.estimate.deliveryQuoteRequired,legacyAmount===0,address);
+  const legacyCreated=await legacy(create);
+  assert.equal(legacyCreated.status,201,JSON.stringify(legacyCreated.body));
+  const legacySaved=legacyDb.tables.vacleaner_bookings[0];
+  assert.equal(legacySaved.fulfillment_address,address);assert.equal(legacySaved.delivery_amount,legacyAmount);
+  assert.equal(legacySaved.extras.delivery.settlement,settlement,address);
+  assert.equal(legacySaved.extras.delivery.verified,false);assert.equal(legacySaved.extras.delivery.quote_required,legacyAmount===0);
+  const v2Db=database(fixture());
+  v2Db.tables.vacleaner_settings.push({key:'delivery_fee',value:{...structuredClone(config.DEFAULT_DELIVERY_PRICING),deliveryZonesV2:structuredClone(config.VACLEANER_CONFIG.deliveryZonesV2)},updated_at:revision});
+  const resolved=[];
+  const v2=handler(file,v2Db,{deliveryTestMode:true,resolveRoute:async(_url,_key,value)=>{resolved.push(value);return null}});
+  const v2Estimate=await v2(payload);
+  assert.equal(v2Estimate.status,200);assert.equal(v2Estimate.body.estimate.deliveryAmount,null,address);
+  assert.equal(v2Estimate.body.estimate.deliveryQuoteRequired,true);assert.equal(v2Estimate.body.estimate.totalAmount,null);
+  const v2Created=await v2({...create,deliveryQuoteAcceptance:{policyVersion:2,address,amount:null,revision}});
+  assert.equal(v2Created.status,201,JSON.stringify(v2Created.body));
+  const v2Saved=v2Db.tables.vacleaner_bookings[0];
+  assert.deepEqual(resolved,[address,address]);assert.equal(v2Saved.fulfillment_address,address);
+  assert.equal(v2Saved.extras.delivery.settlement,settlement,address);assert.equal(v2Saved.extras.delivery.tariff_version,2);
+  assert.equal(v2Saved.extras.delivery.quote_required,true);assert.equal(v2Saved.extras.delivery.verified,false);
+  assert.equal(v2Saved.extras.delivery.quote_route,null);assert.equal(v2Saved.extras.delivery.route_km,null);
+  assert.equal(v2Saved.extras.delivery.canonical_address,null);assert.equal(v2Saved.prepayment_paid,false);
+ }
+ console.log('PASS '+ext+' 4437 R2 glued locality manual create; legacy tariff/settlement and v2 pending snapshot without invented route');
+}

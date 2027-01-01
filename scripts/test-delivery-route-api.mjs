@@ -60,13 +60,14 @@ console.log('PASS dedicated address endpoint: structured exact lookup, bounded f
 
 const authSearch=(body,token=actor)=>addressHandler(new Request('https://fixture.invalid',{method:'POST',headers:{Authorization:`Bearer ${token}`},body:JSON.stringify(body)}));
 const optIn={...target,municipalFallback:true,houseNumber:'7a',street:'Вул. Тестова',q:'ignored',customer_name:'DO_NOT_SEND',customer_phone:'DO_NOT_SEND',detail:'DO_NOT_SEND'};
-fixture='municipal';municipalFixture=[{text:'Полтава, Тестова, 7-А',x:34.55,y:49.58}];requests=[];
+fixture='municipal';municipalFixture=[{text:'Полтава, вулиця Тестова, 7-А',x:34.55,y:49.58}];requests=[];
 const denied=await search(optIn);assert.equal(denied.status,401);assert.equal(requests.length,0);
 const forbidden=await authSearch(optIn,'not-admin');assert.equal(forbidden.status,403);assert.equal(requests.length,0);
 const recovered=await (await authSearch(optIn)).json();assert.equal(recovered.suggestions.length,1);assert.equal(recovered.suggestions[0].provider,'poltava_municipal_registry');assert.equal(recovered.suggestions[0].houseNumber,'7-А');assert.equal(recovered.providerUnavailable,false);
 const registry=requests.filter(u=>u.hostname==='mbk.rada-poltava.gov.ua');assert.equal(registry.length,1);assert.equal(registry[0].searchParams.get('key'),'Полтава, Тестова, 7а');assert(!registry[0].href.includes('DO_NOT_SEND'));
 requests=[];municipalFixture=[{text:'Полтава, Тестова, 7',x:34.55,y:49.58},{text:'Полтава, Тестова, 70А',x:34.55,y:49.58},{text:'Полтава, Провулок Тестова, 7А',x:34.55,y:49.58},{text:'Щербані, Тестова, 7А',x:34.55,y:49.58},{text:'Полтава, Тестова, 7А',x:null,y:null}];const miss=await (await authSearch(optIn)).json();assert.equal(miss.suggestions.length,0);assert.equal(miss.providerUnavailable,false);
-municipalFixture=[{text:'Полтава, Тестова, 7А',x:34.55,y:49.58},{text:'Полтава, Тестова, 7А',x:34.551,y:49.581}];assert.equal((await (await authSearch(optIn)).json()).suggestions.length,2,'ambiguous registry coordinates remain distinct and client rejects them');
+municipalFixture=[{text:'Полтава, вулиця Тестова, 7А',x:34.55,y:49.58},{text:'Полтава, вулиця Тестова, 7А',x:34.551,y:49.581}];assert.equal((await (await authSearch(optIn)).json()).suggestions.length,2,'ambiguous registry coordinates remain distinct and client rejects them');
+municipalFixture=[{text:'Полтава, Тестова, 7А',x:34.55,y:49.58}];assert.equal((await (await authSearch(optIn)).json()).suggestions.length,0,'untyped registry row cannot establish explicit street type without local catalogue evidence');
 fixture='municipal-offline';assert.equal((await (await authSearch(optIn)).json()).providerUnavailable,true);
 fixture='municipal';requests=[];await authSearch({...optIn,settlement:'Щербані'});assert(!requests.some(u=>u.hostname==='mbk.rada-poltava.gov.ua'));
 fixture='structured';requests=[];await authSearch({...target,municipalFallback:true});assert.equal(requests.length,1);assert(!requests.some(u=>u.hostname==='mbk.rada-poltava.gov.ua'));
@@ -74,7 +75,7 @@ fixture='municipal';requests=[];await search(target);assert(!requests.some(u=>u.
 console.log('PASS municipal fallback: auth, exact house/suffix, no personal fields, misses, ambiguity, outage, city-only, primary-first, legacy compatibility');
 
 const publicSearch=(q,extra={},origin='https://vacleaner.pp.ua')=>addressHandler(new Request('https://fixture.invalid',{method:'POST',headers:{Origin:origin},body:JSON.stringify({q,publicLookup:true,...extra})}));
-fixture='municipal';municipalFixture=[{text:'Полтава, Тестова, 7-А',x:34.55,y:49.58}];requests=[];
+fixture='municipal';municipalFixture=[{text:'Полтава, вулиця Тестова, 7-А',x:34.55,y:49.58}];requests=[];
 const publicResult=await (await publicSearch('Полтава, вул. Тестова 7a',{customerName:'DO_NOT_SEND',customerPhone:'DO_NOT_SEND',addressDetail:'DO_NOT_SEND'})).json();
 assert.equal(publicResult.suggestions[0].provider,'poltava_municipal_registry');assert.equal(publicResult.suggestions[0].houseNumber,'7-А');
 const publicRegistryCalls=requests.filter(u=>u.hostname==='mbk.rada-poltava.gov.ua');assert.equal(publicRegistryCalls.length,1);assert.equal(publicRegistryCalls[0].searchParams.get('key'),'Полтава, Тестова, 7а');assert(!publicRegistryCalls[0].href.includes('DO_NOT_SEND'));

@@ -1,308 +1,210 @@
 {
-  "version": "4.3.136",
-  "build": 4436,
-  "reviewMode": "4436-combined-admin-r3-public-r6-test-contract-r8-approved",
-  "baselineApplicationSourceCommit": "968b7f91ac40040ea16348256837b26c9a099b0e",
-  "candidateApplicationCommit": "c94d3acebc9b0d9634933598476ff47cef8452f9",
-  "candidateApplicationTree": "47dd87443b9538dd62155176f4c58d630a4024e6",
-  "candidateSourceTreeSha256": "d84697d596516d200e3a65e5dfd291b29fef999e5f610481ed3187440c56d8a1",
-  "reviewedCandidateCommit": "c94d3acebc9b0d9634933598476ff47cef8452f9",
-  "reviewedCandidateTree": "47dd87443b9538dd62155176f4c58d630a4024e6",
-  "reviewedSourceTreeSha256": "d84697d596516d200e3a65e5dfd291b29fef999e5f610481ed3187440c56d8a1",
-  "candidatePullRequest": 181,
+  "version": "4.3.137",
+  "build": 4437,
+  "reviewMode": "4437-address-coverage-r5-exact-physical-iphone-cta-approved",
+  "baselineApplicationSourceCommit": "371ec57667135131393cf1d3c81e5e97e3cf8ae5",
+  "candidateApplicationCommit": "9f3825ac7375ddb4b0305638956aa9e92a929313",
+  "candidateApplicationTree": "6fe04ab1903372752c49446b5573582d31dba685",
+  "candidateSourceTreeSha256": "588237a36419776a7b85f08fff04f96c5e678e599797bb7cd710a53bce022a03",
+  "reviewedCandidateCommit": "9f3825ac7375ddb4b0305638956aa9e92a929313",
+  "reviewedCandidateTree": "6fe04ab1903372752c49446b5573582d31dba685",
+  "reviewedSourceTreeSha256": "588237a36419776a7b85f08fff04f96c5e678e599797bb7cd710a53bce022a03",
+  "candidatePullRequest": 182,
   "applicationFixes": [
     {
+      "path": ".github/workflows/pages.yml",
+      "sha256": "90d18dc2c9e1cb58eb878102ad1b1e8acd020c2a2fde00820bd3a5d153421553",
+      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
+    },
+    {
       "path": "assets/address-autocomplete.js",
-      "sha256": "b2b83c44cee81574bc917a401abb0a539fdd351d5af6a58c8abc270dc73d79b1",
-      "reason": "Public R5 contact CTA, promo status and keyboard stability, reviewed runtime delta; deterministic held-response regression in existing browser jobs."
-    },
-    {
-      "path": "assets/address-autocomplete.css",
-      "sha256": "a4573d32180ff0a112ba37eb64360939438e567cb479208740cf706b5d9bb632",
-      "reason": "Public R5 contact CTA, promo status and keyboard stability, reviewed runtime delta; deterministic held-response regression in existing browser jobs."
-    },
-    {
-      "path": "assets/admin-v250.js",
-      "sha256": "92c340d5b1bd5262bf65cfbc6259bcaee95a7f091448141aefe5f222229041c6",
-      "reason": "Manager address status, shared read-only delivery quote, keyboard recovery/view isolation, focused regression gate and standard release stamps only"
+      "sha256": "1d783e17874fa3a3002956008cec908bf6ead74e09aebd1e6d17e5931097bf7d",
+      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
     },
     {
       "path": "assets/admin-v250.css",
-      "sha256": "659df6b2fd084c08011f6c6b5f07347efecc897598cea720517312b957e155dc",
-      "reason": "Manager address status, shared read-only delivery quote, keyboard recovery/view isolation, focused regression gate and standard release stamps only"
+      "sha256": "7cf736e2650ae240dbc0f22f7cd13dc2a9845ea8761a18ab2365fbbc8d6b9e8e",
+      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
     },
     {
-      "path": "sandbox/forms.js",
-      "sha256": "7fe0c031a65d50e9e2660d6401847d74810885f7b389a98e4d45c2e7fe1cf97b",
-      "reason": "Manager address status, shared read-only delivery quote, keyboard recovery/view isolation, focused regression gate and standard release stamps only"
-    },
-    {
-      "path": "scripts/admin_ui_feedback_qa.py",
-      "sha256": "52cd3672af8a01a9388c3c084f2d688e1813b419513e8a56c18cc54b55b9756d",
-      "reason": "Manager address status, shared read-only delivery quote, keyboard recovery/view isolation, focused regression gate and standard release stamps only"
-    },
-    {
-      "path": "scripts/test-admin-ui-feedback.mjs",
-      "sha256": "87ed5b41abc8e9b3a090371562a6634c9e61e0ce0ea005a8782d8c514aca2503",
-      "reason": "Manager address status, shared read-only delivery quote, keyboard recovery/view isolation, focused regression gate and standard release stamps only"
-    },
-    {
-      "path": "scripts/admin_quick_delivery_quote_qa.py",
-      "sha256": "3033e79be82e58e428219771803cbd3099ef2b6bf1f846f3e60c63b6aa75cc3a",
-      "reason": "Manager address status, shared read-only delivery quote, keyboard recovery/view isolation, focused regression gate and standard release stamps only"
-    },
-    {
-      "path": ".github/workflows/pages.yml",
-      "sha256": "bf520587d319a4d3b55b16256c03a85731f76bfbe21a93adc0439dd982915a7c",
-      "reason": "Public R5 contact CTA, promo status and keyboard stability, reviewed runtime delta; deterministic held-response regression in existing browser jobs."
-    },
-    {
-      "path": "assets/admin-v430.css",
-      "sha256": "92124b758c0beda3062ac0532f933c274f0e9bfb8ccb731fd023c450ae136401",
-      "reason": "R2 CSS architecture ownership tokens with unchanged defaults and specification; no additional priority overrides"
-    },
-    {
-      "path": "sandbox/forms.css",
-      "sha256": "38ae8d5597faeea790cefb94150786775e6caaac2bf93b52b01835e6fba06263",
-      "reason": "R2 CSS architecture ownership tokens with unchanged defaults and specification; no additional priority overrides"
-    },
-    {
-      "path": "sandbox/ui.css",
-      "sha256": "609f5d6466fe268fa8406324735ca517272231af49fa3e38d6b16523793cff52",
-      "reason": "R2 CSS architecture ownership tokens with unchanged defaults and specification; no additional priority overrides"
-    },
-    {
-      "path": "docs/VAcleaner-SYSTEM-SPEC.md",
-      "sha256": "96b8baf4057caa5e591330911cc25b9c3f465730ed99565db8d7bfdeaa227fd8",
-      "reason": "R2 CSS architecture ownership tokens with unchanged defaults and specification; no additional priority overrides"
-    },
-    {
-      "path": "scripts/desktop_shell_qa.py",
-      "sha256": "612804fcbf4ffa4688de24d70a41ea1e71f8bc8139b062707556478cff596290",
-      "reason": "R3 actual desktop keyboard and compact standalone More acceptance; preserve existing requirements, add calculator targets"
-    },
-    {
-      "path": "scripts/mobile_forms_qa.py",
-      "sha256": "0e2487679462ad8493720112bc9234db8289ef6e06c0656b012cdecd7118f485",
-      "reason": "R3 actual desktop keyboard and compact standalone More acceptance; preserve existing requirements, add calculator targets"
+      "path": "assets/admin-v250.js",
+      "sha256": "498c99302e4f5e3e67127af809a635bf2ad9b4809d49098afee1fb6a5ff9a6c6",
+      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
     },
     {
       "path": "assets/booking-hardening-v4144.css",
-      "sha256": "48f54bca3656a724b986288c406f3d9d95288cbd164350086ac364a7cacb775d",
-      "reason": "R6 iPhone feedback: entire promo disclosure is one touch target, including plus/cross; contrast on light mobile hero in both themes; actual touch and contrast QA."
+      "sha256": "8a435d5f0fbbf6882507fd1178bbf1b129fb09ca705200e653c0c0a56fbd3a10",
+      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
     },
     {
-      "path": "assets/booking-hardening-v4144.js",
-      "sha256": "138fb2ff07a5122701a171f1919cb14b9cfabe1f2d3f0b1986983438a0ca7b4c",
-      "reason": "R6 iPhone feedback: entire promo disclosure is one touch target, including plus/cross; contrast on light mobile hero in both themes; actual touch and contrast QA."
+      "path": "assets/delivery-page.js",
+      "sha256": "60cc1bb94f6790c2d7fc9d928758dde2cd1e6a1d5027a4b1e2e3dac715ad3f05",
+      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
     },
     {
       "path": "assets/public-booking-slots.js",
-      "sha256": "0fb39f47d4fffde1e81ebe30b84ec35ddfefdd5bb2748d6606810ef109b7fb83",
-      "reason": "Public R5 contact CTA, promo status and keyboard stability, reviewed runtime delta; deterministic held-response regression in existing browser jobs."
+      "sha256": "b766eab022ae27ab249cd45cfbb0df3659c74a22e8eddd298b26b509d1970706",
+      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
     },
     {
-      "path": "assets/public-experience-runtime.js",
-      "sha256": "04159f784853860443ac162c76157fc184bdfd8f05d7a7fabf9e51aca02f40c8",
-      "reason": "Public R5 contact CTA, promo status and keyboard stability, reviewed runtime delta; deterministic held-response regression in existing browser jobs."
+      "path": "assets/site-v400.css",
+      "sha256": "609e85f42794d786d762a6bec0632d1f17ea7597ca0c9caaee65a6f27c56ac72",
+      "reason": "R5 physical iPhone scroll feedback: delivery-only opaque mobile CTA plate, safe-area reserve and unchanged actions; 15 CSS lines only since exact R4."
     },
     {
-      "path": "assets/public-experience.js",
-      "sha256": "d411f1e0643baad450bd1bb9bddfa4e4e96517799e5c13baaa4a60643f830749",
-      "reason": "Public R5 contact CTA, promo status and keyboard stability, reviewed runtime delta; deterministic held-response regression in existing browser jobs."
+      "path": "docs/VAcleaner-SYSTEM-SPEC.md",
+      "sha256": "2102ba710676485ff0271cbb661a0228b6fd9f1633c4d4cf6e750a4a737cf1fe",
+      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
     },
     {
-      "path": "scripts/test-admin-address-municipal.mjs",
-      "sha256": "3b3bdc546aa61ec1fd1ac4bc4f7d32f7fca860474bc7d33b102f99d993be0406",
-      "reason": "Combined public approved wizard quote presentation, state retention and progress/keyboard safety plus exact regression fixtures"
+      "path": "package.json",
+      "sha256": "49e93fd59d56201a8f5bdc57464fccb3d3ae0f2bbcd60645b3c64ce718de40bb",
+      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
+    },
+    {
+      "path": "scripts/admin_quick_delivery_quote_qa.py",
+      "sha256": "cb75e9cd9f22060f555e8ad9e4dbf85c72fc31294a8549258ca435c9d118f681",
+      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
+    },
+    {
+      "path": "scripts/delivery_zones_qa.py",
+      "sha256": "fb1ed31a7fcac4f7fe3ca4ddeb772ecd17eb8beb12ed2983b34aeb10f3f24bcc",
+      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
+    },
+    {
+      "path": "scripts/generate-osm-address-index.py",
+      "sha256": "51dfe6a23ee4c4d1e1bab8b3be90d09bf8361abc64daec1bbd62ffc4283520a9",
+      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
+    },
+    {
+      "path": "scripts/public_booking_address_keyboard_qa.py",
+      "sha256": "392045caf1e2bd6e328f8b2ac66852d44405ec0b2607d662fd0c58501baa4005",
+      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
     },
     {
       "path": "scripts/test-4408-suburban-address.mjs",
-      "sha256": "32074173f30c08355f0b33cc3ed10bca4a9eef4d6c894ea7623885f11fe5c616",
-      "reason": "Combined public approved wizard quote presentation, state retention and progress/keyboard safety plus exact regression fixtures"
+      "sha256": "e25d5e6dbbbe7e92fb3105dd48de54b2747e19c670911d2df30b5ced3e785344",
+      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
     },
     {
-      "path": "scripts/public_booking_total_sheet_qa.py",
-      "sha256": "48e3d3def2bc02c36a80461b04cb8e5ae560a2586cc246c3b9a3c0c181642aeb",
-      "reason": "R6 iPhone feedback: entire promo disclosure is one touch target, including plus/cross; contrast on light mobile hero in both themes; actual touch and contrast QA."
+      "path": "scripts/test-4437-address-evidence.mjs",
+      "sha256": "c7f8d7c01cbac75065aba4062994e126740dc0c2b84bca5bed8e60a6a1bf21a7",
+      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
     },
     {
-      "path": "scripts/public_booking_resilience_qa.py",
-      "sha256": "c81c027f3e85efdbe22305bed493f9430f32807af3f3fcac1dbd80519eb89bf3",
-      "reason": "Public R4 physical feedback: resilient in-place address list during embedded keyboard, compact total dock and neutral details sheet focus; new exact regression, no new CI job; no backend/admin business changes"
+      "path": "scripts/test-4437-admin-estimate.py",
+      "sha256": "fc259abc8f229da66bcec345b2dbaf73402ed76716ace693563145c884f8add3",
+      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
     },
     {
-      "path": "scripts/e2e_smoke.py",
-      "sha256": "d48310f652b522044549c7bf1fac014bc3fd6aa856fcbbe09bc30530ac33569a",
-      "reason": "R7 test-only: prove hidden editable dock, native Done/Enter, restored visible CTA and approved reachable native submit; retain underlying regression and actual synthetic create checks."
+      "path": "scripts/test-4437-estimate-hint-ui.mjs",
+      "sha256": "eaf8cedb0bf913a3911bbfae392e1db652c1e3b038604292a5afc144d9da62af",
+      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
     },
     {
-      "path": "scripts/public_address_qa.py",
-      "sha256": "f7909d94a3e155ed59475d22445b52be1339c60e322c74d917feca2a09287d5f",
-      "reason": "R7 test-only: prove hidden editable dock, native Done/Enter, restored visible CTA and approved reachable native submit; retain underlying regression and actual synthetic create checks."
+      "path": "scripts/test-4437-neighbor-estimate.mjs",
+      "sha256": "3b51b62d87dea5742250bdaadaa01a4c0647ac28fb659266995d4cda6ed0770b",
+      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
     },
     {
-      "path": "scripts/admin_calendar_controls_qa.py",
-      "sha256": "476131eda80b2e1c96f251bb8ae3e49b597d857f2cf5fc78acfd5205a5dfcf01",
-      "reason": "Use real mobile anchored campaign action portal and desktop native click; retain calendar and minimum target gates, strengthen visible action count/labels, width and focus restoration."
+      "path": "scripts/test-4437-osm-generator-identity.py",
+      "sha256": "4f18e90a2722e0fb2687e010976cd97720c798aae4b1ebb7d8665ee000ac1366",
+      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
     },
     {
-      "path": "scripts/address_keyboard_viewport_qa.py",
-      "sha256": "7635c5c209cc63d48ebfff306e5e23c4afc90c78fcdb4d50f0cb58c5d1a2e35b",
-      "reason": "Model actual public inline address anchor, preserve strict calculator/admin portal contract, test viewport and hit before/after keyboard panning."
+      "path": "scripts/test-4437-parser-parity.mjs",
+      "sha256": "715680ef4f4ce950a0bf0580bcb51572fb83239c182639ee6a262ee602b6d1d2",
+      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
+    },
+    {
+      "path": "scripts/test-4437-public-estimate.py",
+      "sha256": "9903ae2169c3d46aede54c27610cc10d6855a85639570d7efecb63ee31247d29",
+      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
+    },
+    {
+      "path": "scripts/test-admin-address-municipal.mjs",
+      "sha256": "670075d68efe209732bcccf4f40e24845881e96730b2c290745e0fbeab547145",
+      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
+    },
+    {
+      "path": "scripts/test-admin-puzzi-sc2-abir.mjs",
+      "sha256": "80d77d046618590195a3e86fa9ff5b3af9423d623180a2527432299e69f63b87",
+      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
+    },
+    {
+      "path": "scripts/test-admin-session-recovery.mjs",
+      "sha256": "1efc2f9677826819b568562081b10a2c4f840bd0c13e7fa48b33350af1636aa1",
+      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
+    },
+    {
+      "path": "scripts/test-delivery-route-api.mjs",
+      "sha256": "fee788d6c1c206f726c2bcc1f8ab8f0508bfdf5011fbb9fba0c1100f968455de",
+      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
+    },
+    {
+      "path": "scripts/test-delivery-settings.mjs",
+      "sha256": "b417a20ff649a2db3295fe92ae6f76fa1d078c94ee00b56cf6ce676eb31ea666",
+      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
+    },
+    {
+      "path": "scripts/test-public-premium-clean.mjs",
+      "sha256": "f4ad354320614a5691d68a3765e2af5970f23388acd190dc84fb9a34b6f37bd3",
+      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
+    },
+    {
+      "path": "scripts/test-public-seo-audit.mjs",
+      "sha256": "e407907ebf23c461858d934eee79b3135e07607667d3e87df765fa0e88d1575c",
+      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
+    },
+    {
+      "path": "supabase/functions/vacleaner-address-v1/index.ts",
+      "sha256": "a159d14dd7c4f9f0c913bf5fc22a0729fb54dc6760c960ed15e78c29f94030ad",
+      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
+    },
+    {
+      "path": "supabase/functions/vacleaner-address-v1/osm-address-index.json",
+      "sha256": "fea1fef32fdff46d0fa2ac4d46980d5644027daf316d335b70678e478f422a60",
+      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
+    },
+    {
+      "path": "supabase/functions/vacleaner-booking-v5/index.deploy.js",
+      "sha256": "5618554dff269aabcac8cd6d97769785633249ce770fd388005f7651c594fe25",
+      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
+    },
+    {
+      "path": "supabase/functions/vacleaner-booking-v5/index.ts",
+      "sha256": "8043968ab46a04d73aeef6ff5559f7df4a7d0f2e5906aba00289fdd2cc9b31f5",
+      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
     }
   ],
   "artifactFiles": 279,
-  "artifactTreeSha256": "8bd09365069bd182244bfe64461f118d6caa776a8c1effde93a56bf7c2ca197e",
+  "artifactTreeSha256": "f8dd9c6958eaaa63d04ed54ab9ace646c4bed3518e4df662560cbd3e28bf35d6",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": null,
+  "reviewArchiveSha256": "689834d2112e4864edce7b368ae7c238693a5a9ca113dfe4641b46e46c24f7a9",
   "artifactEvidence": {
-    "provenance": "Normal local Operations artifact from exact live 4435 main-equivalent tree 0d0b2b2a. No CI/push/production yet.",
+    "provenance": "Local normal-path exact R5 artifact 279 files; full R4 manifest comparison shows only assets/site-v400.css changed. R4 app 2317f65 and receipt da003b8 retained; parent reports R4 independent CODE/VISUAL APPROVE and PR #182 9/9 PASS. R5 app 4000ed8 differs from da003b8 only by 15 CSS lines; all Edge, JS, backend, tariff, booking and finance bytes remain unchanged since R4. R5 independent CODE and VISUAL APPROVE; hosted exact PR CI pending.",
     "independentSourceReview": {
       "verdict": "APPROVE",
       "codeVerdict": "APPROVE",
       "visualVerdict": "APPROVE",
-      "reviewedCandidateCommit": "c94d3acebc9b0d9634933598476ff47cef8452f9",
-      "reviewedCandidateTree": "47dd87443b9538dd62155176f4c58d630a4024e6",
-      "reviewedSourceTreeSha256": "d84697d596516d200e3a65e5dfd291b29fef999e5f610481ed3187440c56d8a1",
-      "method": "Independent read-only reviewer approved both exact R8 QA-only diffs (verified SHA256 and 279/279 unchanged product artifact): calendar/campaign real visible action menu incl. labels, 44px height + width, focus restore; public inline address anchor with hit testing, offscreen/return and strict existing admin/calculator portal. Chromium and WebKit 14/14 calendar + 18/18 viewport PASS. No product source/runtime or visual diff from independently approved R7 and owner physically accepted v16."
+      "reviewedCandidateCommit": "9f3825ac7375ddb4b0305638956aa9e92a929313",
+      "reviewedCandidateTree": "6fe04ab1903372752c49446b5573582d31dba685",
+      "reviewedSourceTreeSha256": "588237a36419776a7b85f08fff04f96c5e678e599797bb7cd710a53bce022a03",
+      "method": "Codex independent focused review 01a2d134-4091-7056-b7b7-d2d9fa7c6524: exact local R5 commit 4000ed8132754cae240972c53c19890ae191c3c1; tree and CSS SHA verified, 24 screenshots independently pixel-checked: 424→0 differing pixels in all six Chromium/WPE 320/402/440 variants, 279-file artifact digest matched. Remote app equivalent exact Git tree. R4 independent test-only approval on 2317f65 inherited; Edge/backend bytes identical."
     },
-    "ownerAcceptance": {
-      "status": "APPROVED",
-      "date": "2027-01-01",
-      "scope": "Admin v11/v12 and public v16 physically accepted. R8 correction authorized 10:07 Kyiv; only two QA scripts changed, all shipped bytes identical. Replacement hosted CI requires fresh authorization."
-    },
-    "hostedPullRequestCheck": {
-      "runId": 53110004584,
-      "status": "FAILURE",
-      "head": "8988716a11da28823dd914a595610058c153e1b1",
-      "reason": "R7 hosted aggregate, mobile forms, static, both desktop and Roadmap PASS. Chromium mobile failed obsolete programmatic campaign details open; WebKit mobile failed obsolete forced public body portal. Release readiness failed, deployment skipped. No other failed prerequisite."
-    },
-    "localTests": "V11 exact normal artifact 4/4 quick quote and 2/2 existing admin wizard Chromium/WebKit, 908 static, PWA107, stabilization183, focus7, municipal28, menu30; independent v10 baseline failure reproduced and v11 PASS. Final stamped source/artifact verification pending. Final stamped v4.3.136: SYSTEM-SPEC PASS, static908, CI contract46, exact artifact gate PASS. Final stamped actual manager calculator Chromium/WebKit 402 2/2 PASS, no writes. R2 exact final full canonical QA 76/76 PASS including CSS architecture (5 original overrides), actual manager quote 402 both engines 2/2 after color/font parity, previous 6/6 at 320/402/1440, existing admin wizard 402 both engines 2/2. Visual parity WebKit402: all confirmed/post-dismiss/wizard frames pixel-identical; only input outline <0.26% pixels during keyboard. All six workflow isolated PostgreSQL test programs with PGlite 0.6.4, CI diagnostics, QA timing and worker-monitor fixtures PASS. R3 final canonical static 76/76, original CSS guard5 PASS. Both actual D1 desktop tests verified new Tab sequence and old actions. Exact targeted More 440×956/894 16/16; original footer gap and no-scroll/target contracts retained. Full stable actual desktop/mobile verification pending. Exact admin R3 full static76/76, Operations1052/1052 and mobile forms1158/1158 PASS; short embedded More 33/33 PASS. Public R3 isolated CODE/VISUAL APPROVE, preliminary combined R2 wizard+manager12/12 PASS; additional final exact combined canonical static/browsers and race regression pending. Existing browser jobs will also run public tariff-race focused 402/1440 before release; no new job. Local race tests started. Final combined static canonical QA 76/76; exact browser suite first nine groups PASS; old generic total selector failed on two matching totals, repaired fixture verified active/legacy/desktop parity and accessibility without weakening; existing mutation/availability guards PASS. Remaining local canonical groups and standalone WebKit pending. Combined public R4 candidate exact normal artifact6090d6ef 279 files preserves admin core runtime hash. Focused changed regression and both engines executing; unchanged prior full baseline suite continues. Public R5 separate 20/20 targeted, independent 4/4. Integrated exact runtime patch; combined build 910 checks, CSS 5, visual 309, CTA 14, CI contract 46 PASS. Two combined contacts-promo browsers PASS with deterministic held-response regression. R6 exact candidate 2/2 Chromium/WebKit 402: touch coordinates plus/cross/label/action/icon, hero contrast >=4.5 light and dark, full promo/contacts lifecycle, no create. CSS architecture and visual 309 PASS. R7: exact R6 address and E2E public failure locally reproduced; legacy and v2 address Chromium/WebKit 60/60 PASS. All 4 original canonical public E2E checks PASS on repaired fixture; local wrong-root Operations smoke hit intentional unsaved-form guard (not canonical dist); canonical dist E2E 137/137 PASS. Total sheet 5 widths in both engines PASS (10/10). Idempotency 6 scenarios per engine PASS (12/12). npm check and CI contract 46 PASS. Artifact exact 279 unchanged. Full local canonical browser aggregate 56/56 PASS: first 44 passed, trace disk ENOSPC stopped cache suite, then same unmodified failed and remaining 12 executed successfully with workspace TMPDIR. No assertion changes or skip. R8: reproduced exact two hosted failures from logs/artifact; calendar/current menu checks 14/14 (7 widths × both engines); address viewport 18/18 (3 widths × 3 modes × both engines); full delivery zones/settings PASS both Chromium and WebKit; public address v2 32/32 (16 per engine, zero production writes). R7 hosted aggregate PASS unchanged; no new full R8 aggregate claim.",
-    "runtimeParity": "No Edge/SQL/price or settings changes; generated release stamps only.",
-    "previousIndependentSourceReview": {
-      "verdict": "APPROVE",
-      "codeVerdict": "APPROVE",
-      "visualVerdict": "APPROVE",
-      "reviewedCandidateCommit": "600c3938a386d039a01be11de2893acfcf2d9bb7",
-      "reviewedCandidateTree": "008527a8e60e83f37a993a298bd443cd70881c4d",
-      "reviewedSourceTreeSha256": "adc40faa0b85b49a2818f5563439fb182e421db3a4d2f0559f3a2f80fcdc3708",
-      "method": "Independent exact final read-only reviewer verified 24/24 source hashes, normal artifact 279 files, R6 scoped delta, exact v16 JS/CSS parity, both Chromium and WebKit 402 EXIT0, light/dark hero and contacts/promo/equipment screenshots. No new independent browser execution due read-only sandbox. Admin R3 and public R5 separately independently approved; owner physical v16 accepted."
-    },
-    "previousHostedPullRequestCheck": {
-      "runId": 53032156861,
-      "status": "FAILURE",
-      "head": "0ba8a06b3244d3a4bb1e63c89b2036d7d47416e7",
-      "reason": "Static/build succeeded. Desktop old Tab expectation ignored new calculator; WebKit and Chromium mobile Forms tall More overflow; no merge/deploy."
-    },
-    "r7CanonicalBrowserAggregate": {
-      "passed": 56,
-      "failed": 0,
-      "total": 56,
-      "canonicalBrowserSuites": 55,
-      "artifactVerification": 1,
-      "firstSegmentPassed": 44,
-      "environmentFailure": "Playwright tracing ENOSPC on /tmp; rerun failed and remaining 12 on workspace TMPDIR (no skipped suites).",
-      "resumedSegmentPassed": 12,
-      "firstSummarySha256": "6649f8da51436e0937ce5844fd6c053000bd5e31d1bc8b66b7f4f9210db7a213",
-      "resumedSummarySha256": "710ffdfb426b4f6239b59d452216018f7a4b70a8c8175ab43a56cba6ecfae7c7"
-    },
-    "r7IndependentSourceReview": {
-      "verdict": "APPROVE",
-      "codeVerdict": "APPROVE",
-      "visualVerdict": "APPROVE",
-      "reviewedCandidateCommit": "2ac250196022daa1d9ed8ca33ccdbef0bda51032",
-      "reviewedCandidateTree": "1a2acf9931dc33ed89662024b504107c7133e590",
-      "reviewedSourceTreeSha256": "9f9c1ad123c34db7034b2a448f19e58427257782371998496c0056becc2a95c4",
-      "method": "Independent exact test-only R7 review: source tree and both QA fixture changes checked; hidden dock, native Done, visible restored CTA and exact rendered/accessible submit checked; no production runtime or visual changes. All 60 address regression checks passed in Chromium and WebKit; prior exact physical iPhone R6 visual acceptance carries forward. Release remains gated by canonical E2E and new hosted CI."
-    },
-    "r7HostedPreviousCheck": {
-      "runId": 53050641428,
-      "status": "FAILURE",
-      "head": "691c41261f2a9766fbc8e99965bf977cca16a31d",
-      "reason": "R6 canonical aggregate 133 PASS / four stale mobile CTA assertions FAIL; both mobile browser production jobs failed at public_address_qa.py line 143 with focused/hidden dock; desktop both PASS, static/build PASS, no merge/deploy."
-    },
-    "r8TargetedEvidence": {
-      "hosted-calendar-result.json": "07b14d19d1838cd5cc193ba128d4eba9556c5b70f85b2b80be62a4cf73de7b11",
-      "updated-chromium/result.json": "e2823013bbf46c992356e18da4cd476122b2838c98cdffefe166ce61633f5b50",
-      "updated-webkit/result.json": "eee375ffd21593ea9d19880a242aed8af87d7f272a69b555c9b05574f8c441d1",
-      "address-viewport-chromium.log": "29c317940636b8267450a804b3c1d3bb33d4669e0ad7ff6fa3c6457f36f39f17",
-      "address-viewport-webkit.log": "29c317940636b8267450a804b3c1d3bb33d4669e0ad7ff6fa3c6457f36f39f17",
-      "delivery-zones-chromium.log": "4bd2e64c1190e6d3f9fd3466ec9b62361591811fb3ea6ade6374e5835ef95229",
-      "delivery-zones-webkit.log": "28cc3a773fde9dcd6154897f1e021121cc57aff463874e8d29ccf737b3377ae1",
-      "delivery-booking-chromium.log": "17c94496f63b95095ffe9f2a140c9e11732728975aae081a9749aaaec52ca1d5",
-      "delivery-booking-webkit.log": "17c94496f63b95095ffe9f2a140c9e11732728975aae081a9749aaaec52ca1d5"
+    "ownerAcceptance": "Physical iPhone private R5 acceptance reported by coordinator; owner message «Гуд Роби» (Sentinel_3e6f5854442c8191aa732de2b2b3d08f). Owner-only fixture preview, not a live production acceptance or deployment.",
+    "hostedPullRequestCheck": "R4 PR #182 run 53133643861 9/9 PASS, Roadmap PASS. One R5 final exact CI pending; no merge until PASS.",
+    "localTests": {
+      "static": "76/76 full canonical groups PASS on exact product application 29b6571; final test-only application passed 917 build checks after previous sync, final one-line reset py_compile and direct same-geometry twice false/false/true fresh 3 count PASS.",
+      "targeted": "18/18 address Edge evidence groups incl missing/invalid Photon and 249.999/250/250.001m + integer/fractional 500m boundaries; R2 exact 17/17, independent R3 boundary probe nine checks corrected.",
+      "browser": "Public booking one-tap unoccluded 8/8 Chromium/WPE 320/402/440/1440; full card and text hit tests, keyboard/CTA and actual synthetic pending creates. Public exact keyboard regression 402 both engines PASS before minor latch-bound extension; final focused booking covers keyboard. /dostavka Chromium full four widths+9 viewport PASS; WPE exact staged 320/390 + bounded 440/1440 suffix and 9 viewport PASS, revision/grid races/missing/recovery. Initial WPE pre-submit idle and pre-tap hit timing failures retained; actual cause unconfirmed; final test settled manual/real hit+one submit, last reset direct fresh-frame regression only. Linux emulation, not physical iPhone.",
+      "dataScope": "R1 historical 40/40 not repeated. Zayachyi lane 5 remains exact missing/manual; nearby OSM anchors but route estimates in tests synthetic, no live source or customer query. No Google, paid calls, actual settings or finance mutation.",
+      "r5FocusedBrowser": "Chromium/WPE WebKit 320/402/440, 6/6 matching before/after pairs. Actual fixed CTA interior: R4 424 changed pixels on every width; R5 0. Both controls hit-testable >=44px, hrefs preserved, trusted Instagram tap with navigation intentionally intercepted, real same-origin booking navigation, footer unobscured, external requests/non-GET/page errors zero. WPE initial harness scroll threshold, transition settling and transient image decode errors disclosed; no product issue or product edits during test adjustment. Linux emulation only; separate physical iPhone acceptance above. R4 address regression evidence retained and not rerun.",
+      "r5Build": "Normal canonical Pages build 276 files and release-candidate builder+artifact verifier 279 files PASS; R4 279 manifest vs R5 exact only assets/site-v400.css changed, CSS SHA 609e85...; SYSTEM SPEC CONTRACT PASS, 916/916 build checks PASS. Exact receipt verifier PASS; approval-required negative correctly denied PENDING."
     }
   },
-  "releaseGatePolicy": "One explicitly owner-approved replacement PR #181 CI; protected squash only after all required checks PASS on exact head, then normal main Pages deployment and readback; no Edge/SQL/tariffs/settings/data writes.",
+  "releaseGatePolicy": "One owner-authorized final R5 CI on PR #182, only after all checks PASS exact source/artifact and separately authorized Edge/address+booking parser deployment; protected squash, normal main Pages and live readback. No SQL/settings/tariff changes.",
   "privateLabOrR4OriginInstallation": "prohibited",
   "preservedProductDecision": "Two-finger pinch zoom remains blocked as explicitly required by the owner.",
-  "integratedPullRequests": [
-    113,
-    114,
-    115,
-    116,
-    117,
-    118,
-    119,
-    120,
-    121,
-    122,
-    124,
-    125,
-    126,
-    127,
-    128,
-    129,
-    130,
-    131,
-    132,
-    133,
-    134,
-    135,
-    136,
-    137,
-    138,
-    139,
-    140,
-    141,
-    142,
-    143,
-    144,
-    145,
-    146,
-    147,
-    148,
-    150,
-    151,
-    152,
-    153,
-    155,
-    156,
-    157,
-    158,
-    159,
-    161,
-    162,
-    163,
-    171,
-    172,
-    173,
-    174,
-    175,
-    178,
-    179,
-    180
-  ],
-  "publicSitemapUpdate": {
-    "path": "sitemap.xml",
-    "sha256": "d04a2429051ab3f9be6dd0805c01966fb1fca600425eacf66c87b310cfb7c268",
-    "urls": 31
-  },
-  "publicTextSitemap": {
-    "path": "sitemap.txt",
-    "sha256": "d509465fe5421c7ec5695414c9b834a4ea033a8de36f799a11d298274c47810e",
-    "urls": 31
-  },
-  "reviewEvidence": "Independent APPROVE both exact R8 test-only changes; R7 product CODE/VISUAL APPROVE and owner physical acceptance carry forward unchanged; 279-file artifact hash identical. New hosted CI pending fresh approval."
+  "reviewEvidence": "Independent CODE/VISUAL APPROVE on local app 4000ed8132754cae240972c53c19890ae191c3c1 (identical remote app tree), R4 APPROVE inherited; owner accepted private physical iPhone R5. Final exact hosted R5 PR CI pending."
 }

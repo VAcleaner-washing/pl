@@ -17,15 +17,18 @@ def main():
     parser.add_argument('--root', required=True, type=Path)
     parser.add_argument('--browser', required=True, choices=['chromium', 'webkit'])
     parser.add_argument('--artifacts', required=True, type=Path)
+    parser.add_argument('--widths',nargs='+',type=int,choices=(320,390,440,1440),default=(320,390,440,1440),help='Run selected delivery/admin widths; viewport regression still runs all widths.')
     args = parser.parse_args()
     args.artifacts.mkdir(parents=True, exist_ok=True)
     config = json.loads((smoke.PROJECT_ROOT / 'config/vacleaner.json').read_text())
-    policy = config['deliveryZonesV2']
+    policy = {**config['deliveryZonesV2'], 'revision':'fixture-base'}
     active_policy = [policy]
     forbidden = []
     submitted = []
     delivery_requests = []
     address_requests = []
+    hint_requests = []
+    next_policy_during_hint = [None]
     fixture = idle.fixtures(config, 21, 7, forbidden)
     with pages_server(args.root.resolve()) as base, sync_playwright() as pw:
         options = {}
@@ -70,11 +73,18 @@ def main():
                 payload = request.post_data_json
                 assert set(payload) == {'action', 'deliveryAddress'} and payload['action'] == 'delivery_quote'
                 delivery_requests.append(payload['deliveryAddress'])
-                quote = {'zone': 'yellow', 'amount': 350, 'routeKm': 6.5} if payload['deliveryAddress'].endswith(', 81') else {'amount': None}
+                quote = {'zone': 'yellow', 'amount': 350, 'routeKm': 6.5, 'quoteRequired': False} if payload['deliveryAddress'].endswith(', 81') else {'amount': None}
                 return route.fulfill(json={'deliveryQuote': quote}, headers=headers)
             if url.path.endswith('/vacleaner-address-v1'):
                 payload = request.post_data_json
                 address_requests.append(payload)
+                if payload.get('action')=='neighbor_estimate':
+                    hint_requests.append(payload)
+                    if next_policy_during_hint[0] is not None:
+                        active_policy[0]=next_policy_during_hint[0]
+                        next_policy_during_hint[0]=None
+                    hint={'kind':'estimate_only','distanceMinKm':5.9,'distanceMaxKm':8.1} if payload.get('q')=='Полтава, вулиця Тестова, 20' else None
+                    return route.fulfill(json={'estimate':hint},headers=headers)
                 query = payload.get('q','')
                 candidates = [
                     ('Полтава','Небесної Сотні','81'),
@@ -95,7 +105,8 @@ def main():
             return fixture(route)
 
         for width, height in [(320, 760), (390, 844), (440, 894), (1440, 1000)]:
-            context = browser.new_context(viewport={'width': width, 'height': height}, service_workers='block')
+            if width not in args.widths:continue
+            context = browser.new_context(viewport={'width': width, 'height': height}, has_touch=width<=440, service_workers='block')
             context.add_init_script(smoke.session_script())
             context.route('**/*', intercept)
             page = context.new_page()
@@ -194,12 +205,96 @@ def main():
             expect(page.locator('#delivery-check-status')).to_contain_text('Привезти й забрати')
             page.locator('.delivery-quote-card').evaluate("el => el.scrollIntoView({block: 'center'})")
             page.locator('.delivery-quote-card').screenshot(path=str(screen) + '-confirmed.png')
+            def settled_calculate():
+                expect(page.locator('#delivery-check .vac-address-status')).to_contain_text('Точного збігу немає.')
+                calculate=page.locator('#delivery-check button[type=submit]')
+                calculate.scroll_into_view_if_needed()
+                # Ordinary pre-tap scrolling can settle asynchronously. Require
+                # stable actual hit on three successive animation frames, never
+                # force a covered tap or issue a retry.
+                calculate.evaluate('el=>{delete el.__r4HitSample}')
+                try:
+                    page.wait_for_function("""el=>{const r=el.getBoundingClientRect(),hit=el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+                      const key=[r.x,r.y,r.width,r.height,window.scrollY].map(n=>Math.round(n*10)).join(':');
+                      const prev=el.__r4HitSample;el.__r4HitSample={key,count:hit?(prev?.key===key?prev.count+1:1):0};
+                      return el.__r4HitSample.count>=3}""",arg=calculate.element_handle(),polling='raf',timeout=3000)
+                except Exception:
+                    print('CALCULATE HIT BLOCKED',calculate.evaluate("el=>{const r=el.getBoundingClientRect();return {rect:r.toJSON(),offender:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML?.slice(0,350),scrollY,viewportHeight:innerHeight}}"),flush=True)
+                    raise
+                assert calculate.evaluate('el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}')
+                page.locator('#delivery-check').evaluate("form=>{form.__r4SubmitCount=0;if(!form.__r4SubmitCounting){form.__r4SubmitCounting=true;form.addEventListener('submit',()=>form.__r4SubmitCount++)}}")
+                if width<=440:calculate.tap()
+                else:calculate.click()
+                assert page.locator('#delivery-check').evaluate('form=>form.__r4SubmitCount')==1
             count_before=len(delivery_requests)
             address.fill('Небесної Сотні, 82')
-            page.locator('#delivery-check button[type=submit]').click()
+            settled_calculate()
             expect(page.locator('#delivery-check-status')).to_contain_text('Узгодимо вартість')
             assert len(delivery_requests)==count_before and not page.evaluate('window.__VAC_DELIVERY_CALCULATOR_META__().verified')
+            hint_before=len(hint_requests)
+            address.fill('Полтава, вулиця Тестова, 20')
+            expect(page.locator('#delivery-check-status')).to_be_empty()
+            assert len(hint_requests)==hint_before
+            # The exact-miss path is a deliberate user action after the
+            # asynchronous exact-address search has settled, not a race
+            # against autocomplete layout updates.
+            settled_calculate()
+            expect(page.locator('#delivery-check-status')).to_have_attribute('data-state','estimate_only')
+            assert page.locator('#delivery-check').evaluate('form=>form.__r4SubmitCount')==1
+            expect(page.locator('#delivery-check-status')).to_contain_text('ОРІЄНТОВНО')
+            expect(page.locator('#delivery-check-status')).to_contain_text('300–400 грн')
+            expect(page.locator('#delivery-check-status')).to_contain_text('150–200 грн')
+            assert page.locator('#delivery-check-status').get_attribute('data-zone') is None
+            assert len(delivery_requests)==count_before and len(hint_requests)==hint_before+1
+            assert hint_requests[-1]=={'action':'neighbor_estimate','q':'Полтава, вулиця Тестова, 20','publicLookup':True}
+            assert not page.evaluate('window.__VAC_DELIVERY_CALCULATOR_META__().verified')
+            assert page.locator('#delivery-check-status').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+            page.locator('.delivery-quote-card').screenshot(path=str(screen)+'-estimate.png')
+            # Existing open page must re-read the tariff, update table/map,
+            # and never display a price from a changed in-flight revision.
+            current_policy={**policy,'revision':'fixture-new','zones':[{**z,'amount':450} if z['id']=='yellow' else z for z in policy['zones']]}
+            active_policy[0]=current_policy
+            page.locator('#delivery-check button[type=submit]').click()
+            expect(page.locator('#delivery-check-status')).to_have_attribute('data-state','estimate_only')
+            expect(page.locator('#delivery-check-status')).to_contain_text('300–450 грн')
+            expect(page.locator('#delivery-check-status')).to_contain_text('150–225 грн')
+            expect(page.locator('#delivery-zone-grid [data-zone=yellow]')).to_contain_text('450 грн')
+            expect(page.locator('#delivery-map')).to_be_visible()
+            drift_policy={**current_policy,'revision':'fixture-race','zones':[{**z,'amount':500,'maxKm':7.9} if z['id']=='yellow' else z for z in current_policy['zones']]}
+            next_policy_during_hint[0]=drift_policy
+            page.locator('#delivery-check button[type=submit]').click()
+            expect(page.locator('#delivery-check-status')).to_have_attribute('data-state','pending')
+            expect(page.locator('#delivery-check-status')).not_to_contain_text('300–450 грн')
+            expect(page.locator('#delivery-check-status')).not_to_contain_text('300–500 грн')
+            expect(page.locator('#delivery-zone-grid [data-zone=yellow]')).to_contain_text('500 грн')
+            expect(page.locator('#delivery-map')).to_be_hidden()
+            assert len(hint_requests)==hint_before+3
+            # A broken settings service reusing a revision string for a
+            # different grid still cannot make the hint authoritative.
+            same_revision={**drift_policy,'zones':[{**z,'amount':550} if z['id']=='yellow' else z for z in drift_policy['zones']]}
+            next_policy_during_hint[0]=same_revision
+            page.locator('#delivery-check button[type=submit]').click()
+            expect(page.locator('#delivery-zone-grid [data-zone=yellow]')).to_contain_text('550 грн')
+            expect(page.locator('#delivery-check-status')).to_have_attribute('data-state','pending')
+            expect(page.locator('#delivery-check-status')).not_to_contain_text('300–500 грн')
+            expect(page.locator('#delivery-check-status')).not_to_contain_text('300–550 грн')
+            assert len(hint_requests)==hint_before+4
+            active_policy[0]={**policy,'revision':None}
+            page.locator('#delivery-check button[type=submit]').click()
+            expect(page.locator('#delivery-check-status')).to_have_attribute('data-state','pending')
+            expect(page.locator('#delivery-zone-grid')).to_be_hidden()
+            assert len(hint_requests)==hint_before+4
+            active_policy[0]=policy
+            page.locator('#delivery-check button[type=submit]').click()
+            expect(page.locator('#delivery-check-status')).to_have_attribute('data-state','estimate_only')
+            expect(page.locator('#delivery-check-status')).to_contain_text('300–400 грн')
+            expect(page.locator('#delivery-zone-grid [data-zone=yellow]')).to_contain_text('350 грн')
+            expect(page.locator('#delivery-map')).to_be_visible()
+            assert len(hint_requests)==hint_before+5 and len(delivery_requests)==count_before
+            page.locator('.delivery-quote-card').screenshot(path=str(screen)+'-estimate-recovered.png')
+
             address.fill('Небесної Сотні 81')
+            expect(page.locator('#delivery-check-status')).to_be_empty()
             page.locator('#delivery-check [role=option]').first.click()
             expect(address).to_have_value('Полтава, Небесної Сотні, 81')
             page.locator('#delivery-check button[type=submit]').click()

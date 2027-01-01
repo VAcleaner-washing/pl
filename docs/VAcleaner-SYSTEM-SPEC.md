@@ -1,9 +1,9 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.136
-**Baseline build:** 4436
-**Останнє оновлення:** 2026-12-31
+**Baseline version:** 4.3.137
+**Baseline build:** 4437
+**Останнє оновлення:** 2027-01-01
 **Власник логіки:** VAcleaner  
 
 > Якщо поведінка коду суперечить цьому документу, це вважається regression, доки зміна не була окремо погоджена, внесена сюди та захищена тестом.
@@ -7521,3 +7521,45 @@ Normal Operations на точному candidate запускає `admin_payment_
 - New callout is an independently created DOM element constructed with explicit nodes, not a rewrite of React-owned availability-card. Existing ownership and specificity guards remain unchanged. Extend existing normal browser matrix with actual public total-sheet flow in both engines; municipal selection fixture tracks actual public blur and no detail autofocus.
 - Owner accepted compact More v12. On shorter embedded webview (440×780/402×760/402×650), retain reachable real scrolling instead of forcing impossible all-on-one-screen layout: logout and 12px+ version above fixed bottom nav. Added exact short viewport tests, Chromium real wheel and WebKit real scrollport movement; full tall 440×894/956 still fits without scrolling.
 - Existing admin quick delivery calculator, pricing and booking guard contracts preserved, no live customer or configuration writes. Final combined release requires independent exact approval, owner physical public test and separate explicit single hosted CI permission.
+
+
+# Change record — v4.3.137 (4437) — exact address coverage
+
+### ADDED
+- OSM snapshot dated 2026-12-31, publisher MD5 verified, 7,774 tagged building/address point records. Explicit standalone address points supplement only keys without primary building records; distinct candidate points remain ambiguous. Source https://geo2day.com/europe/ukraine/poltava_oblast.pbf, © OpenStreetMap contributors, ODbL 1.0. No derived or guessed house numbers.
+- Poltava-only exact spelling, abbreviated and historical street aliases, checked against the public city GIS street names and fresh OSM street tags. Old Zygina is city-specific (city council decision no. 121, 19.05.2023); do not apply to Tereshky. No general fuzzy house match.
+
+### CHANGED
+- Address lookup accepts glued locality abbreviations, type prefix/suffix and documented aliases in frontend and Edge. For known municipal street types, an untyped registry record cannot resolve a street/lane conflict. A bare address may have multiple localities; require an explicit selection.
+- Delayed, bounded parallel official city lookup after the local index misses; cancel an unstarted fallback when a fast exact primary result wins. Same exact-house and coordinate checks; confirmed route fallback overlaps the official lookup with Photon and accepts only a live OSRM road result.
+
+### FIXED
+- The exact-building result in the municipal registry is no longer lost when the typed address has a suffix street type or a glued abbreviation. City alias matching applies to the candidate's settlement. Corrected the village-prefix frontend filter and restored precise address results.
+
+### PRESERVED
+- Existing tariff policy, route origin, active settings, bookings, financial records, personal data and UI composition unchanged. Address provider failure or actual missing building stays unresolved, not a guessed coordinate or amount. No new external provider, billing or customer write.
+
+### TESTS
+- Local actual handler and frontend filtering, independent real address/road providers: all 40 historical delivery records return a current valid tariff (one original locality-ambiguous record required selecting Poltava). This is candidate-only evidence, not a production result. Additional distinct control address absent from OSM and public municipal registry remains manual. No historical addresses stored in repository. Added synthetic alias, suffix, locality, ambiguity and delayed-fallback regressions. Independent CODE/VISUAL review, exact hosted CI and deployment/readback remain required.
+
+### 4437 R2 — fail-closed address identity and touch lifecycle
+- Explicit street type is part of address identity. An untyped municipal point is not proof of a typed street/lane unless an independent local catalogue uniquely confirms that type. Distinct conflicting exact provider points remain ambiguous across suggestions and confirmed-route lookup; an unresolved address must never produce road kilometres, a tariff, or confirmed-address state. The same rule holds for a manually entered Zayachyi Lane house: a range-interpolated or missing result is manual only, with no external Google provider integration or retained Google coordinates.
+- Normalize locality abbreviations and glued city/village prefixes consistently in the frontend, address Edge, and booking Edge TS/deploy JS. Preserve exact settlement and explicit street type in index identities and avoid silently discarding an independent typed point during secondary merge. Reproducing the retained 2026-12-31 public PBF with the corrected generator preserves all 7,774 R1 rows and adds 20 distinct previously suppressed entries (7,794 total), with the same publisher MD5/SHA-256 and no network download. No inferred house numbers, cross-locality guesses, or changes to tariff settings.
+- Bound concurrent provider requests; a losing fallback is detached and cancelled only when no remaining caller needs it. Keep exact response validation, stale-response protection, manual continuation and bounded deadlines. No live customer lookups are part of R2 verification.
+- Mobile suggestion selection supports an actual completed tap without relying on an emulated click, avoids double selection and scrolling/drag false positives; restore the public CTA only after the address/detail keyboard actually closes (including emulated missed focusout/stale viewport), and display the full canonical address in the admin quick calculator without truncating the house number. Keep the existing visual hierarchy and confirmed/pending tariff separation.
+- The previous 40/40 historical aggregate is R1 evidence only. R2 is evaluated on synthetic exact, ambiguous, miss, parser, index and mobile browser regressions; do not assert that private historical addresses were reverified. Emulated touch/WebKit is not physical iPhone acceptance. Exact independent CODE/VISUAL approval, authorized hosted CI, owner physical acceptance and explicit publication are separate gates.
+
+
+### 4437 R3 — separate neighbour-based delivery estimate (local candidate)
+- Preserve R2 exact-house identity, ambiguity, tariff, finance and manual booking contracts. At owner request, a missing exact address may additionally offer a **display-only** estimate. This is not a quote for the typed building and never provides target coordinates, verified state, exact routeKm, quote_id, a booking amount, an automatic booking confirmation or a finance/history write.
+- Only an explicit user calculation for Poltava, a typed street/lane class, a unique matching OSM street identity, and a simple integer house number. Any exact or conflicting target row, unknown/ambiguous type, suburb/no locality, suffix/composite target, malformed or unavailable required source, or unproven missing result is manual only.
+- Separate read-only address action neighbor_estimate checks clean exact miss from structured and free Photon and official municipal registry. It then uses two distinct genuine OSM source buildings bracketing the house number within 2 each, no inferred target point; nearest conflicting anchor group rejects the estimate. Maximum pairwise straight-line distance 250 m; only verified OSRM route geometry with endpoint snaps <=50 m; spread <=0.5 km, outward tenth-km interval padded by 0.5 km each side. Geocoder/registry deadline 5 s and routing 5.5 s, maximum 5 provider requests for eligible miss, no persistent cache, coalesced identical in-flight and max two distinct estimate operations per isolate. Any uncertain response leaves the address and price manual.
+- All three entrypoints (/dostavka, public booking, manager quick delivery) use the same strict response parser and current v2 tariff policy. The result is clearly labelled ОРІЄНТОВНО, with approximate one-way distance, round-trip and one-way prices/ranges for the intersecting zones, and manual agreement before prepayment. Outside 15 km/invalid policy no price is fabricated. Separate transient display state invalidates on edit, exact selection, tariff change, pickup, close or failure; never added to addressMeta or the authoritative availability/create payload.
+- Zayachyi Lane house 5 remains missing in exact R2 index. Buildings 4 and 6 are distinct real OSM anchors (not target coordinates); synthetic tests use supplied neighbour route distances 6.77/6.75 km to verify a padded 6.2–7.3 km estimate and display 350/175 UAH under the existing policy; live source availability and actual route for 5 are not asserted. No Google, external paid call or live customer address query in R3 QA.
+- New tests are incorporated in existing static/address selector and paired Chromium/WebKit browser delivery gates; no hosted CI launched. Physical iPhone and independent CODE/VISUAL approval are still required before any separately approved deploy. R2 archive/checkpoint remains independent.
+
+### 4437 R4 — narrow estimate-evidence and viewport correction (local candidate)
+- Preserve R3 estimate-only architecture and finance separation. A house/building response with incomplete or malformed house-number evidence cannot certify a clean miss for the target when identity is relevant or unknown. Genuine street-only provider results remain eligible; ambiguity and uncertainty remain manual. Inclusive distance limits are 250 m geodesic anchor separation and 500 m road spread, checked in metres (before km conversion), with one micrometre numerical-error-only tolerance for geodesic and fractional native OSRM subtraction. No expansion beyond the existing thresholds.
+- The public delivery calculator must read and validate current tariff settings before an explicit estimate, update the visible grid and invalidate stale results if the policy changes during calculation or cannot be confirmed. Keep the confirmed quote path server-authoritative and do not reuse an estimate as a confirmed sum.
+- Public booking estimate result must remain readable after the single initiating action, including narrow 320/402px screens with sticky header/stepper and CTA, without manual recovery scrolling; preserve existing normal-flow narrow CTA, keyboard lifecycle and the pending authoritative summary. Estimate-only responses never change the booking, coordinates, payment or financial payload.
+- Independent R3 findings and their synthetic reproductions are retained; R4 local verification uses both browser engines and precise boundary/race/viewport checks. No live providers, Google, paid API, hosted CI, publication, or physical iPhone acceptance is implied.
