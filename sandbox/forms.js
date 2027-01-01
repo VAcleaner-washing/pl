@@ -3,7 +3,8 @@
 if(!['synthetic','staging'].includes(document.documentElement.dataset.adminLab))return;
 const records=new WeakMap(),ownedInert=new Set();
 let confirmation=null,menuReturnFocus=null,bypass=false,approvedReload=false,sequence=0;
-const forms=(root=document)=>[...root.querySelectorAll('form')].filter(form=>form.id!=='authForm');
+const managedForm=form=>Boolean(form&&form.id!=='authForm'&&!(form.id==='delivery-check'&&form.classList.contains('admin-delivery-quick-form')));
+const forms=(root=document)=>[...root.querySelectorAll('form')].filter(managedForm);
 const fields=form=>[...form.elements].filter(field=>field.matches('input,select,textarea')&&!['submit','button','reset'].includes(field.type)&&(field.name||field.type==='file'||field.tagName==='TEXTAREA'));
 const snapshot=form=>JSON.stringify(fields(form).map((field,index)=>[field.name||field.id||String(index),field.type,field.type==='file'?[...field.files].map(file=>[file.name,file.size,file.lastModified]):['checkbox','radio'].includes(field.type)?field.checked:field.value]));
 function record(form){let value=records.get(form);if(!value){value={baseline:snapshot(form),interacted:false,edited:false,submitted:false,clicked:null,touched:new WeakSet(),frozen:new Set()};records.set(form,value)}return value}
@@ -92,8 +93,8 @@ document.addEventListener('click',event=>{
  closeMenus(menu);
  const button=target.closest('button,a');if(!button)return;
  const form=button.closest('form');
- if(form&&event.isTrusted)record(form).interacted=true;
- if(form&&button.matches('[type="submit"],#saveProcess,#confirmProcess,#archiveExpense,#resetSlots,#resetDeposits'))record(form).clicked=button;
+ if(managedForm(form)&&event.isTrusted)record(form).interacted=true;
+ if(managedForm(form)&&button.matches('[type="submit"],#saveProcess,#confirmProcess,#archiveExpense,#resetSlots,#resetDeposits'))record(form).clicked=button;
  let selected=null,reload=false;
  if(button.matches('[data-close],[data-layer-back],[data-screen-back=layer],.modal-backdrop,.detail .back'))selected=forms(document.querySelector('#layer'));
  else if(button.matches('[data-view],[data-mobile-view],[data-more-view],[data-settings-open-finances],#logout'))selected=forms();
@@ -121,12 +122,12 @@ document.addEventListener('keydown',event=>{
  });
  else{const back=document.querySelector('#layer .detail .back');if(back){event.preventDefault();event.stopImmediatePropagation();back.click()}}
 },true);
-function interaction(event){const form=event.target.closest?.('form');if(form&&form.id!=='authForm'&&event.isTrusted){const value=record(form);if(!value.edited&&!value.interacted)value.baseline=snapshot(form);value.interacted=true}}
+function interaction(event){const form=event.target.closest?.('form');if(managedForm(form)&&event.isTrusted){const value=record(form);if(!value.edited&&!value.interacted)value.baseline=snapshot(form);value.interacted=true}}
 document.addEventListener('pointerdown',interaction,true);
 document.addEventListener('keydown',interaction,true);
 document.addEventListener('focusin',event=>{if(event.target.matches?.('input,select,textarea'))interaction(event)},true);
-document.addEventListener('submit',event=>{if(event.target instanceof HTMLFormElement&&event.target.id!=='authForm')record(event.target).submitted=true},true);
-document.addEventListener('vacleaner:form-saved',event=>{if(event.target instanceof HTMLFormElement){const value=record(event.target);value.baseline=snapshot(event.target);value.edited=false;value.submitted=false;value.clicked=null;hydrate()}},true);
+document.addEventListener('submit',event=>{if(event.target instanceof HTMLFormElement&&managedForm(event.target))record(event.target).submitted=true},true);
+document.addEventListener('vacleaner:form-saved',event=>{if(event.target instanceof HTMLFormElement&&managedForm(event.target)){const value=record(event.target);value.baseline=snapshot(event.target);value.edited=false;value.submitted=false;value.clicked=null;hydrate()}},true);
 function errorText(field){const v=field.validity;if(v.valueMissing)return'Заповніть це поле.';if(v.rangeUnderflow)return`Мінімальне значення — ${field.min}.`;if(v.rangeOverflow)return`Максимальне значення — ${field.max}.`;return'Перевірте формат і значення поля.'}
 function validate(field){
  if(!field.willValidate)return;
@@ -140,14 +141,14 @@ function validate(field){
  if(!error){error=document.createElement('span');error.className='lab-field-error';error.id=`lab-field-error-${++sequence}`;label.append(error);field.setAttribute('aria-describedby',[field.getAttribute('aria-describedby'),error.id].filter(Boolean).join(' '))}
  error.textContent=errorText(field);field.setAttribute('aria-invalid','true');field.dataset.labInvalid='1';
 }
-document.addEventListener('invalid',event=>{if(event.target.closest('form')&&event.target.closest('form').id!=='authForm')validate(event.target)},true);
+document.addEventListener('invalid',event=>{if(managedForm(event.target.closest('form')))validate(event.target)},true);
 document.addEventListener('input',event=>{
- const field=event.target,form=field.closest?.('form');if(!form||form.id==='authForm')return;
+ const field=event.target,form=field.closest?.('form');if(!managedForm(form))return;
  if(!event.isTrusted&&!records.get(form)?.interacted&&!(field.type==='file'&&field.files?.length))return;
  approvedReload=false;const value=record(form);value.edited=true;if(!busy(form)){value.submitted=false;value.clicked=null}value.touched.add(field);if(field.dataset.labInvalid)validate(field);
 },true);
-document.addEventListener('change',event=>{const field=event.target,form=field.closest?.('form');if(form&&form.id!=='authForm'&&(event.isTrusted||records.get(form)?.interacted||field.type==='file'&&field.files?.length)){const value=record(form);value.edited=true;if(!busy(form)){value.submitted=false;value.clicked=null}}},true);
-document.addEventListener('focusout',event=>{const field=event.target,form=field.closest?.('form');if(form&&form.id!=='authForm'&&record(form).touched.has(field))validate(field)},true);
+document.addEventListener('change',event=>{const field=event.target,form=field.closest?.('form');if(managedForm(form)&&(event.isTrusted||records.get(form)?.interacted||field.type==='file'&&field.files?.length)){const value=record(form);value.edited=true;if(!busy(form)){value.submitted=false;value.clicked=null}}},true);
+document.addEventListener('focusout',event=>{const field=event.target,form=field.closest?.('form');if(managedForm(form)&&record(form).touched.has(field))validate(field)},true);
 window.addEventListener('beforeunload',event=>{if(!approvedReload&&forms().some(form=>busy(form)||dirty(form))){event.preventDefault();event.returnValue=''}});
 const zoom=()=>{const value=Boolean(window.visualViewport&&window.visualViewport.scale>1.05);if(document.documentElement.hasAttribute('data-lab-zooming')!==value)document.documentElement.toggleAttribute('data-lab-zooming',value)};
 window.visualViewport?.addEventListener('resize',zoom,{passive:true});zoom();hydrate();

@@ -202,13 +202,14 @@ def check_c2_header(page, checks, label, width):
 def more_screen_layout(page, checks, label, width, height, mode):
     # The classic and actual production operations PWA share this More DOM. Simulate the physical phone safe
     # areas explicitly; WebKit/Chromium cannot attest the real iOS inset.
-    if mode != 'standalone' or (width, height) not in ((440,956),(440,894),(390,664),(320,568)):
+    short_webview=(width,height) in ((440,780),(402,760),(402,650))
+    if mode != 'standalone' or (width, height) not in ((440,956),(440,894),(390,664),(320,568),(440,780),(402,760),(402,650)):
         return
     prior = page.evaluate("""() => ['--pwa-safe-top','--pwa-safe-bottom'].map(k =>
         [k,document.documentElement.style.getPropertyValue(k)])""")
     page.evaluate("""([t,b])=>{document.documentElement.style.setProperty('--pwa-safe-top',t+'px');
         document.documentElement.style.setProperty('--pwa-safe-bottom',b+'px')}""",
-        ([0,34] if height==894 else [62,34]) if width==440 else [20,0])
+        [0,34] if short_webview else (([0,34] if height==894 else [62,34]) if width==440 else [20,0]))
     page.locator('.mobile-nav .more-nav:visible').click()
     menu = page.locator('.mobile-more-menu')
     expect(menu).to_be_visible()
@@ -220,7 +221,7 @@ def more_screen_layout(page, checks, label, width, height, mode):
        nav=document.querySelector('.mobile-nav').getBoundingClientRect();
        return {overflow:e.scrollHeight-e.clientHeight,version:version.bottom<=b.bottom+1,
          logout:logout.bottom<=b.bottom+1,nav:nav.height>=44,
-         targets:[...e.querySelectorAll('[data-more-view]')].every(el=>el.getBoundingClientRect().height>=44),
+         targets:[...e.querySelectorAll('[data-more-view],[data-quick-delivery]')].every(el=>el.getBoundingClientRect().height>=44),
          flex:getComputedStyle(e).overflowY};}""")
     # Approved premium 2×3 tiles and full-width settings row. Geometry must
     # be checked on the real menu, not a frozen prototype or hardcoded screenshot.
@@ -229,11 +230,11 @@ def more_screen_layout(page, checks, label, width, height, mode):
       const rects=all.map(el=>el.getBoundingClientRect()), g=e.querySelector('.mobile-more-grid').getBoundingClientRect();
       const profile=e.querySelector('.native-profile-card').getBoundingClientRect(),
         refresh=e.querySelector('.native-data-refresh').getBoundingClientRect();
-      const ids=all.map(el=>el.dataset.moreView);
+      const ids=all.map(el=>el.dataset.moreView), quick=e.querySelector('[data-quick-delivery]'), qr=quick.getBoundingClientRect();
       const paired=[0,2,4].every(i=>Math.abs(rects[i].top-rects[i+1].top)<=1 &&
         rects[i].right<=rects[i+1].left+1 && rects[i].width>100 && rects[i+1].width>100 &&
         (i===0 || rects[i].top>=rects[i-2].bottom-1));
-      return {ids,paired,settings:Math.abs(rects[6].left-g.left)<=1 && Math.abs(rects[6].right-g.right)<=1 &&
+      return {ids,paired,quick:Math.abs(qr.left-g.left)<=1&&Math.abs(qr.right-g.right)<=1&&qr.bottom<=rects[0].top+1&&qr.height>=44,settings:Math.abs(rects[6].left-g.left)<=1 && Math.abs(rects[6].right-g.right)<=1 &&
         rects[6].top>=rects[5].bottom-1,joined:Math.abs(profile.bottom-refresh.top)<=1,
         horizontal:e.scrollWidth-e.clientWidth,
         visible:all.every(el=>{const text=el.querySelector('span');return text && text.scrollWidth<=text.clientWidth+1;}),
@@ -244,18 +245,24 @@ def more_screen_layout(page, checks, label, width, height, mode):
         footerGap:document.querySelector('.mobile-nav').getBoundingClientRect().top-e.querySelector('.pwa-app-version').getBoundingClientRect().bottom};
     }""")
     checks.check(grid['ids']==['equipment','clients','campaigns','finances','analytics','chemistry','settings'] and
-                 grid['paired'] and grid['settings'] and grid['joined'] and grid['horizontal']<=1 and
+                 grid['paired'] and grid['quick'] and grid['settings'] and grid['joined'] and grid['horizontal']<=1 and
                  grid['visible'] and grid['refresh'] and grid['divider'] and grid['verticalContent'],
                  f'{label}: premium More layout, all original targets and no horizontal overflow {grid}')
-    if width==440:
+    if (width,height) in ((440,956),(440,894)):
         checks.check(geometry['overflow']<=1 and geometry['version'] and geometry['logout'] and geometry['targets'] and geometry['nav'],
                      f'{label}: physical-size More fits without scrolling {geometry}')
-        checks.check(all(105<=h<=115 for h in grid['tileHeights']) and 60<=grid['settingsHeight']<=66 and
+        checks.check(all(84<=h<=94 for h in grid['tileHeights']) and 60<=grid['settingsHeight']<=66 and
                      8<=grid['tileGap']<=12 and 35<=grid['footerGap']<=65,
                      f'{label}: approved tall-phone visual proportions (tile, settings, gap, footer) {grid}')
     else:
         checks.check(geometry['flex'] in ('auto','scroll') and geometry['targets'],
                      f'{label}: compact viewport retains accessible scrolling {geometry}')
+        if short_webview and geometry['overflow']>1 and page.context.browser.browser_type.name=='chromium':
+            box=menu.bounding_box()
+            page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2)
+            page.mouse.wheel(0,geometry['overflow']+200)
+            page.wait_for_function("() => document.querySelector('#mobileMoreMenu').scrollTop>0")
+            checks.check(menu.evaluate('el=>el.scrollTop>0'), f'{label}: real scrolling moves the menu content')
         menu.locator('.mobile-more-logout').scroll_into_view_if_needed()
         checks.check(menu.locator('.mobile-more-logout').evaluate("""el=>{const r=el.getBoundingClientRect(),b=el.closest('.mobile-more-menu').getBoundingClientRect();return r.top>=b.top-1&&r.bottom<=b.bottom+1}"""),
                      f'{label}: logout remains reachable, no clipping')
@@ -265,6 +272,10 @@ def more_screen_layout(page, checks, label, width, height, mode):
     expect(version_item).to_have_count(1)
     version_item.scroll_into_view_if_needed()
     expect(version_item).to_be_visible()
+    if short_webview and geometry['overflow']>1:
+        # Mobile WebKit does not support wheel input through Playwright; the
+        # actual scrollport must still change and reveal the real footer.
+        checks.check(menu.evaluate('el=>el.scrollTop>0'), f'{label}: scrollport reached the footer')
     footer = version_item.evaluate("""el=>{const r=el.getBoundingClientRect(),nav=document.querySelector('.mobile-nav').getBoundingClientRect(),menu=el.closest('.mobile-more-menu').getBoundingClientRect();
       return {font:parseFloat(getComputedStyle(el).fontSize),
         clear:r.x>=0&&r.right<=innerWidth+1&&r.top>=menu.top-1&&r.bottom<=menu.bottom+1&&r.bottom<=nav.top+1};}""")
@@ -325,6 +336,12 @@ def main():
                         page.set_viewport_size({'width':440,'height':894})
                         try:
                             more_screen_layout(page, checks, label+'-black-status-webview',440,894,mode)
+                            # Embedded ChatGPT/Safari webviews expose a shorter viewport.
+                            # Do not compress to impossible height: real scrolling must
+                            # still reach both Logout and version above fixed navigation.
+                            for sw,sh in ((440,780),(402,760),(402,650)):
+                                page.set_viewport_size({'width':sw,'height':sh})
+                                more_screen_layout(page, checks, label+f'-short-webview-{sw}x{sh}',sw,sh,mode)
                         finally:
                             page.set_viewport_size({'width':width,'height':height})
                     finance_exercise(page, checks, label)

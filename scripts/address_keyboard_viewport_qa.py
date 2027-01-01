@@ -19,6 +19,9 @@ def exercise(browser, width, modes=None):
   errors=[];page.on("pageerror",lambda error:errors.append(str(error)))
   page.set_content(f'<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div class="clip">{markup}</div><div class="mobile-booking"><a href="/bronuvannia/">Забронювати</a><a href="#">Instagram</a></div></body></html>')
   page.add_style_tag(content='html,body{margin:0} .clip{position:absolute;top:210px;left:16px;right:16px;height:150px;overflow:auto} label{display:block} input{display:block;min-height:48px;box-sizing:border-box;font-size:16px}')
+  # The real public booking uses an unclipped local anchor; calculator/admin
+  # intentionally exercise a clipped ancestor and must escape it via a portal.
+  if mode=='public':page.add_style_tag(content='.clip{overflow:visible}')
   page.add_style_tag(path=str(ROOT/'assets/address-autocomplete.css'))
   page.add_style_tag(path=str(ROOT/'assets/site-v400.css'))
   page.add_style_tag(content='.mobile-booking{position:fixed;display:grid;bottom:0;height:52px}')
@@ -33,12 +36,24 @@ def exercise(browser, width, modes=None):
   assert page.locator('.vac-address-list').evaluate('el=>getComputedStyle(el).backgroundColor')==expected
   if mode!='admin':
    assert page.locator('.mobile-booking').evaluate('el=>getComputedStyle(el).visibility')=='hidden'
-  assert box['portal'] and box['list']['top']>=box['top'] and box['list']['bottom']<=min(box['bottom'],box['input']['top']) and box['list']['height']>=44, (width,mode,box)
+  assert box['list']['top']>=box['top'] and box['list']['bottom']<=min(box['bottom'],box['input']['top']) and box['list']['height']>=44, (width,mode,box)
+  if mode=='public':
+   assert not box['portal'] and page.locator('.vac-address-input-wrap .vac-address-list-public-anchor').count()==1,(width,mode,box)
+  else:assert box['portal'],(width,mode,box)
+  # Geometry alone does not establish that a suggestion can be tapped.
+  assert option.evaluate("el=>{const b=el.getBoundingClientRect();return el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))}"),(width,mode,box)
   # Reviewer reproduction: visual viewport 20–400, anchor scrolled entirely offscreen.
   page.evaluate("()=>{document.querySelector('.clip').style.top='480px';__qaVV.dispatchEvent(new Event('scroll'))}")
-  expect(page.locator('.vac-address-list')).to_be_hidden()
-  expect(address).to_have_attribute('aria-expanded','false')
-  assert page.locator('.vac-address-list-viewport').count()==0
+  if mode=='public':
+   # Inline suggestions move with the field out of the keyboard viewport,
+   # rather than hiding/reparenting on every panning frame.
+   assert page.locator('.vac-address-list').evaluate("el=>{const r=el.getBoundingClientRect();return r.top>=visualViewport.offsetTop+visualViewport.height || r.bottom<=visualViewport.offsetTop}")
+   expect(address).to_have_attribute('aria-expanded','true')
+   assert page.locator('.vac-address-input-wrap .vac-address-list-public-anchor').count()==1
+  else:
+   expect(page.locator('.vac-address-list')).to_be_hidden()
+   expect(address).to_have_attribute('aria-expanded','false')
+   assert page.locator('.vac-address-list-viewport').count()==0
   assert address.evaluate("el=>el===document.activeElement")
   page.evaluate("()=>{document.querySelector('.clip').style.top='210px';__qaVV.dispatchEvent(new Event('scroll'))}")
   expect(option).to_be_visible()
@@ -47,6 +62,7 @@ def exercise(browser, width, modes=None):
   page.evaluate("()=>{__qaVV.offsetTop=35;__qaVV.height=330;__qaVV.dispatchEvent(new Event('scroll'));__qaVV.dispatchEvent(new Event('resize'))}")
   page.wait_for_timeout(80)
   assert page.locator('.vac-address-list').evaluate('el=>{const r=el.getBoundingClientRect();return r.top>=visualViewport.offsetTop&&r.bottom<=visualViewport.offsetTop+visualViewport.height}')
+  assert option.evaluate("el=>{const b=el.getBoundingClientRect();return el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))}"),(width,mode)
   option.click();expect(address).to_have_value('Розсошенці, Перспективна вулиця ')
   expect(page.locator('.vac-address-list')).to_be_hidden()
   assert page.locator('.vac-address-input-wrap .vac-address-list').count()==1

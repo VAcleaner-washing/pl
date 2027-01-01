@@ -26,6 +26,7 @@ let deliveryPolicy=null;
 let deliverySettingsReady=false;
 let deliverySettingsRead=0;
 let serverDeliveryEstimate=null;
+let serverDeliveryIdentity='',lastQuoteRefreshKey='',serverDeliveryDispute=null;
 const label=(kind)=>kind==='morning'?`Ранок · ${slots.morningStart}–${slots.morningEnd}`:`Вечір · ${slots.eveningStart}–${slots.eveningEnd}`;
 function validSlots(value){
   const keys=['morningStart','morningEnd','eveningStart','eveningEnd'];
@@ -128,16 +129,51 @@ function currentDeliveryQuote(){
 }
 window.__VAC_DELIVERY_ZONE_PREVIEW__=()=>deliveryPolicy&&deliverySettingsReady?{...currentDeliveryQuote(),revision:deliveryPolicy.revision??null}:null;
 window.__VAC_DELIVERY_DISPLAY_MODE__=()=>!deliverySettingsReady?'unavailable':deliveryPolicy?'v2':'legacy';
-window.__VAC_SET_DELIVERY_ESTIMATE__=estimate=>{serverDeliveryEstimate=estimate;renderDeliveryFee()};
+function deliveryIdentity(){
+  const meta=window.__VAC_DELIVERY_META__?.()||{};
+  return JSON.stringify([deliveryAddressInput()?.value.trim()||'',meta.verified===true,meta.routeKm??null,meta.distanceSource||'',meta.lat??null,meta.lon??null]);
+}
+function clearServerDeliveryEstimate(){serverDeliveryEstimate=null;serverDeliveryIdentity=''}
+function deliveryDisplayState(){
+  const quote=currentDeliveryQuote();
+  const identity=deliveryIdentity();
+  const estimate=serverDeliveryIdentity===identity?serverDeliveryEstimate:null;
+  // A new pending availability clears its total, not evidence that this route
+  // was already disputed. Keep the last dispute until the same route is resolved.
+  const evidence=estimate||(serverDeliveryDispute?.identity===identity?serverDeliveryDispute.estimate:null);
+  const localReady=!quote.pending&&!quote.quoteRequired&&Number.isFinite(quote.amount)&&quote.amount>0;
+  // The route and amount are authoritative only when the current availability quote
+  // agrees with the policy used for the on-screen route. Never combine a total from
+  // a new tariff with a delivery line from an older tariff.
+  const mismatch=Boolean(deliveryPolicy&&localReady&&evidence&&(
+    (Number.isFinite(evidence.deliveryAmount)&&evidence.deliveryAmount!==quote.amount)||
+    (evidence.deliveryTariffRevision!=null&&deliveryPolicy.revision!=null&&String(evidence.deliveryTariffRevision)!==String(deliveryPolicy.revision))));
+  const serverPending=Boolean(deliveryPolicy&&localReady&&evidence&&(evidence.deliveryQuoteRequired||evidence.deliveryQuotePending||!Number.isFinite(evidence.deliveryAmount)||evidence.deliveryAmount<=0));
+  const ready=deliverySettingsReady&&localReady&&!mismatch&&!serverPending;
+  const total=ready&&estimate&&Number.isFinite(estimate.totalAmount)?estimate.totalAmount:null;
+  return {quote,estimate,mismatch,serverPending,ready,total};
+}
+window.__VAC_SET_DELIVERY_ESTIMATE__=(estimate,identity=deliveryIdentity())=>{
+  if(identity!==deliveryIdentity())return;
+  serverDeliveryEstimate=estimate;serverDeliveryIdentity=identity;
+  const state=deliveryDisplayState();
+  if(state.mismatch||state.serverPending)serverDeliveryDispute={identity,estimate};
+  else if(serverDeliveryDispute?.identity===identity)serverDeliveryDispute=null;
+  if(state.mismatch){
+    const key=JSON.stringify([identity,deliveryPolicy?.revision,state.quote.amount,estimate.deliveryTariffRevision,estimate.deliveryAmount]);
+    if(lastQuoteRefreshKey!==key){lastQuoteRefreshKey=key;void refreshDeliverySettings()}
+  }
+  renderDeliveryFee();
+};
 document.addEventListener('input',event=>{
   if(event.target!==deliveryAddressInput())return;
-  serverDeliveryEstimate=null;
+  clearServerDeliveryEstimate();serverDeliveryDispute=null;
   if(deliveryPolicy)requestAnimationFrame(renderDeliveryFee);
 },true);
 document.addEventListener('vacleaner:address-selected',event=>{
   if(deliveryPolicy&&event.detail?.mode==='public')renderDeliveryFee();
 });
-function renderDeliveryFee(){
+function renderDeliveryFeeCore(){
   const row=document.querySelector('.booking-choice-row');if(!row)return;
   const delivery=[...row.querySelectorAll('button')].find(btn=>/Доставка/.test(btn.textContent||''));
   if(!deliverySettingsReady){
@@ -156,19 +192,19 @@ function renderDeliveryFee(){
   if(deliveryPolicy){
     const zones=window.VACLEANER_CORE.normalizeDeliveryZones(deliveryPolicy,window.VACLEANER_CORE.config.deliveryZonesV2)?.zones;
     const minimum=zones?.length?Math.min(...zones.map(zone=>zone.amount)):null;
-    const status=quote.amount!==null?formatMoney(quote.amount):quote.pending&&minimum!==null?(deliveryAddressInput()?.value.trim()?'Розраховуємо…':'від '+formatMoney(minimum)):'за погодженням';
+    const state=deliveryDisplayState();
+    const status=state.mismatch?'уточнюємо тариф':state.serverPending?'за погодженням':state.ready?formatMoney(quote.amount):quote.pending&&minimum!==null?(deliveryAddressInput()?.value.trim()?'Розраховуємо…':'від '+formatMoney(minimum)):'за погодженням';
     setTextIfChanged(delivery?.querySelector('span'),'до вас і назад · '+status);
     setTextIfChanged(document.querySelector('.booking-delivery-address > small,.booking-delivery-address .booking-field-hint'),
-      quote.amount!==null?'Доставка за цією адресою · '+quote.routeKm.toLocaleString('uk-UA')+' км · '+status:'Узгодимо суму до передоплати');
+      state.ready?'Доставка за цією адресою · '+quote.routeKm.toLocaleString('uk-UA')+' км · '+status:state.mismatch?'Тариф оновився. Уточнюємо вартість…':'Узгодимо суму до передоплати');
     const selected=row.querySelector('button.is-selected,button[aria-pressed="true"]');
     const summary=document.querySelector('.booking-summary');
     if(summary && selected===delivery){
       const total=summary.querySelector('.booking-summary-total');
-      const estimate=serverDeliveryEstimate;
-      setTextIfChanged(total?.querySelector('span'),estimate?.totalAmount!=null?'Вартість бронювання':'Сума після погодження');
-      setTextIfChanged(total?.querySelector('strong'),estimate?.totalAmount!=null?formatMoney(estimate.totalAmount):'—');
+      setTextIfChanged(total?.querySelector('span'),state.total!==null?'Вартість бронювання':state.mismatch||state.ready?'Уточнюємо вартість':'Сума після погодження');
+      setTextIfChanged(total?.querySelector('strong'),state.total!==null?formatMoney(state.total):'—');
       const mobileAmount=document.querySelector('.booking-mobile-summary > div > strong');
-      setTextIfChanged(mobileAmount,estimate?.totalAmount!=null?formatMoney(estimate.totalAmount):'—');
+      setTextIfChanged(mobileAmount,state.total!==null?formatMoney(state.total):'—');
       const deliveryLine=[...summary.querySelectorAll(':scope > div')].find(el=>/Доставка/.test(el.querySelector('span')?.textContent||''));
       setTextIfChanged(deliveryLine?.querySelector('strong'),status);
     }
@@ -213,6 +249,160 @@ function renderDeliveryFee(){
     if(isDelivery)setTextIfChanged(note,manualQuote?'Доставка — суму підтвердить менеджер':quote.quoteRequired?'Доставка — після підтвердження адреси':quote.pending?`Доставка по Полтаві: ${formatMoney(deliveryPricing.local)}`:`Доставка: ${formatMoney(quote.amount)}`);
   }
 }
+
+// Presentation only: the delivery estimate and desktop breakdown remain the
+// existing authoritative UI values. This introduces no new price arithmetic.
+const mobileDetailsMedia=window.matchMedia('(max-width:620px)');
+let totalSheet=null,summaryFrame=0;
+let promoPending=false,promoConfirmedCode='';
+const normalizedPromo=value=>String(value||'').toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,32);
+function updatePromoStatus(status=''){
+  const field=document.querySelector('.booking-promo-field'),form=field?.closest('.booking-form');
+  if(!field||!form)return;
+  if(status)field.dataset.vxPromoStatus=status;else delete field.dataset.vxPromoStatus;
+  if(promoPending)form.dataset.vxPromoPending='1';else delete form.dataset.vxPromoPending;
+  field.__vxPromoSync?.();queueSummaryUX();
+}
+// During a promo change the currently rendered estimate may still belong to
+// the previous code. Do not present its old discount or final amount as current.
+document.addEventListener('input',event=>{
+  const field=promoInput();if(event.target!==field)return;
+  const code=normalizedPromo(field.value);if(!promoPending&&code===promoConfirmedCode)return;
+  promoPending=true;updatePromoStatus('checking');
+},true);
+function settlePromoEstimate(code,estimate,ok){
+  const field=promoInput();if(!field||normalizedPromo(field.value)!==code)return;
+  if(!ok||!estimate){if(promoPending)updatePromoStatus('error');return}
+  promoConfirmedCode=code;promoPending=false;
+  updatePromoStatus(code&&!estimate.promo?'missing':'');
+}
+function deliveryPriceCallout(){
+  const input=deliveryAddressInput(),field=input?.closest('.booking-delivery-address');
+  if(!field)return;
+  const status=field.querySelector('.vac-address-status');
+  if(!status)return; // wait for the shared address enhancer
+  let card=field.querySelector('.vx-address-price');
+  if(!card){
+    card=document.createElement('div');card.className='vx-address-price';
+    card.setAttribute('role','status');card.setAttribute('aria-live','polite');
+    const caption=document.createElement('span'),label=document.createElement('b');label.textContent='Доставка · привезти й забрати';caption.append(label,document.createElement('small'));card.append(caption,document.createElement('strong'));
+    status.insertAdjacentElement('afterend',card);
+  }
+  const display=deliveryDisplayState(),quote=display.quote,address=input.value.trim();
+  const ready=Boolean(address)&&display.ready;
+  const note=!deliverySettingsReady?'Тариф тимчасово недоступний':display.mismatch?'Тариф оновився. Уточнюємо вартість…':ready
+    ?(Number.isFinite(quote.routeKm)&&quote.routeKm>0?quote.routeKm.toLocaleString('uk-UA')+' км в один бік':'До вашої адреси й назад')
+    :!address?'Введіть адресу для розрахунку':quote.pending?'Уточнюємо маршрут…':'Менеджер погодить тариф до оплати бронювання';
+  const amount=ready?formatMoney(quote.amount):'—';
+  const state=ready?'ready':'pending';
+  if(card.dataset.state!==state)card.dataset.state=state;
+  setTextIfChanged(card.querySelector('strong'),amount);
+  setTextIfChanged(card.querySelector('small'),note);
+  if(card.nextElementSibling!==field.querySelector('.vac-address-details')&&field.querySelector('.vac-address-details'))field.querySelector('.vac-address-details').before(card);
+}
+function readSummaryRow(el){
+  const label=el.querySelector(':scope > span'),value=el.querySelector(':scope > strong');
+  if(!label||!value)return null;
+  const sub=[...label.querySelectorAll('small')].map(n=>n.textContent.trim()).filter(Boolean).join(' · ');
+  const title=[...label.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE||n.nodeName==='B').map(n=>n.textContent).join('').trim();
+  return {title,sub,value:value.textContent.trim()};
+}
+function bookingSummarySnapshot(){
+  const desktop=document.querySelector('.booking-summary'),mobile=document.querySelector('.booking-mobile-summary');
+  if(!desktop||!mobile)return null;
+  const row=document.querySelector('.booking-choice-row button.is-selected,.booking-choice-row button[aria-pressed="true"]');
+  const isDelivery=Boolean(row&&/Доставка/.test(row.textContent||''));
+  const display=isDelivery?deliveryDisplayState():null,quote=display?.quote;
+  const pending=isDelivery&&!display.ready;
+  const updating=promoPending||(isDelivery&&Boolean(display.mismatch||(deliveryPolicy&&display.ready&&display.total===null)));
+  const rows=[],facts=[],finance=[];
+  for(const el of desktop.querySelectorAll(':scope > div')){
+    const r=readSummaryRow(el);if(!r||!r.title)continue;
+    if(el.classList.contains('booking-summary-product'))continue;
+    if(el.classList.contains('booking-summary-total'))continue;
+    if(promoPending&&/знижк|промокод/i.test(r.title))continue;
+    if(promoPending&&/^Оренда/.test(r.title))r.value='Уточнюємо…';
+    if(el.classList.contains('vx-summary-prepayment')||el.classList.contains('vx-summary-deposit')||el.classList.contains('vx-booking-deposit')){
+      if(el.classList.contains('vx-summary-prepayment')){r.title='Передплата за бронювання';r.sub='Після підтвердження. Закріплює дату й входить у вартість оренди.'}
+      if(el.classList.contains('vx-summary-deposit'))r.sub='Окремо при отриманні. Повертаємо залишок після розрахунку.';
+      finance.push(r);continue;
+    }
+    if(/Хімія Puzzi/.test(r.title)){facts.push(r);continue}
+    if(el.classList.contains('booking-summary-gift')){if(r.value!=='—')facts.push(r);continue}
+    if(/^(Додатково|Отримання)$/.test(r.title)&&r.value==='—'&&r.title!=='Отримання')continue;
+    if(isDelivery&&/Доставка/.test(r.title)){r.title='Доставка · у два боки';r.value=display.mismatch?'Уточнюємо тариф':pending?'За погодженням':formatMoney(quote.amount);r.sub=display.mismatch?'Очікуємо актуальну вартість':pending?'До оплати бронювання':''}
+    if(!isDelivery&&/^(Доставка|Отримання)$/.test(r.title)){r.title='Самовивіз';r.value='0 грн';r.sub=''}
+    rows.push(r);
+  }
+  const total=isDelivery&&deliveryPolicy?display.total===null?'—':formatMoney(display.total):desktop.querySelector('.booking-summary-total strong')?.textContent.trim()||'—';
+  const product=desktop.querySelector('.booking-summary-product strong')?.textContent.trim()||'';
+  const deposit=desktop.querySelector('.vx-summary-deposit strong')?.textContent.trim()||'';
+  return {rows,facts,finance,total:pending||updating?'—':total,pending,updating,product,deposit,
+    title:mobile.querySelector(':scope > div > span')?.textContent.trim()||'Разом'};
+}
+function renderTotalSheet(snapshot){
+  if(!totalSheet?.open||!snapshot)return;
+  const key=JSON.stringify(snapshot);if(totalSheet.dataset.snapshot===key)return;
+  totalSheet.dataset.snapshot=key;
+  const product=totalSheet.querySelector('.vx-total-product');product.textContent=snapshot.product;
+  const contents=totalSheet.querySelector('.vx-total-breakdown');
+  const makeRow=r=>{
+    const row=document.createElement('div');row.className='vx-total-row';
+    const label=document.createElement('span');const title=document.createElement('b');title.textContent=r.title;label.append(title);
+    if(r.sub){const sub=document.createElement('small');sub.textContent=r.sub;label.append(sub)}
+    const price=document.createElement('strong');price.textContent=r.value;row.append(label,price);return row;
+  };
+  contents.replaceChildren(...snapshot.rows.map(makeRow));
+  const total=totalSheet.querySelector('.vx-total-final');total.querySelector('span').textContent=snapshot.updating?'Уточнюємо вартість бронювання':snapshot.pending?'Сума після погодження доставки':'Разом за оренду й обрані послуги';
+  total.querySelector('strong').textContent=snapshot.total;
+  const facts=totalSheet.querySelector('.vx-total-facts');facts.hidden=!snapshot.facts.length;facts.replaceChildren(...snapshot.facts.map(makeRow));
+  const finance=totalSheet.querySelector('.vx-total-finance');finance.hidden=!snapshot.finance.length;finance.replaceChildren(...snapshot.finance.map(makeRow));
+}
+function openTotalSheet(trigger){
+  if(!mobileDetailsMedia.matches||!trigger.isConnected)return;
+  const snapshot=bookingSummarySnapshot();if(!snapshot)return;
+  if(!totalSheet){
+    totalSheet=document.createElement('dialog');totalSheet.className='vx-total-sheet';totalSheet.id='vx-booking-total-sheet';
+    totalSheet.setAttribute('aria-labelledby','vx-total-sheet-title');
+    totalSheet.innerHTML='<div class="vx-total-sheet-head"><i aria-hidden="true"></i><div><h2 id="vx-total-sheet-title" tabindex="-1" autofocus>Вартість бронювання</h2><button type="button" class="vx-total-close" aria-label="Закрити">×</button></div><p class="vx-total-product"></p></div><div class="vx-total-sheet-scroll"><div class="vx-total-breakdown"></div><div class="vx-total-final"><span></span><strong></strong></div><div class="vx-total-facts"></div><div class="vx-total-finance"></div></div>';
+    document.body.append(totalSheet);
+    totalSheet.querySelector('.vx-total-close').addEventListener('click',()=>totalSheet.close());
+    totalSheet.addEventListener('click',e=>{if(e.target===totalSheet)totalSheet.close()});
+    totalSheet.addEventListener('close',()=>{document.documentElement.classList.remove('vx-total-sheet-open');const t=document.querySelector('.vx-total-trigger');if(t?.isConnected){t.setAttribute('aria-expanded','false');if(mobileDetailsMedia.matches)t.focus({preventScroll:true})}});
+  }
+  if(totalSheet.open)return;
+  document.activeElement?.blur?.();
+  totalSheet.showModal();document.documentElement.classList.add('vx-total-sheet-open');
+  trigger.setAttribute('aria-expanded','true');renderTotalSheet(snapshot);
+  totalSheet.querySelector('#vx-total-sheet-title').focus({preventScroll:true});
+}
+function syncMobileTotal(){
+  const mobile=document.querySelector('.booking-mobile-summary');
+  if(!mobile||!mobileDetailsMedia.matches){if(totalSheet?.open)totalSheet.close();return}
+  const summary=bookingSummarySnapshot();if(!summary)return;
+  let trigger=mobile.querySelector(':scope > .vx-total-trigger');
+  if(!trigger){
+    trigger=document.createElement('a');trigger.href='#vx-booking-total-sheet';trigger.setAttribute('role','button');trigger.className='vx-total-trigger';trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls','vx-booking-total-sheet');trigger.setAttribute('aria-expanded','false');
+    trigger.innerHTML='<span></span><div class="vx-total-number"><strong></strong><i aria-hidden="true"></i></div>';
+    trigger.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openTotalSheet(trigger)});trigger.addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();trigger.click()}});
+    mobile.append(trigger);mobile.classList.add('vx-total-ready');
+  }
+  setTextIfChanged(trigger.querySelector(':scope > span'),summary.updating?'Уточнюємо вартість':summary.pending?'Сума після погодження':summary.title);
+  setTextIfChanged(trigger.querySelector('.vx-total-number strong'),summary.total);
+  const aria='Деталі розрахунку · '+summary.total;if(trigger.getAttribute('aria-label')!==aria)trigger.setAttribute('aria-label',aria);
+  renderTotalSheet(summary);
+}
+function syncSummaryUX(){if(deliveryPolicy&&document.querySelector('.booking-choice-row button.is-selected,.booking-choice-row button[aria-pressed="true"]')?.textContent.includes('Доставка'))renderDeliveryFeeCore();deliveryPriceCallout();syncMobileTotal()}
+function queueSummaryUX(){if(summaryFrame)return;summaryFrame=requestAnimationFrame(()=>{summaryFrame=0;syncSummaryUX()})}
+function renderDeliveryFee(){renderDeliveryFeeCore();queueSummaryUX()}
+function bindSummaryUX(){
+  if(!document.querySelector('.booking-form'))return;
+  const observer=new MutationObserver(queueSummaryUX);
+  observer.observe(document.querySelector('.booking-form'),{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','value']});
+  document.addEventListener('input',queueSummaryUX,true);document.addEventListener('vacleaner:address-selected',queueSummaryUX);
+  mobileDetailsMedia.addEventListener?.('change',queueSummaryUX);queueSummaryUX();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindSummaryUX,{once:true});else bindSummaryUX();
 
 function renderMobileDeposit(value){
   const mobile=document.querySelector('.booking-mobile-summary');
@@ -380,6 +570,8 @@ function renderContactChannels(){
   const legacyTelegramLabel=labels.find(label=>/^Telegram/i.test(String(label.textContent||'').trim()));
   const legacyTelegramInput=legacyTelegramLabel?.querySelector('input');
   if(legacyTelegramLabel){legacyTelegramLabel.classList.add('vx-contact-backing');legacyTelegramLabel.hidden=true}
+  // Refreshing settings must not replace a focused messenger field or its value.
+  if(grid.querySelector(':scope > .vx-contact-preference'))return;
   grid.querySelectorAll('.vx-instagram-contact,.vx-preferred-contact,.vx-contact-preference').forEach(node=>node.remove());
 
   const shell=document.createElement('details');
@@ -609,12 +801,14 @@ if(document.readyState!=='loading'){
     return request.then(response=>response.clone());
   }
   window.fetch=(input,init)=>{
-    let createKey='', estimateRequest=0,isCreate=false;
+    let createKey='', estimateRequest=0,estimateIdentity='',promoRequest=0,promoRequestCode='',isCreate=false;
     try{
       const url=typeof input==='string'?input:input?.url||'';
       if(String(url).startsWith(BOOKING_API)&&typeof init?.body==='string'){
         const body=JSON.parse(init.body),action=String(body?.action||'');
         if(['availability','promo_lookup','create'].includes(action)){
+          const estimating=action==='availability'||action==='promo_lookup';
+          if(estimating){latestEstimateRequest++;promoRequest=latestEstimateRequest;promoRequestCode=normalizedPromo(body.promoCode);clearServerDeliveryEstimate();if(deliveryPolicy)queueSummaryUX()}
           if(action==='create'){
             isCreate=true;
             const contact=window.__VAC_BOOKING_CONTACT__?.()||{};
@@ -641,7 +835,7 @@ if(document.readyState!=='loading'){
             if(meta.lon!=null&&Number.isFinite(Number(meta.lon)))body.deliveryLon=Number(meta.lon);
             if(meta.distanceSource)body.deliveryDistanceSource=String(meta.distanceSource);
             const preview=window.__VAC_DELIVERY_ZONE_PREVIEW__?.();
-            if(preview&&action==='availability')estimateRequest=++latestEstimateRequest;
+            if(preview&&estimating){estimateRequest=latestEstimateRequest;estimateIdentity=deliveryIdentity()}
             if(action==='create'&&preview){
               createKey=createFingerprint(body);
               const quote=serverOffer?.key===createKey?serverOffer:preview;
@@ -661,15 +855,17 @@ if(document.readyState!=='loading'){
       }
     }
     const request=priorFetch(input,init);
-    if(estimateRequest){
+    if(estimateRequest||promoRequest){
       const address=document.querySelector('.booking-delivery-address input')?.value;
       return Promise.resolve(request).then(response=>{
         if(response.ok)response.clone().json().then(result=>{
+          if(promoRequest===latestEstimateRequest)settlePromoEstimate(promoRequestCode,result.estimate,true);
           if(estimateRequest===latestEstimateRequest&&address===document.querySelector('.booking-delivery-address input')?.value&&result.estimate?.deliveryPolicyVersion===2)
-            window.__VAC_SET_DELIVERY_ESTIMATE__?.(result.estimate);
-        }).catch(()=>{});
+            window.__VAC_SET_DELIVERY_ESTIMATE__?.(result.estimate,estimateIdentity);
+        }).catch(()=>{if(promoRequest===latestEstimateRequest)settlePromoEstimate(promoRequestCode,null,false)});
+        else if(promoRequest===latestEstimateRequest)settlePromoEstimate(promoRequestCode,null,false);
         return response;
-      });
+      }).catch(error=>{if(promoRequest===latestEstimateRequest)settlePromoEstimate(promoRequestCode,null,false);throw error});
     }
     return request;
   };

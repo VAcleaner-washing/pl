@@ -160,17 +160,18 @@ function enhanceSmartEntry(){
   window.__VAC_SMART_BOOKING_SET_TASK__=setTask;
 }
 function collapsePromo(){
-  const field=$('.booking-promo-field');if(!field||field.dataset.vxPromoCollapsed)return;
+  const field=$('.booking-promo-field');if(!field)return;if(field.dataset.vxPromoCollapsed){field.__vxPromoSync?.();return}
   field.dataset.vxPromoCollapsed='1';
-  const input=$('input',field);if(!input)return;
+  const input=$('input',field);if(!input)return;input.setAttribute('autocapitalize','characters');input.setAttribute('autocorrect','off');input.setAttribute('enterkeyhint','done');input.spellcheck=false;
   const toggle=document.createElement('button');toggle.type='button';toggle.className='vx-promo-toggle';toggle.innerHTML='<span class="vx-promo-toggle__icon" aria-hidden="true">%</span><span class="vx-promo-toggle__copy"><b>Є промокод?</b><small>Введіть код — перевіримо знижку автоматично</small></span><span class="vx-promo-toggle__action">Додати <i aria-hidden="true">+</i></span>';toggle.setAttribute('aria-label','Відкрити поле промокоду');toggle.setAttribute('aria-expanded',input.value?'true':'false');
   const wrap=document.createElement('div');wrap.className='vx-promo-body';
-  [...field.childNodes].filter(n=>n!==toggle).forEach(n=>wrap.appendChild(n));field.append(toggle,wrap);
-  const sync=()=>{const open=toggle.getAttribute('aria-expanded')==='true'||Boolean(input.value)||Boolean(input.dataset.autoSmsPromo);field.classList.toggle('is-open',open);wrap.hidden=!open;toggle.setAttribute('aria-label',open?'Сховати поле промокоду':'Відкрити поле промокоду');const action=toggle.querySelector('.vx-promo-toggle__action');if(action)action.innerHTML=open?'Сховати <i aria-hidden="true">×</i>':'Додати <i aria-hidden="true">+</i>'};
-  toggle.addEventListener('click',()=>{toggle.setAttribute('aria-expanded',toggle.getAttribute('aria-expanded')==='true'?'false':'true');sync();if(!wrap.hidden)input.focus()});input.addEventListener('input',sync);sync();
+  [...field.childNodes].filter(n=>n!==toggle).forEach(n=>wrap.appendChild(n));const live=document.createElement('small');live.className='vx-promo-live';live.setAttribute('role','status');live.hidden=true;wrap.append(live);field.append(toggle,wrap);
+  const sync=()=>{const open=toggle.getAttribute('aria-expanded')==='true'||(!field.dataset.vxPromoManualClosed&&Boolean(input.value||input.dataset.autoSmsPromo));field.classList.toggle('is-open',open);wrap.hidden=!open;toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Сховати поле промокоду':'Відкрити поле промокоду');const action=toggle.querySelector('.vx-promo-toggle__action'),html=open?'Сховати <i aria-hidden="true">×</i>':'Додати <i aria-hidden="true">+</i>';if(action&&action.innerHTML!==html)action.innerHTML=html;const status=field.dataset.vxPromoStatus,text=status==='checking'?'Перевіряємо промокод…':status==='missing'?'Промокод не підтверджено для цих умов.':status==='error'?'Промокод поки не перевірено. Спробуйте змінити код або повторити після відновлення зв’язку.':'';if(live.textContent!==text)live.textContent=text;if(live.hidden===Boolean(text))live.hidden=!text};
+  field.__vxPromoSync=sync;
+  toggle.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const open=!field.classList.contains('is-open');if(open)delete field.dataset.vxPromoManualClosed;else{field.dataset.vxPromoManualClosed='1';input.blur()}toggle.setAttribute('aria-expanded',String(open));sync();if(open)input.focus()});input.addEventListener('input',sync);sync();
 }
 function polishSummary(){
-  const total=$('.booking-summary-total span');if(total&&total.textContent.trim()!=='Вартість бронювання')total.textContent='Вартість бронювання';
+  const total=$('.booking-summary-total span');const deliveryV2=window.__VAC_DELIVERY_DISPLAY_MODE__?.()==='v2'&&$('.booking-choice-row button.is-selected,.booking-choice-row button[aria-pressed="true"]')?.textContent.includes('Доставка');if(!deliveryV2&&total&&total.textContent.trim()!=='Вартість бронювання')total.textContent='Вартість бронювання';
   const mobile=$('.booking-mobile-summary span');if(mobile&&mobile.textContent.trim()==='Орієнтовно')mobile.textContent='Вартість';
 }
 function setStep(index,{history:historyMode='none'}={}){

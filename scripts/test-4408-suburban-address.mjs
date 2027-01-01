@@ -95,7 +95,7 @@ const browserWindow={__VAC_PARSE_DELIVERY_ADDRESS__:front.parseDeliveryAddress,_
 const frontendQuote=vm.createContext({window:browserWindow,deliveryPricing:pricing,deliveryPolicy:null,document:{querySelector:()=>input,addEventListener(){}}});
 const autoQuote=vm.createContext({window:browserWindow});
 vm.runInContext(take(frontend,'function normalizeSettlement(','async function hydrateDistanceQuote('),autoQuote);
-vm.runInContext(take(publicSource,'function normalizeSettlement(','function renderDeliveryFee('),frontendQuote);
+vm.runInContext(take(publicSource,'function normalizeSettlement(','function renderDeliveryFeeCore('),frontendQuote);
 const adminQuote=vm.createContext({window:browserWindow,getDeliveryPricing:()=>pricing,deliveryAddressParts:value=>({address:value.split(' · ')[0]})});
 vm.runInContext(take(adminSource,'function normalizeSettlement(','function normalizeDeliveryPricingLocal(')+take(adminSource,'function deliveryZoneForRoute(','function deliveryFuelCost('),adminQuote);
 const analyticsQuote=vm.createContext({window:browserWindow,document:{querySelector:()=>input},clean:v=>String(v??''),fulfillment:()=>'delivery'});

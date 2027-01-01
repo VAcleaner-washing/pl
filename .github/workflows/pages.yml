@@ -363,11 +363,18 @@ jobs:
       - name: Verify actual admin address modal keyboard and nested scroll
         if: matrix.width == 440
         run: python scripts/admin_address_modal_keyboard_qa.py --root release-candidate-test-results/dist --browser ${{ matrix.browser }} --widths 320,402,440 --artifacts operations-test-results/${{ matrix.browser }}-address-modal-keyboard
+      - name: Verify manager quick delivery quote, keyboard dismissal and no booking writes
+        if: matrix.width == 440
+        run: python scripts/admin_quick_delivery_quote_qa.py --root release-candidate-test-results/dist --browser ${{ matrix.browser }} --widths 320,402 --artifacts operations-test-results/${{ matrix.browser }}-manager-quick-delivery
       - name: Verify actual public address keyboard lifecycle and suggestion contrast
         if: matrix.width == 440
         run: |
           python scripts/public_address_suggestion_visual_qa.py --root release-candidate-test-results/dist --browser ${{ matrix.browser }} --artifacts operations-test-results/${{ matrix.browser }}-address-contrast
           python scripts/public_booking_address_keyboard_qa.py --root release-candidate-test-results/dist --browser ${{ matrix.browser }} --artifacts operations-test-results/${{ matrix.browser }}-booking-address-keyboard
+          python scripts/public_booking_total_sheet_qa.py --root release-candidate-test-results/dist --browser ${{ matrix.browser }} --artifacts operations-test-results/${{ matrix.browser }}-booking-total-sheet
+          python scripts/public_booking_total_sheet_qa.py --root release-candidate-test-results/dist --browser ${{ matrix.browser }} --widths 402,1440 --tariff-race --artifacts operations-test-results/${{ matrix.browser }}-booking-tariff-race
+          python scripts/public_booking_total_sheet_qa.py --root release-candidate-test-results/dist --browser ${{ matrix.browser }} --widths 402 --embedded-keyboard --artifacts operations-test-results/${{ matrix.browser }}-booking-embedded-keyboard
+          python scripts/public_booking_total_sheet_qa.py --root release-candidate-test-results/dist --browser ${{ matrix.browser }} --widths 402 --contacts-promo --artifacts operations-test-results/${{ matrix.browser }}-booking-contacts-promo
       - name: Verify R7 issue and package monetary layout at all approved widths
         if: matrix.width == 440
         run: python scripts/r7_amount_layout_qa.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --artifacts operations-test-results/${{ matrix.browser }}-r7-amounts
