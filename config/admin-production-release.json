@@ -1,210 +1,53 @@
 {
   "version": "4.3.137",
   "build": 4437,
-  "reviewMode": "4437-address-coverage-r5-exact-physical-iphone-cta-approved",
-  "baselineApplicationSourceCommit": "371ec57667135131393cf1d3c81e5e97e3cf8ae5",
-  "candidateApplicationCommit": "9f3825ac7375ddb4b0305638956aa9e92a929313",
-  "candidateApplicationTree": "6fe04ab1903372752c49446b5573582d31dba685",
-  "candidateSourceTreeSha256": "588237a36419776a7b85f08fff04f96c5e678e599797bb7cd710a53bce022a03",
-  "reviewedCandidateCommit": "9f3825ac7375ddb4b0305638956aa9e92a929313",
-  "reviewedCandidateTree": "6fe04ab1903372752c49446b5573582d31dba685",
-  "reviewedSourceTreeSha256": "588237a36419776a7b85f08fff04f96c5e678e599797bb7cd710a53bce022a03",
-  "candidatePullRequest": 182,
+  "reviewMode": "4437-r6-server-only-neighbor-estimate-no-visual-change",
+  "baselineApplicationSourceCommit": "adc7ee78dabee5bf1fd9ee5f871f17764e8efb03",
+  "candidateApplicationCommit": "55d9f07e30c34de3c1d4aa72f7e6c42471ad62d2",
+  "candidateApplicationTree": "9df8038f43aa76f8bd8ef0f0e89652645d54e6c1",
+  "candidateSourceTreeSha256": "d4b38d5573e288115cb696b3c0c2e4904a0ab4dc979827226ce9286d69fda0ea",
+  "reviewedCandidateCommit": "55d9f07e30c34de3c1d4aa72f7e6c42471ad62d2",
+  "reviewedCandidateTree": "9df8038f43aa76f8bd8ef0f0e89652645d54e6c1",
+  "reviewedSourceTreeSha256": "d4b38d5573e288115cb696b3c0c2e4904a0ab4dc979827226ce9286d69fda0ea",
+  "candidatePullRequest": null,
   "applicationFixes": [
     {
-      "path": ".github/workflows/pages.yml",
-      "sha256": "90d18dc2c9e1cb58eb878102ad1b1e8acd020c2a2fde00820bd3a5d153421553",
-      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
-    },
-    {
-      "path": "assets/address-autocomplete.js",
-      "sha256": "1d783e17874fa3a3002956008cec908bf6ead74e09aebd1e6d17e5931097bf7d",
-      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
-    },
-    {
-      "path": "assets/admin-v250.css",
-      "sha256": "7cf736e2650ae240dbc0f22f7cd13dc2a9845ea8761a18ab2365fbbc8d6b9e8e",
-      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
-    },
-    {
-      "path": "assets/admin-v250.js",
-      "sha256": "498c99302e4f5e3e67127af809a635bf2ad9b4809d49098afee1fb6a5ff9a6c6",
-      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
-    },
-    {
-      "path": "assets/booking-hardening-v4144.css",
-      "sha256": "8a435d5f0fbbf6882507fd1178bbf1b129fb09ca705200e653c0c0a56fbd3a10",
-      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
-    },
-    {
-      "path": "assets/delivery-page.js",
-      "sha256": "60cc1bb94f6790c2d7fc9d928758dde2cd1e6a1d5027a4b1e2e3dac715ad3f05",
-      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
-    },
-    {
-      "path": "assets/public-booking-slots.js",
-      "sha256": "b766eab022ae27ab249cd45cfbb0df3659c74a22e8eddd298b26b509d1970706",
-      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
-    },
-    {
-      "path": "assets/site-v400.css",
-      "sha256": "609e85f42794d786d762a6bec0632d1f17ea7597ca0c9caaee65a6f27c56ac72",
-      "reason": "R5 physical iPhone scroll feedback: delivery-only opaque mobile CTA plate, safe-area reserve and unchanged actions; 15 CSS lines only since exact R4."
-    },
-    {
-      "path": "docs/VAcleaner-SYSTEM-SPEC.md",
-      "sha256": "2102ba710676485ff0271cbb661a0228b6fd9f1633c4d4cf6e750a4a737cf1fe",
-      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
-    },
-    {
-      "path": "package.json",
-      "sha256": "49e93fd59d56201a8f5bdc57464fccb3d3ae0f2bbcd60645b3c64ce718de40bb",
-      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
-    },
-    {
-      "path": "scripts/admin_quick_delivery_quote_qa.py",
-      "sha256": "cb75e9cd9f22060f555e8ad9e4dbf85c72fc31294a8549258ca435c9d118f681",
-      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
-    },
-    {
-      "path": "scripts/delivery_zones_qa.py",
-      "sha256": "fb1ed31a7fcac4f7fe3ca4ddeb772ecd17eb8beb12ed2983b34aeb10f3f24bcc",
-      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
-    },
-    {
-      "path": "scripts/generate-osm-address-index.py",
-      "sha256": "51dfe6a23ee4c4d1e1bab8b3be90d09bf8361abc64daec1bbd62ffc4283520a9",
-      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
-    },
-    {
-      "path": "scripts/public_booking_address_keyboard_qa.py",
-      "sha256": "392045caf1e2bd6e328f8b2ac66852d44405ec0b2607d662fd0c58501baa4005",
-      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
-    },
-    {
-      "path": "scripts/test-4408-suburban-address.mjs",
-      "sha256": "e25d5e6dbbbe7e92fb3105dd48de54b2747e19c670911d2df30b5ced3e785344",
-      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
-    },
-    {
-      "path": "scripts/test-4437-address-evidence.mjs",
-      "sha256": "c7f8d7c01cbac75065aba4062994e126740dc0c2b84bca5bed8e60a6a1bf21a7",
-      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
-    },
-    {
-      "path": "scripts/test-4437-admin-estimate.py",
-      "sha256": "fc259abc8f229da66bcec345b2dbaf73402ed76716ace693563145c884f8add3",
-      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
-    },
-    {
-      "path": "scripts/test-4437-estimate-hint-ui.mjs",
-      "sha256": "eaf8cedb0bf913a3911bbfae392e1db652c1e3b038604292a5afc144d9da62af",
-      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
+      "path": "supabase/functions/vacleaner-address-v1/index.ts",
+      "sha256": "dee8c9104126b3cdb8a6e3686e01eb5778f449365cdaa70ece17e87dcf65441c",
+      "reason": "Display-only saturated unrelated Photon fallback with strict independent municipal name/coordinate/house and route checks."
     },
     {
       "path": "scripts/test-4437-neighbor-estimate.mjs",
-      "sha256": "3b51b62d87dea5742250bdaadaa01a4c0647ac28fb659266995d4cda6ed0770b",
-      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
-    },
-    {
-      "path": "scripts/test-4437-osm-generator-identity.py",
-      "sha256": "4f18e90a2722e0fb2687e010976cd97720c798aae4b1ebb7d8665ee000ac1366",
-      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
-    },
-    {
-      "path": "scripts/test-4437-parser-parity.mjs",
-      "sha256": "715680ef4f4ce950a0bf0580bcb51572fb83239c182639ee6a262ee602b6d1d2",
-      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
-    },
-    {
-      "path": "scripts/test-4437-public-estimate.py",
-      "sha256": "9903ae2169c3d46aede54c27610cc10d6855a85639570d7efecb63ee31247d29",
-      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
-    },
-    {
-      "path": "scripts/test-admin-address-municipal.mjs",
-      "sha256": "670075d68efe209732bcccf4f40e24845881e96730b2c290745e0fbeab547145",
-      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
-    },
-    {
-      "path": "scripts/test-admin-puzzi-sc2-abir.mjs",
-      "sha256": "80d77d046618590195a3e86fa9ff5b3af9423d623180a2527432299e69f63b87",
-      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
-    },
-    {
-      "path": "scripts/test-admin-session-recovery.mjs",
-      "sha256": "1efc2f9677826819b568562081b10a2c4f840bd0c13e7fa48b33350af1636aa1",
-      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
-    },
-    {
-      "path": "scripts/test-delivery-route-api.mjs",
-      "sha256": "fee788d6c1c206f726c2bcc1f8ab8f0508bfdf5011fbb9fba0c1100f968455de",
-      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
-    },
-    {
-      "path": "scripts/test-delivery-settings.mjs",
-      "sha256": "b417a20ff649a2db3295fe92ae6f76fa1d078c94ee00b56cf6ce676eb31ea666",
-      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
-    },
-    {
-      "path": "scripts/test-public-premium-clean.mjs",
-      "sha256": "f4ad354320614a5691d68a3765e2af5970f23388acd190dc84fb9a34b6f37bd3",
-      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
-    },
-    {
-      "path": "scripts/test-public-seo-audit.mjs",
-      "sha256": "e407907ebf23c461858d934eee79b3135e07607667d3e87df765fa0e88d1575c",
-      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
-    },
-    {
-      "path": "supabase/functions/vacleaner-address-v1/index.ts",
-      "sha256": "a159d14dd7c4f9f0c913bf5fc22a0729fb54dc6760c960ed15e78c29f94030ad",
-      "reason": "R4 narrow independent P2 correction or precise local regression; existing estimate/confirmed/financial boundaries preserved."
-    },
-    {
-      "path": "supabase/functions/vacleaner-address-v1/osm-address-index.json",
-      "sha256": "fea1fef32fdff46d0fa2ac4d46980d5644027daf316d335b70678e478f422a60",
-      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
-    },
-    {
-      "path": "supabase/functions/vacleaner-booking-v5/index.deploy.js",
-      "sha256": "5618554dff269aabcac8cd6d97769785633249ce770fd388005f7651c594fe25",
-      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
-    },
-    {
-      "path": "supabase/functions/vacleaner-booking-v5/index.ts",
-      "sha256": "8043968ab46a04d73aeef6ff5559f7df4a7d0f2e5906aba00289fdd2cc9b31f5",
-      "reason": "R2 independent finding correction, regression/coverage or release documentation; no tariff change."
+      "sha256": "b1c22342464bd7205a94cca6df76dac2d2d3569cffd6e17f2f796ea50d6754d1",
+      "reason": "Targeted fail-closed synthetic regression; no private addresses or network requests."
     }
   ],
   "artifactFiles": 279,
   "artifactTreeSha256": "f8dd9c6958eaaa63d04ed54ab9ace646c4bed3518e4df662560cbd3e28bf35d6",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "689834d2112e4864edce7b368ae7c238693a5a9ca113dfe4641b46e46c24f7a9",
+  "reviewArchiveSha256": "8bebea9ab746980819f35594ad32983b9aea7d6ee5e7b8e1dbd87eae3a608752",
   "artifactEvidence": {
-    "provenance": "Local normal-path exact R5 artifact 279 files; full R4 manifest comparison shows only assets/site-v400.css changed. R4 app 2317f65 and receipt da003b8 retained; parent reports R4 independent CODE/VISUAL APPROVE and PR #182 9/9 PASS. R5 app 4000ed8 differs from da003b8 only by 15 CSS lines; all Edge, JS, backend, tariff, booking and finance bytes remain unchanged since R4. R5 independent CODE and VISUAL APPROVE; hosted exact PR CI pending.",
+    "provenance": "Exact normal-path candidate independently rebuilt; digest f8dd9c6958eaaa63d04ed54ab9ace646c4bed3518e4df662560cbd3e28bf35d6 (279 files) unchanged from live 4437 R5. Only address Edge source and a synthetic test change; no UI, booking, finance, settings, tariffs or data changes. TomTom excluded.",
     "independentSourceReview": {
       "verdict": "APPROVE",
       "codeVerdict": "APPROVE",
       "visualVerdict": "APPROVE",
-      "reviewedCandidateCommit": "9f3825ac7375ddb4b0305638956aa9e92a929313",
-      "reviewedCandidateTree": "6fe04ab1903372752c49446b5573582d31dba685",
-      "reviewedSourceTreeSha256": "588237a36419776a7b85f08fff04f96c5e678e599797bb7cd710a53bce022a03",
-      "method": "Codex independent focused review 01a2d134-4091-7056-b7b7-d2d9fa7c6524: exact local R5 commit 4000ed8132754cae240972c53c19890ae191c3c1; tree and CSS SHA verified, 24 screenshots independently pixel-checked: 424→0 differing pixels in all six Chromium/WPE 320/402/440 variants, 279-file artifact digest matched. Remote app equivalent exact Git tree. R4 independent test-only approval on 2317f65 inherited; Edge/backend bytes identical."
+      "reviewedCandidateCommit": "55d9f07e30c34de3c1d4aa72f7e6c42471ad62d2",
+      "reviewedCandidateTree": "9df8038f43aa76f8bd8ef0f0e89652645d54e6c1",
+      "reviewedSourceTreeSha256": "d4b38d5573e288115cb696b3c0c2e4904a0ab4dc979827226ce9286d69fda0ea",
+      "method": "Independent code reviewer checked exact two changed files by SHA and all 916 baseline Git blobs, initially HOLD P2 for malformed municipal response; after correction independently reran 24/24 estimate groups including 9 adversarial registry negatives with zero road calls, 17/17 exact lookup groups and 52 parser cases. Visual NO-CHANGE APPROVE: existing reviewed UI and artifact byte-identical, no new browser/iPhone run claimed. Remote app tree verified after fetch."
     },
-    "ownerAcceptance": "Physical iPhone private R5 acceptance reported by coordinator; owner message «Гуд Роби» (Sentinel_3e6f5854442c8191aa732de2b2b3d08f). Owner-only fixture preview, not a live production acceptance or deployment.",
-    "hostedPullRequestCheck": "R4 PR #182 run 53133643861 9/9 PASS, Roadmap PASS. One R5 final exact CI pending; no merge until PASS.",
+    "ownerAcceptance": "Owner approved proceeding with narrow R6 after announcement; message Sentinel_5b2b6236c8e881919872756bf215b2d3 (Роби). No frontend change; prior 4437 physical iPhone acceptance inherited for byte-identical artifact only. TomTom not enabled.",
+    "hostedPullRequestCheck": "Exact R6 PR CI pending; no merge or Edge deployment before PASS. R5 main run 53141134896 10/10 PASS and live artifact checked.",
     "localTests": {
-      "static": "76/76 full canonical groups PASS on exact product application 29b6571; final test-only application passed 917 build checks after previous sync, final one-line reset py_compile and direct same-geometry twice false/false/true fresh 3 count PASS.",
-      "targeted": "18/18 address Edge evidence groups incl missing/invalid Photon and 249.999/250/250.001m + integer/fractional 500m boundaries; R2 exact 17/17, independent R3 boundary probe nine checks corrected.",
-      "browser": "Public booking one-tap unoccluded 8/8 Chromium/WPE 320/402/440/1440; full card and text hit tests, keyboard/CTA and actual synthetic pending creates. Public exact keyboard regression 402 both engines PASS before minor latch-bound extension; final focused booking covers keyboard. /dostavka Chromium full four widths+9 viewport PASS; WPE exact staged 320/390 + bounded 440/1440 suffix and 9 viewport PASS, revision/grid races/missing/recovery. Initial WPE pre-submit idle and pre-tap hit timing failures retained; actual cause unconfirmed; final test settled manual/real hit+one submit, last reset direct fresh-frame regression only. Linux emulation, not physical iPhone.",
-      "dataScope": "R1 historical 40/40 not repeated. Zayachyi lane 5 remains exact missing/manual; nearby OSM anchors but route estimates in tests synthetic, no live source or customer query. No Google, paid calls, actual settings or finance mutation.",
-      "r5FocusedBrowser": "Chromium/WPE WebKit 320/402/440, 6/6 matching before/after pairs. Actual fixed CTA interior: R4 424 changed pixels on every width; R5 0. Both controls hit-testable >=44px, hrefs preserved, trusted Instagram tap with navigation intentionally intercepted, real same-origin booking navigation, footer unobscured, external requests/non-GET/page errors zero. WPE initial harness scroll threshold, transition settling and transient image decode errors disclosed; no product issue or product edits during test adjustment. Linux emulation only; separate physical iPhone acceptance above. R4 address regression evidence retained and not rerun.",
-      "r5Build": "Normal canonical Pages build 276 files and release-candidate builder+artifact verifier 279 files PASS; R4 279 manifest vs R5 exact only assets/site-v400.css changed, CSS SHA 609e85...; SYSTEM SPEC CONTRACT PASS, 916/916 build checks PASS. Exact receipt verifier PASS; approval-required negative correctly denied PENDING."
+      "targeted": "24/24 display-only neighbor estimate, 17/17 exact, 52 parser; independent reviewer repeated. All synthetic without live/provider/customer calls.",
+      "visual": "No product UI source change, existing R5 exact 279-file artifact unchanged.",
+      "build": "Canonical Pages 276 files + enriched Operations 279 files exact SHA unchanged.",
+      "dataScope": "No new customer data, live provider shape not validated; approximate Zayachyi control fixture only. No TomTom, paid requests, booking or finance writes."
     }
   },
-  "releaseGatePolicy": "One owner-authorized final R5 CI on PR #182, only after all checks PASS exact source/artifact and separately authorized Edge/address+booking parser deployment; protected squash, normal main Pages and live readback. No SQL/settings/tariff changes.",
+  "releaseGatePolicy": "One owner-authorized R6-only candidate CI after independent CODE APPROVE and VISUAL no-change. On hosted PASS deploy only vacleaner-address-v1 with exact readback, source receipt and merge; normal main CI remains mandatory. No SQL, settings, booking, tariff or TomTom changes.",
   "privateLabOrR4OriginInstallation": "prohibited",
   "preservedProductDecision": "Two-finger pinch zoom remains blocked as explicitly required by the owner.",
-  "reviewEvidence": "Independent CODE/VISUAL APPROVE on local app 4000ed8132754cae240972c53c19890ae191c3c1 (identical remote app tree), R4 APPROVE inherited; owner accepted private physical iPhone R5. Final exact hosted R5 PR CI pending."
+  "reviewEvidence": "Independent corrected R6 CODE APPROVE; VISUAL NO-CHANGE APPROVE; 24/24 + 17/17 + 52 targeted groups. Exact 279-file artifact digest unchanged. Main 4437 R5 remains live until approved Edge update."
 }
