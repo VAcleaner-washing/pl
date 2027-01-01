@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.139
-**Baseline build:** 4439
+**Baseline version:** 4.3.140
+**Baseline build:** 4440
 **Останнє оновлення:** 2027-01-01
 **Власник логіки:** VAcleaner  
 
@@ -1304,6 +1304,7 @@ FAQ — не окреме джерело правил; він відобража
 ## TRUST-005 — reviews
 
 `/vidhuky/` та public proof blocks можуть вести до реальних Instagram Highlights.
+На `/vidhuky/` прямі посилання власника «Відгуки 2.0» та «Ваші відгуки» показуються перед довгими прикладами процесу. Зберігаємо повні URL із параметрами, відкриваємо в окремій вкладці, повідомляємо про можливий вхід в Instagram; не імпортуємо клієнтські фото, імена, аватари або вигадані цитати. Дозволені лише дослівні фрагменти наданих власником відгуків із датами, без особистих ідентифікаторів; оприлюднення після окремого погодження.
 
 Не вигадувати testimonial quotes або кількість відгуків, якщо це не підтверджено актуальним джерелом.
 
@@ -7650,3 +7651,30 @@ Normal Operations на точному candidate запускає `admin_payment_
 - Physical iPhone embedded WebView report: typing a street or exact house without locality produced a valid suggestion hint/attribution but hid the actual selectable rows. The provider/mock returned results; stale native viewport coordinates suppressed the rendered list. This is separate from address coverage or tariff computation.
 - Only the canonical public calculator on narrow phone widths trusts focused editing even when both viewport height measurements shrink together. Use an alternate page-relative origin only when the focused field is directly hit-testable and intersects it; the zero-relative fallback additionally requires the field to be within 28 px of the reported top edge. Never reinterpret a distant offscreen field. If coherent reported bounds are slightly behind actual panning, allow a bounded local above-field anchor only within 28 px of the bottom edge and only when a complete tappable option fits inside the reported viewport. No scrolling or focus change to fabricate visibility; genuinely above/below/horizontally offscreen, too-small or clipped options remain suppressed and recover on viewport change. Preserve admin/booking behavior, exact address/route evidence and selection/blur/edit invalidation.
 - Actual artifact synthetic regression covers both no-locality queries, opposite and both stale origins, screenshot-like near-edge case, true offscreen and tiny viewport suppression/recovery, touch selection, miss and blur. Physical iPhone remains unaccepted until the owner sees the corrected exact preview; browser proof is not a device claim.
+
+# Change record — v4.3.140 (4440) — live customer review excerpts and delayed booking total
+
+### ADDED
+- Two owner-provided direct Instagram Highlights on the reviews page, with exact URL parameters, separate-tab navigation, possible sign-in note and a local equipment selection link.
+- Two dated, anonymized, verbatim customer review excerpts supplied by the owner; no raw screenshots, personal identifiers, customer images, invented ratings or inferred before/after material. Publication requires separate owner approval.
+
+### CHANGED
+- Reviews evidence appears before the long process/examples grid. Text cards use existing graphite and gold visual language, responsive across 320/390/440/1440 px.
+
+### FIXED
+- Test-only delivery handoff availability race: wait for confirmed date-step completion and explicit 'До отримання' CTA, then verify the next active step; keep actual handoff actions and all original route/address assertions. No product runtime change from that test-only correction.
+- Public v2 booking holds its existing availability/promo read for the same selected or freshly transferred house while its authoritative route is pending, bounded independently at 17 seconds. Upon route settlement, only the latest still-owned request may be enriched using current metadata; stale address edits or superseded requests never use a newer house's route. Optional entrance/orientation edits do not cancel a valid price read; current details are retained. Match the original request to current product, dates, slots, fulfillment, rendered extras (React code/quantity), Story selection, promo and loyalty phone before sending or accepting an estimate. Changed pricing inputs invalidate the prior generation before React's debounce; unchanged input events and non-pricing contact details do not. No replay, automatic extra availability call, local basket arithmetic or change to creation/settlement. A failed route remains a manual quote; the confirmed current server estimate alone provides the booking total.
+
+### PRESERVED
+- The global menu, SEO metadata, canonical redirects, admin booking logic, public booking business rules, addresses, routes, tariffs, finance and delivery policy. No new Edge behavior, migration, route/provider activation, paid API request or production data access.
+- Astra address source/licensing and coverage issues remain open. Physical iPhone acceptance, independent review and hosted CI remain distinct release gates.
+
+### TESTS
+- Exact excerpt/date/source and complete original URL contract; local responsive screenshots and actual link navigation with intercepted external requests only. Run full static suite, actual handoff and delayed-route regressions in Chromium/WPE (including one latest read after route, stale/error/timeout and immediate promo/date/extra/slot changes), with canonical and normal-path artifact hashes. New receipt, independent review, hosted CI and separate final publication approval remain pending.
+
+### 4440 — явне підтвердження одиночного вибору в підборі
+- На кожному single-choice етапі підбору варіант показує галочку лише після вибору; інший варіант замінює попередній без автоматичного переходу. Кнопка «Далі» доступна лише після вибору і тільки вона відкриває наступний етап або результат. Повернення зберігає відповідь, багатовибір, правила безпеки хімії та рекомендації лишаються незмінними.
+- Реальний браузерний тест усіх п’яти типів одиночних запитань, повторного вибору/Назад/Далі та клавіатури; Premium Clean сценарій явно підтверджує вибір перед результатом.
+
+### 4440 — іконки публічних CTA
+- Навігація всередині сайту використовує стрілку вправо; зовнішній перехід — діагональну, Instagram — брендований значок. Якорі прокрутки зберігають стрілку вниз. Спільний CSS охоплює серверну й гідратовану розмітку, не дублює значки мобільного меню та нижньої панелі. Домашній CTA підбору веде до /pidbir/ і має стрілку вправо; URL, текстові назви, дії бронювання та цінова логіка незмінні.

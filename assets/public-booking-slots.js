@@ -796,11 +796,58 @@ if(document.readyState!=='loading'){
   const inflightCreates=new Map();
   let createLockTail=Promise.resolve();
   let serverOffer=null;
-  let latestEstimateRequest=0;
-  window.addEventListener('offline',()=>{serverOffer=null;latestEstimateRequest++;});
+  let latestEstimateRequest=0,latestEstimateBasket=null;
+  // This is only an in-memory comparison of pricing inputs, not a new
+  // calculator. Read the same controls as the compiled React availability
+  // effect. Contact name/comment and entrance details never change a price.
+  function estimateBasket(body){
+    return {productCode:String(body.productCode||''),startDate:String(body.startDate||''),returnDate:String(body.returnDate||''),
+      pickupWindow:String(body.pickupWindow||''),returnWindow:String(body.returnWindow||''),fulfillment:String(body.fulfillment||''),
+      extras:Array.isArray(body.extras)&&body.extras.every(x=>typeof x?.code==='string'&&x.code&&x.quantity===1)?body.extras.map(x=>x.code):null,storyMention:body.storyMention===true,storyGiftChoice:String(body.storyGiftChoice||''),
+      promoCode:normalizedPromo(body.promoCode),phone:normalizePhone(body.customerPhone)};
+  }
+  function estimateBasketMatches(basket){
+    if(!basket)return true;
+    if(!basket.extras)return false;
+    const form=document.querySelector('.booking-form');if(!form)return false;
+    const dates=form.querySelectorAll('#booking-dates input[type="date"]'),windows=form.querySelectorAll('#booking-dates select');
+    const mode=form.querySelector('#booking-extras .booking-choice-row button.is-selected,#booking-extras .booking-choice-row button[aria-pressed="true"]')?.textContent||'';
+    const fulfillment=/Доставка/.test(mode)?'delivery':/Самовивіз/.test(mode)?'pickup':'';
+    const promo=form.querySelector('.booking-promo-field input'),phone=form.querySelector('input[type="tel"]');
+    if(selectedProductCode()!==basket.productCode||dates[0]?.value!==basket.startDate||dates[1]?.value!==basket.returnDate||
+      windows[0]?.value!==basket.pickupWindow||windows[1]?.value!==basket.returnWindow||fulfillment!==basket.fulfillment||
+      normalizedPromo(promo?.value)!==basket.promoCode||normalizePhone(phone?.value)!==basket.phone)return false;
+    // Recommended extras can be collapsed without changing the basket. Check
+    // every currently rendered option against the request; hidden options
+    // cannot have been changed without an earlier pricing event.
+    for(const label of form.querySelectorAll('#booking-extras label[data-extra-code]')){
+      const input=label.querySelector('input[type="checkbox"]');
+      if(input&&input.checked!==basket.extras.includes(label.dataset.extraCode))return false;
+    }
+    const story=form.querySelector('.booking-story-toggle input[type="checkbox"]');
+    const gift=form.querySelector('input[name="storyGift"]:checked');
+    return (!story||story.checked===basket.storyMention)&&(!story?.checked||!gift||gift.value===basket.storyGiftChoice);
+  }
+  function invalidateChangedEstimateBasket(){
+    if(!latestEstimateBasket||estimateBasketMatches(latestEstimateBasket))return;
+    latestEstimateBasket=null;latestEstimateRequest++;serverOffer=null;clearServerDeliveryEstimate();
+    if(deliveryPolicy)queueSummaryUX();
+  }
+  const basketInputs='#booking-dates input[type="date"],#booking-dates select,#booking-extras label[data-extra-code] input,.booking-story-toggle input,input[name="storyGift"],.booking-promo-field input,.booking-form input[type="tel"]';
+  for(const type of ['input','change'])document.addEventListener(type,event=>{
+    if(event.target?.matches(basketInputs))invalidateChangedEstimateBasket();
+  },true);
+  document.addEventListener('click',event=>{
+    if(event.target?.closest('#booking-products .booking-products button,#booking-dates .vx-slot-options button,#booking-extras .booking-choice-row button'))
+      queueMicrotask(invalidateChangedEstimateBasket);
+  },true);
+  window.addEventListener('offline',()=>{serverOffer=null;latestEstimateBasket=null;latestEstimateRequest++;});
   document.addEventListener('input',event=>{
     if(event.target?.matches('.booking-delivery-address input')){
-      latestEstimateRequest++;
+      // The separate entrance/orientation field is not React's route address
+      // and cannot change the rental/delivery price. Preserve its current
+      // selected-house read, while invalidating any pending create offer.
+      if(event.target===deliveryAddressInput())latestEstimateRequest++;
       serverOffer=null;
     }
   },true);
@@ -906,15 +953,60 @@ if(document.readyState!=='loading'){
     request.then(clear,clear);
     return request.then(response=>response.clone());
   }
-  window.fetch=(input,init)=>{
-    let createKey='', estimateRequest=0,estimateIdentity='',promoRequest=0,promoRequestCode='',isCreate=false;
+  // React requests availability after its 320ms address debounce, which
+  // may finish well before the selected or transferred house's authoritative route quote.
+  // Hold that original read (never replay it) until its own route settles.
+  // Otherwise its pre-route identity can never supply the final booking total.
+  function waitForSelectedDeliveryRoute(field,selectedAddress,generation,basket,signal){
+    return new Promise(resolve=>{
+      let timer;
+      const owns=()=>latestEstimateRequest===generation&&field?.isConnected&&
+        field===deliveryAddressInput()&&field.value.trim()===selectedAddress&&estimateBasketMatches(basket)&&
+        !signal?.aborted&&navigator.onLine!==false;
+      const finish=ready=>{
+        clearTimeout(timer);
+        document.removeEventListener('vacleaner:address-selected',check);
+        document.removeEventListener('input',check,true);
+        window.removeEventListener('offline',check);
+        signal?.removeEventListener('abort',check);
+        resolve(ready);
+      };
+      const check=()=>{
+        if(!owns())finish(false);
+        else if(window.__VAC_DELIVERY_META__?.().pending!==true)finish(true);
+      };
+      document.addEventListener('vacleaner:address-selected',check);
+      document.addEventListener('input',check,true);
+      window.addEventListener('offline',check);
+      signal?.addEventListener('abort',check,{once:true});
+      // The underlying selected-route fetch aborts at 16s (handoff at 12s). Bound the read
+      // independently in case its input was detached or an event was lost.
+      timer=setTimeout(()=>finish(owns()&&window.__VAC_DELIVERY_META__?.().pending!==true),17000);
+      check();
+    });
+  }
+  const publicBookingFetch=(input,init)=>{
+    let createKey='', estimateRequest=0,estimateIdentity='',promoRequest=0,promoRequestCode='',isCreate=false,requestBasket=null;
     try{
       const url=typeof input==='string'?input:input?.url||'';
       if(String(url).startsWith(BOOKING_API)&&typeof init?.body==='string'){
         const body=JSON.parse(init.body),action=String(body?.action||'');
         if(['availability','promo_lookup','create'].includes(action)){
           const estimating=action==='availability'||action==='promo_lookup';
-          if(estimating){latestEstimateRequest++;promoRequest=latestEstimateRequest;promoRequestCode=normalizedPromo(body.promoCode);clearServerDeliveryEstimate();if(deliveryPolicy)queueSummaryUX()}
+          // Check the original React body BEFORE addressParts reads the current
+          // DOM. An old read must not inherit newer route evidence, or cancel
+          // the current generation merely by arriving late.
+          const field=deliveryAddressInput(),selectedAddress=field?.value.trim();
+          const originalAddress=String(body.deliveryAddress||'').split(' · ')[0].trim();
+          const currentMeta=window.__VAC_DELIVERY_META__?.()||{};
+          if(estimating&&body.fulfillment==='delivery'&&deliveryPolicy&&(currentMeta.verified===true||currentMeta.pending===true)&&selectedAddress&&originalAddress!==selectedAddress)
+            return Promise.resolve(new Response(JSON.stringify({error:'delivery_estimate_superseded'}),{status:409}));
+          if(estimating&&deliveryPolicy&&body.fulfillment==='delivery'){
+            requestBasket=estimateBasket(body);
+            if(!estimateBasketMatches(requestBasket))
+              return Promise.resolve(new Response(JSON.stringify({error:'delivery_estimate_superseded'}),{status:409}));
+          }
+          if(estimating){latestEstimateBasket=requestBasket;latestEstimateRequest++;promoRequest=latestEstimateRequest;promoRequestCode=normalizedPromo(body.promoCode);clearServerDeliveryEstimate();if(deliveryPolicy)queueSummaryUX()}
           if(action==='create'){
             isCreate=true;
             const contact=window.__VAC_BOOKING_CONTACT__?.()||{};
@@ -931,6 +1023,17 @@ if(document.readyState!=='loading'){
             const meta=window.__VAC_DELIVERY_META__?.()||{};
             body.fulfillment='delivery';
             const addressParts=window.__VAC_DELIVERY_ADDRESS_PARTS__?.(body.deliveryAddress)||{address:body.deliveryAddress,detail:''};
+            if(estimating&&body.fulfillment==='delivery'&&deliveryPolicy&&meta.pending===true&&selectedAddress&&originalAddress===selectedAddress){
+              const generation=latestEstimateRequest;
+              return waitForSelectedDeliveryRoute(field,selectedAddress,generation,requestBasket,init.signal).then(ready=>{
+                // A later edit/request owns the price; never send its
+                // predecessor with the newer house's route coordinates.
+                if(!ready||generation!==latestEstimateRequest||field!==deliveryAddressInput()||field.value.trim()!==selectedAddress||!estimateBasketMatches(requestBasket)||
+                  window.__VAC_DELIVERY_META__?.().pending===true||init.signal?.aborted||navigator.onLine===false)
+                  return new Response(JSON.stringify({error:'delivery_estimate_superseded'}),{status:409});
+                return publicBookingFetch(input,init);
+              });
+            }
             body.deliveryAddress=addressParts.address||body.deliveryAddress;
             body.deliveryAddressDetail=addressParts.detail||'';
             body.deliveryAddressVerified=meta.verified===true;
@@ -964,9 +1067,13 @@ if(document.readyState!=='loading'){
     if(estimateRequest||promoRequest){
       const address=document.querySelector('.booking-delivery-address input')?.value;
       return Promise.resolve(request).then(response=>{
+        if(requestBasket&&!estimateBasketMatches(requestBasket)){
+          invalidateChangedEstimateBasket();
+          return new Response(JSON.stringify({error:'delivery_estimate_superseded'}),{status:409});
+        }
         if(response.ok)response.clone().json().then(result=>{
-          if(promoRequest===latestEstimateRequest)settlePromoEstimate(promoRequestCode,result.estimate,true);
-          if(estimateRequest===latestEstimateRequest&&address===document.querySelector('.booking-delivery-address input')?.value&&result.estimate?.deliveryPolicyVersion===2)
+          if(promoRequest===latestEstimateRequest&&estimateBasketMatches(requestBasket))settlePromoEstimate(promoRequestCode,result.estimate,true);
+          if(estimateRequest===latestEstimateRequest&&estimateBasketMatches(requestBasket)&&address===document.querySelector('.booking-delivery-address input')?.value&&result.estimate?.deliveryPolicyVersion===2)
             window.__VAC_SET_DELIVERY_ESTIMATE__?.(result.estimate,estimateIdentity);
         }).catch(()=>{if(promoRequest===latestEstimateRequest)settlePromoEstimate(promoRequestCode,null,false)});
         else if(promoRequest===latestEstimateRequest)settlePromoEstimate(promoRequestCode,null,false);
@@ -975,6 +1082,7 @@ if(document.readyState!=='loading'){
     }
     return request;
   };
+  window.fetch=publicBookingFetch;
 })();
 
 // v3.0.23 — public nearest-availability UX.

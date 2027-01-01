@@ -34,6 +34,24 @@ assert.ok(reviews.includes('370+')&&reviews.includes('290+'),'reviews page must 
 assert.ok(reviews.includes('живі відгуки')||reviews.includes('Живі відгуки'),'reviews page must point to real live review evidence');
 assert.ok(!/<title>Реальні відгуки клієнтів/i.test(reviews),'reviews title must not promise fabricated quote content');
 assert.ok(reviews.includes('https://www.instagram.com/vacleaner_washing.pl/'),'reviews page Instagram evidence CTA missing');
+const highlights=reviews.match(/<section class="social-proof review-highlights"[\s\S]*?<\/section>/)?.[0]||'';
+assert.ok(highlights&&reviews.indexOf(highlights)<reviews.indexOf('class="proof-stat-section"'),'direct review evidence must precede long process content');
+const links=[...highlights.matchAll(/<a\b[^>]*href="(https:\/\/www\.instagram\.com\/s\/[^"]+)"[^>]*>([^<]+)</g)];
+assert.deepEqual(links.map(link=>[link[1].replaceAll('&amp;','&'),link[2].trim()]),[
+  ['https://www.instagram.com/s/aGlnaGxpZ2h0OjE4MTMwNDM4Njg3NTQ5NTM0?story_media_id=3933818837594077339&hvrq=MWM0aWRvNjg4eWRweg==','Відгуки 2.0'],
+  ['https://www.instagram.com/s/aGlnaGxpZ2h0OjE4MzAzMDczMjc2MTc4MzU3?story_media_id=3336498098103310569&fqnt=MW5oODM3YXdhaGhydQ==','Ваші відгуки']
+]);
+assert.ok(links.every(link=>link[0].includes('target="_blank"')&&link[0].includes('rel="noopener noreferrer"')),'review links preserve the site tab without opener/referrer access');
+assert.ok(highlights.includes('В Instagram може знадобитися вхід.')&&highlights.includes('href="/pidbir/"'),'review evidence must explain login and offer a local next step');
+assert.ok(!/<(?:iframe|img|script)\b/i.test(highlights),'review evidence must not embed private Instagram content');
+assert.ok(highlights.includes('Відгуки клієнтів з Instagram, імена приховано.'),'anonymous excerpts must identify their source');
+assert.deepEqual([...highlights.matchAll(/<time datetime="([^"]+)">([^<]+)<\/time>/g)].map(m=>[m[1],m[2]]),[['2024-09-10','10.09.2024'],['2024-09-21','21.09.2024']]);
+assert.deepEqual([...highlights.matchAll(/<blockquote>([\s\S]*?)<\/blockquote>/g)].map(m=>[...m[1].matchAll(/<p(?: class="[^"]*")?>([^<]+)<\/p>/g)].map(n=>n[1])),[
+  ['Дівчата, моя рекомендація ❤️ За допомогою цих трьох малюків, я зробила генеральне прибирання.'],
+  ['МІЙ НЕЗМІННИЙ ПОМІЧНИК','брали пароочисник і це вау, сьогодні - миючий пилосос 💪']
+]);
+
+
 
 const booking=read('bronuvannia/index.html');
 assert.ok(booking.includes('За потреби додайте засоби для плям, запахів або інших поверхонь.'),'booking optional chemistry intro must be plain-language');

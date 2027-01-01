@@ -468,7 +468,7 @@ def public_tests(browser: Browser, base: str, api_handler, checks: Checks, stati
         checks.check(marketing_consent.count() == 1 and "Отримувати персональні пропозиції та бонуси VAcleaner" in normalized_text(marketing_consent.inner_text()), "Optional marketing consent is rendered separately from legal consent")
 
         page.goto(f"{base}/", wait_until="networkidle")
-        quiz_cta = page.locator("a", has_text="Підібрати рішення ↓").first
+        quiz_cta = page.locator("a", has_text="Підібрати рішення →").first
         checks.check(quiz_cta.count() == 1 and quiz_cta.get_attribute("href") == "/pidbir/", "Home solution CTA opens the dedicated quiz")
 
         page.goto(f"{base}/komplekty/", wait_until="networkidle")

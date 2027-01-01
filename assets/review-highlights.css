@@ -1,0 +1,40 @@
+/* Review Highlights: direct Instagram evidence links, no embedded client content. */
+.review-highlights{
+  grid-template-columns:minmax(0,1fr) minmax(0,420px);
+  align-items:center;
+  gap:32px;
+  padding:52px 7vw;
+}
+.review-highlights h2{font-size:clamp(32px,4vw,52px);line-height:1.05;letter-spacing:-.045em}
+.review-highlights-copy>p:last-child{max-width:600px;margin:16px 0 0;color:#c6c1b9;font-size:15px;line-height:1.55}
+.review-highlights-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:center;min-width:0}
+.review-highlights-actions>.button{min-width:0;min-height:48px;padding:12px 14px;gap:10px;white-space:normal;justify-content:center}
+.review-highlights-note{grid-column:1/-1;margin:0;color:#c6c1b9;font-size:13px;line-height:1.45}
+.review-highlights-return{grid-column:1/-1;width:fit-content;display:flex;align-items:center;min-height:44px;color:#d8ad69;text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.review-highlights+.proof-stat-section{padding-top:36px}
+@media(max-width:900px){
+  .review-highlights{grid-template-columns:minmax(0,1fr);padding:32px 24px;gap:20px}
+  .review-highlights-actions{max-width:420px;width:100%}
+}
+@media(max-width:620px){
+  .review-highlights{padding:28px 18px;gap:20px}
+  .review-highlights h2{font-size:clamp(29px,8vw,38px)}
+  .review-highlights-actions>.button{font-size:12px;padding:12px 10px}
+  .review-highlights+.proof-stat-section{padding-top:24px}
+}
+
+/* Owner-supplied, anonymized text excerpts. No customer media or identity. */
+.review-highlights-quotes{grid-column:1/-1;min-width:0}
+.review-highlights-source{margin:0 0 12px;color:#c6c1b9;font-size:13px;line-height:1.45}
+.review-quote-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.review-quote{display:flex;flex-direction:column;justify-content:space-between;gap:20px;min-width:0;margin:0;padding:22px;border:1px solid rgba(197,151,76,.27);border-radius:16px;background:linear-gradient(145deg,rgba(197,151,76,.075),rgba(255,255,255,.025))}
+.review-quote blockquote{margin:0;color:#f4f1eb;font-size:clamp(16px,1.3vw,20px);line-height:1.5;letter-spacing:-.015em;overflow-wrap:anywhere}
+.review-quote blockquote p{margin:0}
+.review-quote blockquote p+p{margin-top:10px}
+.review-quote-headline{font-size:12px;letter-spacing:.075em;font-weight:700;color:#d8ad69}
+.review-quote figcaption{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;color:#c6c1b9;font-size:12px;line-height:1.45}
+.review-quote time{font-variant-numeric:tabular-nums}
+@media(max-width:620px){
+  .review-quote-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  .review-quote{padding:17px;gap:16px}
+}

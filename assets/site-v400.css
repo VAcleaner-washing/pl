@@ -455,3 +455,25 @@ main:has(.delivery-hero)>.v4-bridge{margin-top:24px;margin-bottom:36px}
 #delivery-check-status .delivery-book-address{margin-top:6px;white-space:normal;text-align:center;border-radius:12px;min-height:44px;padding:8px 12px;font-size:13px}
 .delivery-result-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .delivery-result-actions[hidden],.delivery-result-actions [hidden],.delivery-pricing-grid [hidden]{display:none!important}
+
+/* CTA icon semantics, shared by static and hydrated public templates.
+   The existing diagonal SVG points outward; rotate only same-site navigation. */
+a[href^="/"]:not([href^="//"]) .icon-arrow path,
+a[href^="https://vacleaner.pp.ua/"] .icon-arrow path,
+.booking-form button .icon-arrow path,.booking-mobile-summary button .icon-arrow path{
+  transform-box:view-box;transform-origin:center;transform:rotate(45deg)
+}
+a[href^="/"]:not([href^="//"]):hover .icon-arrow,
+a[href^="https://vacleaner.pp.ua/"]:hover .icon-arrow,
+.booking-form button:hover .icon-arrow,.booking-mobile-summary button:hover .icon-arrow{transform:translateX(2px)}
+/* Profile and Highlight links share the existing mobile Instagram icon.
+   Do not change display: menu/sticky bars already hide SVG and use ::before. */
+@supports ((mask-image:url("")) or (-webkit-mask-image:url(""))){
+  a[href^="https://www.instagram.com/"] .icon-arrow{
+    width:16px;height:16px;flex:0 0 16px;stroke:none;background:currentColor;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='3' y='3' width='18' height='18' rx='5'/%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Ccircle cx='17.5' cy='6.5' r='1' fill='black' stroke='none'/%3E%3C/svg%3E") center/contain no-repeat;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='3' y='3' width='18' height='18' rx='5'/%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Ccircle cx='17.5' cy='6.5' r='1' fill='black' stroke='none'/%3E%3C/svg%3E") center/contain no-repeat;
+    transform:none;
+  }
+  a[href^="https://www.instagram.com/"]:hover .icon-arrow{transform:none}
+}

@@ -57,6 +57,12 @@ const quizJs=read('assets/public-quiz.js');
 const bookingSlots=read('assets/public-booking-slots.js');
 const siteJs=read('assets/site-v400.js');
 const generator=read('scripts/make_v400.py');
+const sharedCss=read('assets/public-shared.css');
+check(siteCss.includes('a[href^="/"]:not([href^="//"]) .icon-arrow path')&&siteCss.includes('transform-box:view-box;transform-origin:center;transform:rotate(45deg)'),'shared internal CTA arrows point right without affecting external URLs');
+check(siteCss.includes('.booking-form button .icon-arrow path,.booking-mobile-summary button .icon-arrow path{'),'booking next and submit action arrows point right');
+check(siteCss.includes('a[href^="https://www.instagram.com/"] .icon-arrow')&&siteCss.includes('center/contain no-repeat'),'Instagram CTA icon uses the branded outline');
+check(sharedCss.includes('.mobile-menu.is-open .mobile-menu-actions .icon-arrow{display:none}')&&siteCss.includes('.mobile-booking .icon-arrow{display:none}'),'mobile menu and sticky bar keep one existing Instagram icon');
+
 
 check(experienceCss.includes('html.vq-standalone-page.vq-ready .inner-hero'),'/pidbir/ hides fallback only after quiz readiness');
 check(experienceCss.includes('html.vq-standalone-page.vq-ready body{overflow:hidden}'),'/pidbir/ locks page scroll only after quiz readiness');
@@ -83,7 +89,7 @@ check(quizJs.includes("r.productInfo.price-Math.round(r.productInfo.price*.05)")
 check(quizJs.includes('class="vq-result-cta" hidden') && experienceCss.includes('.vq-dialog__footer.is-result') && experienceCss.includes('.vq-result-cta .vq-book'),'quiz result keeps total and booking CTA visible in the fixed dialog footer');
 check(htmlFor('bronuvannia').includes('Універсальний плямовивідник для локальної обробки свіжих і змішаних забруднень. Жирні сліди · їжа · косметика · побутові плями.'),'booking uses the final VA SPOT FIX professional explanation');
 check(bookingSlots.includes("terms.href='/umovy/'") && bookingSlots.includes("privacy.href='/polityka-konfidenciynosti/'") && bookingSlots.includes("document.createTextNode(' і ')"),'booking consent has complete legal links and punctuation');
-check(siteJs.includes("control.setAttribute('href','/pidbir/')") && siteJs.includes("'Підібрати рішення ↓'"),'home solution CTA opens the dedicated quiz route');
+check(siteJs.includes("control.setAttribute('href','/pidbir/')") && siteJs.includes("'Підібрати рішення →'") && htmlFor('').includes('Підібрати рішення →') && !htmlFor('').includes('Підібрати рішення ↓'),'home solution CTA opens the dedicated quiz route');
 check(htmlFor('rishennia/textile').includes('<a class="v4-feature-tech-name" href="/tekhnika/karcher-puzzi-8-1/">Kärcher Puzzi 8/1 і насадка для меблів</a>') && siteJs.includes("'/rishennia/textile':{needle:'Kärcher Puzzi 8/1',href:'/tekhnika/karcher-puzzi-8-1/',mode:'name',label:'Kärcher Puzzi 8/1 і насадка для меблів'}") && !siteJs.includes("label:'Про Kärcher Puzzi 8/1 →'"),'textile solution makes the equipment name itself clickable without a separate Puzzi CTA');
 check(htmlFor('rishennia/steam').includes('<a class="v4-feature-tech-name" href="/tekhnika/karcher-sc-2-deluxe/">Kärcher SC 2 Deluxe</a>') && htmlFor('rishennia/windows').includes('<a class="v4-feature-tech-name" href="/tekhnika/robot-dlia-vikon-abir/">Робот для вікон · ABIR WD8</a>') && siteJs.includes('function solutionTechBridge()') && siteCss.includes('.v4-feature-tech-name{'),'steam and windows solution pages expose server-rendered equipment links with a runtime safety bridge');
 check(!htmlFor('rishennia/windows').includes('Робот для вікон Робот для вікон · ABIR WD8'),'windows solution does not duplicate the ABIR product label');
