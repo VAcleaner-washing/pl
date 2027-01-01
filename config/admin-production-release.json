@@ -1,15 +1,15 @@
 {
   "version": "4.3.137",
   "build": 4437,
-  "reviewMode": "4437-address-coverage-r4-focused-local-candidate-pending-independent-review",
+  "reviewMode": "4437-address-coverage-r5-exact-physical-iphone-cta-approved",
   "baselineApplicationSourceCommit": "371ec57667135131393cf1d3c81e5e97e3cf8ae5",
-  "candidateApplicationCommit": "2317f65ccd434f693ddcf77f6688d1bd218c482c",
-  "candidateApplicationTree": "75649b4ebdd14905b08ccee41363e8dd72cdcf00",
-  "candidateSourceTreeSha256": "8c26337e07d42e253799a66b95428a1723294887746958cf16f5b0482b5bd494",
-  "reviewedCandidateCommit": null,
-  "reviewedCandidateTree": null,
-  "reviewedSourceTreeSha256": null,
-  "candidatePullRequest": null,
+  "candidateApplicationCommit": "9f3825ac7375ddb4b0305638956aa9e92a929313",
+  "candidateApplicationTree": "6fe04ab1903372752c49446b5573582d31dba685",
+  "candidateSourceTreeSha256": "588237a36419776a7b85f08fff04f96c5e678e599797bb7cd710a53bce022a03",
+  "reviewedCandidateCommit": "9f3825ac7375ddb4b0305638956aa9e92a929313",
+  "reviewedCandidateTree": "6fe04ab1903372752c49446b5573582d31dba685",
+  "reviewedSourceTreeSha256": "588237a36419776a7b85f08fff04f96c5e678e599797bb7cd710a53bce022a03",
+  "candidatePullRequest": 182,
   "applicationFixes": [
     {
       "path": ".github/workflows/pages.yml",
@@ -48,8 +48,8 @@
     },
     {
       "path": "assets/site-v400.css",
-      "sha256": "67c5239ed260182955821cde41e7c1b92a3b39ca5dd954640eb6e03a0f5c1c47",
-      "reason": "R3 estimate-only safety/UX, coverage or documentation; financial and confirmed quote contracts preserved."
+      "sha256": "609e85f42794d786d762a6bec0632d1f17ea7597ca0c9caaee65a6f27c56ac72",
+      "reason": "R5 physical iPhone scroll feedback: delivery-only opaque mobile CTA plate, safe-area reserve and unchanged actions; 15 CSS lines only since exact R4."
     },
     {
       "path": "docs/VAcleaner-SYSTEM-SPEC.md",
@@ -178,27 +178,33 @@
     }
   ],
   "artifactFiles": 279,
-  "artifactTreeSha256": "938d636c826c3f632b80c6beed7e58c3023c64f46e74b05f1b75a6fac85e506c",
+  "artifactTreeSha256": "f8dd9c6958eaaa63d04ed54ab9ace646c4bed3518e4df662560cbd3e28bf35d6",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": null,
+  "reviewArchiveSha256": "689834d2112e4864edce7b368ae7c238693a5a9ca113dfe4641b46e46c24f7a9",
   "artifactEvidence": {
-    "provenance": "Local normal-path exact 279-file artifact, manifest byte-identical on rebuild. R3/R2 checkpoints retained. Product application 29b6571; final subsequent changes solely test synchronization in scripts/delivery_zones_qa.py, no product/Edge/Pages delta.",
+    "provenance": "Local normal-path exact R5 artifact 279 files; full R4 manifest comparison shows only assets/site-v400.css changed. R4 app 2317f65 and receipt da003b8 retained; parent reports R4 independent CODE/VISUAL APPROVE and PR #182 9/9 PASS. R5 app 4000ed8 differs from da003b8 only by 15 CSS lines; all Edge, JS, backend, tariff, booking and finance bytes remain unchanged since R4. R5 independent CODE and VISUAL APPROVE; hosted exact PR CI pending.",
     "independentSourceReview": {
-      "verdict": "PENDING",
-      "codeVerdict": "PENDING",
-      "visualVerdict": "PENDING"
+      "verdict": "APPROVE",
+      "codeVerdict": "APPROVE",
+      "visualVerdict": "APPROVE",
+      "reviewedCandidateCommit": "9f3825ac7375ddb4b0305638956aa9e92a929313",
+      "reviewedCandidateTree": "6fe04ab1903372752c49446b5573582d31dba685",
+      "reviewedSourceTreeSha256": "588237a36419776a7b85f08fff04f96c5e678e599797bb7cd710a53bce022a03",
+      "method": "Codex independent focused review 01a2d134-4091-7056-b7b7-d2d9fa7c6524: exact local R5 commit 4000ed8132754cae240972c53c19890ae191c3c1; tree and CSS SHA verified, 24 screenshots independently pixel-checked: 424→0 differing pixels in all six Chromium/WPE 320/402/440 variants, 279-file artifact digest matched. Remote app equivalent exact Git tree. R4 independent test-only approval on 2317f65 inherited; Edge/backend bytes identical."
     },
-    "ownerAcceptance": "pending",
-    "hostedPullRequestCheck": "not launched",
+    "ownerAcceptance": "Physical iPhone private R5 acceptance reported by coordinator; owner message «Гуд Роби» (Sentinel_3e6f5854442c8191aa732de2b2b3d08f). Owner-only fixture preview, not a live production acceptance or deployment.",
+    "hostedPullRequestCheck": "R4 PR #182 run 53133643861 9/9 PASS, Roadmap PASS. One R5 final exact CI pending; no merge until PASS.",
     "localTests": {
       "static": "76/76 full canonical groups PASS on exact product application 29b6571; final test-only application passed 917 build checks after previous sync, final one-line reset py_compile and direct same-geometry twice false/false/true fresh 3 count PASS.",
       "targeted": "18/18 address Edge evidence groups incl missing/invalid Photon and 249.999/250/250.001m + integer/fractional 500m boundaries; R2 exact 17/17, independent R3 boundary probe nine checks corrected.",
       "browser": "Public booking one-tap unoccluded 8/8 Chromium/WPE 320/402/440/1440; full card and text hit tests, keyboard/CTA and actual synthetic pending creates. Public exact keyboard regression 402 both engines PASS before minor latch-bound extension; final focused booking covers keyboard. /dostavka Chromium full four widths+9 viewport PASS; WPE exact staged 320/390 + bounded 440/1440 suffix and 9 viewport PASS, revision/grid races/missing/recovery. Initial WPE pre-submit idle and pre-tap hit timing failures retained; actual cause unconfirmed; final test settled manual/real hit+one submit, last reset direct fresh-frame regression only. Linux emulation, not physical iPhone.",
-      "dataScope": "R1 historical 40/40 not repeated. Zayachyi lane 5 remains exact missing/manual; nearby OSM anchors but route estimates in tests synthetic, no live source or customer query. No Google, paid calls, actual settings or finance mutation."
+      "dataScope": "R1 historical 40/40 not repeated. Zayachyi lane 5 remains exact missing/manual; nearby OSM anchors but route estimates in tests synthetic, no live source or customer query. No Google, paid calls, actual settings or finance mutation.",
+      "r5FocusedBrowser": "Chromium/WPE WebKit 320/402/440, 6/6 matching before/after pairs. Actual fixed CTA interior: R4 424 changed pixels on every width; R5 0. Both controls hit-testable >=44px, hrefs preserved, trusted Instagram tap with navigation intentionally intercepted, real same-origin booking navigation, footer unobscured, external requests/non-GET/page errors zero. WPE initial harness scroll threshold, transition settling and transient image decode errors disclosed; no product issue or product edits during test adjustment. Linux emulation only; separate physical iPhone acceptance above. R4 address regression evidence retained and not rerun.",
+      "r5Build": "Normal canonical Pages build 276 files and release-candidate builder+artifact verifier 279 files PASS; R4 279 manifest vs R5 exact only assets/site-v400.css changed, CSS SHA 609e85...; SYSTEM SPEC CONTRACT PASS, 916/916 build checks PASS. Exact receipt verifier PASS; approval-required negative correctly denied PENDING."
     }
   },
-  "releaseGatePolicy": "Do not merge/deploy until exact independent CODE/VISUAL APPROVE, physical acceptance where applicable, hosted CI PASS and owner permission. Compatible R2 booking-v5 parser and R4 address-v1 Edge updates require separately authorized deployment plus normal Pages publication. Estimate remains display-only; no SQL or settings/tariff writes.",
+  "releaseGatePolicy": "One owner-authorized final R5 CI on PR #182, only after all checks PASS exact source/artifact and separately authorized Edge/address+booking parser deployment; protected squash, normal main Pages and live readback. No SQL/settings/tariff changes.",
   "privateLabOrR4OriginInstallation": "prohibited",
   "preservedProductDecision": "Two-finger pinch zoom remains blocked as explicitly required by the owner.",
-  "reviewEvidence": "Engineer/coordinator local evidence only, approval PENDING. Initial WPE timing failures disclosed; no claimed root cause or physical acceptance."
+  "reviewEvidence": "Independent CODE/VISUAL APPROVE on local app 4000ed8132754cae240972c53c19890ae191c3c1 (identical remote app tree), R4 APPROVE inherited; owner accepted private physical iPhone R5. Final exact hosted R5 PR CI pending."
 }
