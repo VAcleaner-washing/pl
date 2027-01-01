@@ -3,13 +3,13 @@
   "build": 4437,
   "reviewMode": "4437-r6-server-only-neighbor-estimate-no-visual-change",
   "baselineApplicationSourceCommit": "adc7ee78dabee5bf1fd9ee5f871f17764e8efb03",
-  "candidateApplicationCommit": "55d9f07e30c34de3c1d4aa72f7e6c42471ad62d2",
-  "candidateApplicationTree": "9df8038f43aa76f8bd8ef0f0e89652645d54e6c1",
-  "candidateSourceTreeSha256": "d4b38d5573e288115cb696b3c0c2e4904a0ab4dc979827226ce9286d69fda0ea",
-  "reviewedCandidateCommit": "55d9f07e30c34de3c1d4aa72f7e6c42471ad62d2",
-  "reviewedCandidateTree": "9df8038f43aa76f8bd8ef0f0e89652645d54e6c1",
-  "reviewedSourceTreeSha256": "d4b38d5573e288115cb696b3c0c2e4904a0ab4dc979827226ce9286d69fda0ea",
-  "candidatePullRequest": null,
+  "candidateApplicationCommit": "cc7cf5726922180a5ec663c5f393d2a423951558",
+  "candidateApplicationTree": "b895983ba86efcbd5049827faaed53b08a6d66ce",
+  "candidateSourceTreeSha256": "d8abf2fcc8b5e8730f32a60d1f8fe03c261de70729e20bb481bc7c39a2a3da0b",
+  "reviewedCandidateCommit": "cc7cf5726922180a5ec663c5f393d2a423951558",
+  "reviewedCandidateTree": "b895983ba86efcbd5049827faaed53b08a6d66ce",
+  "reviewedSourceTreeSha256": "d8abf2fcc8b5e8730f32a60d1f8fe03c261de70729e20bb481bc7c39a2a3da0b",
+  "candidatePullRequest": 183,
   "applicationFixes": [
     {
       "path": "supabase/functions/vacleaner-address-v1/index.ts",
@@ -20,27 +20,32 @@
       "path": "scripts/test-4437-neighbor-estimate.mjs",
       "sha256": "b1c22342464bd7205a94cca6df76dac2d2d3569cffd6e17f2f796ea50d6754d1",
       "reason": "Targeted fail-closed synthetic regression; no private addresses or network requests."
+    },
+    {
+      "path": "docs/VAcleaner-SYSTEM-SPEC.md",
+      "sha256": "154b27148e977d10ad12a9f979d0a49151e057495475102cadcf887165a121c7",
+      "reason": "Normative documentation for narrow R6 behavior and CI spec gate; no runtime changes."
     }
   ],
   "artifactFiles": 279,
   "artifactTreeSha256": "f8dd9c6958eaaa63d04ed54ab9ace646c4bed3518e4df662560cbd3e28bf35d6",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
-  "reviewArchiveSha256": "8bebea9ab746980819f35594ad32983b9aea7d6ee5e7b8e1dbd87eae3a608752",
+  "reviewArchiveSha256": "34425a08e49453e003e499dbd6d3d9ec064dda3ab02588afe2c4028b36b80dfa",
   "artifactEvidence": {
-    "provenance": "Exact normal-path candidate independently rebuilt; digest f8dd9c6958eaaa63d04ed54ab9ace646c4bed3518e4df662560cbd3e28bf35d6 (279 files) unchanged from live 4437 R5. Only address Edge source and a synthetic test change; no UI, booking, finance, settings, tariffs or data changes. TomTom excluded.",
+    "provenance": "Exact normal-path candidate independently rebuilt; digest f8dd9c6958eaaa63d04ed54ab9ace646c4bed3518e4df662560cbd3e28bf35d6 (279 files) unchanged from live 4437 R5. Only address Edge source and a synthetic test change; no UI, booking, finance, settings, tariffs or data changes. TomTom excluded. Docs-only correction independently approved, rebuilt artifact identical.",
     "independentSourceReview": {
       "verdict": "APPROVE",
       "codeVerdict": "APPROVE",
       "visualVerdict": "APPROVE",
-      "reviewedCandidateCommit": "55d9f07e30c34de3c1d4aa72f7e6c42471ad62d2",
-      "reviewedCandidateTree": "9df8038f43aa76f8bd8ef0f0e89652645d54e6c1",
-      "reviewedSourceTreeSha256": "d4b38d5573e288115cb696b3c0c2e4904a0ab4dc979827226ce9286d69fda0ea",
-      "method": "Independent code reviewer checked exact two changed files by SHA and all 916 baseline Git blobs, initially HOLD P2 for malformed municipal response; after correction independently reran 24/24 estimate groups including 9 adversarial registry negatives with zero road calls, 17/17 exact lookup groups and 52 parser cases. Visual NO-CHANGE APPROVE: existing reviewed UI and artifact byte-identical, no new browser/iPhone run claimed. Remote app tree verified after fetch."
+      "reviewedCandidateCommit": "cc7cf5726922180a5ec663c5f393d2a423951558",
+      "reviewedCandidateTree": "b895983ba86efcbd5049827faaed53b08a6d66ce",
+      "reviewedSourceTreeSha256": "d8abf2fcc8b5e8730f32a60d1f8fe03c261de70729e20bb481bc7c39a2a3da0b",
+      "method": "Independent code reviewer checked exact two changed files by SHA and all 916 baseline Git blobs, initially HOLD P2 for malformed municipal response; after correction independently reran 24/24 estimate groups including 9 adversarial registry negatives with zero road calls, 17/17 exact lookup groups and 52 parser cases. Visual NO-CHANGE APPROVE: existing reviewed UI and artifact byte-identical, no new browser/iPhone run claimed. Remote app tree verified after fetch. Independent follow-up confirmed documentation-only +5 lines in SYSTEM-SPEC, exact SHA/tree, prior two application/test hashes unchanged; actual GitHub-event spec gate PASS. Local reviewed commit a3cd7a95ed7b8ed3a9b979e47c4faeb518970386 and remote application commit cc7cf5726922180a5ec663c5f393d2a423951558 have identical Git tree b895983ba86efcbd5049827faaed53b08a6d66ce."
     },
-    "ownerAcceptance": "Owner approved proceeding with narrow R6 after announcement; message Sentinel_5b2b6236c8e881919872756bf215b2d3 (Роби). No frontend change; prior 4437 physical iPhone acceptance inherited for byte-identical artifact only. TomTom not enabled.",
-    "hostedPullRequestCheck": "Exact R6 PR CI pending; no merge or Edge deployment before PASS. R5 main run 53141134896 10/10 PASS and live artifact checked.",
+    "ownerAcceptance": "Owner approved proceeding with narrow R6 after announcement; message Sentinel_5b2b6236c8e881919872756bf215b2d3 (Роби). No frontend change; prior 4437 physical iPhone acceptance inherited for byte-identical artifact only. TomTom not enabled. Owner explicitly authorized one corrected CI and address server release after PASS: Sentinel_b16cc28fb2f0819192acf8e30135ba6e.",
+    "hostedPullRequestCheck": "First exact R6 PR execution 53148157347 failed on missing normative spec, no deploy; doc correction needs a separately authorized new CI. No repeat performed.",
     "localTests": {
-      "targeted": "24/24 display-only neighbor estimate, 17/17 exact, 52 parser; independent reviewer repeated. All synthetic without live/provider/customer calls.",
+      "targeted": "24/24 display-only neighbor estimate, 17/17 exact, 52 parser; independent reviewer repeated. All synthetic without live/provider/customer calls. Actual GitHub-event spec check, full local static QA 76/76, normal candidate test 20/20 PASS.",
       "visual": "No product UI source change, existing R5 exact 279-file artifact unchanged.",
       "build": "Canonical Pages 276 files + enriched Operations 279 files exact SHA unchanged.",
       "dataScope": "No new customer data, live provider shape not validated; approximate Zayachyi control fixture only. No TomTom, paid requests, booking or finance writes."
@@ -49,5 +54,5 @@
   "releaseGatePolicy": "One owner-authorized R6-only candidate CI after independent CODE APPROVE and VISUAL no-change. On hosted PASS deploy only vacleaner-address-v1 with exact readback, source receipt and merge; normal main CI remains mandatory. No SQL, settings, booking, tariff or TomTom changes.",
   "privateLabOrR4OriginInstallation": "prohibited",
   "preservedProductDecision": "Two-finger pinch zoom remains blocked as explicitly required by the owner.",
-  "reviewEvidence": "Independent corrected R6 CODE APPROVE; VISUAL NO-CHANGE APPROVE; 24/24 + 17/17 + 52 targeted groups. Exact 279-file artifact digest unchanged. Main 4437 R5 remains live until approved Edge update."
+  "reviewEvidence": "Independent corrected R6 CODE APPROVE; VISUAL NO-CHANGE APPROVE; 24/24 + 17/17 + 52 targeted groups. Exact 279-file artifact digest unchanged. Main 4437 R5 remains live until approved Edge update. Independent APPROVE of the docs-only follow-up and local CI-equivalent gate; full QA 76/76, candidate 20/20. Hosted CI still required."
 }
