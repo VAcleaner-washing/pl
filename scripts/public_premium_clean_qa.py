@@ -4,6 +4,7 @@ from datetime import date,timedelta
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 from e2e_smoke import static_server, install_routes, make_api_handler, choose_booking_slot,next_weekend,normalized_text
+from public_quiz_single_choice_qa import exercise as exercise_single_choice
 
 parser=argparse.ArgumentParser()
 parser.add_argument('--root',default='dist')
@@ -42,6 +43,13 @@ with static_server(Path(args.root).resolve()) as base,sync_playwright() as p:
         opts['args']=['--no-sandbox','--disable-dev-shm-usage']
         if os.getenv('PLAYWRIGHT_CHROMIUM_EXECUTABLE'):opts['executable_path']=os.getenv('PLAYWRIGHT_CHROMIUM_EXECUTABLE')
     browser=getattr(p,args.browser).launch(**opts)
+    # Use the existing Chromium/WebKit Premium lane: one representative phone
+    # covers every single-choice branch, while the Premium matrix below checks
+    # framed windows and result/handoff across all of its usual widths.
+    if not args.direct_prefill_only:
+        single_artifacts=Path(args.artifacts)/'single-choice'
+        single_artifacts.mkdir(parents=True,exist_ok=True)
+        exercise_single_choice(browser,base,config,402,single_artifacts,args.browser)
     cases=[] if args.direct_prefill_only else [(width,False) for width in map(int,args.widths.split(','))]
     # Full reload into a quiz-prefilled URL can activate booking listeners after DOMContentLoaded.
     cases.append((390,True))
@@ -88,7 +96,9 @@ with static_server(Path(args.root).resolve()) as base,sync_playwright() as p:
             page.screenshot(path=str(out/f'quiz-step2-{width}.png'))
             page.locator('.vq-option[data-value="none"]').click();page.locator('.vq-next').click();page.screenshot(path=str(out/f'quiz-step3-{width}.png'))
             page.locator('.vq-option[data-value="corners"]').click();page.locator('.vq-next').click();page.screenshot(path=str(out/f'quiz-step4-{width}.png'))
-            page.locator('.vq-option[data-value="frames"]').click()
+            frame_option=page.locator('.vq-option[data-value="frames"]');frame_option.click()
+            expect(frame_option).to_have_attribute('aria-pressed','true');expect(frame_option.locator('.vq-option__check')).to_have_text('✓')
+            expect(page.locator('.vq-next')).to_be_enabled();page.locator('.vq-next').click()
             expect(page.locator('.vq-result__product h3')).to_have_text('PREMIUM CLEAN')
             assert '1 615' in normalized_text(page.locator('.vq-result__rental-price').inner_text())
             expect(page.locator('.vq-book')).to_have_attribute('href',re.compile(r'product=puzzi_sc2_abir'))
@@ -192,7 +202,9 @@ with static_server(Path(args.root).resolve()) as base,sync_playwright() as p:
     page.locator('.vq-next').click()
     page.locator('.vq-option[data-value="none"]').click();page.locator('.vq-next').click()
     page.locator('.vq-option[data-value="corners"]').click();page.locator('.vq-next').click()
-    page.locator('.vq-option[data-value="frames"]').click()
+    frame_option=page.locator('.vq-option[data-value="frames"]');frame_option.click()
+    expect(frame_option).to_have_attribute('aria-pressed','true');expect(frame_option.locator('.vq-option__check')).to_have_text('✓')
+    expect(page.locator('.vq-next')).to_be_enabled();page.locator('.vq-next').click()
     expect(page.locator('.vq-result__rental-price s')).to_have_text(re.compile(r'1\s750\sгрн'))
     expect(page.locator('.vq-result__rental-price strong')).to_contain_text(re.compile(r'1\s662\sгрн'))
     page.locator('.vq-book').click()

@@ -108,7 +108,7 @@
     if(hasTextile())list.push({id:'textileProblems',title:'Що є на текстилі?',note:'Позначте все, що бачите — так підберемо і техніку, і потрібні засоби.',type:'multi',options:[
       ['common_stain','Їжа, жир, косметика або невідома пляма','Підберемо універсальний плямовивідник'],['color_stain','Кава, чай, вино, ягоди або натуральний сік','Якщо після звичайного очищення лишається кольоровий слід'],['odor','Неприємний запах','Сеча, домашні тварини або інші стійкі запахи'],['dry_debris','Пил, шерсть, пилові кліщі чи алергени','Додамо Jimmy для сухого очищення перед промиванням Puzzi'],['none','Нічого з цього','Потрібне лише загальне очищення']
     ]});
-    if(hasTextile()&&state.textileProblems.includes('odor'))list.push({id:'textileOdor',title:'Який саме запах?',note:'Так збережемо чинний точний підбір Neutralix або Odour Zero.',type:'single',options:[
+    if(hasTextile()&&state.textileProblems.includes('odor'))list.push({id:'textileOdor',title:'Який саме запах?',note:'Від цього залежить, який засіб проти запаху підійде.',type:'single',options:[
       ['urine','Сеча','Дитина або тварина'],['pet','Домашні тварини','Запах у текстилі або оббивці'],['musty','Затхлість / вогкість',''],['smoke','Тютюн / дим',''],['food','Їжа / кухня',''],['unknown','Не можу визначити','']
     ]});
     if(hasKitchen())list.push({id:'kitchenProblems',title:'Що найбільше потрібно прибрати на кухні?',note:'Можна вибрати кілька типів забруднення.',type:'multi',options:[
@@ -295,22 +295,20 @@
     progress.style.width=`${Math.max(8,Math.round(((stepIndex+.35)/Math.max(qs.length,1))*100))}%`;
     meta.textContent=q.id==='zones'?'Початок · оберіть зони':`Етап ${stepIndex+1} · уточнюємо деталі`;
     back.hidden=stepIndex===0;
-    next.hidden=q.type==='single';
+    next.hidden=false;
     next.disabled=!canContinue(q);
     body.scrollTop=0;
-    body.innerHTML=`<div class="vq-question vq-question--${escapeHtml(q.id)}"><div class="vq-question__main"><p class="vq-eyebrow">Підбір рішення · ~30 секунд</p><h2>${escapeHtml(q.title)}</h2><p class="vq-question__note">${escapeHtml(q.note)}</p><div class="vq-options ${q.type==='multi'?'is-multi':''}">${q.options.map(([value,label,desc])=>{const active=q.type==='multi'?(Array.isArray(current)&&current.includes(value)):current===value;const icon=q.id==='zones'?zoneIcon(value):'';return `<button type="button" class="vq-option ${icon?'has-icon ':''}${active?'is-selected':''}" data-value="${escapeHtml(value)}" aria-pressed="${active?'true':'false'}">${icon?`<span class="vq-option__icon">${icon}</span>`:''}<span class="vq-option__copy"><strong>${escapeHtml(label)}</strong>${desc?`<small>${escapeHtml(desc)}</small>`:''}</span><span class="vq-option__check" aria-hidden="true">${q.type==='multi'?(active?'✓':''):'→'}</span></button>`}).join('')}</div>${q.type==='multi'?'<p class="vq-multi-hint">Можна вибрати кілька варіантів.</p>':''}</div>${q.id==='zones'?'<aside class="vq-zones-media"><img src="/assets/quiz-cleaning-guide-v4058.webp" width="1254" height="1254" alt="Чистий інтер’єр і техніка VAcleaner"><span>Професійна чистота у вас вдома</span></aside>':''}</div>`;
+    body.innerHTML=`<div class="vq-question vq-question--${escapeHtml(q.id)}"><div class="vq-question__main"><p class="vq-eyebrow">Підбір рішення · ~30 секунд</p><h2>${escapeHtml(q.title)}</h2><p class="vq-question__note">${escapeHtml(q.note)}</p><div class="vq-options ${q.type==='multi'?'is-multi':''}">${q.options.map(([value,label,desc])=>{const active=q.type==='multi'?(Array.isArray(current)&&current.includes(value)):current===value;const icon=q.id==='zones'?zoneIcon(value):'';return `<button type="button" class="vq-option ${icon?'has-icon ':''}${active?'is-selected':''}" data-value="${escapeHtml(value)}" aria-pressed="${active?'true':'false'}">${icon?`<span class="vq-option__icon">${icon}</span>`:''}<span class="vq-option__copy"><strong>${escapeHtml(label)}</strong>${desc?`<small>${escapeHtml(desc)}</small>`:''}</span><span class="vq-option__check" aria-hidden="true">${active?'✓':''}</span></button>`}).join('')}</div>${q.type==='multi'?'<p class="vq-multi-hint">Можна вибрати кілька варіантів.</p>':'<p class="vq-multi-hint">Оберіть один варіант.</p>'}</div>${q.id==='zones'?'<aside class="vq-zones-media"><img src="/assets/quiz-cleaning-guide-v4058.webp" width="1254" height="1254" alt="Чистий інтер’єр і техніка VAcleaner"><span>Професійна чистота у вас вдома</span></aside>':''}</div>`;
     body.querySelectorAll('.vq-option').forEach(button=>button.addEventListener('click',()=>{
       setAnswer(q.id,button.dataset.value,q.type);
-      if(q.type==='single'){setTimeout(()=>{stepIndex+=1;render()},80)}else{
-        const selectedValues=Array.isArray(valueFor(q.id))?valueFor(q.id):[];
-        body.querySelectorAll('.vq-option').forEach(option=>{
-          const selected=selectedValues.includes(option.dataset.value);
-          option.classList.toggle('is-selected',selected);
-          option.setAttribute('aria-pressed',selected?'true':'false');
-          const check=option.querySelector('.vq-option__check');if(check)check.textContent=selected?'✓':'';
-        });
-        next.disabled=!canContinue(q);
-      }
+      const answer=valueFor(q.id);
+      body.querySelectorAll('.vq-option').forEach(option=>{
+        const selected=q.type==='multi'?(Array.isArray(answer)&&answer.includes(option.dataset.value)):answer===option.dataset.value;
+        option.classList.toggle('is-selected',selected);
+        option.setAttribute('aria-pressed',selected?'true':'false');
+        const check=option.querySelector('.vq-option__check');if(check)check.textContent=selected?'✓':'';
+      });
+      next.disabled=!canContinue(q);
     }));
   }
   let completedKey='';

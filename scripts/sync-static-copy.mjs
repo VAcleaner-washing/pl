@@ -37,6 +37,9 @@ const apply=(files,replacements)=>{
 };
 
 
+// Home picker navigates to another route, not an in-page scroll.
+apply(['index.html','_next/static/chunks/01pb0x0z72e41.js'],[['Підібрати рішення ↓','Підібрати рішення →']]);
+
 // Shared public shell parity: the 30-second picker name must never fall back to the old footer label.
 apply(publicTextFiles(),[
   ['<a href="/pidbir/">Підбір рішення</a>','<a href="/pidbir/">Підбір за 30 сек</a>'],

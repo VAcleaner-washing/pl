@@ -52,7 +52,15 @@ def main():
    expect(product).to_be_visible(timeout=10000);product.click()
    if w<600:page.locator('.booking-mobile-summary button').click()
    dates=page.locator('#booking-dates input[type=date]');dates.nth(0).fill(smoke.iso(2));smoke.choose_booking_slot(page,0,'morning','#booking-dates');dates.nth(1).fill(smoke.iso(3));smoke.choose_booking_slot(page,1,'morning','#booking-dates');dates.nth(1).dispatch_event('change')
-   if w<600:page.locator('.booking-mobile-summary button').click()
+   if w<600:
+    # Availability is asynchronous: the CTA still targets the date step
+    # until its confirmed response makes the date progress step complete.
+    cta=page.locator('.booking-mobile-summary button')
+    expect(dates.nth(0)).to_have_value(smoke.iso(2));expect(dates.nth(1)).to_have_value(smoke.iso(3))
+    expect(page.locator('.booking-progress button').nth(1)).to_have_class(re.compile(r'\bis-complete\b'),timeout=10000)
+    expect(cta).to_contain_text('До отримання',timeout=10000)
+    cta.click()
+    expect(page.locator('.booking-form')).to_have_attribute('data-vx-active-step','2')
    page.locator('#booking-extras .booking-choice-row button',has_text='Доставка').click()
    field=page.locator('.booking-delivery-address input:not([data-vac-address-detail])');expect(field).to_have_value(address,timeout=10000)
    page.wait_for_function("window.__VAC_DELIVERY_META__?.().verified===true",timeout=10000)

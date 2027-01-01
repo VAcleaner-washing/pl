@@ -389,6 +389,7 @@ jobs:
           python scripts/test-4437-admin-estimate.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --widths 320,402,440,1440 --artifacts operations-test-results/${{ matrix.browser }}-manager-estimate-only
           python scripts/test-4437-public-estimate.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --widths 320,402,440,1440 --artifacts operations-test-results/${{ matrix.browser }}-booking-estimate-only
           python scripts/test-astra-delivery-handoff.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --widths 320 390 440 1440 --artifacts operations-test-results/${{ matrix.browser }}-astra-delivery-handoff
+          python scripts/public_booking_delayed_route_qa.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --artifacts operations-test-results/${{ matrix.browser }}-booking-delayed-route
       - name: Verify Astra public offer, readability, canonical links and heading hierarchy
         if: matrix.width == 440
         env:
