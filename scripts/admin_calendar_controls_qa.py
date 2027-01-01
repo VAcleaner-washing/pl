@@ -213,10 +213,35 @@ def main():
                     idle.navigate(page,'campaigns')
                     buttons=page.locator('.campaign-head-actions .btn,.campaign-actions .btn,.campaign-more>summary').evaluate_all('''els=>els.filter(el=>{const r=el.getBoundingClientRect();return r.width&&r.height}).map(el=>({name:el.textContent.trim(),width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height}))''')
                     assert buttons and all(b['width']>=44 and b['height']>=44 for b in buttons),f'{width}: campaign touch targets {buttons}'
-                    page.locator('.campaign-more').first.evaluate('el=>el.open=true')
-                    menu=page.locator('.campaign-more[open] .campaign-more-menu button').evaluate_all('els=>els.map(el=>({name:el.textContent.trim(),height:el.getBoundingClientRect().height}))')
-                    assert menu and all(b['height']>=44 for b in menu),f'{width}: campaign menu touch targets'
-                    page.locator('.campaign-more').first.evaluate('el=>el.open=false')
+                    # Use the actual mobile anchored action portal, not a forced
+                    # native <details> open which races the responsive enhancer.
+                    more=page.locator('.campaign-more').first
+                    trigger=more.locator('summary')
+                    expected_labels=[label.strip() for label in more.locator('.campaign-more-menu button').all_text_contents()]
+                    assert expected_labels
+                    if mobile_c4:
+                        expect(more).to_have_attribute('data-v2-bound','1')
+                        trigger.click()
+                        panel=page.locator('.booking-more-sheet[data-action-scope="campaign"]')
+                        expect(panel).to_be_visible()
+                        actions=panel.locator('.native-v2-sheet-action')
+                    else:
+                        trigger.click()
+                        expect(more).to_have_attribute('open','')
+                        actions=more.locator('.campaign-more-menu button')
+                    expect(actions).to_have_count(len(expected_labels))
+                    for action in actions.all():
+                        expect(action).to_be_visible()
+                    menu=actions.evaluate_all('els=>els.map(el=>({name:el.textContent.trim(),height:el.getBoundingClientRect().height,width:el.getBoundingClientRect().width}))')
+                    assert [b['name'] for b in menu]==expected_labels,(width,menu,expected_labels)
+                    assert all(b['height']>=44 and b['width']>=44 for b in menu),f'{width}: campaign menu touch targets {menu}'
+                    if mobile_c4:
+                        page.keyboard.press('Escape')
+                        expect(panel).not_to_be_attached()
+                        expect(trigger).to_be_focused()
+                    else:
+                        trigger.click()
+                        expect(more).not_to_have_attribute('open','')
                     page.screenshot(path=str(out/f'{width}-campaigns.png'))
                     idle.navigate(page,'bookings')
                     pending=next(row for row in api.bookings if row['status']=='pending')

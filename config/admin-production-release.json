@@ -1,14 +1,14 @@
 {
   "version": "4.3.136",
   "build": 4436,
-  "reviewMode": "4436-combined-admin-r3-public-r6-test-contract-r7-approved",
+  "reviewMode": "4436-combined-admin-r3-public-r6-test-contract-r8-approved",
   "baselineApplicationSourceCommit": "968b7f91ac40040ea16348256837b26c9a099b0e",
-  "candidateApplicationCommit": "2ac250196022daa1d9ed8ca33ccdbef0bda51032",
-  "candidateApplicationTree": "1a2acf9931dc33ed89662024b504107c7133e590",
-  "candidateSourceTreeSha256": "9f9c1ad123c34db7034b2a448f19e58427257782371998496c0056becc2a95c4",
-  "reviewedCandidateCommit": "2ac250196022daa1d9ed8ca33ccdbef0bda51032",
-  "reviewedCandidateTree": "1a2acf9931dc33ed89662024b504107c7133e590",
-  "reviewedSourceTreeSha256": "9f9c1ad123c34db7034b2a448f19e58427257782371998496c0056becc2a95c4",
+  "candidateApplicationCommit": "c94d3acebc9b0d9634933598476ff47cef8452f9",
+  "candidateApplicationTree": "47dd87443b9538dd62155176f4c58d630a4024e6",
+  "candidateSourceTreeSha256": "d84697d596516d200e3a65e5dfd291b29fef999e5f610481ed3187440c56d8a1",
+  "reviewedCandidateCommit": "c94d3acebc9b0d9634933598476ff47cef8452f9",
+  "reviewedCandidateTree": "47dd87443b9538dd62155176f4c58d630a4024e6",
+  "reviewedSourceTreeSha256": "d84697d596516d200e3a65e5dfd291b29fef999e5f610481ed3187440c56d8a1",
   "candidatePullRequest": 181,
   "applicationFixes": [
     {
@@ -140,6 +140,16 @@
       "path": "scripts/public_address_qa.py",
       "sha256": "f7909d94a3e155ed59475d22445b52be1339c60e322c74d917feca2a09287d5f",
       "reason": "R7 test-only: prove hidden editable dock, native Done/Enter, restored visible CTA and approved reachable native submit; retain underlying regression and actual synthetic create checks."
+    },
+    {
+      "path": "scripts/admin_calendar_controls_qa.py",
+      "sha256": "476131eda80b2e1c96f251bb8ae3e49b597d857f2cf5fc78acfd5205a5dfcf01",
+      "reason": "Use real mobile anchored campaign action portal and desktop native click; retain calendar and minimum target gates, strengthen visible action count/labels, width and focus restoration."
+    },
+    {
+      "path": "scripts/address_keyboard_viewport_qa.py",
+      "sha256": "7635c5c209cc63d48ebfff306e5e23c4afc90c78fcdb4d50f0cb58c5d1a2e35b",
+      "reason": "Model actual public inline address anchor, preserve strict calculator/admin portal contract, test viewport and hit before/after keyboard panning."
     }
   ],
   "artifactFiles": 279,
@@ -152,23 +162,23 @@
       "verdict": "APPROVE",
       "codeVerdict": "APPROVE",
       "visualVerdict": "APPROVE",
-      "reviewedCandidateCommit": "2ac250196022daa1d9ed8ca33ccdbef0bda51032",
-      "reviewedCandidateTree": "1a2acf9931dc33ed89662024b504107c7133e590",
-      "reviewedSourceTreeSha256": "9f9c1ad123c34db7034b2a448f19e58427257782371998496c0056becc2a95c4",
-      "method": "Independent exact test-only R7 review: source tree and both QA fixture changes checked; hidden dock, native Done, visible restored CTA and exact rendered/accessible submit checked; no production runtime or visual changes. All 60 address regression checks passed in Chromium and WebKit; prior exact physical iPhone R6 visual acceptance carries forward. Release remains gated by canonical E2E and new hosted CI."
+      "reviewedCandidateCommit": "c94d3acebc9b0d9634933598476ff47cef8452f9",
+      "reviewedCandidateTree": "47dd87443b9538dd62155176f4c58d630a4024e6",
+      "reviewedSourceTreeSha256": "d84697d596516d200e3a65e5dfd291b29fef999e5f610481ed3187440c56d8a1",
+      "method": "Independent read-only reviewer approved both exact R8 QA-only diffs (verified SHA256 and 279/279 unchanged product artifact): calendar/campaign real visible action menu incl. labels, 44px height + width, focus restore; public inline address anchor with hit testing, offscreen/return and strict existing admin/calculator portal. Chromium and WebKit 14/14 calendar + 18/18 viewport PASS. No product source/runtime or visual diff from independently approved R7 and owner physically accepted v16."
     },
     "ownerAcceptance": {
       "status": "APPROVED",
       "date": "2027-01-01",
-      "scope": "Admin v11/v12 and public v16 physically accepted. R6 one hosted CI spent; user approved correction 01:09 Kyiv. R7 changes only two tests and preserves all shipped bytes. Replacement hosted CI requires fresh authorization."
+      "scope": "Admin v11/v12 and public v16 physically accepted. R8 correction authorized 10:07 Kyiv; only two QA scripts changed, all shipped bytes identical. Replacement hosted CI requires fresh authorization."
     },
     "hostedPullRequestCheck": {
-      "runId": 53050641428,
+      "runId": 53110004584,
       "status": "FAILURE",
-      "head": "691c41261f2a9766fbc8e99965bf977cca16a31d",
-      "reason": "R6 canonical aggregate 133 PASS / four stale mobile CTA assertions FAIL; both mobile browser production jobs failed at public_address_qa.py line 143 with focused/hidden dock; desktop both PASS, static/build PASS, no merge/deploy."
+      "head": "8988716a11da28823dd914a595610058c153e1b1",
+      "reason": "R7 hosted aggregate, mobile forms, static, both desktop and Roadmap PASS. Chromium mobile failed obsolete programmatic campaign details open; WebKit mobile failed obsolete forced public body portal. Release readiness failed, deployment skipped. No other failed prerequisite."
     },
-    "localTests": "V11 exact normal artifact 4/4 quick quote and 2/2 existing admin wizard Chromium/WebKit, 908 static, PWA107, stabilization183, focus7, municipal28, menu30; independent v10 baseline failure reproduced and v11 PASS. Final stamped source/artifact verification pending. Final stamped v4.3.136: SYSTEM-SPEC PASS, static908, CI contract46, exact artifact gate PASS. Final stamped actual manager calculator Chromium/WebKit 402 2/2 PASS, no writes. R2 exact final full canonical QA 76/76 PASS including CSS architecture (5 original overrides), actual manager quote 402 both engines 2/2 after color/font parity, previous 6/6 at 320/402/1440, existing admin wizard 402 both engines 2/2. Visual parity WebKit402: all confirmed/post-dismiss/wizard frames pixel-identical; only input outline <0.26% pixels during keyboard. All six workflow isolated PostgreSQL test programs with PGlite 0.6.4, CI diagnostics, QA timing and worker-monitor fixtures PASS. R3 final canonical static 76/76, original CSS guard5 PASS. Both actual D1 desktop tests verified new Tab sequence and old actions. Exact targeted More 440×956/894 16/16; original footer gap and no-scroll/target contracts retained. Full stable actual desktop/mobile verification pending. Exact admin R3 full static76/76, Operations1052/1052 and mobile forms1158/1158 PASS; short embedded More 33/33 PASS. Public R3 isolated CODE/VISUAL APPROVE, preliminary combined R2 wizard+manager12/12 PASS; additional final exact combined canonical static/browsers and race regression pending. Existing browser jobs will also run public tariff-race focused 402/1440 before release; no new job. Local race tests started. Final combined static canonical QA 76/76; exact browser suite first nine groups PASS; old generic total selector failed on two matching totals, repaired fixture verified active/legacy/desktop parity and accessibility without weakening; existing mutation/availability guards PASS. Remaining local canonical groups and standalone WebKit pending. Combined public R4 candidate exact normal artifact6090d6ef 279 files preserves admin core runtime hash. Focused changed regression and both engines executing; unchanged prior full baseline suite continues. Public R5 separate 20/20 targeted, independent 4/4. Integrated exact runtime patch; combined build 910 checks, CSS 5, visual 309, CTA 14, CI contract 46 PASS. Two combined contacts-promo browsers PASS with deterministic held-response regression. R6 exact candidate 2/2 Chromium/WebKit 402: touch coordinates plus/cross/label/action/icon, hero contrast >=4.5 light and dark, full promo/contacts lifecycle, no create. CSS architecture and visual 309 PASS. R7: exact R6 address and E2E public failure locally reproduced; legacy and v2 address Chromium/WebKit 60/60 PASS. All 4 original canonical public E2E checks PASS on repaired fixture; local wrong-root Operations smoke hit intentional unsaved-form guard (not canonical dist); canonical dist E2E 137/137 PASS. Total sheet 5 widths in both engines PASS (10/10). Idempotency 6 scenarios per engine PASS (12/12). npm check and CI contract 46 PASS. Artifact exact 279 unchanged. Full local canonical browser aggregate 56/56 PASS: first 44 passed, trace disk ENOSPC stopped cache suite, then same unmodified failed and remaining 12 executed successfully with workspace TMPDIR. No assertion changes or skip.",
+    "localTests": "V11 exact normal artifact 4/4 quick quote and 2/2 existing admin wizard Chromium/WebKit, 908 static, PWA107, stabilization183, focus7, municipal28, menu30; independent v10 baseline failure reproduced and v11 PASS. Final stamped source/artifact verification pending. Final stamped v4.3.136: SYSTEM-SPEC PASS, static908, CI contract46, exact artifact gate PASS. Final stamped actual manager calculator Chromium/WebKit 402 2/2 PASS, no writes. R2 exact final full canonical QA 76/76 PASS including CSS architecture (5 original overrides), actual manager quote 402 both engines 2/2 after color/font parity, previous 6/6 at 320/402/1440, existing admin wizard 402 both engines 2/2. Visual parity WebKit402: all confirmed/post-dismiss/wizard frames pixel-identical; only input outline <0.26% pixels during keyboard. All six workflow isolated PostgreSQL test programs with PGlite 0.6.4, CI diagnostics, QA timing and worker-monitor fixtures PASS. R3 final canonical static 76/76, original CSS guard5 PASS. Both actual D1 desktop tests verified new Tab sequence and old actions. Exact targeted More 440×956/894 16/16; original footer gap and no-scroll/target contracts retained. Full stable actual desktop/mobile verification pending. Exact admin R3 full static76/76, Operations1052/1052 and mobile forms1158/1158 PASS; short embedded More 33/33 PASS. Public R3 isolated CODE/VISUAL APPROVE, preliminary combined R2 wizard+manager12/12 PASS; additional final exact combined canonical static/browsers and race regression pending. Existing browser jobs will also run public tariff-race focused 402/1440 before release; no new job. Local race tests started. Final combined static canonical QA 76/76; exact browser suite first nine groups PASS; old generic total selector failed on two matching totals, repaired fixture verified active/legacy/desktop parity and accessibility without weakening; existing mutation/availability guards PASS. Remaining local canonical groups and standalone WebKit pending. Combined public R4 candidate exact normal artifact6090d6ef 279 files preserves admin core runtime hash. Focused changed regression and both engines executing; unchanged prior full baseline suite continues. Public R5 separate 20/20 targeted, independent 4/4. Integrated exact runtime patch; combined build 910 checks, CSS 5, visual 309, CTA 14, CI contract 46 PASS. Two combined contacts-promo browsers PASS with deterministic held-response regression. R6 exact candidate 2/2 Chromium/WebKit 402: touch coordinates plus/cross/label/action/icon, hero contrast >=4.5 light and dark, full promo/contacts lifecycle, no create. CSS architecture and visual 309 PASS. R7: exact R6 address and E2E public failure locally reproduced; legacy and v2 address Chromium/WebKit 60/60 PASS. All 4 original canonical public E2E checks PASS on repaired fixture; local wrong-root Operations smoke hit intentional unsaved-form guard (not canonical dist); canonical dist E2E 137/137 PASS. Total sheet 5 widths in both engines PASS (10/10). Idempotency 6 scenarios per engine PASS (12/12). npm check and CI contract 46 PASS. Artifact exact 279 unchanged. Full local canonical browser aggregate 56/56 PASS: first 44 passed, trace disk ENOSPC stopped cache suite, then same unmodified failed and remaining 12 executed successfully with workspace TMPDIR. No assertion changes or skip. R8: reproduced exact two hosted failures from logs/artifact; calendar/current menu checks 14/14 (7 widths × both engines); address viewport 18/18 (3 widths × 3 modes × both engines); full delivery zones/settings PASS both Chromium and WebKit; public address v2 32/32 (16 per engine, zero production writes). R7 hosted aggregate PASS unchanged; no new full R8 aggregate claim.",
     "runtimeParity": "No Edge/SQL/price or settings changes; generated release stamps only.",
     "previousIndependentSourceReview": {
       "verdict": "APPROVE",
@@ -196,6 +206,32 @@
       "resumedSegmentPassed": 12,
       "firstSummarySha256": "6649f8da51436e0937ce5844fd6c053000bd5e31d1bc8b66b7f4f9210db7a213",
       "resumedSummarySha256": "710ffdfb426b4f6239b59d452216018f7a4b70a8c8175ab43a56cba6ecfae7c7"
+    },
+    "r7IndependentSourceReview": {
+      "verdict": "APPROVE",
+      "codeVerdict": "APPROVE",
+      "visualVerdict": "APPROVE",
+      "reviewedCandidateCommit": "2ac250196022daa1d9ed8ca33ccdbef0bda51032",
+      "reviewedCandidateTree": "1a2acf9931dc33ed89662024b504107c7133e590",
+      "reviewedSourceTreeSha256": "9f9c1ad123c34db7034b2a448f19e58427257782371998496c0056becc2a95c4",
+      "method": "Independent exact test-only R7 review: source tree and both QA fixture changes checked; hidden dock, native Done, visible restored CTA and exact rendered/accessible submit checked; no production runtime or visual changes. All 60 address regression checks passed in Chromium and WebKit; prior exact physical iPhone R6 visual acceptance carries forward. Release remains gated by canonical E2E and new hosted CI."
+    },
+    "r7HostedPreviousCheck": {
+      "runId": 53050641428,
+      "status": "FAILURE",
+      "head": "691c41261f2a9766fbc8e99965bf977cca16a31d",
+      "reason": "R6 canonical aggregate 133 PASS / four stale mobile CTA assertions FAIL; both mobile browser production jobs failed at public_address_qa.py line 143 with focused/hidden dock; desktop both PASS, static/build PASS, no merge/deploy."
+    },
+    "r8TargetedEvidence": {
+      "hosted-calendar-result.json": "07b14d19d1838cd5cc193ba128d4eba9556c5b70f85b2b80be62a4cf73de7b11",
+      "updated-chromium/result.json": "e2823013bbf46c992356e18da4cd476122b2838c98cdffefe166ce61633f5b50",
+      "updated-webkit/result.json": "eee375ffd21593ea9d19880a242aed8af87d7f272a69b555c9b05574f8c441d1",
+      "address-viewport-chromium.log": "29c317940636b8267450a804b3c1d3bb33d4669e0ad7ff6fa3c6457f36f39f17",
+      "address-viewport-webkit.log": "29c317940636b8267450a804b3c1d3bb33d4669e0ad7ff6fa3c6457f36f39f17",
+      "delivery-zones-chromium.log": "4bd2e64c1190e6d3f9fd3466ec9b62361591811fb3ea6ade6374e5835ef95229",
+      "delivery-zones-webkit.log": "28cc3a773fde9dcd6154897f1e021121cc57aff463874e8d29ccf737b3377ae1",
+      "delivery-booking-chromium.log": "17c94496f63b95095ffe9f2a140c9e11732728975aae081a9749aaaec52ca1d5",
+      "delivery-booking-webkit.log": "17c94496f63b95095ffe9f2a140c9e11732728975aae081a9749aaaec52ca1d5"
     }
   },
   "releaseGatePolicy": "One explicitly owner-approved replacement PR #181 CI; protected squash only after all required checks PASS on exact head, then normal main Pages deployment and readback; no Edge/SQL/tariffs/settings/data writes.",
@@ -268,5 +304,5 @@
     "sha256": "d509465fe5421c7ec5695414c9b834a4ea033a8de36f799a11d298274c47810e",
     "urls": 31
   },
-  "reviewEvidence": "Independent exact R7 CODE/VISUAL APPROVE; previous physical acceptance remains valid (test-only, byte-identical artifact). No replacement hosted CI authorization yet."
+  "reviewEvidence": "Independent APPROVE both exact R8 test-only changes; R7 product CODE/VISUAL APPROVE and owner physical acceptance carry forward unchanged; 279-file artifact hash identical. New hosted CI pending fresh approval."
 }
