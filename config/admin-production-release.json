@@ -1,502 +1,477 @@
 {
-  "version": "4.3.140",
-  "build": 4440,
-  "reviewMode": "astra-4440-r2-review-cta-e2e-repair",
-  "baselineApplicationSourceCommit": "4e4ef8107c8008d9c73a366dd7afb7dcf913a1d3",
-  "baselineApplicationSourceTree": "721b9e1923bcda7826b75dc73a556536db57763c",
-  "candidateApplicationCommit": "1dbffe74307c11b9c0820561c22542851d55d6a3",
-  "candidateApplicationTree": "1a59c2a7e78c3b10c48949eead687b0a2532ec11",
-  "candidateSourceTreeSha256": "a5b057152315474feb638f5576984b5f73a307583f257ece6a3d9929fdd9d25a",
-  "reviewedCandidateCommit": "1dbffe74307c11b9c0820561c22542851d55d6a3",
-  "reviewedCandidateTree": "1a59c2a7e78c3b10c48949eead687b0a2532ec11",
-  "reviewedSourceTreeSha256": "a5b057152315474feb638f5576984b5f73a307583f257ece6a3d9929fdd9d25a",
-  "candidatePullRequest": 186,
+  "version": "4.3.141",
+  "build": 4441,
+  "reviewMode": "astra-4441-associated-street-own-route-cache-off",
+  "baselineApplicationSourceCommit": "2f146a6cb42f8361bc8228d422ca0199f0234788",
+  "baselineApplicationSourceTree": "2e77eff588dceb0ebbbdc179a65c96725f10d016",
+  "candidateApplicationCommit": "dc3da6eab4f0e243e981c0c00549b1af10a00271",
+  "candidateApplicationTree": "417601eb2e16532059b43215d59b3440a0fe654c",
+  "candidateSourceTreeSha256": "e4f33c5930fd7bb9f0a7a763973b51bdd19ea471fa0118c68bb5643c5f803c16",
+  "reviewedCandidateCommit": "dc3da6eab4f0e243e981c0c00549b1af10a00271",
+  "reviewedCandidateTree": "417601eb2e16532059b43215d59b3440a0fe654c",
+  "reviewedSourceTreeSha256": "e4f33c5930fd7bb9f0a7a763973b51bdd19ea471fa0118c68bb5643c5f803c16",
+  "candidatePullRequest": null,
   "applicationFixes": [
     {
-      "path": ".github/workflows/pages.yml",
-      "sha256": "cf2df7a684a3e8d7fc0f80e79440063e82f4713d8a6f306d36c5b51b41ccabc1"
-    },
-    {
       "path": "404.html",
-      "sha256": "2dfbecae7400692b21b11404060c242f725c4ab4986804dc9ca4efcbf8a10074"
+      "sha256": "c53609cfd19e94413582a752b8fb792d92b457089e00d2fd5406ae32d1ba63e8"
     },
     {
       "path": "404/index.html",
-      "sha256": "2dfbecae7400692b21b11404060c242f725c4ab4986804dc9ca4efcbf8a10074"
+      "sha256": "c53609cfd19e94413582a752b8fb792d92b457089e00d2fd5406ae32d1ba63e8"
     },
     {
       "path": "__next.__PAGE__.txt",
-      "sha256": "df2a0295d38ee99a72ef08a2afd56d5d18a3af75c9ddbd7c5eeda1fcbef0b014"
+      "sha256": "54b558524651c017b575fc9b012856519d3873489f6fb52d8a783c4afc020533"
     },
     {
       "path": "__next._full.txt",
-      "sha256": "fbfa2fffe03326c41d67b21e0619cf01d4fe366c823722795ce1e38468dbd5e0"
-    },
-    {
-      "path": "_next/static/chunks/01pb0x0z72e41.js",
-      "sha256": "3e70978dc54d3bb90042d34c9ffba7b5835ea2416e932becc745e51f5c77878a"
+      "sha256": "11f340025653d2f9ef25388ec62af708009f555a8c71c382fb864cb00dcde1ee"
     },
     {
       "path": "_not-found/index.html",
-      "sha256": "7797bbdf62763d7673cd59c23d8c16bb38c5e77e8988b8f0a58235aab90b39fe"
+      "sha256": "88f5e770aca07696b29c4128a33d3173ad67f490d10af15ccd57423707d042cd"
     },
     {
       "path": "abir-wd8.html",
-      "sha256": "12a0425a45708d81b88885a2609947df9986f26980705b1428d9adfde229ec42"
+      "sha256": "9fd96731833d9a6f246d22c2a84ae44893c70b2334d656e3c8c60f296996908e"
     },
     {
       "path": "admin/bronuvannia-classic/index.html",
-      "sha256": "a56b20f0bb4a89793aedd2daaec5eb7a62802271f88dbe90fa5fbff68c6e073f"
+      "sha256": "9389418cc21757cb4b0cb734c3c4bbfdb26cf6d8b44fe6b6685644270ebaaf4c"
     },
     {
       "path": "admin/bronuvannia-glass/index.html",
-      "sha256": "4bd7e62699cbf218cbe5dcfe6165f85dfa8fc71beccdc7ab984f9b52373586a0"
+      "sha256": "9a62ce2596e601911dd356eba0f3e98944ece1182638a40efbf5a3fa863fd6f7"
     },
     {
       "path": "admin/bronuvannia.html",
-      "sha256": "5117a57affee6185696879df7403b458cd15b3237dc574692d974781444eea8c"
+      "sha256": "583186b335ebd303041f1689e7f5ac4f6a3eeba7220180f0dd082c53e115087d"
     },
     {
       "path": "admin/bronuvannia/__next._full.txt",
-      "sha256": "f9e91cfc596ca3f1c79dfca55a98cb4417882187611f61c6274ab5a2cb7b9a62"
+      "sha256": "f105b3884a6a8188364d45319d1ca230aeda3b3ca2429f60f6a0461459c13e06"
     },
     {
       "path": "admin/bronuvannia/__next.admin.bronuvannia.__PAGE__.txt",
-      "sha256": "e6d535283b322541b1bc05029dddf051eaa3ef3a7c0cac8d83a5e10173df9eab"
+      "sha256": "2d9885abeb2f786f8cd9ede3026d6e282f377edc6cba37e7df71ff63881e16d6"
     },
     {
       "path": "admin/bronuvannia/index.html",
-      "sha256": "5117a57affee6185696879df7403b458cd15b3237dc574692d974781444eea8c"
+      "sha256": "583186b335ebd303041f1689e7f5ac4f6a3eeba7220180f0dd082c53e115087d"
     },
     {
       "path": "admin/bronuvannia/index.txt",
-      "sha256": "f9e91cfc596ca3f1c79dfca55a98cb4417882187611f61c6274ab5a2cb7b9a62"
+      "sha256": "f105b3884a6a8188364d45319d1ca230aeda3b3ca2429f60f6a0461459c13e06"
     },
     {
       "path": "admin/sw.js",
-      "sha256": "0d5ddee8d33f269e0eb53c23c272ed3a9d4540185bba07eaf384cf60675856e0"
+      "sha256": "c4cf9e17c15db0c2be460af2413ddb5bd61d905e02d320cac0b561a4734099a1"
     },
     {
       "path": "assets/admin-v250.js",
-      "sha256": "14a2c3861151fbd09d32b3de74c16e4379bf649aaaa2b62fdd692f9d944af68f"
-    },
-    {
-      "path": "assets/public-booking-slots.js",
-      "sha256": "5748b2d91a4ed58c5c700407f8d9057843af70520b80e2dc4b9264dfc815229e"
-    },
-    {
-      "path": "assets/public-quiz.js",
-      "sha256": "1174c36f7c5e3631d3b6ac9782bfd22de6972c2687652042f23d2b85bd2d1302"
-    },
-    {
-      "path": "assets/review-highlights.css",
-      "sha256": "d280faf58941b7f98c22afe42f449dd264ff7312b16d945d1a9f38d16a3eabe8"
-    },
-    {
-      "path": "assets/site-v400.css",
-      "sha256": "c2978580588abf7e2b230e76b0fe15baac3b753b05840aebbc13547fe399ecee"
-    },
-    {
-      "path": "assets/site-v400.js",
-      "sha256": "2fcbecb0ecf31f51019a8e3ecc4cac3a7b1aae82b35b2546a4f05979b5ad6cb2"
+      "sha256": "ceb10a7b269d030dc1444df40b5fccddfaedb863640a577385a6ebab7d0694c0"
     },
     {
       "path": "assets/vacleaner-core.js",
-      "sha256": "d6443d45b4fc4ebaf630f8a93f14521cf91ed4460361d0c49dfb2689d89b54ee"
+      "sha256": "604829eff6d68e7d9a3f9b6e69cc6f2054b8ee6001b75d5e0311884914d5a294"
     },
     {
       "path": "b/index.html",
-      "sha256": "22840d198dc64de9ae461e5dd96dbc89b9ee318cc29a26cb63dc530595ff3a80"
+      "sha256": "57b597991a0b1f074e904098e3643c1a80b9469024e969eeb08036940f081d45"
     },
     {
       "path": "blog/index.html",
-      "sha256": "940fbbfa32354f38cb46624f269cb1613f072b1076756e65c55d51943967c2ab"
+      "sha256": "a6434294f2abaf5d83c8139a1d6a39edbca2cd395220c39ce7a371d8fd551251"
     },
     {
       "path": "blog/shcho-mozhna-i-ne-mozhna-chystyty-paroochysnykom/index.html",
-      "sha256": "edde11ebc9f78bbd1072864f11917ba75ac48e7304cd9d887c87925733cb88db"
+      "sha256": "2987d9643c3c37bb9880de16f1d72a3ca7e7ddb02c9f8f977699140a578f5ffd"
     },
     {
       "path": "blog/skilky-sokhne-dyvan-pislia-chyshchennia/index.html",
-      "sha256": "3267fd7b208aabe5b5c5a6516d9fa6fec6afd98f3031c9b9001da799be40b80c"
+      "sha256": "81451909dd5005bec595e38c19d32300ac1cd71ddbf433a5c9046eb4119d4a18"
     },
     {
       "path": "blog/yak-pochystyty-dyvan-vdoma/index.html",
-      "sha256": "3d71125c17c83947e7dd373f13caae262b1fa5cd4d441e4b3a066489094a048c"
+      "sha256": "687edfed74d11a0d32b38108857066fecbbd1c9f1c49347c77abdcb70d6fc6e9"
     },
     {
       "path": "blog/yak-pochystyty-kylym-vdoma/index.html",
-      "sha256": "f5b43fc4901905dba56be4a987f2110f1d447a7ca9a12b7588969d261663cfa0"
+      "sha256": "78357f9860eb96f0982c3ef7f6db6cd3de1fdbaf0d81da0185a4fb32584f4f4a"
     },
     {
       "path": "blog/yak-pochystyty-matrats-pislia-dytyny/index.html",
-      "sha256": "71a1fa806e4ad60cfe5b115fa9b5e9c3c622f303c635cf8e538f7447905aa5ae"
+      "sha256": "b64202fcfac50a86a8cd21b71447933c51862c0ea10d63d71c56bb1be23a8c5f"
     },
     {
       "path": "blog/yak-pochystyty-matrats-vdoma/index.html",
-      "sha256": "0ebbe6cc2a45cd1186cda700d83a715652f43abe7c8c7b002747673ae489a031"
+      "sha256": "f34f116b60c150538aa2d616606e5e8f006fa4175dcf096a8acd7db59307b0ef"
     },
     {
       "path": "blog/yak-pochystyty-sydinnia-avto/index.html",
-      "sha256": "7cf83edf32b22d09ccbbe6e76c0933c3ebe9c203722ae6145f751b4c21055640"
+      "sha256": "5368ab24573d6c317f2e9cb656dfbadce929e3cc1959a4041b2348610f1a760e"
     },
     {
       "path": "blog/yak-pomyty-vikna-robotom/index.html",
-      "sha256": "296b6f92e6efbd5d4781bbc43b56e3fc726f24436ba0776c262ac8ceaf273a44"
+      "sha256": "1d8f4cb61d0905a90ae0bcfef99fc24aa30d0b46cd438ecd04d148510ec08d0b"
     },
     {
       "path": "blog/yak-prybraty-zapakh-z-dyvana/index.html",
-      "sha256": "fe685c56d04ad47d72d79bde67468fa6390a1c533263d2e29c6350c65231a4f0"
+      "sha256": "f71e20935290fcc4818898e8b9bb0be5936543c349e6113a9d03484b8a328044"
     },
     {
       "path": "blog/yak-vyvesty-plyamu-z-dyvana/index.html",
-      "sha256": "2a31484d8dbbd2d863d60a35a108a871cc7d980ef22fb1454bcd3efdaa048b0f"
+      "sha256": "c66f79725d843807288bdcb916c8300216e881d67d6532001d0cefe763205fa5"
     },
     {
       "path": "bronuvannia/__next._full.txt",
-      "sha256": "5e1fa12bc827c50145414cda58ce8819d283fef039e14223c6b5ff959738a484"
+      "sha256": "e9f87c28399ac54aab405ef7834b099519ac4c3f03f88652dd897cb38bdd711d"
     },
     {
       "path": "bronuvannia/__next.bronuvannia.__PAGE__.txt",
-      "sha256": "8230dca694adaade6039b332a6d788fb30344c8bcb0053b7a4510c835ea7bc41"
+      "sha256": "c8041a09dd5f84631ebd46ac9133e1050ccf1afd6e92f0fcd8af9c74700a65f7"
     },
     {
       "path": "bronuvannia/index.html",
-      "sha256": "9a3c99ac707a0f96acd67c63fa7c6a15447c79d1da01ae3f53cce62f7e9b81e5"
+      "sha256": "eefe4289ecbfee8739c3e2449bb458869ffe149405483d7d42340c02b0e98940"
     },
     {
       "path": "bronuvannia/index.txt",
-      "sha256": "5e1fa12bc827c50145414cda58ce8819d283fef039e14223c6b5ff959738a484"
+      "sha256": "e9f87c28399ac54aab405ef7834b099519ac4c3f03f88652dd897cb38bdd711d"
+    },
+    {
+      "path": "docs/OWN-ROAD-CACHE-OFF.md",
+      "sha256": "9598811c10a320bb1d313d694e9165a243c3205d7b027ec85c13a18935235911"
     },
     {
       "path": "docs/VAcleaner-SYSTEM-SPEC.md",
-      "sha256": "52effd380962c96c1e6d71a156eae32090f80f01bbe1a2a997bcb4a9672c2f5f"
+      "sha256": "fe1f88e027de4744b27e65276ebbe7bb2c2bb72c0f99f3ea395988fdcc80cf59"
     },
     {
       "path": "dostavka/index.html",
-      "sha256": "d3a4b8d52f4dc490e73708dd176c7f838ed975058dc8ad33004d19dedac3c1be"
+      "sha256": "64944607654fc8441a1aa0a642a107a62c76cc0ad7bc62cc2e8d34bfc49595bd"
     },
     {
       "path": "faq/__next._full.txt",
-      "sha256": "24f9004a02913153eef8b930b75381906be15a8954414dda7887635592440ac7"
+      "sha256": "684f8056cc4d7bd9005bd7e0d496bddd80a1dd487eec8df7a73a0126880a381c"
     },
     {
       "path": "faq/__next.faq.__PAGE__.txt",
-      "sha256": "f91b889e78acb9d0e71898e79516843e827ca9a28390982368d1cad94d62b695"
+      "sha256": "dd3db929f8484ab758f8b51ab8729717d37266185d043fd1953443494e912067"
     },
     {
       "path": "faq/index.html",
-      "sha256": "03f06dac53efa532e124ca4120cdcdc47445c4d608bef2f7ba8774fe99bbecba"
+      "sha256": "da7b9035695dd8a731bb61ad8206ecb61a03b7c9d3f93a621f88096dc36133b6"
     },
     {
       "path": "faq/index.txt",
-      "sha256": "24f9004a02913153eef8b930b75381906be15a8954414dda7887635592440ac7"
+      "sha256": "684f8056cc4d7bd9005bd7e0d496bddd80a1dd487eec8df7a73a0126880a381c"
     },
     {
       "path": "index.html",
-      "sha256": "7f08dbaff64f67e8d349afa62bb196ae9116127e3497cc456ea34e110be608c5"
+      "sha256": "988f6c9a0ad6bbed1cc8527c5deadb4074bf96472917b2783758faf45601d440"
     },
     {
       "path": "index.txt",
-      "sha256": "fbfa2fffe03326c41d67b21e0619cf01d4fe366c823722795ce1e38468dbd5e0"
+      "sha256": "11f340025653d2f9ef25388ec62af708009f555a8c71c382fb864cb00dcde1ee"
     },
     {
       "path": "jimmy-jv35.html",
-      "sha256": "ff6c8a2b890c3bfb2c5274de3674ad324863bb6ff12c03c53ef4bf51da2ab8f3"
+      "sha256": "c72529ea04db0e831eeebff6928074c518a8f6c5ecdf7bc7a56b74961338fe10"
     },
     {
       "path": "karcher-puzzi.html",
-      "sha256": "6380c416032371227cb8ec6a6aabdc1366ce3dbf7eac2940cfaaac194196625d"
+      "sha256": "b6fd1e7460b43e86d4690d90a6a942cf5908c0e16f24abffd3b4c0d94e5ca6bb"
     },
     {
       "path": "karcher-sc2.html",
-      "sha256": "8f81a9ad6df13442dda1982476569aad9855143a63d029864cc85553f463ccaa"
+      "sha256": "cac72ef2eca2fff0dfd18b1480fcdff97fcd7d2236c451b63b6a7a211e86ade2"
     },
     {
       "path": "komplekty/__next._full.txt",
-      "sha256": "adef02ef5588f284670114df92efafef9c5621e2edfb746a43df3cdc44b57b73"
+      "sha256": "74621c5206922cdfa93f4d28e0ce065449e943eae5ae4b5937f27d7914aebe12"
     },
     {
       "path": "komplekty/__next.komplekty.__PAGE__.txt",
-      "sha256": "ac6b43f048c77442bea914ff40f2d24c5ea91613c9114c97231ec910f16a9c05"
+      "sha256": "9755c1690e3a4da32900a70febff1d8f8b85509cd26837a0bc9e43d7a4552292"
     },
     {
       "path": "komplekty/index.html",
-      "sha256": "a5feacf9d372b62dab557d8ec2970bb11336e6ce39871882952a5595fc482c36"
+      "sha256": "d053aac01fa6d810ea50abfe6ec28fff1b3f499fa26ad8d1b981584b96e7f109"
     },
     {
       "path": "komplekty/index.txt",
-      "sha256": "adef02ef5588f284670114df92efafef9c5621e2edfb746a43df3cdc44b57b73"
+      "sha256": "74621c5206922cdfa93f4d28e0ce065449e943eae5ae4b5937f27d7914aebe12"
     },
     {
       "path": "kontakty/__next._full.txt",
-      "sha256": "e460f0a8a246125f927f981e193fbc5abacd2a4b58d5e6146cddf87537c7867c"
+      "sha256": "779077630f784a7d8ec1927fb2ea8148a5e82fa90af8aef34f6879be31eefce0"
     },
     {
       "path": "kontakty/__next.kontakty.__PAGE__.txt",
-      "sha256": "65e8dc895e579b7bbafd72c306248c3d05957311bbeb1bee68b7775d86309b92"
+      "sha256": "abfc6a90282f59faf22c82ff14c76a61c1152a9f6a823bc2da75f1a48cdb6702"
     },
     {
       "path": "kontakty/index.html",
-      "sha256": "aa4034e5b0e04ddfca8cfef9afd9c96b2b1a8ab68896eda7af233cfd126ac1aa"
+      "sha256": "546afecc1f1771044410e2c977cd49209cc271cfa8765cfe1cfa52fb3329a1d5"
     },
     {
       "path": "kontakty/index.txt",
-      "sha256": "e460f0a8a246125f927f981e193fbc5abacd2a4b58d5e6146cddf87537c7867c"
+      "sha256": "779077630f784a7d8ec1927fb2ea8148a5e82fa90af8aef34f6879be31eefce0"
     },
     {
       "path": "package.json",
-      "sha256": "13e5a3d812cb41b9577adb9342665f4fdca04940be1399945fde9656f8e06e7f"
+      "sha256": "392e2f60e3475e0f783d39a856dc836c6071e92ebaf7543b6929532e4a6e479b"
     },
     {
       "path": "pidbir/index.html",
-      "sha256": "ce2d7a821dcbd2bbb12c6b48026086da74b25257a8ff3c1b0d0b2e0f70d5af0b"
+      "sha256": "84612be13197e8644cb12437c34357d8ad752d4a3e75f625ab93354f93f6b4ed"
     },
     {
       "path": "polityka-konfidenciynosti/index.html",
-      "sha256": "796d616e6fde98f3cace743037cf296fa95267c6e5a6cbf0a47d01a607ef50ab"
+      "sha256": "e563b135fbbe298e89b9d50133108c022287c35278a48d7da96163e643294472"
     },
     {
       "path": "pro-nas/index.html",
-      "sha256": "004dcb4dc4152c8a5c14bcdf273bd2c5e2d29da338ae5fff2fab8083e599c5cb"
+      "sha256": "4db15e74f6f451243061f3080d0d20ccfa7b2744ce38275af80609eb04dac0af"
     },
     {
       "path": "release.json",
-      "sha256": "f3be795547e8e69360cffb3c7b4bc4730d605a5fc84ccb93dc040e20ab2d5e79"
+      "sha256": "ccf85ee9bdaa4634cc3794e5ddf11e001aba89df4a2282dc9c88af2e5dd25ffe"
     },
     {
       "path": "rishennia/__next._full.txt",
-      "sha256": "d9e1c9dd1f544a0e18de993b79d269d16bb4707eac6cad07a1a03821bae0f735"
+      "sha256": "291be2a667087f81b80de2a7422b9aafa63262c3b06e22727e2788ca8a4735a6"
     },
     {
       "path": "rishennia/__next.rishennia.__PAGE__.txt",
-      "sha256": "f81867e89f146f58da67452dffa4c5013d5ba718301983db42a4e8d6250ebaf9"
+      "sha256": "1acc38dbaebbc670d18611365ed0ea06db51bee5a9cc27035b2c487b44ed07ad"
     },
     {
       "path": "rishennia/index.html",
-      "sha256": "33ff40a525425f7dc72e1f34c4696ffdcc14dec5459f2194baa700aeb0559b7d"
+      "sha256": "0d45f22ccb28563b94c5fa66ca56249fa6f404284a802c53a06ecab7cda0367c"
     },
     {
       "path": "rishennia/index.txt",
-      "sha256": "d9e1c9dd1f544a0e18de993b79d269d16bb4707eac6cad07a1a03821bae0f735"
+      "sha256": "291be2a667087f81b80de2a7422b9aafa63262c3b06e22727e2788ca8a4735a6"
     },
     {
       "path": "rishennia/mattress/__next._full.txt",
-      "sha256": "61e8a6d9735a482f3ef5c8a0ad80e591bf375e72701ce9c2594a871dd62e69d2"
+      "sha256": "09574f48027d7448aa49d9ed19bc0c2407cf743fdf68e2b36c3f1472cbcae51e"
     },
     {
       "path": "rishennia/mattress/__next.rishennia.$d$slug.__PAGE__.txt",
-      "sha256": "33d2a74c2f711fbae417b2368045d7e2dc33578a1ff671fca7a3f297701ff94f"
+      "sha256": "af27cbd0dc509d55b67cade0860a39a7d8d6e4ed9523b681e8157236c8db31ff"
     },
     {
       "path": "rishennia/mattress/index.html",
-      "sha256": "442fe22738150fa6cb4e73b055b875f67018400b1a9c6a5ee44390fc267ec5f9"
+      "sha256": "ac7fbc8e71b686acd1f5478d8a1cbc335384674915502b9e23353c3090c4e55e"
     },
     {
       "path": "rishennia/mattress/index.txt",
-      "sha256": "61e8a6d9735a482f3ef5c8a0ad80e591bf375e72701ce9c2594a871dd62e69d2"
+      "sha256": "09574f48027d7448aa49d9ed19bc0c2407cf743fdf68e2b36c3f1472cbcae51e"
     },
     {
       "path": "rishennia/steam/__next._full.txt",
-      "sha256": "2274645d79ca15a172189e1dc2ad56a13eb47a3c84345e304bef56cd25f909e9"
+      "sha256": "4d20578e2c4239a7bc6e88b3f6f6a87142ed2cd64d7f81136a8c051ade09caa6"
     },
     {
       "path": "rishennia/steam/__next.rishennia.$d$slug.__PAGE__.txt",
-      "sha256": "990e30cc650ec575fc70f33f39275bc199055f0870eb4767a37e747e91f5fcfd"
+      "sha256": "114b06df207a6557dcce7b3193f81e6a5de7e081adaa3107630384eba5900c5b"
     },
     {
       "path": "rishennia/steam/index.html",
-      "sha256": "a0740809dd2f6f9247ed8c5d3979f0a7144f782fff1b08705b7101ec934add03"
+      "sha256": "551993faed36c23bc8dad289afc28f56c3ac84cddb0b6d815d7a64289659c955"
     },
     {
       "path": "rishennia/steam/index.txt",
-      "sha256": "2274645d79ca15a172189e1dc2ad56a13eb47a3c84345e304bef56cd25f909e9"
+      "sha256": "4d20578e2c4239a7bc6e88b3f6f6a87142ed2cd64d7f81136a8c051ade09caa6"
     },
     {
       "path": "rishennia/textile/__next._full.txt",
-      "sha256": "32fcbd20d2eb10d17a524d2aaea070733f8fc48c0742a17b8eacc7c0c89fc859"
+      "sha256": "bb6d27bc9bb9ddfcaa9d92feafa2a59100ce247248bbcabd3c091794a8b4df71"
     },
     {
       "path": "rishennia/textile/__next.rishennia.$d$slug.__PAGE__.txt",
-      "sha256": "1126aae4b867eb0ed97578b403c836f76b9c7675535b1429e90d2b4ed838d00a"
+      "sha256": "f572b97e15863f2889396543f7b8672c547be7fd5fca292ab5566da49d223550"
     },
     {
       "path": "rishennia/textile/index.html",
-      "sha256": "fb0ecd390af18ba8117f54c2a27a04cae7a81ec7161defa6d5ef762293b9f0b6"
+      "sha256": "f7fbba433b235d9b8d3e92b6230e6a6710f6d500212a15ac97e9628c3a777e97"
     },
     {
       "path": "rishennia/textile/index.txt",
-      "sha256": "32fcbd20d2eb10d17a524d2aaea070733f8fc48c0742a17b8eacc7c0c89fc859"
+      "sha256": "bb6d27bc9bb9ddfcaa9d92feafa2a59100ce247248bbcabd3c091794a8b4df71"
     },
     {
       "path": "rishennia/windows/__next._full.txt",
-      "sha256": "ee2bc519dfbc5dadbdb563b3257eccfb15b37ceb1d262021dd5ccaf221725d90"
+      "sha256": "3e9b59654971c2aa5e767f806ba06348b344e92cf4d29cb25df165da7e3ad299"
     },
     {
       "path": "rishennia/windows/__next.rishennia.$d$slug.__PAGE__.txt",
-      "sha256": "b3be56cca343f8e22823524e0adc3f382a28cf2daeb51946ed98516d32fb77fe"
+      "sha256": "53a2924ee384e2ae2badca0cdd33eb45f151fcf5ad66bc3c83da9ac7e7226344"
     },
     {
       "path": "rishennia/windows/index.html",
-      "sha256": "4d5ab3fe67703ff9a4b2e187d9c01ebd7c70c95904571d40cce3c4aa3584243d"
+      "sha256": "034f35a99126c25ead794a935b7d5ed68b6e17f34269bfe12748f22dea66317e"
     },
     {
       "path": "rishennia/windows/index.txt",
-      "sha256": "ee2bc519dfbc5dadbdb563b3257eccfb15b37ceb1d262021dd5ccaf221725d90"
+      "sha256": "3e9b59654971c2aa5e767f806ba06348b344e92cf4d29cb25df165da7e3ad299"
     },
     {
       "path": "s/index.html",
-      "sha256": "c0ce65c005e83b5ed2dedf9f3ae37b310dab3830566c03e16793335b015d0bad"
+      "sha256": "8d9506ba3a100920f8d6a2f923d23daaf40be4fe2d75c245e89bca516b241a05"
     },
     {
-      "path": "scripts/e2e_smoke.py",
-      "sha256": "4bd959e18a368d3a0271300fb3b7ede1e3a089927243c36a16aa47cd66b0d6bc"
+      "path": "scripts/generate-osm-address-index.py",
+      "sha256": "87b0e677e0118bb09fb2bec6d4050a921669f2e1b73f76f58b8a90099beac16c"
     },
     {
-      "path": "scripts/public_booking_delayed_route_qa.py",
-      "sha256": "2b5794bd9f5cec429635a1496c03bf95adaa59421537cb29f49ddbb2cfc69870"
+      "path": "scripts/own-route-certificate-repro/build-cache.py",
+      "sha256": "1f8bf97f0c3917e8a5cccc456b7c745e39a2ccc63ab705bb2ad1f5d02b92b3c9"
     },
     {
-      "path": "scripts/public_premium_clean_qa.py",
-      "sha256": "153cbe2bb20d7974f9dcbc2910ad59d27deb24fb7ad0da21045c1e0445e47802"
+      "path": "scripts/own-route-certificate-repro/group-index.mjs",
+      "sha256": "43552a1fb18e53a28c807609f0962f4a1f2632a83e1498e4a5ba3ae102d9a8ca"
     },
     {
-      "path": "scripts/public_quiz_single_choice_qa.py",
-      "sha256": "13ecaa419b79222f669c0b500b328fa01ffe6cc03cb4eebdf32ea3a0cda6d133"
+      "path": "scripts/own-route-certificate-repro/validate-cache.mjs",
+      "sha256": "b465e06000e1ffde64ba459fb2f807a73698fb8637ed06086046aff570870112"
     },
     {
-      "path": "scripts/sync-static-copy.mjs",
-      "sha256": "dafb5bc505e12b47039ec673576de836eed7f201725abf8f2a6165a7741d3765"
+      "path": "scripts/test-4441-associated-street-generator.py",
+      "sha256": "7a74832fee827f52de58073879dfa7a4350b0d47748a7a4d2fee4b70690a25d5"
     },
     {
-      "path": "scripts/test-astra-delivery-handoff.py",
-      "sha256": "f74e8576efdbef74ea23781bb394b87b27fd2f80decd83ac4f388a41f87622ee"
+      "path": "scripts/test-4441-associated-street-index.mjs",
+      "sha256": "6c19b4ecdffb3b22d272605212370c675899161329449e5542d75a9a13bbafd4"
     },
     {
-      "path": "scripts/test-growth-content.mjs",
-      "sha256": "5ff6e3558c78fb2c1843b9d369d5a54c37abba46ea3a0645a807562c3f0b8a10"
+      "path": "scripts/test-own-road-provider-off.mjs",
+      "sha256": "9cf3285489cda4f6489f14140ca712ced3acb4f180eb1ab4704806c1ada1677d"
     },
     {
-      "path": "scripts/test-public-visual-contract.mjs",
-      "sha256": "547ec9ad6cfdf9d3e58ff01bfb387fc83e814f8d087905c15d9fe26cb0ed2920"
+      "path": "supabase/functions/vacleaner-address-v1/osm-address-index.json",
+      "sha256": "99711aa821b1903e5a3e7a719ee75b3a1f09e1389c635f0505fbe99304f0d49e"
+    },
+    {
+      "path": "supabase/functions/vacleaner-address-v1/osm-route-certificates.json",
+      "sha256": "5dc0f1dc593610a402129c2c730d5616f508bc9b55ac95014018cd4d640351df"
+    },
+    {
+      "path": "supabase/functions/vacleaner-address-v1/own-road-provider.ts",
+      "sha256": "8326999c6b1d50f3b7aed04b9f6da972ad252db04275e05b3dd9b38a1a4b0a9c"
     },
     {
       "path": "supabase/functions/vacleaner-admin-bookings-v3/config.deploy.js",
-      "sha256": "e73032d3803efbf33ef16d599c3d1a00c6f38198a9c03cfb7a6c56721279b0e4"
+      "sha256": "d0c87b640fe82a45337819649f000dc3677bbab17a3ff52ce5f5683ba48119a9"
     },
     {
       "path": "supabase/functions/vacleaner-admin-bookings-v3/config.ts",
-      "sha256": "bd86c10f8e5c5e96d7628fc9750514d0675384a7c9e01f392ce1becc12b785d2"
+      "sha256": "9bf62503538aa4913b837908800b69fdb472208c7eace0d4fbb2ffeded3ec2c5"
     },
     {
       "path": "supabase/functions/vacleaner-admin-bookings-v4/config.deploy.js",
-      "sha256": "b0e4b24e78fa8497d955fabbbde54cf34a97e9f13914a963aa799ea6c17c71b5"
+      "sha256": "4afdc66666e1f1575ecb33eb25e42214eb3c98f8ddce8076a9ca3a7e3ac76a11"
     },
     {
       "path": "supabase/functions/vacleaner-admin-bookings-v4/config.ts",
-      "sha256": "cf2156d421c9a441333d136039fb3120d3b027371367091f019341ae8faf0cac"
+      "sha256": "2c61e20beb3edf718b195e3138a85f743cf92c371e29904da982af85c90373d2"
     },
     {
       "path": "supabase/functions/vacleaner-booking-v5/config.deploy.js",
-      "sha256": "b0e4b24e78fa8497d955fabbbde54cf34a97e9f13914a963aa799ea6c17c71b5"
+      "sha256": "4afdc66666e1f1575ecb33eb25e42214eb3c98f8ddce8076a9ca3a7e3ac76a11"
     },
     {
       "path": "supabase/functions/vacleaner-booking-v5/config.ts",
-      "sha256": "cf2156d421c9a441333d136039fb3120d3b027371367091f019341ae8faf0cac"
+      "sha256": "2c61e20beb3edf718b195e3138a85f743cf92c371e29904da982af85c90373d2"
     },
     {
       "path": "supabase/functions/vacleaner-extend-rental-v1/config.deploy.js",
-      "sha256": "a94bfa1d0036c5517711a88b7afab93bd1514d1d7794923b518aacffb6ec8367"
+      "sha256": "93b58d31eccff00f57578c68dfdf34f358ea47a73cf2cfee61eab770360f045a"
     },
     {
       "path": "supabase/functions/vacleaner-extend-rental-v1/config.ts",
-      "sha256": "abb308832df158ac398c8b6964de4f7dbb9040f93fc91cd259b9c16b4855d395"
+      "sha256": "9d9baf8570b42bfb30ef5c1a101412f6ebd861ebd9c4242ef2abdb0b5d70c1ca"
     },
     {
       "path": "supabase/functions/vacleaner-settings/config.deploy.js",
-      "sha256": "2819dcb08e0dfe73140a1011e00c978f36814f7c7aaccef8e7588b2e2b92d42c"
+      "sha256": "f1855276ae3363d159a45eebd9be7f06aae7450709cc14bddd7c2175444f6d9b"
     },
     {
       "path": "supabase/functions/vacleaner-settings/config.ts",
-      "sha256": "063135ae8ca7b0721dd8a71c60f143f54c71c76781c0f57b158f4ff3b1276f06"
+      "sha256": "91c07847dd62e670f56406efddda73e338298676e3b612aa60a57059c68d17f0"
     },
     {
       "path": "tekhnika/karcher-puzzi-8-1/index.html",
-      "sha256": "269c0818630c08590f45b08d6c8f422d108369915ece6cd0972db3628601d76e"
+      "sha256": "e9e089f37f570e4779a6554ff318eafac9655b122514615ed871e99682af60c2"
     },
     {
       "path": "tekhnika/karcher-sc-2-deluxe/index.html",
-      "sha256": "632ae9092a36f9d86d754f64d1b2c78dfbd6d8214870d5b227a7cc7b42cde727"
+      "sha256": "f4ae75e1211c413ab16f9385eab7442d009027928b4d58639b8c9d2cdfacd5bb"
     },
     {
       "path": "tekhnika/robot-dlia-vikon-abir/index.html",
-      "sha256": "1e57dd86ff53fbc7da8b27a3ae4f213f9a60298bae5cef1b3cb105d77ba9c645"
+      "sha256": "3363beb63f400fb7b10414226aeca29c716d649b58deb612343d9dfdabbe6759"
     },
     {
       "path": "umovy/__next._full.txt",
-      "sha256": "7812d4fef838aa2c80fcc9c4aa91346c08646946ff48b23978f67830417f5b26"
+      "sha256": "1b96ce48031a890982e01802b7a55eb3c5929ddde41c81e14b6d19529b3fbd8f"
     },
     {
       "path": "umovy/__next.umovy.__PAGE__.txt",
-      "sha256": "50b00d712254d2357c1269489bed8742c9627c7f74299552e4288264f3df71c5"
+      "sha256": "2e2c8958ed2fdb7589d9ac31a6130c50253dbfcaa7ce1242fa589f6040ef2e7b"
     },
     {
       "path": "umovy/index.html",
-      "sha256": "5b31f7470ed70abd1fcacc353b3cc51946181966ba570891a6d183cfdccf0f9c"
+      "sha256": "82a8da27b4e370e28233eadb32f53601741f42b81b35a8cf291732714a70ae95"
     },
     {
       "path": "umovy/index.txt",
-      "sha256": "7812d4fef838aa2c80fcc9c4aa91346c08646946ff48b23978f67830417f5b26"
+      "sha256": "1b96ce48031a890982e01802b7a55eb3c5929ddde41c81e14b6d19529b3fbd8f"
     },
     {
       "path": "vidhuky/__next._full.txt",
-      "sha256": "ceccfe182a9fe38d1046629c9432952d76dfcc43bcece26ba244dc322156b14e"
+      "sha256": "de4efefc053e037a8cdcff988340c32d6505016bd558a78dfe94a0a7d5b4d220"
     },
     {
       "path": "vidhuky/__next.vidhuky.__PAGE__.txt",
-      "sha256": "700185107bcddd2be3bcc2e944869d1fb45bd6864fa1b2c38279cb714e0bb259"
+      "sha256": "2839c091b01464f4220b3045a0322366295fd5ba49255e0139f4e2f6db10504f"
     },
     {
       "path": "vidhuky/index.html",
-      "sha256": "e93d501ddbbf32772b2c81beddac10797cea7b062b5b957d4274dbb67c4968e0"
+      "sha256": "e8c12aeeed514b7dcf5242109b70829242c178420a9a7fa7d37bae16e37c5e19"
     },
     {
       "path": "vidhuky/index.txt",
-      "sha256": "ceccfe182a9fe38d1046629c9432952d76dfcc43bcece26ba244dc322156b14e"
+      "sha256": "de4efefc053e037a8cdcff988340c32d6505016bd558a78dfe94a0a7d5b4d220"
     },
     {
       "path": "yak-tse-pratsiuie/__next._full.txt",
-      "sha256": "523f045889874a5925c2bdf526f372843d408b7f3824804154030cd033951278"
+      "sha256": "9cb1ef01b39a6cb4de39a48557c75029489d00dfe62f8942ade5738b02b79371"
     },
     {
       "path": "yak-tse-pratsiuie/__next.yak-tse-pratsiuie.__PAGE__.txt",
-      "sha256": "d222b7dbaeff27a2a2bcf9d1df1a124a1b85e3fcf32a34a040c988b9be31b6b4"
+      "sha256": "cbebb53028ff33078480dc2375fd6be9c1dcefb6e576bbd11ae9fac35d7ec6d7"
     },
     {
       "path": "yak-tse-pratsiuie/index.html",
-      "sha256": "5dbbdc788de03e6981b4f4d54cf754d45c6d0030a6ae9c9ed31589b05927aa81"
+      "sha256": "3c8460e17f6bfe392024a9a4bd7bfaf9567b88f6e5946272a8b78f47fda96e3f"
     },
     {
       "path": "yak-tse-pratsiuie/index.txt",
-      "sha256": "523f045889874a5925c2bdf526f372843d408b7f3824804154030cd033951278"
+      "sha256": "9cb1ef01b39a6cb4de39a48557c75029489d00dfe62f8942ade5738b02b79371"
     }
   ],
   "artifactFiles": 280,
-  "artifactTreeSha256": "7528e7ffec111ac14eb3d2f091b18368901ba2b5065b94182cf4505ed1ee9395",
+  "artifactTreeSha256": "4a4a73e814c9bcfefac0252c8b72978d349be7617e2682ac1d619ce197ef98dc",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
   "reviewArchiveSha256": null,
   "artifactEvidence": {
-    "provenance": "Exact reviewed normal-path 4440 artifact, base confirmed 4439 main; original reviews and test-readiness follow-up plus three owner-reported iPhone/UX corrections. Source delta from original 4440 receipt has 14 paths; original 99 version-only paths preserved. No new Edge behavior, migration, data, pricing, provider or booking mutation. Ten generated Edge config stamps are version-only; no Edge redeploy.",
-    "prior4439IndependentReview": {
-      "verdict": "APPROVE",
-      "codeVerdict": "APPROVE",
-      "visualVerdict": "APPROVE",
-      "reviewedCandidateCommit": "30492b229c5bdd4c64103dec80035cdde4d2d895",
-      "reviewedCandidateTree": "b1e15d0e5bbfc609916af6ca7d98e6b3c1a99300",
-      "reviewedSourceTreeSha256": "c7cfac8eee582324f132acfc10a926cbb520851dc2779c2fc87fa8ba7e3b0550",
-      "method": "Prior integrated 4439 R1 exact source review plus independent R2 exact 3-file patch 55b27c317926d732a489544fc502f9599d4a99e919e598f2e7e5d4dbb4d07f44 (mobile grouping actual 390/1440/440 and canonical finance independently 39/39); R3 calculator application and locator patch 6e40ed2b1da06038113e33dc7b6e4d8a51594737a9cd49b9e7027c3bf3aa75b9 (calculator JS a800e4f394b70486b76a96e5dcf673f9eb1877a0c28b3385aff84c25ead26e7d; independently 32/32 simulated viewport states plus two actual taps, layout squeeze checked); strict quote test-only patch fb231b3fc85d584e2901bd6a82166816ee6d793286a81d6d2f34b81dcff87a5f and unknown-click test-only f9c12edf742a02e632e8eb730bcccb4d6d0b9a14baf621aaa41ad338f8f8ced3 independently APPROVE preserving original evidence. Complete combined source diff from R1 ebf35bbc660549cf524aba31a38829124bdf0e443914666f59495baa1419cce6. Scoped CODE/Chromium simulated visual approval; no claim full hosted CI, physical iPhone or complete WCAG."
-    },
-    "independentSourceReview": {
+    "provenance": "Exact merged 4440 main base, generalized public OpenStreetMap associatedStreet index/own-route certificate OFF candidate 88dea717, rebased exact 13 paths; deterministic build/version stamps and release/documentation only. No customer address registry or inferred pins, no booking/tariff/settings/finance/UI behavior change. Address runtime function bundle changes are public index/cache/provenance guards only, existing provider remains OFF. No Visicom or paid calls.",
+    "prior4440IndependentReview": {
       "verdict": "APPROVE",
       "codeVerdict": "APPROVE",
       "visualVerdict": "APPROVE",
@@ -505,47 +480,34 @@
       "reviewedSourceTreeSha256": "a5b057152315474feb638f5576984b5f73a307583f257ece6a3d9929fdd9d25a",
       "method": "Exact original anonymous review patch independently approved as recorded; independent exact combined source review bf475a0 verified quiz patch 93a1f78016f3c75f97bd3df32bf8f2ad6f8acb44307558674e69ecb99f450809, booking patch 5e0f680dfa37cee0cc87088878a4b963c1b7d1cfd8c90d943642f9efad9ba3aa, CTA R4 8615dbc069c22f5dad2b2f2c9ba77a54841823afc8a153c1bf5d5791ffb8522c; 13 non-doc paths match exact reviewed bytes, merged SYSTEM-SPEC documents all three. Reviewer rehashed normal280 and canonical277 identical to both separate builds. Runtime quiz1174c36f, booking5748b2d, global CTA CSS c2978580; shared CSS dc258897 unchanged and 24KiB cap preserved. Scoped actual local Chromium/WPE visual reviews; no physical iPhone or full accessibility guarantee. R2 only scripts/e2e_smoke.py patch83b837e21b9c3dfb7ccb0f016adbad95ec5a355980e472a234991e6b7f28c265 independently CODE APPROVE exact test-only delta. Old test required profile href on new direct Highlight gold button contrary to approved page; strict two direct Highlight exact URLs/title, gold/outline styling, target/rel, one brand mark, tap geometry, and original profile footer/sticky checks. Both actual Chromium/WebKit 390 independent 5/5, engineer full actual E2E141/141 exit0. Application/runtime/build artifact unchanged byte-for-byte, scoped previous visual approval retained."
     },
+    "independentSourceReview": {
+      "verdict": "APPROVE",
+      "codeVerdict": "APPROVE",
+      "visualVerdict": "APPROVE",
+      "reviewedCandidateCommit": "dc3da6eab4f0e243e981c0c00549b1af10a00271",
+      "reviewedCandidateTree": "417601eb2e16532059b43215d59b3440a0fe654c",
+      "reviewedSourceTreeSha256": "e4f33c5930fd7bb9f0a7a763973b51bdd19ea471fa0118c68bb5643c5f803c16",
+      "method": "Exact independent review of 4441 OFF source 88dea717b50a66371c36008b9d0c7dd609d6e0cf/tree0d9dfedbd2d6d355ef586a15730b6342882f58ae and stamped candidate patch2dd51a69429d7698434f714b71ae04a7141c1e6d4fe111aeac02fbd49f60c79a. Independent full PBF regeneration 9849 public rows, exact index99711aa821b1903e5a3e7a719ee75b3a1f09e1389c635f0505fbe99304f0d49e; cert8933 hash5dc0f1dc593610a402129c2c730d5616f508bc9b55ac95014018cd4d640351df with all9849 and39 negative validation cases. Actual native Deno fixture100/100 public relation-only routes zero network, pure own provider typecheck pass; full handler synthetic SDK diagnostics identical preexisting4 on prior/after. 13 paths reviewed, 11 byte-identical, package/doc only release metadata; 99 literal stamp files and release label. Independent exact canonical277 and normal280 artifact hashes, 88 public artifact differences (87 stamp-only, release label), no UI runtime change, scoped visual non-change APPROVE. No hosted CI or new physical iPhone claim."
+    },
     "localTests": {
-      "static": "Full final combined local run 76/76 PASS. Original full run halted at shared CSS budget; relocation of identical rules into existing site-v400.css resolved without cap relaxation/new request. First R4 static halted at unchanged address evidence timer race, isolated exact 17/17 PASS and final full repeat green. SEO 529/529; visual 313/313; current contracts 21/21. Canonical277 SHA42ae349e37668016e89f7433b1cdf7c4a31dca0fbb95d7c76d02155818038637 and normal280 above independently byte-identical.",
-      "visual": "Four widths 320/390/440/1440 Chromium exact review content/link/geometry PASS, independently visually inspected final panels. No physical 4440 iPhone check claimed.",
-      "handoff": "Readiness patch SHA 66b4bd7902313ab4a4980a96accf86366c60737ff6ad35bb7e7e9b51e654b758 adds precondition (date complete, CTA label), no weak assertions. WPE WebKit 4/4 exact; Chromium initial 390 timeout waiting exact analytics, then isolated strict 390 candidate 4/4 and baseline 4439 paired 3/3, 320/440/1440 PASS. Initial timeout not erased, cause not proven and no further code/weakening. Hosted matrix required.",
-      "booking": "Actual exact integrated synthetic Chromium and WPE 402, both exit0 for delayed route and stale/manual/error/timeout, entrance, immediate date/slot/product/fulfillment/promo/extra add-remove-readd, changed-basket latest-only, existing calculator handoff, Premium full journey, direct prefill390 and edited rates. Independent reviewer reproduced earlier races before fixing and confirmed exact final guarded behavior; no real create writes or external address calls.",
-      "quiz": "40/40 actual local single-choice groups over 320/402/440/1440 Chromium/WPE, plus combined Premium all-five 402 and journey both engines exit0. Explicit next, checkmark, keyboard/back/selection and preserved recommendation chemistry.",
-      "cta": "R3 all-page 31 x 402 and 1440 plus 8 narrow and 6 menu states 76 records, no page overflow/uncaught errors; 1297 link href sequence unchanged. Identical R4 rules moved to already-linked global stylesheet, 31/31 stylesheet order unchanged, 80/80 actual arrow geometries and 6/6 actual booking actions both engines 320/402/1440; direct menu/IG/hover 6/6. R4 older navigation-heavy local mock had CORS/readiness timeout, not claimed green; integrated exact booking/Premium/handoff both engines green separately. Existing sub-44 text targets not changed.",
-      "r2": "Exact test-only old failure reproduced; new 5/5 actual Chromium and WPE390 independently PASS, full local E2E 141/141 PASS. No code/assets changed; 76/76 prior combined static and exact artifact still valid. CI R1 Pages53195236503 aggregate job164730301273 failed outdated assertion, full WebKit gate canceled; R2 requires one new complete PR CI after user authorization."
+      "static": "76/76 PASS exact candidate including old/new address evidence, 30/30 relation controls and own-route9/9. Independent check-build940 PASS and SYSTEM SPEC PASS. Log SHA9db9e863d70e8efbe814dc2062e845c6b12110b9a042e09b72e69c6ce07e4735. Canonical277 SHA779e8cd21b851508c1d1e5af7fa8ed6eabf30f6d8e8891a3c6d1ab50ed94b59b, normal280 above; independently rehashed.",
+      "routeProof": "Generalized OSM source9849 (+2055 no removals), 8933 usable native route certs, 8772 <=15km. Local audited cohort 37/40 exact cache and actual native routes agree; 31 prior comparable prices 30 same one -50, previous approved quotations immutable. Six previous manual recovered; five prior external-only now exact local. Owner excluded one of three unresolved, two further manager-confirmed points pending, not part of this public index; original40 cohort still37/40 local-only, potential39/40 with earlier external source not live. No invented coords, no public customer addresses.",
+      "stagingOff": "Exact actual FREE isolated project jdthhqxzfpvosfdxwfem unique JWT-protected va4441-address-check v1 ACTIVE server build source SHA958e9cfdf5cd86a04750a308aa10f5fd431ccdf8da18aee8a752a23c5e1e5662, all four runtime files exact match. One synthetic public street request HTTP200, local street index one result no coords, quoteProvider OSRM, degraded false, early-return without DB/external call. No Visicom, flag/config/schema or other function changes, no actual hosted ON proof."
     },
-    "ownerAcceptance": "Owner supplied authentic review screenshots and two highlight links, saw anonymized draft and asked continue. Owner authorized ONE CI 4440 before reporting total, quiz, and site-wide CTA refinements; later explicitly reported those problems and requested all buttons checked. Separate owner final release authority and final physical iPhone check not yet received. Owner explicitly authorized one corrected 4440 R2 CI; current private iPhone preview identical to R1 runtime. No final owner release or physical acceptance claimed.",
+    "ownerAcceptance": "4440 exact UI accepted on physical iPhone by owner, and authorized release; 4441 has no UI runtime change beyond version stamp; separate 4441 CI and final OFF release acceptance still pending. No new 4441 physical iPhone claim. Owner wants address improvement after 4440 LIVE, not provider activation until further confirmation.",
     "ownerAcceptanceStatus": "PENDING_FOR_RELEASE",
-    "hostedPullRequestCheck": "R1 failed outdated review E2E assertion; no application issue reproduced. R2 single corrected CI authorized by owner (Sentinel_f5ed4ef13054819183e063a91819f31d) and result PENDING.",
-    "dataScope": "Only anonymous exact excerpts/dates from owner-supplied material; no original customer photos, names, social handles, private details, rating or unverified results. Links lead to provided Instagram highlights; external service requires login, onsite text available without it.",
-    "prior4440ReviewHighlightsReview": {
-      "verdict": "APPROVE",
-      "codeVerdict": "APPROVE",
-      "visualVerdict": "APPROVE",
-      "reviewedCandidateCommit": "a3dc819bda1528ab5dd7e327334aae9ecee42493",
-      "reviewedCandidateTree": "c91f90200f03bed355048454047c0cc2c8bae22a",
-      "reviewedSourceTreeSha256": "7ba42d07c452dcd418a9eadc2500bc39735babf237cd5f3094d7dbfb5361360e",
-      "method": "Independent verification of exact 4440 patch SHA 53df45acd453edcc85c1fe92050fb86248cc3112d1bf0253dcca65de9031117b, 931 source records excluding receipt, 280-file reproducible normal artifact. Six purposeful paths exact, 99 stamp-only normalized bytes. Privacy: genuine user-supplied review excerpts/date, anonymous text cards with no raw images/handles or fabricated claims; exact two link destinations and login note. Scoped Chromium visual inspection all four widths, no overflow; actual direct links intercepted and local picker/navigation checks. Independent readiness test 320/440 actual handoff; no assertion weakened."
-    },
-    "prior4440IntegratedReview": {
-      "verdict": "APPROVE",
-      "codeVerdict": "APPROVE",
-      "visualVerdict": "APPROVE",
-      "reviewedCandidateCommit": "bf475a0ac70358e7e77529f534adea0443783cd4",
-      "reviewedCandidateTree": "35de41aee90eaedf90ed217a30125fa7b04bdcc1",
-      "reviewedSourceTreeSha256": "65f85b1ad2b964a42222cbe1d0d948d78b2aacd130e7369c5088e91341a5b079",
-      "method": "Exact original anonymous review patch independently approved as recorded; independent exact combined source review bf475a0 verified quiz patch 93a1f78016f3c75f97bd3df32bf8f2ad6f8acb44307558674e69ecb99f450809, booking patch 5e0f680dfa37cee0cc87088878a4b963c1b7d1cfd8c90d943642f9efad9ba3aa, CTA R4 8615dbc069c22f5dad2b2f2c9ba77a54841823afc8a153c1bf5d5791ffb8522c; 13 non-doc paths match exact reviewed bytes, merged SYSTEM-SPEC documents all three. Reviewer rehashed normal280 and canonical277 identical to both separate builds. Runtime quiz1174c36f, booking5748b2d, global CTA CSS c2978580; shared CSS dc258897 unchanged and 24KiB cap preserved. Scoped actual local Chromium/WPE visual reviews; no physical iPhone or full accessibility guarantee."
-    }
+    "hostedPullRequestCheck": "PENDING. Do not begin until 4440 LIVE confirmed and one 4441 exact CI explicitly approved. No deploy without CI and separate release approval.",
+    "dataScope": "OpenStreetMap public geodata and public derived route certificates only; attribution and ODbL source evidence retained. Historical sample used solely for local isolated verification, no customer/personal data in public snapshot or output; manager-confirmed pin workflow separate and not implemented; no Visicom/geocode license mixing."
   },
-  "releaseGatePolicy": "HOLD FOR RELEASE: exact reviewed 4440 source/artifact ONLY. One authorized CI; do not merge or publish until CI passes, owner accepts current visual outcome (or explicitly waives physical check) and separately approves release. Pages only; no Edge/schema deploy, paid calls/provider activation/settings or data writes.",
+  "releaseGatePolicy": "HOLD FOR RELEASE. Exact reviewed source/normal artifact only; one approved CI after 4440 LIVE, then separate owner OFF release approval. Deploy only address Edge exact staged four files and Pages artifact with unchanged JWT/import-map/flags; no other Edge, migrations, configuration writes, provider activation, paid service, customer data or price mutation. Own route ON stays HOLD until separate tested authorization and missing-point/tariff acceptance.",
   "holds": [
-    "Astra #06/#07 route/source rights and current live 40/40 coverage not proven; own-cache OFF, Visicom integration disabled; relation candidates tested offline in separate follow-up only",
-    "Actual 28-day delivery costs not collected",
-    "Full WCAG/VoiceOver and 4440 physical iPhone acceptance pending",
-    "Hosted 4440 CI and separate owner release authority pending"
+    "Own-route activation OFF, original 37/40 local-only; two owner points pending after excluded one, actual public production coverage not proven",
+    "One -50 tariff boundary change and source rights/Visicom permission not approved for ON",
+    "Actual 28-day economic data still not collected",
+    "One final 4441 hosted CI and separate owner OFF release pending"
   ],
   "privateLabOrR4OriginInstallation": "prohibited",
   "preservedProductDecision": "Two-finger pinch zoom remains blocked as explicitly required by owner.",
-  "reviewEvidence": "RELEASE HOLD. Previous independently reviewed app unchanged; exact R2 test-only repair independent CODE APPROVE, 141/141 actual local E2E, artifact unchanged. One authorized R2 PR CI, physical iPhone/waiver and separate release approval pending.",
+  "reviewEvidence": "RELEASE HOLD. Independent exact CODE APPROVE and scoped VISUAL non-change APPROVE; 76/76 local static, independent regenerated public data/certs and actual isolated OFF Edge stage passed. No live, hosted CI or ON activation claimed.",
   "releaseStatus": "HOLD"
 }

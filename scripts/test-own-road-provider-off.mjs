@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {stripTypeScriptTypes} from 'node:module';
-import {webcrypto} from 'node:crypto';
+import {webcrypto,createHash} from 'node:crypto';
 import {syntheticRoad} from './synthetic-road.mjs';
 const dir='supabase/functions/vacleaner-address-v1/';
 const load=async(file)=>import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(fs.readFileSync(file,'utf8'),{mode:'transform'})).toString('base64'));
@@ -27,7 +27,21 @@ await check('pinned cache and index, exact ID + coordinates only; no amounts',as
  assert.equal(valid.routeKm,good[5]/1e6);assert.equal(valid.outsideKm,good[6]/1e6);
  for(const identValue of [ident(ambiguous),ident(snap),{...ident(good),id:'w999999999999'},{...ident(good),lat:(good[1]+1)/1e7},{...ident(good),source:'visicom'},{...ident(good),status:'approximate'}])assert.equal(validProvider.resolve(identValue),null)
 });
-await check('tampered cache, index, origin and absent/untrusted active generation rejected',async()=>{
+await check('full source-wide certificate identity and reviewed provenance, including relation-only records',async()=>{
+ const sha=file=>createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+ assert.equal(sha(dir+'index.ts'),OWN_ROUTE_PIN.addressResolverSha256);
+ assert.equal(sha(dir+'osm-address-index.json'),OWN_ROUTE_PIN.addressIndexSha256);
+ assert.equal(sha(dir+'osm-route-certificates.json'),OWN_ROUTE_PIN.cacheSha256);
+ assert.equal(index.rows.length,9849);assert.equal(Object.keys(index.associatedStreetEvidence).length,2055);
+ let verified=0,relationVerified=0;
+ for(const row of cache.rows){
+  const proof=validProvider.resolve(ident(row)),expected=row[3]===0&&row[4]===0;
+  assert.equal(Boolean(proof),expected);
+  if(proof){verified++;assert.equal(proof.routeKm,row[5]/1e6);if(Object.hasOwn(index.associatedStreetEvidence,row[0]))relationVerified++}
+ }
+ assert.equal(verified,8933);assert.equal(relationVerified,2008);
+});
+await check('tampered cache, index, origin and absent/untrusted active generation rejected' ,async()=>{
  const corrupt=structuredClone(cache);corrupt.rows[0][1]++;
  const badIndex=structuredClone(index);badIndex.rows[0][3]+=0.000001;
  assert.equal(await create({cache:corrupt}),null);assert.equal(await create({index:badIndex}),null);
@@ -75,6 +89,19 @@ await check('ON real server handler resolves public OSM object and exact stable 
  assert(search.suggestions.some(s=>s.manualAddress&&s.lat===null&&s.lon===null));
  assert.equal((await f.send({},'synthetic-service-key','GET')).status,405);
  assert.deepEqual(f.counts(),{network:0,logs:0});
+});
+await check('public relation-only exact identity and matching own route through same server handler',async()=>{
+ const f=fixture(),rows=cache.rows.filter(r=>r[3]===0&&r[4]===0&&Object.hasOwn(index.associatedStreetEvidence,r[0]));
+ let count=0;
+ // Spread deterministic controls over the source instead of selecting any
+ // historical customer address; the fixture needs no customer data.
+ for(let i=0;i<rows.length&&count<30;i+=17){
+  const row=rows[i],address=q(row),result=await f.send({action:'confirmed_house_route',address});
+  if(!result.route)continue;
+  assert.equal(result.route.verified,true);assert.equal(result.route.routeKm,Math.round(row[5]/1e5)/10);
+  assert.equal(result.route.amount,undefined);count++;
+ }
+ assert.equal(count,30);assert.deepEqual(f.counts(),{network:0,logs:0});
 });
 await check('ON server failure, stale, bad active digest and warm expiry all manual; no fallback',async()=>{
  const address=q(selected),body={action:'confirmed_house_route',address};

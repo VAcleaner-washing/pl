@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.140
-**Baseline build:** 4440
+**Baseline version:** 4.3.141
+**Baseline build:** 4441
 **Останнє оновлення:** 2027-01-01
 **Власник логіки:** VAcleaner  
 
@@ -7678,3 +7678,20 @@ Normal Operations на точному candidate запускає `admin_payment_
 
 ### 4440 — іконки публічних CTA
 - Навігація всередині сайту використовує стрілку вправо; зовнішній перехід — діагональну, Instagram — брендований значок. Якорі прокрутки зберігають стрілку вниз. Спільний CSS охоплює серверну й гідратовану розмітку, не дублює значки мобільного меню та нижньої панелі. Домашній CTA підбору веде до /pidbir/ і має стрілку вправо; URL, текстові назви, дії бронювання та цінова логіка незмінні.
+
+# Change record — v4.3.141 (4441) — associatedStreet source-wide address + guarded native route candidate (OFF / local only)
+
+### ADDED
+- Public Dec31 OSM source index now includes only rigorously evidenced house member geometry from named/type-compatible associatedStreet relationships; explicit locality, house number and unique object identity preserved; existing 7794 rows retained. 9849 source objects (+2055); relation metadata and canonical point bound by exact public index digest. No customer-address-specific patch, guessed coordinate, cross-locality merge or proprietary/manager data.
+
+### CHANGED
+- Rebuild independent native stock-car directed OSRM certificate dataset from the same public PBF/graph. 8933 usable exact public records (8772 inside current 15km tariff zones), 757 ambiguity exclusions and 159 extra snap rejects. Provider pins exact expanded index/cache/graph/profile/engine/identity/validation/resolver provenance, freshness/active generation per use; same existing strict 50m endpoint/full geometry and central price policy. No stored price, public or browser route authority. OFF remains unchanged provider control flow except broader exact local OSM suggestions; own-cache-test remains OFF until explicit approval, no external demo fallback in own mode. Visicom mock disconnected.
+
+### FIXED
+- Authorized privacy-minimized local 40-control replay (not distributed with source): 37 exact native+cache, 3 missing; previous33 exact31 retained, previous7 manual6 recovered. Paired31 old tariffs30 same/one −50 грн (existing distance4.2→3.2 crossing); do not reprice historic accepted quotes or accept crossing automatically. No 40/40 claim, no production verification. 3 missing must be independently resolved or explicitly manual. Local native and synthetic handler measurements are not a hosted Edge bundle proof.
+
+### PRESERVED
+- Proposed handoff point/manual review: selected public road marker route is estimate/manual only; never interpolate or auto-price from nearest road vertex. For genuinely missing identity manager-assisted exact coordinate evidence requires separate privacy authorization and private native receipt, not public ODbL artifact/customer record. This proposal does not implement manager writes, map feature or supplier activation. Source-wide public derivative license and reproduction docs in OWN-ROAD-CACHE-OFF.md.
+
+### TESTS
+- Preserve immutable accepted route/policy snapshots, no changes to tariffs, payments, CI/release metadata or external provider settings. Actual staging bundle size/quotas, physical UX, independent review and owner acceptance of remaining coverage/price-crossing before separately approved activation; no paid fallback. Native public demo commercial license unresolved; no new use/activation authorized.
