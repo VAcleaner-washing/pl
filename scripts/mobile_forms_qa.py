@@ -215,6 +215,16 @@ def more_screen_layout(page, checks, label, width, height, mode):
     expect(menu).to_be_visible()
     expect(menu.locator('[data-more-view]')).to_have_count(7)
     page.wait_for_timeout(150)
+    # Native More enhancement is scheduled by a MutationObserver through RAF.
+    # On a repeated opening immediately after viewport resize, the base tiles
+    # can be visible before the profile/refresh rows exist. Wait for the real
+    # enhanced controls (not a guessed delay or an optional geometry check).
+    expect(menu.locator('.native-profile-card.native-v25-profile-static')).to_be_visible(timeout=5000)
+    expect(menu.locator('.native-data-refresh')).to_be_visible(timeout=5000)
+    expect(menu.locator('.mobile-more-grid')).to_be_visible(timeout=5000)
+    expect(menu.locator('[data-quick-delivery]')).to_be_visible(timeout=5000)
+    expect(menu.locator('.pwa-app-version')).to_have_count(1, timeout=5000)
+    expect(menu.locator('.mobile-more-logout')).to_have_count(1, timeout=5000)
     geometry = menu.evaluate("""e=>{const b=e.getBoundingClientRect(),
        version=e.querySelector('.pwa-app-version').getBoundingClientRect(),
        logout=e.querySelector('.mobile-more-logout').getBoundingClientRect(),

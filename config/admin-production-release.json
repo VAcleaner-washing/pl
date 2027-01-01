@@ -5,10 +5,10 @@
   "baselineApplicationSourceCommit": "acaba2960be48a66e4c235f6f7a53c41a5f36ec2",
   "candidateApplicationCommit": "eee54f0b68ffa941e8261c3a0f880674275683d8",
   "candidateApplicationTree": "4c23e8e8153ebc939b94f5d2eb46dc3dc2488f0d",
-  "candidateSourceTreeSha256": "9f5c63a76c2ff8f2b8b83b2e0c131b21495366a410d358587ead5672c9847567",
-  "reviewedCandidateCommit": "912400eda120bd21fb41ac285d87d68cd55d69f3",
-  "reviewedCandidateTree": "53c0a384c26578fe56a5a185e6afd32ca77f705f",
-  "reviewedSourceTreeSha256": "9f5c63a76c2ff8f2b8b83b2e0c131b21495366a410d358587ead5672c9847567",
+  "candidateSourceTreeSha256": "baad1ee17819f92f4100ff1736b6a0502f90adbddce06ba829bebb3d34732b6f",
+  "reviewedCandidateCommit": "398adb4baee7a9c81152c5bd0e716fc221528e89",
+  "reviewedCandidateTree": "2eb20bf6fb73922bc316611d90bd4c46d11cc0bd",
+  "reviewedSourceTreeSha256": "baad1ee17819f92f4100ff1736b6a0502f90adbddce06ba829bebb3d34732b6f",
   "candidatePullRequest": 184,
   "applicationFixes": [
     {
@@ -57,22 +57,27 @@
       "verdict": "APPROVE",
       "codeVerdict": "APPROVE",
       "visualVerdict": "APPROVE",
-      "reviewedCandidateCommit": "912400eda120bd21fb41ac285d87d68cd55d69f3",
-      "reviewedCandidateTree": "53c0a384c26578fe56a5a185e6afd32ca77f705f",
-      "reviewedSourceTreeSha256": "9f5c63a76c2ff8f2b8b83b2e0c131b21495366a410d358587ead5672c9847567",
-      "method": "Independent source review approved Stage 1 public discount privacy boundary and exact targeted Chromium visual acceptance on synthetic fixtures. Hosted WebKit checks passed in PR #184. Physical iPhone was not tested; the owner explicitly waived it for this release. No broader visual or live customer-data review is claimed."
+      "reviewedCandidateCommit": "398adb4baee7a9c81152c5bd0e716fc221528e89",
+      "reviewedCandidateTree": "2eb20bf6fb73922bc316611d90bd4c46d11cc0bd",
+      "reviewedSourceTreeSha256": "baad1ee17819f92f4100ff1736b6a0502f90adbddce06ba829bebb3d34732b6f",
+      "method": "Independent Stage 1 CODE and targeted Chromium VISUAL APPROVE for original remote application head 912400eda120bd21fb41ac285d87d68cd55d69f3 / tree 53c0a384c26578fe56a5a185e6afd32ca77f705f. Independent reviewer also APPROVED the exact test-only native More readiness correction reproduced with synthetic browser callback delay (8/8 unchanged geometry assertions PASS); app and artifact bytes are identical. Reviewed candidate commit/tree here identify the local corrected test source before self-referential receipt update; source digest excluding receipt binds the final published source. Physical iPhone not tested, explicitly waived."
     },
-    "ownerAcceptance": "Owner explicitly authorized release 4438 after successful CI and waived physical iPhone acceptance: Sentinel_3fad8b04f81481918e2eeefd7a770694.",
-    "hostedPullRequestCheck": "PR #184, exact reviewed head 912400eda120bd21fb41ac285d87d68cd55d69f3: Pages CI 9/9 PASS, Roadmap PASS; hosted Chromium and WebKit checks PASS.",
+    "ownerAcceptance": "Owner expressly approved release 4438 conditional on successful final CI and waived physical iPhone acceptance: Sentinel_3fad8b04f81481918e2eeefd7a770694.",
+    "hostedPullRequestCheck": "Original PR #184 head 912400eda120bd21fb41ac285d87d68cd55d69f3: Pages run 53165126524 9/9 PASS, Roadmap PASS; Chromium and WebKit passed. Receipt-only run 53168155500 (job 164644322988) failed on asynchronous native More test readiness after 480 checks passed; corrected readiness test independently reviewed and deterministically reproduced. Corrected final hosted CI: PENDING; no final PASS claimed.",
     "localTests": {
-      "targeted": "Exact stamped final source: static QA 76/76 PASS, normal release candidate 20/20 PASS, main approval guard 12/12 PASS, TS/deploy handler suite 26 groups and retention 27 checks PASS.",
+      "targeted": "Exact stamped final source: static QA 76/76 PASS, normal release candidate 20/20 PASS, main approval guard 12/12 PASS, TS/deploy handler suite 26 groups and retention 27 checks PASS. Test-only native More readiness correction reproduced original null measurement after 7 base tiles loaded, then passed all 8 preserved geometry/proportion/footer assertions on Chromium with deliberate 350ms callback delay and no application modifications.",
       "visual": "Local Chromium 390px contact DTO and full booking resilience script PASS (synthetic); independent targeted Chromium visual APPROVE. Hosted WebKit passed. Physical iPhone not tested, explicitly waived by owner.",
       "build": "Canonical Pages 276 files, enriched normal-path 279 files.",
       "dataScope": "Synthetic fixtures only. No database migration, production writes, paid calls or address provider changes."
+    },
+    "testOnlyCorrection": {
+      "path": "scripts/mobile_forms_qa.py",
+      "sha256": "28559053540e6f029a408382c90c19fd7e13c568e063941df101d67a817ac362",
+      "reason": "Wait for exact native profile, refresh, grid, quick delivery and footer/logout readiness with bounded assertions; preserve all original geometry checks. No application/artifact changes."
     }
   },
   "releaseGatePolicy": "Promote only the reviewed Stage 1 source/artifact after owner approval and hosted CI PASS; main guard requires independent CODE and VISUAL APPROVE and exact source tree excluding this receipt. Only booking-v5 Edge is a deployment target. No automatic scope expansion, production data changes, or additional provider integrations.",
   "privateLabOrR4OriginInstallation": "prohibited",
   "preservedProductDecision": "Two-finger pinch zoom remains blocked as explicitly required by the owner.",
-  "reviewEvidence": "Independent CODE and targeted VISUAL APPROVE; exact application source/artifact and hosted PR CI PASS. Physical iPhone explicitly waived, not tested. Release authorized by owner within Stage 1 scope."
+  "reviewEvidence": "Independent CODE and targeted VISUAL APPROVE for exact unchanged application and corrected test source. Original hosted PR CI PASS; receipt-only readiness failure corrected and independently verified. Final corrected hosted CI PENDING. Physical iPhone explicitly waived, not tested; owner release approval conditional on final PASS."
 }
