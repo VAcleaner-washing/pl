@@ -117,6 +117,12 @@ def run(root, browser_name, width, out, editable_only=False):
                             expect(form.locator('.receipt-outcome-neutral strong')).to_have_text('0 грн')
                             expect(form.locator('.receipt-detail').first).to_have_text('<b>Тестове коригування</b>')
                             expect(form.locator('.receipt-detail b,.receipt-extra-item i')).to_have_count(0)
+                            if w in (320,390):
+                                snap=form.locator('.receipt-snapshot')
+                                expect(snap).to_be_visible()
+                                checks.check([smoke.normalized_text(t) for t in snap.locator('dd').all_text_contents()]==['1 200 грн','1 000 грн','200 грн','0 грн'],label+': compact snapshot uses immutable totals')
+                                checks.check(snap.evaluate("el=>{const r=el.getBoundingClientRect(),f=el.closest('#financeForm').querySelector('footer').getBoundingClientRect();return r.top>=0&&r.bottom<=f.top+1}"),label+': compact snapshot fits one screenshot')
+
                         elif kind=='returned':
                             checks.check(rows['Самовивіз']=='0 грн' and rows['Хімія · 4 × 50 грн']=='200 грн' and rows['Загальна вартість']=='900 грн' and rows['Повернуто клієнту']=='300 грн',label+': issued/deposit-returned pickup remains immutable with or without actual delivery data')
                             expect(form.locator('.receipt-directions')).to_have_text('Доставили: Немає даних · Забрали: Немає даних')

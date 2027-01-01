@@ -4730,3 +4730,17 @@ html.native-test #financeForm.completed-receipt>footer .btn{grid-column:1/-1!imp
  html.native-v25 .sms-campaign-modal .sms-stepper b{font-size:0!important;line-height:0!important}
  html.native-v25 .sms-campaign-modal .sms-stepper b::after{font-size:10px!important;line-height:1.2!important}
 }
+
+/* ASTRA 4437: quick customer screenshot on shallow phone viewports.
+   Full persisted receipt remains reachable, without carrying private notes in the summary. */
+.receipt-snapshot{display:none}
+@media(max-width:440px) and (max-height:740px){
+  .completed-receipt .receipt-snapshot{display:block;background:#131d21;border:1px solid rgba(214,164,95,.33);border-radius:14px;padding:12px}
+  .receipt-snapshot h3{margin:0 0 8px;font-size:15px;color:#f1e8d8}
+  .receipt-snapshot dl{display:grid;gap:8px;margin:0}
+  .receipt-snapshot dl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:7px}
+  .receipt-snapshot dt{font-size:13px;color:#bec4c7}
+  .receipt-snapshot dt small{display:block;font-size:12px;color:#a6b0b4;margin-top:2px}
+  .receipt-snapshot dd{margin:0;font-size:17px;white-space:nowrap;color:#eac184;font-weight:650;font-variant-numeric:tabular-nums}
+  .receipt-snapshot p{font-size:12px;color:#a6b0b4;margin:8px 0 0}
+}

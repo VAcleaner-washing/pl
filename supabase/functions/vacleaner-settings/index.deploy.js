@@ -139,6 +139,27 @@ function normEquipmentBaselines(v) {
     }
     return out;
 }
+function hasConfirmedDeliveryFuel(fuel) {
+    const valid = (n)=>typeof n === "number" && Number.isFinite(n) && n > 0 && n <= 1000;
+    if (!fuel || ![
+        fuel.petrolPerL,
+        fuel.lpgPerL,
+        fuel.consumptionL100
+    ].every(valid) || fuel.tripMultiplier !== 4 || !Array.isArray(fuel.cityCars) || fuel.cityCars.length !== 2) return false;
+    return [
+        [
+            "vadym",
+            "petrol"
+        ],
+        [
+            "anna",
+            "lpg"
+        ]
+    ].every(([id, type])=>fuel.cityCars.filter((car)=>car?.id === id && car.fuelType === type && valid(car.consumptionL100)).length === 1);
+}
+function sameConfirmedDeliveryFuel(a, b) {
+    return hasConfirmedDeliveryFuel(a) && hasConfirmedDeliveryFuel(b) && a.petrolPerL === b.petrolPerL && a.lpgPerL === b.lpgPerL && a.consumptionL100 === b.consumptionL100 && a.tripMultiplier === b.tripMultiplier && a.cityCars.every((car)=>b.cityCars.some((prior)=>car.id === prior.id && car.fuelType === prior.fuelType && car.consumptionL100 === prior.consumptionL100));
+}
 function normDeliveryPricing(v) {
     const source = v && typeof v === "object" ? v : {
         local: v
@@ -294,7 +315,8 @@ Deno.serve(async (req)=>{
             slots: normSlots(map.booking_slots) ?? defaultSlots,
             catalog: catalog ?? normCatalog(null),
             ...requireAdmin ? {
-                settingsScope: "admin"
+                settingsScope: "admin",
+                deliveryFuelConfirmed: !!configuredDelivery && hasConfirmedDeliveryFuel(map.delivery_fee?.fuel)
             } : {},
             depositRules: normDepositRules(map.deposit_rules) ?? defaultDepositRules,
             deliveryPricing: includeAdmin ? normalizedDelivery : {
@@ -387,13 +409,23 @@ Deno.serve(async (req)=>{
             error: "settings_read_failed"
         }, 503);
         const operations = body.deliveryOperations;
-        if (operations !== undefined && (!operations || typeof operations !== "object" || Object.keys(operations).some((key)=>key !== "fuel") || !operations.fuel)) return json({
+        if (operations !== undefined && (!operations || typeof operations !== "object" || Object.keys(operations).some((key)=>![
+                "fuel",
+                "fuelConfirmed"
+            ].includes(key)) || !operations.fuel)) return json({
+            error: "invalid_delivery_operations"
+        }, 400);
+        const explicitFuel = operations?.fuelConfirmed === true;
+        if (operations && !explicitFuel && !sameConfirmedDeliveryFuel(operations.fuel, previous.value.fuel)) return json({
+            error: "delivery_fuel_confirmation_required"
+        }, 409);
+        if (explicitFuel && !hasConfirmedDeliveryFuel(operations.fuel)) return json({
             error: "invalid_delivery_operations"
         }, 400);
         const merged = {
             ...previous.value,
             deliveryZonesV2: policy,
-            ...operations ? {
+            ...explicitFuel ? {
                 fuel: operations.fuel
             } : {}
         };
@@ -404,7 +436,9 @@ Deno.serve(async (req)=>{
         const { data: saved, error: writeError } = await db.from("vacleaner_settings").update({
             value: {
                 ...merged,
-                fuel: normalized.fuel
+                ...explicitFuel ? {
+                    fuel: normalized.fuel
+                } : {}
             },
             updated_at: new Date().toISOString()
         }).eq("key", "delivery_fee").eq("updated_at", previous.updated_at).eq("value", JSON.stringify(previous.value)).select("value").maybeSingle();
@@ -435,9 +469,21 @@ Deno.serve(async (req)=>{
         if (change.deliveryZonesV2 !== undefined || body.deliveryOperations !== undefined) return json({
             error: "invalid_delivery_policy"
         }, 400);
+        const suppliedFuel = Object.hasOwn(change, "fuel"), explicitFuel = change.fuelConfirmed === true;
+        if (suppliedFuel && !explicitFuel && !sameConfirmedDeliveryFuel(change.fuel, prior.fuel)) return json({
+            error: "delivery_fuel_confirmation_required"
+        }, 409);
+        if (explicitFuel && (!suppliedFuel || !hasConfirmedDeliveryFuel(change.fuel))) return json({
+            error: "invalid_delivery_fee"
+        }, 400);
+        const tariffChange = {
+            ...change
+        };
+        delete tariffChange.fuelConfirmed;
+        if (!explicitFuel) delete tariffChange.fuel;
         const deliveryPricing = normDeliveryPricing({
             ...prior,
-            ...change,
+            ...tariffChange,
             ...prior.deliveryZonesV2 !== undefined ? {
                 deliveryZonesV2: prior.deliveryZonesV2
             } : {}
@@ -445,6 +491,13 @@ Deno.serve(async (req)=>{
         if (!deliveryPricing) return json({
             error: "invalid_delivery_fee"
         }, 400);
+        const persistedPricing = {
+            ...deliveryPricing
+        };
+        if (!explicitFuel) {
+            if (Object.hasOwn(prior, "fuel")) persistedPricing.fuel = prior.fuel;
+            else delete persistedPricing.fuel;
+        }
         if (prior.deliveryZonesV2 !== undefined) {
             if (rows.length || Object.keys(body).length !== 1 || !current?.updated_at) return json({
                 error: "delivery_settings_conflict"
@@ -455,7 +508,7 @@ Deno.serve(async (req)=>{
             const { data: saved, error: writeError } = await db.from("vacleaner_settings").update({
                 value: {
                     ...prior,
-                    ...deliveryPricing
+                    ...persistedPricing
                 },
                 updated_at: new Date().toISOString()
             }).eq("key", "delivery_fee").eq("updated_at", current.updated_at).eq("value", JSON.stringify(current.value)).select("value").maybeSingle();
@@ -472,7 +525,7 @@ Deno.serve(async (req)=>{
         }
         rows.push({
             key: "delivery_fee",
-            value: deliveryPricing,
+            value: persistedPricing,
             updated_at: new Date().toISOString()
         });
         response.deliveryPricing = deliveryPricing;

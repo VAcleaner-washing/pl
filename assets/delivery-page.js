@@ -11,13 +11,35 @@
   const format = amount => amount.toLocaleString('uk-UA') + ' грн';
   const pending = 'Узгодимо вартість доставки до оплати бронювання.';
   const address = form.elements.address;
-  let request;
+  let request,policyAttempt;
+  const guide=pricing.querySelector('.delivery-zone-guide');
+  const retry=document.createElement('button');
+  retry.type='button';retry.className='button button-gold';retry.textContent='Спробувати ще раз';retry.hidden=true;
+  const contact=document.createElement('a');contact.href='https://www.instagram.com/vacleaner_washing.pl/';contact.className='button';contact.textContent='Запитати менеджера';contact.hidden=true;
+  const actions=document.createElement('div');actions.className='delivery-result-actions';actions.append(retry,contact);status.after(actions);
+  const setActions=(showRetry=false,showContact=false)=>{retry.hidden=!showRetry;contact.hidden=!showContact;actions.hidden=!showRetry&&!showContact};
+  const hideActions=()=>setActions();
+  const unavailable='Не вдалося завантажити тарифи. Спробуйте ще раз або надішліть адресу менеджеру.';
+  const handoffKey='vacleaner_delivery_handoff_v1';
+  const bounded=async (signal,run,ms)=>{
+    const controller=new AbortController();let rejectAbort;
+    const cancelled=new Promise((_,reject)=>{rejectAbort=reject});
+    const abort=()=>{controller.abort();rejectAbort(new Error('cancelled'))};
+    signal.addEventListener('abort',abort,{once:true});
+    const timer=setTimeout(abort,ms);
+    try{if(signal.aborted)abort();return await Promise.race([cancelled,Promise.resolve().then(()=>run(controller.signal))])}
+    finally{clearTimeout(timer);signal.removeEventListener('abort',abort)}
+  };
+  let reloadPolicy;
+  retry.addEventListener('click',()=>{if(form.hidden)void reloadPolicy();else form.requestSubmit()});
+
   const showMessage = (message, state) => {
+    hideActions();
     status.textContent = message;
     status.dataset.state = state;
     delete status.dataset.zone;
   };
-  const showQuote = quote => {
+  const showQuote = (quote,quotedAddress) => {
     const heading = document.createElement('span');
     heading.className = 'delivery-result-zone';
     heading.textContent = [labels[quote.zone], quote.routeKm.toLocaleString('uk-UA') + ' км'].join(' · ');
@@ -26,7 +48,17 @@
     const description = document.createElement('span');
     description.className = 'delivery-result-service';
     description.textContent = 'Привезти й забрати';
-    status.replaceChildren(heading, price, description);
+    const one=document.createElement('span');one.className='delivery-result-one';
+    one.textContent='В один бік: '+format(Math.round(quote.amount/2));
+    const next=document.createElement('button');next.type='button';next.className='button button-gold delivery-book-address';next.textContent='Взяти цю адресу в бронювання';
+    next.addEventListener('click',()=>{
+      const selected=window.__VAC_DELIVERY_CALCULATOR_META__?.();
+      if(!selected?.verified||selected.displayAddress!==address.value.trim()||selected.address!==quotedAddress)return;
+      // One explicit handoff, one tab; never put house data into a URL.
+      try{sessionStorage.setItem(handoffKey,JSON.stringify({address:quotedAddress,created:Date.now()}))}catch{return showMessage('Не вдалося перенести адресу. Введіть її в бронюванні.','pending')}
+      location.assign('/bronuvannia/');
+    });
+    hideActions();status.replaceChildren(heading, price, description,one,next);
     status.dataset.zone = quote.zone;
     status.dataset.state = 'confirmed';
   };
@@ -39,7 +71,7 @@
     description.className='delivery-estimate-detail';description.textContent='Привезти й забрати · в один бік '+hint.oneText;
     const note=document.createElement('small');
     note.className='delivery-estimate-note';note.textContent=hint.note;
-    status.replaceChildren(title,price,description,note);
+    hideActions();status.replaceChildren(title,price,description,note);
     status.dataset.state='estimate_only';
     delete status.dataset.zone;
   };
@@ -76,7 +108,7 @@
   };
   const fingerprint=policy=>policy&&typeof policy.revision==='string'&&policy.revision.trim()?
     JSON.stringify([policy.revision,policy.zones.map(z=>[z.id,z.maxKm,z.amount])]):null;
-  const readPolicy=async signal=>{
+  const readPolicy=async (signal,{allowOff=false}={})=>{
     const controller=new AbortController(),abort=()=>controller.abort();
     if(signal?.aborted)return null;
     signal?.addEventListener('abort',abort,{once:true});
@@ -84,13 +116,14 @@
     try{
       const response=await fetch(root+'vacleaner-settings',{cache:'no-store',signal:controller.signal});
       const settings=response.ok?await response.json():null;
-      return signal?.aborted||controller.signal.aborted?null:validPolicy(settings?.deliveryPolicy);
+      return signal?.aborted||controller.signal.aborted?null:allowOff&&response.ok&&(settings?.deliveryPolicy===null||(settings?.deliveryPolicy===undefined&&settings?.deliveryPricing&&settings?.slots&&settings?.catalog))?false:validPolicy(settings?.deliveryPolicy);
     }catch{return null}
     finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
   };
   const renderPolicy=policy=>{
     const body=table.tBodies[0];body.replaceChildren();
-    if(!policy){table.hidden=true;map.hidden=true;return}
+    if(!policy){table.hidden=true;map.hidden=true;guide.hidden=true;return}
+    guide.hidden=false;
     let previous=0;
     for(const zone of policy.zones){
       addZone(body,zone.id,labels[zone.id],previous?'> '+previous+'–'+zone.maxKm:'≤ '+zone.maxKm,
@@ -116,24 +149,30 @@
     const current = new AbortController();
     request = current;
     const owns=()=>request===current&&!current.signal.aborted&&address.value.trim()===display;
+    const slow=setTimeout(()=>{if(owns())setActions(false,true)},3000);
+    const deadline=setTimeout(()=>{
+      if(!owns())return;
+      current.abort();showMessage('Розрахунок тимчасово недоступний. '+pending,'pending');setActions(true,true);
+    },12000);
+    try{
     if(!selected?.verified||!selected.settlement||!selected.address||selected.displayAddress!==display){
       // Exact confirmation remains separate: only an explicit calculation
       // may ask for a display-only estimate on complete unverified text.
       const parsed=window.__VAC_PARSE_DELIVERY_ADDRESS__?.(display);
       if(!parsed?.safe||!parsed.street||!parsed.house||!window.__VAC_CAN_DELIVERY_ESTIMATE_HINT__||!window.__VAC_DELIVERY_ESTIMATE_HINT__){
-        showMessage(pending,'pending');window.__VAC_DELIVERY_CALCULATOR_RETRY__?.();return;
+        showMessage(pending,'pending');setActions(true,true);window.__VAC_DELIVERY_CALCULATOR_RETRY__?.();return;
       }
       showMessage('Перевіряємо актуальний тариф…','loading');
       const policy=await readPolicy(current.signal);
       if(!owns()||window.__VAC_DELIVERY_CALCULATOR_META__?.()?.verified)return;
       const revision=fingerprint(policy);
       renderPolicy(revision?policy:null);
-      if(!revision){showMessage(pending,'pending');return}
+      if(!revision){showMessage(unavailable,'pending');setActions(true,true);return}
       if(!window.__VAC_CAN_DELIVERY_ESTIMATE_HINT__(display,policy)){
-        showMessage(pending,'pending');window.__VAC_DELIVERY_CALCULATOR_RETRY__?.();return;
+        showMessage(pending,'pending');setActions(true,true);window.__VAC_DELIVERY_CALCULATOR_RETRY__?.();return;
       }
       showMessage('Уточнюємо орієнтовну вартість…','loading');
-      const hint=await window.__VAC_DELIVERY_ESTIMATE_HINT__({address:display,policy,signal:current.signal});
+      let hint=null;try{hint=await bounded(current.signal,signal=>window.__VAC_DELIVERY_ESTIMATE_HINT__({address:display,policy,signal}),12000)}catch{}
       if(!owns()||window.__VAC_DELIVERY_CALCULATOR_META__?.()?.verified)return;
       // Re-read immediately before display: even a new revision with the same
       // numeric grid (or drift under the same revision) invalidates this hint.
@@ -143,33 +182,37 @@
       const latestRevision=fingerprint(latest);
       renderPolicy(latestRevision?latest:null);
       if(!latestRevision||latestRevision!==revision){
-        showMessage('Тариф змінився або тимчасово недоступний. '+pending,'pending');return;
+        showMessage('Тариф змінився або тимчасово недоступний. '+pending,'pending');setActions(true,true);return;
       }
       if(hint)showEstimate(hint);
-      else{showMessage(pending,'pending');window.__VAC_DELIVERY_CALCULATOR_RETRY__?.()}
+      else{showMessage(pending,'pending');setActions(true,true);window.__VAC_DELIVERY_CALCULATOR_RETRY__?.()}
       return;
     }
     showMessage('Розраховуємо…', 'loading');
     try {
-      const response = await fetch(root + 'vacleaner-booking-v5', {
+      const quote = await bounded(current.signal, async signal => {const response = await fetch(root + 'vacleaner-booking-v5', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'delivery_quote', deliveryAddress: selected.address }),
-        signal: current.signal,
+        signal,
       });
-      const { deliveryQuote: quote } = response.ok ? await response.json() : {};
+      return response.ok?(await response.json())?.deliveryQuote:null},12000);
       if (!owns()) return;
-      if (quote?.quoteRequired===false && Number.isFinite(quote.amount) && quote.amount>=0 && Number.isFinite(quote.routeKm) && quote.routeKm>0 && Object.hasOwn(labels,quote.zone)) showQuote(quote);
-      else showMessage(pending, 'pending');
+      if (quote?.quoteRequired===false && Number.isFinite(quote.amount) && quote.amount>0 && Number.isFinite(quote.routeKm) && quote.routeKm>0 && Object.hasOwn(labels,quote.zone)) showQuote(quote,selected.address);
+      else {showMessage(pending, 'pending');setActions(true,true)}
     } catch {
-      if (owns()) showMessage(pending, 'pending');
+      if (owns()){showMessage('Розрахунок тимчасово недоступний. '+pending, 'pending');setActions(true,true)}
     }
+    }finally{clearTimeout(slow);clearTimeout(deadline)}
   });
-  const startup=new AbortController();
-  request=startup;
-  readPolicy(startup.signal).then(policy=>{
-    if(request!==startup||startup.signal.aborted)return;
-    if(policy)renderPolicy(policy);
-    else pricing.hidden=true;
-  });
+  reloadPolicy=async()=>{
+    policyAttempt?.abort();const startup=new AbortController();policyAttempt=startup;
+    pricing.hidden=false;form.hidden=true;guide.hidden=true;showMessage('Завантажуємо актуальні тарифи…','loading');
+    const policy=await readPolicy(startup.signal,{allowOff:true});
+    if(policyAttempt!==startup||startup.signal.aborted)return;
+    if(policy===false){pricing.hidden=true;return}
+    if(policy){renderPolicy(policy);showMessage(pending,'pending')}
+    else{renderPolicy(null);showMessage(unavailable,'pending');setActions(true,true)}
+  };
+  void reloadPolicy();
 })();

@@ -12,6 +12,7 @@ const normHtml=b=>Buffer.from(b.toString('utf8')
   .replace(/v4\.\d+\.\d+/g,'VERSION'));
 const release=JSON.parse(read('release.json').toString('utf8'));
 const isV43=String(release.version).startsWith('4.3.');
+const directionAwareFinance=isV43&&Number(release.build)>=4439;
 const groupHash=(paths, normalizer=null)=>{
   const h=crypto.createHash('sha256');
   for(const rel of [...paths].sort()){
@@ -43,7 +44,7 @@ const normAdmin=(rel,b)=>{
 const immutableAdmin={
   'admin/sw.js':'ecf0d734ec92d9d1351d0536d72d7c9b44af29605e39e066aaa1828cd53c5303',
   'assets/admin-glass-test.js':'d9a02ec1a58296d5f173569fef4c287ff4f0dc026b5badc4b7516e023d765311',
-  'assets/admin-glass-test.css':'ba20eb945ef4228ec795aeaf2222b31a2b71708c124ba19cbc88d61b4288a355',
+  'assets/admin-glass-test.css':directionAwareFinance?'c8d93f2c11ae94a8197c3bfe8ffb38a2d233f79b78d72e8efd9b55f6db1dd511':'ba20eb945ef4228ec795aeaf2222b31a2b71708c124ba19cbc88d61b4288a355',
   'admin/manifest.webmanifest':'a1ee1460fd67706a4ce381f7671732bf17a3e371d7f29b3794dc1bdbf1050de4',
   'admin/icon-192.png':'1c78e211052d73c90381f51c1b43defe6d44f865ddc28fc5bf6207c401032c3a',
   'admin/icon-512.png':'6a85dea98e9a9aa3069aa19b4a799f57ed541c04d796141d357053a4cfd767cd',
@@ -69,7 +70,13 @@ ck(/\.client-primary-actions\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/
 ck(/\.client-contact-actions\{grid-template-columns:repeat\(auto-fit,minmax\(92px,1fr\)\)/.test(glassCss),'approved client contact actions stay compact and responsive');
 ck(/@media\s*\(max-width:\s*360px\)[\s\S]*?\.client-primary-actions\{grid-template-columns:minmax\(0,1fr\)\}/.test(glassCss),'320px fallback keeps client actions readable');
 ck(glassCss.includes('finance readability — vehicle costs are structured metrics'),'approved finance vehicle readability baseline is preserved');
-ck(/\.delivery-car-cost\{display:grid;grid-template-columns:minmax\(230px,1\.25fr\)/.test(glassCss),'finance vehicle row keeps stable wide-desktop columns');
+if(directionAwareFinance){
+  // The 4439 independent visual correction only changes grid track minima;
+  // the existing shell remains frozen. Real 390/1440 finance QA also checks
+  // every inner card/metric for clipping and retains mobile visual behavior.
+  ck(/\.delivery-car-cost\{display:grid;grid-template-columns:minmax\(0,1\.25fr\) minmax\(0,\.8fr\) minmax\(0,1fr\)/.test(glassCss),'finance vehicle rows shrink three columns to actual panel width');
+  if(Number(release.build)===4439)ck(sha(read('assets/admin-glass-test.css'))==='d0dbb0615ed2cc0942de9ee564d06f4cce9f7b3f872f341aa0f53a9593bf914d','4439 exact independently approved glass stylesheet bytes');
+}else ck(/\.delivery-car-cost\{display:grid;grid-template-columns:minmax\(230px,1\.25fr\)/.test(glassCss),'finance vehicle row keeps stable wide-desktop columns');
 
 for(const rel of adminHtml){
   const s=read(rel).toString('utf8');

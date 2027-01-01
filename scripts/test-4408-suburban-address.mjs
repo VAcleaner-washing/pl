@@ -93,7 +93,7 @@ const read=rel=>fs.readFileSync(root+'/'+rel,'utf8');
 const publicSource=read('assets/public-booking-slots.js'),adminSource=read('assets/admin-v250.js'),analyticsSource=read('assets/booking-funnel-analytics.js');
 const input={value:''};let meta={};
 const browserWindow={__VAC_PARSE_DELIVERY_ADDRESS__:front.parseDeliveryAddress,__VAC_DELIVERY_META__:()=>meta,VACLEANER_CORE:{deliveryPricing:pricing}};
-const frontendQuote=vm.createContext({window:browserWindow,deliveryPricing:pricing,deliveryPolicy:null,document:{querySelector:()=>input,addEventListener(){}}});
+const frontendQuote=vm.createContext({window:browserWindow,deliverySettingsReady:true,deliveryPricing:pricing,deliveryPolicy:null,document:{querySelector:()=>input,addEventListener(){}}});
 const autoQuote=vm.createContext({window:browserWindow});
 vm.runInContext(take(frontend,'function normalizeSettlement(','async function hydrateDistanceQuote('),autoQuote);
 vm.runInContext(take(publicSource,'function normalizeSettlement(','function renderDeliveryFeeCore('),frontendQuote);

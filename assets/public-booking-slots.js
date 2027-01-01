@@ -254,6 +254,14 @@ function deliveryDisplayState(){
   const total=ready&&estimate&&Number.isFinite(estimate.totalAmount)?estimate.totalAmount:null;
   return {quote,estimate,mismatch,serverPending,ready,total};
 }
+window.__VAC_DELIVERY_ANALYTICS_QUOTE__=()=>{
+  if(!deliverySettingsReady||!deliveryPolicy)return null;
+  const state=deliveryDisplayState(),e=state.estimate;
+  if(!state.ready||!e||e.deliveryPolicyVersion!==2||e.deliveryQuotePending||e.deliveryQuoteRequired||
+     !Number.isFinite(e.deliveryAmount)||e.deliveryAmount<=0||!Number.isFinite(e.deliveryDistanceKm)||e.deliveryDistanceKm<=0||
+     !['green','lime','yellow','orange','red'].includes(e.deliveryZone))return {delivery_zone:'pending',delivery_quote_required:true};
+  return {delivery_zone:e.deliveryZone,delivery_amount:e.deliveryAmount,delivery_distance_km:e.deliveryDistanceKm,delivery_quote_required:false};
+};
 window.__VAC_SET_DELIVERY_ESTIMATE__=(estimate,identity=deliveryIdentity())=>{
   if(identity!==deliveryIdentity())return;
   serverDeliveryEstimate=estimate;serverDeliveryIdentity=identity;
@@ -265,6 +273,7 @@ window.__VAC_SET_DELIVERY_ESTIMATE__=(estimate,identity=deliveryIdentity())=>{
     if(lastQuoteRefreshKey!==key){lastQuoteRefreshKey=key;void refreshDeliverySettings()}
   }
   renderDeliveryFee();
+  document.dispatchEvent(new Event('vacleaner:delivery-estimate'));
 };
 document.addEventListener('input',event=>{
   if(event.target!==deliveryAddressInput())return;

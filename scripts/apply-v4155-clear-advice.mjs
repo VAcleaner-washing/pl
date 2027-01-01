@@ -236,7 +236,7 @@ for(const file of blogFiles){
 const cssFile=path.join(root,'assets','booking-hardening-v4144.css');
 let css=fs.readFileSync(cssFile,'utf8');
 const marker='/* v4.1.55 readable light booking guide */';
-if(!css.includes(marker))css+=`\n${marker}\n#booking-products .vx-smart-entry{color:#17191b}\n#booking-products .vx-smart-entry__head h3{color:#17191b}\n#booking-products .vx-smart-entry__head p{color:#625b52}\n#booking-products .vx-smart-entry__guide{border-top-color:rgba(68,52,34,.18)}\n#booking-products .vx-smart-entry__guide strong{color:#17191b}\n#booking-products .vx-smart-entry__guide small{color:#625b52}\n#booking-products .vx-smart-entry__guide>a{color:#885313}\n#booking-products .vx-smart-entry__guide>a:hover{color:#6f410d}\n`;
+if(!css.includes(marker))css+=`\n${marker}\n#booking-products .vx-smart-entry{color:#17191b}\n#booking-products .vx-smart-entry__head h2{color:#17191b}\n#booking-products .vx-smart-entry__head p{color:#625b52}\n#booking-products .vx-smart-entry__guide{border-top-color:rgba(68,52,34,.18)}\n#booking-products .vx-smart-entry__guide strong{color:#17191b}\n#booking-products .vx-smart-entry__guide small{color:#625b52}\n#booking-products .vx-smart-entry__guide>a{color:#885313}\n#booking-products .vx-smart-entry__guide>a:hover{color:#6f410d}\n`;
 fs.writeFileSync(cssFile,css);
 
 console.log(`Simplified advice in ${blogFiles.length} articles and repaired booking-guide contrast`);

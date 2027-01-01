@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {syntheticRoad} from './synthetic-road.mjs';
 import {stripTypeScriptTypes} from 'node:module';
 
 // All provider responses and coordinates are synthetic. Never contacts a real
@@ -33,7 +34,7 @@ function fixture({rows=[],photon=[],registry=[],photonDelay=0,registryDelay=0,ho
        const p=registryHandler?registryHandler(u):((holdRegistry?hold:sleep(registryDelay)).then(()=>registry));
        return Response.json({data:await abortable(Promise.resolve(p),opts.signal,'registry')});
      }
-     if(host==='router.project-osrm.org')return Response.json({routes:[{distance:6300,geometry:{coordinates:[[34.52,49.55],[34.5501,49.5881]]}}]});
+     if(host==='router.project-osrm.org')return Response.json({code:"Ok",routes:[{distance:6300,geometry:{coordinates:syntheticRoad(u.pathname.split(";")[1].split(",").map(Number),6300)}}]});
      throw Error('unexpected synthetic provider '+host);
    }});
  vm.runInContext(source,ctx);

@@ -118,23 +118,23 @@ const {runInNewContext}=await import('node:vm');
 const mapScript=fs.readFileSync(path.join(root,'assets/delivery-page.js'),'utf8');
 const mapPolicy=JSON.parse(fs.readFileSync(path.join(root,'config/vacleaner.json'),'utf8')).deliveryZonesV2;
 async function mapScenario(policy, expected, label, valid=Boolean(policy), unavailable=false) {
-  const pricing={hidden:true};
+  const guide={hidden:true},pricing={hidden:true,querySelector:()=>guide};
   const form={hidden:true,closest(selector){if(selector!=='.delivery-pricing-grid')throw Error('Wrong pricing container');return pricing},elements:{address:{addEventListener(){}}},addEventListener(){}};
-  const map={hidden:true}, status={dataset:{}}, rows=[];
-  const node=tag=>({tag,dataset:{},children:[],append(...children){this.children.push(...children);}});
+  const map={hidden:true}, status={dataset:{},after(){}}, rows=[];
+  const node=tag=>({tag,dataset:{},addEventListener(){},children:[],append(...children){this.children.push(...children);}});
   const table={hidden:true,tBodies:[{replaceChildren(){rows.length=0;},insertRow(){const cells=[];rows.push(cells);return {dataset:{},cells,append(cell){cells.push(cell);},insertCell(){const cell=node('td');cells.push(cell);return cell;}};}}]};
   const dom={'#delivery-check':form,'#delivery-check-status':status,'#delivery-zone-grid':table,'#delivery-map':map};
   runInNewContext(mapScript,{document:{querySelector:id=>dom[id],createElement:node},fetch:async()=>{if(unavailable)throw Error('offline');return {ok:true,json:async()=>({deliveryPolicy:policy})}},AbortController,setTimeout,clearTimeout});
   await new Promise(resolve=>setImmediate(resolve));
-  check(!map.hidden===expected && !table.hidden===valid && !form.hidden===valid && !pricing.hidden===valid && (valid?rows.length===6:rows.length===0),label);
+  check(!map.hidden===expected && !table.hidden===valid && !form.hidden===valid && !pricing.hidden===(valid||unavailable||policy!==null) && (valid?rows.length===6:rows.length===0),label);
   if(valid)check(rows.slice(0,5).every(row=>row.length===3&&row[0].scope==='row'&&row[0].children.length===2)&&rows[5].length===2&&rows[5][1].colSpan===2,label+' semantic zone/price rows');
 }
 await mapScenario(mapPolicy,true,'matching map boundaries load the image');
 await mapScenario({...mapPolicy,zones:mapPolicy.zones.map((v,i)=>i?v:{...v,amount:v.amount+50})},true,'price-only revision preserves map');
 await mapScenario({...mapPolicy,zones:mapPolicy.zones.map((v,i)=>i?v:{...v,maxKm:3.9})},false,'boundary revision hides map and retains live table');
 await mapScenario(null,false,'legacy settings keeps the unavailable calculator and map hidden');
-await mapScenario({policyVersion:2,zones:[]},false,'malformed policy does not expose partial calculator',false);
-await mapScenario(null,false,'offline settings does not expose partial calculator',false,true);
+await mapScenario({policyVersion:2,zones:[]},false,'malformed policy preserves recovery state without partial calculator',false);
+await mapScenario(null,false,'offline settings preserves recovery state without partial calculator',false,true);
 
 console.log(JSON.stringify({passed,failed:failures.length,failures},null,2));
 if(failures.length)process.exit(1);

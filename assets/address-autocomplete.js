@@ -426,7 +426,7 @@ async function hydrateDistanceQuote(ctx,item){
       const data=response.ok?await response.json():null;
       if(!owns())return;
       const quote=data?.deliveryQuote;
-      const ready=Number.isFinite(quote?.amount)&&Number.isFinite(quote?.routeKm);
+      const ready=quote?.quoteRequired===false&&Number.isFinite(quote?.amount)&&quote.amount>0&&Number.isFinite(quote?.routeKm)&&quote.routeKm>0;
       if(ready){
         ctx.input.dataset.vacAddressRouteKm=String(quote.routeKm);
         ctx.input.dataset.vacAddressDistanceSource='road';
@@ -711,6 +711,40 @@ function attach(input,mode){
     else if(e.key==='Escape'){e.preventDefault();closeList(ctx)}
   });
   if(mode!=='calculator')bindSubmit(ctx);
+  if(mode==='public'&&!input.value.trim()){
+    let carry=null;
+    try{carry=JSON.parse(sessionStorage.getItem('vacleaner_delivery_handoff_v1')||'null');sessionStorage.removeItem('vacleaner_delivery_handoff_v1')}catch{}
+    if(typeof carry?.address==='string'&&carry.address.length<=180&&carry.address.length>=5&&Date.now()-Number(carry.created)>=0&&Date.now()-Number(carry.created)<5*60*1000){
+      // Transfer only typed text. The same server quote re-resolves the exact
+      // building and route; no client-provided coordinates or amount survive.
+      setInputValue(input,carry.address);
+      clearTimeout(ctx.timer);
+      const display=carry.address,controller=new AbortController();ctx.quoteAbort=controller;
+      input.dataset.vacAddressRoutePending='1';
+      setStatus(ctx,'loading','Адресу перенесено. Підтверджуємо актуальну вартість…');
+      const timeout=setTimeout(()=>controller.abort(),12000);
+      const owns=()=>ctx.quoteAbort===controller&&input.isConnected&&input.value===display;
+      Promise.resolve().then(()=>fetch(ENDPOINT.replace('vacleaner-address-v1','vacleaner-booking-v5'),{
+        method:'POST',headers:{'Content-Type':'application/json',apikey:APIKEY},
+        body:JSON.stringify({action:'delivery_quote',deliveryAddress:display}),signal:controller.signal
+      })).then(async res=>res.ok?(await res.json())?.deliveryQuote:null).then(quote=>{
+        if(!owns()||controller.signal.aborted)return;
+        if(quote?.quoteRequired===false&&Number.isFinite(quote.amount)&&quote.amount>0&&Number.isFinite(quote.routeKm)&&quote.routeKm>0){
+          ctx.selected=display;ctx.selectedDisplay=display;input.dataset.vacAddressSelected='1';
+          input.dataset.vacAddressSettlement=String(parseDeliveryAddress(display).settlement||'');
+          input.dataset.vacAddressRouteKm=String(quote.routeKm);input.dataset.vacAddressDistanceSource='road';
+          setStatus(ctx,'ok','Адресу знайдено. Дорожній маршрут підтверджено.',false);
+        }else setStatus(ctx,'manual','Узгодимо вартість доставки до передоплати.',false);
+      }).catch(()=>{if(owns())setStatus(ctx,'manual','Узгодимо вартість доставки до передоплати.',false)}).finally(()=>{
+        clearTimeout(timeout);if(!owns())return;
+        ctx.quoteAbort=null;delete input.dataset.vacAddressRoutePending;
+        document.dispatchEvent(new CustomEvent('vacleaner:address-selected',{detail:{mode:'public',...addressMeta(ctx)}}));
+        // React availability and totals need the server-verified route too.
+        ctx.setting=true;input.dispatchEvent(new Event('change',{bubbles:true}));ctx.setting=false;
+      });
+    }
+  }
+
 }
 function scan(){
   for(const ctx of [activeAdmin,activePublic,activeCalculator])if(ctx&&!ctx.input.isConnected&&!ctx.list.hidden)closeList(ctx);

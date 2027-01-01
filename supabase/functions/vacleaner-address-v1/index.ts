@@ -1,6 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.112.0";
 import localAddressIndex from "./osm-address-index.json" with {type:"json"};
+import ownRoadCertificates from "./osm-route-certificates.json" with {type:"json"};
+import { initializeOwnRoadProvider } from "./own-road-provider.ts";
+import type { AuthoritativeRoadProvider } from "./own-road-provider.ts";
 
 const ALLOWED_ORIGINS = new Set([
   "https://vacleaner.pp.ua",
@@ -109,6 +112,22 @@ function roadGeometryDistanceKm(coords: any[], startIndex = 0) {
   }
   return total;
 }
+// The same endpoint and distance checks apply to exact and neighbouring roads.
+function trustedRoad(payload:any,targetLat:number,targetLon:number){
+  const route=payload?.routes?.[0],coords=route?.geometry?.coordinates;
+  const point=(value:any)=>Array.isArray(value)&&value.length>=2&&typeof value[0]==="number"&&typeof value[1]==="number"&&Number.isFinite(value[0])&&Number.isFinite(value[1])&&Math.abs(value[0])<=180&&Math.abs(value[1])<=90;
+  if(payload?.code!=="Ok"||!Array.isArray(coords)||coords.length<2||!coords.every(point)||!Number.isFinite(route?.distance)||route.distance<=0)throw new Error("road_invalid");
+  const first=coords[0],last=coords.at(-1),km=route.distance/1000;
+  const direct=distanceKm(SERVICE_ORIGIN.lat,SERVICE_ORIGIN.lon,targetLat,targetLon);
+  if(distanceKm(first[1],first[0],SERVICE_ORIGIN.lat,SERVICE_ORIGIN.lon)>ESTIMATE_SNAP_KM||
+     distanceKm(last[1],last[0],targetLat,targetLon)>ESTIMATE_SNAP_KM||
+     km+2*ESTIMATE_SNAP_KM<direct||km>ADDRESS_SEARCH_RADIUS_KM*2)throw new Error("road_untrusted");
+  const length=roadGeometryDistanceKm(coords);
+  // Full geometry must not imply a physically longer route than the reported
+  // road length (allow small rounding and distance-model differences).
+  if(!Number.isFinite(length)||length>km*1.05+.1||km>length*1.05+.1)throw new Error("road_geometry_untrusted");
+  return {coords,routeKm:km,meters:route.distance};
+}
 async function pricingDistance(targetLat: number, targetLon: number) {
   const directFromCenter = distanceKm(CENTER.lat, CENTER.lon, targetLat, targetLon);
   const localCity = directFromCenter <= CITY_BOUNDARY_RADIUS_KM;
@@ -119,12 +138,7 @@ async function pricingDistance(targetLat: number, targetLon: number) {
     const response = await fetch(url, { signal: controller.signal, headers: { "Accept": "application/json" } });
     if (!response.ok) throw new Error("route_failed");
     const payload = await response.json();
-    const route = payload?.routes?.[0];
-    const coords = Array.isArray(route?.geometry?.coordinates) ? route.geometry.coordinates : [];
-    if (coords.length < 2) throw new Error("route_missing");
-
-    if (typeof route.distance !== "number" || !Number.isFinite(route.distance) || route.distance < 0) throw new Error("route_missing");
-    const routeKm = route.distance / 1000;
+    const {coords,routeKm}=trustedRoad(payload,targetLat,targetLon);
     if (localCity) return { outsideKm: 0, routeKm, source: "road_city" };
 
     let exitIndex = 0;
@@ -596,9 +610,48 @@ const confirmedHouseRoutes = new Map<string, { until: number; route: ConfirmedHo
 const houseRoutesInFlight = new Map<string, Promise<ConfirmedHouseRoute | null>>();
 const HOUSE_ROUTE_TTL_MS = 5 * 60_000;
 
+
+// This is a test-only, server-side opt-in. The client cannot select the mode,
+// graph, cache digest, coordinates or provider. OFF retains all legacy calls.
+function ownRouteTestEnabled(){return Deno.env.get("VACLEANER_ROUTE_PROVIDER")==="own-cache-test"}
+let ownRoadProviderPromise:Promise<AuthoritativeRoadProvider|null>|undefined;
+function ownRoadTrust(){return {mode:Deno.env.get("VACLEANER_ROUTE_PROVIDER")||"",cacheSha256:Deno.env.get("VACLEANER_OWN_ROUTE_CACHE_SHA256")||"",graphSha256:Deno.env.get("VACLEANER_OWN_ROUTE_GRAPH_SHA256")||""}}
+const ownRowsByPoint=new Map<string,LocalAddressRow[]>();
+let ownPointsIndexed=false;
+function ownIdentity(house:any){
+  if(house?.provider!=="osm_local_index"||house.manualAddress||house.approximateCoordinates||!Number.isFinite(house.lat)||!Number.isFinite(house.lon))return null;
+  if(!ownPointsIndexed){
+    for(const row of localAddressIndex.rows as LocalAddressRow[]){
+      const point=JSON.stringify([Math.round(row[3]*1e7),Math.round(row[4]*1e7)]),list=ownRowsByPoint.get(point)||[];
+      list.push(row);ownRowsByPoint.set(point,list);
+    }
+    ownPointsIndexed=true;
+  }
+  const point=JSON.stringify([Math.round(house.lat*1e7),Math.round(house.lon*1e7)]);
+  const rows=(ownRowsByPoint.get(point)||[]).filter(row=>routeSettlement(row[0])===routeSettlement(house.settlement)&&exactTypedStreet(house.street,row[1],row[0])&&routeHouse(house.houseNumber)===routeHouse(row[2]));
+  if(rows.length!==1)return null;
+  return {source:"osm_local_index" as const,status:"exact" as const,id:rows[0][5],lat:house.lat,lon:house.lon};
+}
+async function ownConfirmedHouseRoute(parsed:ReturnType<typeof parseHouseQuery>):Promise<ConfirmedHouseRoute|null>{
+  try{
+    const indexed=localBuildingSearch(parsed.street,parsed.settlement,parsed.houseNumber,true);
+    if(indexed.ambiguous||indexed.cityAmbiguous||indexed.suggestions.length!==1)return null;
+    const house=indexed.suggestions[0];
+    if(exactHouseResolution(indexed.suggestions,parsed.street,parsed.settlement,parsed.houseNumber).status!=="exact")return null;
+    const identity=ownIdentity(house);
+    if(!identity)return null;
+    ownRoadProviderPromise??=initializeOwnRoadProvider({cache:ownRoadCertificates,index:localAddressIndex,origin:SERVICE_ORIGIN,center:CENTER,currentTrust:ownRoadTrust});
+    const provider=await ownRoadProviderPromise,road=provider?.resolve(identity);
+    if(!road||!ownRouteTestEnabled())return null;
+    return {canonicalAddress:house.address,routeKm:Math.round(road.routeKm*10)/10,outsideKm:Math.round(Math.min(road.routeKm,road.outsideKm)*10)/10,distanceSource:road.source,verified:true};
+  }catch{return null}
+}
+
 async function confirmedHouseRoute(address: string) {
   const parsed = parseHouseQuery(cleanQuery(address));
   if (!parsed.safe || !parsed.settlement || !parsed.street || !parsed.houseNumber) return null;
+  // The own provider never uses the legacy TTL cache or external fallback.
+  if(ownRouteTestEnabled())return ownConfirmedHouseRoute(parsed);
   // The cache is scoped to this loaded address index and routing origin.
   const street = routeStreet(parsed.street,parsed.settlement);
   const key = JSON.stringify([SERVICE_ORIGIN, routeSettlement(parsed.settlement), street.type, street.name, routeHouse(parsed.houseNumber)]);
@@ -731,13 +784,8 @@ async function neighborRoadDistance(row:LocalAddressRow,signal:AbortSignal){
   const url=`${OSRM_URL}/${SERVICE_ORIGIN.lon},${SERVICE_ORIGIN.lat};${lon},${lat}?overview=full&geometries=geojson&steps=false`;
   const res=await fetch(url,{signal,headers:{Accept:"application/json"}});
   if(!res.ok)throw new Error("road_unavailable");
-  const data=await res.json(),route=data?.routes?.[0],coords=route?.geometry?.coordinates;
-  const point=(value:any)=>Array.isArray(value)&&value.length>=2&&typeof value[0]==="number"&&typeof value[1]==="number"&&Number.isFinite(value[0])&&Number.isFinite(value[1]);
-  if(data?.code!=="Ok"||!Array.isArray(coords)||coords.length<2||!coords.every(point)||!Number.isFinite(route?.distance)||route.distance<=0)throw new Error("road_invalid");
-  const first=coords[0],last=coords[coords.length-1],km=route.distance/1000;
-  if(distanceKm(first[1],first[0],SERVICE_ORIGIN.lat,SERVICE_ORIGIN.lon)>ESTIMATE_SNAP_KM||distanceKm(last[1],last[0],lat,lon)>ESTIMATE_SNAP_KM||
-     km+2*ESTIMATE_SNAP_KM<distanceKm(SERVICE_ORIGIN.lat,SERVICE_ORIGIN.lon,lat,lon)||km>ADDRESS_SEARCH_RADIUS_KM*2)throw new Error("road_untrusted");
-  return route.distance;
+  const data=await res.json();
+  return trustedRoad(data,lat,lon).meters;
 }
 async function neighborEstimate(q:string):Promise<NeighborEstimate|null>{
   const parsed=parseHouseQuery(q),anchors=neighborAnchors(parsed);
@@ -760,7 +808,14 @@ async function neighborEstimate(q:string):Promise<NeighborEstimate|null>{
     }finally{clearTimeout(timer)}
     const roads=new AbortController(),roadTimer=setTimeout(()=>roads.abort(),5500);
     try{
-      const distances=await Promise.all(anchors.map(row=>neighborRoadDistance(row,roads.signal)));
+      // Serial requests, never a deliberate neighbour burst. A permitted
+      // routing provider and a shared cross-instance quota are still needed.
+      const distances:number[]=[];
+      for(const row of anchors){
+        if(distances.length)await new Promise(resolve=>setTimeout(resolve,1000));
+        if(roads.signal.aborted)return null;
+        distances.push(await neighborRoadDistance(row,roads.signal));
+      }
       const minMeters=Math.min(...distances),maxMeters=Math.max(...distances);
       // OSRM distances are meters. Keep them in their native unit for the
       // inclusive spread boundary and outward rounding to 100m.
@@ -784,12 +839,16 @@ Deno.serve(async (req: Request) => {
   if (req.method === "POST") { try { body = await req.json(); } catch { body = {}; } }
   const action = String(body?.action || "search");
 
+  // Own-route test traffic must carry address text only in POST bodies; no
+  // external address/route lookups and no unverified neighbour estimates.
+  if(ownRouteTestEnabled()&&req.method!=="POST")return json(req,{error:"method_not_allowed",suggestions:[]},405);
   if(action==="neighbor_estimate"){
     if(req.method!=="POST")return json(req,{estimate:null},405);
     if(body?.publicLookup!==true||!origin||!ALLOWED_ORIGINS.has(origin)){
       const status=await municipalAdminAuthorized(req);
       if(status!==200)return json(req,{estimate:null},status);
     }
+    if(ownRouteTestEnabled())return json(req,{estimate:null});
     const q=body?.q;
     if(typeof q!=="string"||q.length>140||/[<>\u0000-\u001f]/u.test(q))return json(req,{estimate:null});
     return json(req,{estimate:await neighborEstimate(q)});
@@ -806,10 +865,19 @@ Deno.serve(async (req: Request) => {
   if (action === "route_search") {
     const municipalRequested=body?.municipalFallback===true;
     if(municipalRequested){const status=await municipalAdminAuthorized(req);if(status!==200)return json(req,{error:status===401?"unauthorized":status===403?"forbidden":"authorization_unavailable",suggestions:[]},status);}
+    if(ownRouteTestEnabled()){
+      const street=cleanQuery(body?.street),settlement=cleanQuery(body?.settlement),house=cleanQuery(body?.houseNumber);
+      if(!street||!settlement||!/^\d+[\p{L}\p{N}/-]*$/u.test(house))return json(req,{suggestions:[]});
+      const local=localBuildingSearch(street,settlement,house,true);
+      return json(req,{suggestions:!local.ambiguous&&!local.cityAmbiguous&&local.suggestions.length===1?local.suggestions:[],providerUnavailable:false});
+    }
     return json(req, await historicalRouteSearch(body,municipalRequested));
   }
 
   if (action === "quote") {
+    // Legacy coordinate-only requests cannot prove an exact canonical address
+    // and never authorize cached pricing in the own-route experiment.
+    if(ownRouteTestEnabled())return json(req,{pricingDistanceKm:null,routeKm:null,distanceSource:"manual_required",cityBoundaryModelKm:CITY_BOUNDARY_RADIUS_KM});
     const lat = num(body?.lat), lon = num(body?.lon);
     if (lat === null || lon === null || lat < 48.8 || lat > 50.4 || lon < 33.2 || lon > 36.0) return json(req, { error: "invalid_coordinates" }, 400);
     const quote = await pricingDistance(lat, lon);
@@ -826,6 +894,16 @@ Deno.serve(async (req: Request) => {
 
   const publicLookup=body?.publicLookup===true&&req.method==="POST"&&ALLOWED_ORIGINS.has(req.headers.get("origin")||"");
   const intent=parseHouseQuery(q);
+  if(ownRouteTestEnabled()){
+    let suggestions:any[]=[];
+    if(intent.safe&&!intent.houseNumber)suggestions=localStreetSearch(intent.street,intent.settlement);
+    if(intent.safe&&intent.houseNumber){
+      const local=localBuildingSearch(intent.street,intent.settlement,intent.houseNumber,true);
+      suggestions=!local.ambiguous&&!local.cityAmbiguous?local.suggestions:[];
+      if(!suggestions.length)suggestions=[manualHouseSuggestion(intent,q)];
+    }
+    return json(req,{suggestions,provider:"OpenStreetMap / local address index",quoteProvider:"Own OSRM test",addressSearchRadiusKm:ADDRESS_SEARCH_RADIUS_KM,providerDegraded:false});
+  }
   if(intent.safe&&!intent.houseNumber){
     const streets=localStreetSearch(intent.street,intent.settlement);
     if(streets.length)return json(req,{suggestions:streets,provider:"OpenStreetMap / local street index",quoteProvider:"OSRM",addressSearchRadiusKm:ADDRESS_SEARCH_RADIUS_KM,providerDegraded:false});
