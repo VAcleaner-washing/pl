@@ -156,7 +156,7 @@ function dashboardExpenseAction(view,root){
 }
 const financeReportGroups=[
   ['Витрати', [['Журнал витрат','ledger'],['Структура операційних витрат','expense']]],
-  ['Техніка й доставка',[['Окупність техніки','payback'],['Доставка по факту','truck']]],
+  ['Техніка й доставка',[['Окупність техніки','payback'],['Економіка доставки','truck']]],
   ['', [['Як читається результат','info']]],
  ];
 const analyticsReportGroups=[

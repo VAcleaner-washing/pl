@@ -31,7 +31,12 @@ def main():
     return fallback(r)
    smoke.install_routes(c,base,api);page=c.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
    page.goto(base+'/dostavka/',wait_until='networkidle')
-   search=page.locator('#delivery-check-address');search.fill('Тестова 123');page.locator('#delivery-check [role=option]').first.click()
+   search=page.locator('#delivery-check-address');search.fill('Тестова 123')
+   # The calculator owns the sole listbox on this page; it may be portalled
+   # during focused mobile editing. Require one visible exact result.
+   listbox=page.locator('.vac-address-list[role="listbox"]');expect(listbox).to_have_count(1);option=listbox.locator('[role=option]');expect(option).to_have_count(1);expect(option).to_be_visible()
+   if w<600:option.tap()
+   else:option.click()
    page.locator('#delivery-check button[type=submit]').click();expect(page.locator('#delivery-check-status')).to_have_attribute('data-state','confirmed')
    expect(page.locator('#delivery-check-status')).to_contain_text('175 грн');page.locator('.delivery-book-address').click()
    page.wait_for_url(base+'/bronuvannia/');assert '?' not in page.url

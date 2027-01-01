@@ -33,7 +33,7 @@ def main():
      house='8' if re.search(r'\b8\s*$',q) else ''
      return r.fulfill(json={'suggestions':[{'label':street+' вулиця'+(', '+house if house else ' · Полтава'),'address':'Полтава, '+street+' вулиця'+(', '+house if house else ' '),'meta':'Полтава · точний будинок' if house else 'Вулиця · додайте номер будинку','street':street+' вулиця','houseNumber':house,'settlement':'Полтава','lat':49.5 if house else None,'lon':34.5 if house else None,'provider':'osm_local_index' if house else 'osm_local_street_index'}]},headers=headers)
     if 'vacleaner-booking-v5' in req.url:
-     if action=='delivery_quote':return r.fulfill(json={'deliveryQuote':{'routeKm':6.4,'amount':350,'zone':'yellow'}},headers=headers)
+     if action=='delivery_quote':return r.fulfill(json={'deliveryQuote':{'routeKm':6.4,'amount':350,'zone':'yellow','quoteRequired':False}},headers=headers)
      if action=='availability':
       code=payload.get('promoCode','');amount=720 if args.contacts_promo and code=='TEST10' else 800;promo=({'valid':True,'applied':True,'code':'TEST10'} if code=='TEST10' else {'valid':False,'applied':False,'code':code} if code=='INVALID' else None) if args.contacts_promo else None;delivery=payload.get('fulfillment')=='delivery';ready=payload.get('deliveryAddressVerified') and payload.get('deliveryRouteKm')==6.4
       if delivery and ready and phase[0]=='hold':held.append(r);return

@@ -190,7 +190,11 @@ def main():
             address = page.locator('#delivery-check-address')
             expect(page.locator('#delivery-check-locality')).to_have_count(0)
             address.fill('Небесної Сотні 81')
-            options = page.locator('#delivery-check [role=option]')
+            # This public calculator page owns exactly one autocomplete listbox,
+            # which can be portalled while the mobile address field is focused.
+            listbox=page.locator('.vac-address-list[role="listbox"]')
+            expect(listbox).to_have_count(1)
+            options=listbox.locator('[role=option]')
             expect(options).to_have_count(1)
             before = len(delivery_requests)
             address.press('Enter')
@@ -203,7 +207,10 @@ def main():
             address.focus()
             expect(options).to_have_count(1)
             assert len(delivery_requests) == before
-            page.locator('#delivery-check [role=option]').first.click()
+            expect(options).to_have_count(1)
+            expect(options).to_be_visible()
+            if width<=440:options.tap()
+            else:options.click()
             expect(address).to_have_value('Полтава, Небесної Сотні, 81')
             assert page.evaluate('window.__VAC_DELIVERY_CALCULATOR_META__().address')=='Полтава, Небесної Сотні, 81'
             page.locator('#delivery-check button[type=submit]').click()
@@ -305,7 +312,10 @@ def main():
 
             address.fill('Небесної Сотні 81')
             expect(page.locator('#delivery-check-status')).to_be_empty()
-            page.locator('#delivery-check [role=option]').first.click()
+            expect(options).to_have_count(1)
+            expect(options).to_be_visible()
+            if width<=440:options.tap()
+            else:options.click()
             expect(address).to_have_value('Полтава, Небесної Сотні, 81')
             page.locator('#delivery-check button[type=submit]').click()
             expect(page.locator('#delivery-check-status')).to_contain_text('350 грн')
@@ -314,7 +324,9 @@ def main():
             address.fill('Невідома 23')
             expect(page.locator('#delivery-check-status')).to_be_empty()
             expect(page.locator('#delivery-check-status')).not_to_have_attribute('data-zone', 'yellow')
-            page.locator('#delivery-check button[type=submit]').click()
+            # Same exact-miss contract: wait for stable pointer geometry, then
+            # one actual tap/click and exactly one submit, without retrying.
+            settled_calculate()
             expect(page.locator('#delivery-check-status')).to_contain_text('Узгодимо вартість')
             assert len(delivery_requests)==count_before
             address.fill('Персп')

@@ -231,7 +231,7 @@ function restoreList(ctx){
 }
 function closeList(ctx){
   ctx.items=[];ctx.active=-1;ctx.viewportSuppressed=false;ctx.publicAnchorSide='';ctx.list.hidden=true;ctx.input.setAttribute('aria-expanded','false');ctx.list.innerHTML='';restoreList(ctx);
-  ctx.list.classList.remove('vac-address-list-public-anchor','vac-address-list-public-below');ctx.wrap.classList.remove('vac-address-wrap-public-open');ctx.list.style.removeProperty('--vac-address-height');
+  ctx.list.classList.remove('vac-address-list-public-anchor','vac-address-list-public-below');ctx.wrap.classList.remove('vac-address-wrap-public-open');ctx.list.style.removeProperty('--vac-address-height');clearCalculatorAnchor(ctx);
 }
 function publicBookingViewport(inputRect){
   const vv=window.visualViewport,height=vv?.height||innerHeight;
@@ -269,19 +269,75 @@ function positionPublicBookingList(ctx){
   const maxHeight=Math.round(Math.max(Math.min(wanted,side==='above'?above:below),Math.min(wanted,60)));
   const value=maxHeight+'px';if(ctx.list.style.getPropertyValue('--vac-address-height')!==value)ctx.list.style.setProperty('--vac-address-height',value);
 }
+// The public calculator in an embedded mobile WebView can report a stale
+// offsetTop while its focused field remains visibly panned into the screen.
+// Keep real offscreen fields suppressed; only use the local fallback when
+// the canonical calculator field is still directly hit-testable in the DOM.
+function isPublicMobileCalculator(ctx){
+  return ctx.mode==='calculator'&&!ctx.adminCalculator&&phoneBooking()&&Boolean(ctx.input.closest('.delivery-quote-card'));
+}
+function clearCalculatorAnchor(ctx){
+  ctx.list.classList.remove('vac-address-list-calculator-anchor');
+  ctx.wrap.classList.remove('vac-address-wrap-calculator-open');
+  ctx.list.style.removeProperty('--vac-calculator-address-height');
+  ctx.list.style.removeProperty('--vac-calculator-address-gap');
+}
+function calculatorFieldHit(ctx,r){
+  if(document.activeElement!==ctx.input||!r.width||!r.height||r.bottom<=0||r.top>=innerHeight||r.right<=0||r.left>=innerWidth)return false;
+  const x=Math.max(1,Math.min(innerWidth-1,r.left+r.width/2));
+  const y=Math.max(1,Math.min(innerHeight-1,r.top+r.height/2));
+  return ctx.input.contains(document.elementFromPoint(x,y));
+}
+function positionCalculatorAnchor(ctx,r,top,bottom,left,right){
+  // Coherent viewport bounds can be a little late during native keyboard
+  // panning. A directly hit-testable field just below that edge may still
+  // expose a full option ABOVE it, inside the reported visual viewport.
+  // Never mistake a distant layout hit behind the keyboard for visibility,
+  // invent space in a tiny viewport, or scroll/focus the user to recover.
+  const margin=6,maxEdgeDrift=28;
+  if(!calculatorFieldHit(ctx,r)||right<=left||r.right<=left+margin||r.left>=right-margin||r.bottom<=top||r.top>bottom+maxEdgeDrift)return false;
+  const desiredBottom=Math.min(r.top-margin,bottom-margin),available=desiredBottom-top-margin;
+  if(available<58)return false; // full 44px row + list padding/border
+  restoreList(ctx);if(ctx.list.parentElement!==ctx.wrap)ctx.wrap.appendChild(ctx.list);
+  ctx.viewportSuppressed=false;ctx.list.hidden=false;ctx.input.setAttribute('aria-expanded','true');
+  ctx.wrap.classList.add('vac-address-wrap-calculator-open');ctx.list.classList.add('vac-address-list-calculator-anchor');
+  const wanted=Math.max(60,Math.min(216,ctx.list.scrollHeight+2));
+  ctx.list.style.setProperty('--vac-calculator-address-height',Math.min(wanted,available)+'px');
+  ctx.list.style.setProperty('--vac-calculator-address-gap',(r.top-desiredBottom)+'px');
+  const bounds=ctx.list.getBoundingClientRect(),option=ctx.list.querySelector('[role="option"]'),row=option?.getBoundingClientRect();
+  if(!row||bounds.top<top-margin||bounds.bottom>bottom||bounds.left<left||bounds.right>right||row.height<44||row.width<44||row.top<top||row.bottom>bottom||row.left<left||row.right>right||row.bottom>bounds.bottom+1||
+    !option.contains(document.elementFromPoint(row.left+row.width/2,row.top+22))){
+    clearCalculatorAnchor(ctx);return false;
+  }
+  return true;
+}
 function positionList(ctx){
   if(!ctx?.list||ctx.list.hidden&&!ctx.viewportSuppressed)return;
   if(!ctx.input.isConnected){closeList(ctx);return}
   if(ctx.mode==='public'&&phoneBooking()){positionPublicBookingList(ctx);return}
   if(ctx.list.classList.contains('vac-address-list-public-anchor')){ctx.list.classList.remove('vac-address-list-public-anchor','vac-address-list-public-below');ctx.wrap.classList.remove('vac-address-wrap-public-open');ctx.list.style.removeProperty('--vac-address-height');ctx.publicAnchorSide=''}
-  if(!window.matchMedia('(max-width:900px)').matches){if(ctx.viewportSuppressed){ctx.viewportSuppressed=false;ctx.list.hidden=false;ctx.input.setAttribute('aria-expanded','true')}restoreList(ctx);return}
+  if(!window.matchMedia('(max-width:900px)').matches){clearCalculatorAnchor(ctx);if(ctx.viewportSuppressed){ctx.viewportSuppressed=false;ctx.list.hidden=false;ctx.input.setAttribute('aria-expanded','true')}restoreList(ctx);return}
   const vv=window.visualViewport,r=ctx.input.getBoundingClientRect(),margin=6;
-  const keyboard=(ctx.mode!=='admin'&&publicKeyboardOpen())||Boolean(vv&&Math.max(innerHeight,document.documentElement.clientHeight)-vv.height>100)||document.documentElement.classList.contains('keyboard-open');
+  const publicCalculator=isPublicMobileCalculator(ctx),calculatorEditing=publicCalculator&&document.activeElement===ctx.input;
+  const keyboard=(ctx.mode!=='admin'&&publicKeyboardOpen())||Boolean(vv&&Math.max(innerHeight,document.documentElement.clientHeight)-vv.height>100)||document.documentElement.classList.contains('keyboard-open')||calculatorEditing;
   // The installed iOS admin modal already follows the keyboard's viewport.
   // Keep the popup in its own positioned modal card, outside the scrolling
   // fields, rather than mixing a body-fixed popup with Safari's panned viewport.
   const card=(ctx.mode==='admin'||ctx.adminCalculator)&&keyboard?ctx.input.closest('.modal-card'):null;
-  let top=vv?.offsetTop||0,left=vv?.offsetLeft||0,bottom=top+(vv?.height||innerHeight),right=left+(vv?.width||innerWidth);
+  const visualHeight=vv?.height||innerHeight;
+  let top=vv?.offsetTop||0,left=vv?.offsetLeft||0,bottom=top+visualHeight,right=left+(vv?.width||innerWidth);
+  if(calculatorEditing&&vv){
+    const pageOrigin=Number.isFinite(vv.pageTop)?vv.pageTop-window.scrollY:null;
+    const contains=origin=>r.bottom>origin+margin&&r.top<origin+visualHeight-margin;
+    if(!contains(top)&&Number.isFinite(pageOrigin)&&calculatorFieldHit(ctx,r)){
+      // WKWebView can stale either coordinate, and sometimes report both at
+      // the old pan even though the field rect is already visual-relative.
+      // Accept only a candidate that actually contains the focused field.
+      const nearReportedTop=r.bottom<=top+margin&&top-r.bottom<=28;
+      const origin=[pageOrigin,...(nearReportedTop?[0]:[])].find(value=>value>=0&&contains(value));
+      if(origin!==undefined){top=origin;bottom=top+visualHeight}
+    }
+  }
   if(card){
     const bounds=card.getBoundingClientRect();
     top=bounds.top;left=bounds.left;bottom=bounds.bottom;right=bounds.right;
@@ -297,13 +353,15 @@ function positionList(ctx){
   // Suspend only a genuinely clipped/offscreen anchor, retain the suggestions
   // and restore on the next nested scroll/viewport update.
   if((keyboard||ctx.viewportSuppressed)&&(vh<=0||vw<=0||r.bottom<=top+margin||r.top>=bottom-margin||r.right<=left+margin||r.left>=right-margin)){
-    ctx.viewportSuppressed=true;ctx.list.hidden=true;ctx.input.setAttribute('aria-expanded','false');restoreList(ctx);return;
+    if(calculatorEditing&&positionCalculatorAnchor(ctx,r,top,bottom,left,right))return;
+    clearCalculatorAnchor(ctx);ctx.viewportSuppressed=true;ctx.list.hidden=true;ctx.input.setAttribute('aria-expanded','false');restoreList(ctx);return;
   }
   if(ctx.viewportSuppressed){
     if(document.activeElement!==ctx.input){closeList(ctx);return}
     ctx.viewportSuppressed=false;ctx.list.hidden=false;ctx.input.setAttribute('aria-expanded','true');
   }
-  if(!keyboard){restoreList(ctx);return}
+  if(!keyboard){clearCalculatorAnchor(ctx);restoreList(ctx);return}
+  clearCalculatorAnchor(ctx);
   const portal=card||document.body;
   const stablePublic=ctx.mode==='public'&&!ctx.adminCalculator;
   const changePx=(prop,value)=>{if(Math.abs((parseFloat(ctx.list.style[prop])||0)-value)>.5||!ctx.list.style[prop])ctx.list.style[prop]=value+'px'};
@@ -329,6 +387,7 @@ function positionList(ctx){
   const placeAbove=above>=wanted||above>=Math.min(50,wanted)&&below<wanted&&above>=below;
   const available=placeAbove?above:below;
   if(available<Math.min(44,wanted)){
+    if(calculatorEditing&&positionCalculatorAnchor(ctx,r,top,bottom,left,right))return;
     ctx.viewportSuppressed=true;ctx.list.hidden=true;ctx.input.setAttribute('aria-expanded','false');restoreList(ctx);return;
   }
   const height=Math.min(wanted,available);

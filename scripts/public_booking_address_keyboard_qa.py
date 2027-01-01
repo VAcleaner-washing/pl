@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 def exercise(browser,p,base,engine,width,args):
  c=browser.new_context(**{**{k:v for k,v in p.devices['iPhone 13'].items() if k!='default_browser_type'},'viewport':{'width':width,'height':874},'device_scale_factor':1,'service_workers':'block'})
- config=json.loads((ROOT/'config/vacleaner.json').read_text());fallback=smoke.make_api_handler(config);forbidden=[];quote_calls=[]
+ config=json.loads((ROOT/'config/vacleaner.json').read_text());fallback=smoke.make_api_handler(config);forbidden=[];quote_calls=[];quote_contract={'explicit':True}
  def api(r):
   req=r.request;headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS'}
   if req.method=='OPTIONS':return r.fulfill(status=204,headers=headers)
@@ -25,7 +25,9 @@ def exercise(browser,p,base,engine,width,args):
    return r.fulfill(json={'suggestions':[{'label':'вулиця Соборності'+(', '+number if number else ' · Полтава'),'address':'Полтава, вулиця Соборності'+(', '+number if number else ' '),'meta':'Полтава · точний будинок' if number else 'Вулиця · додайте номер будинку','street':'вулиця Соборності','houseNumber':number,'settlement':'Полтава','lat':49.5 if number else None,'lon':34.5 if number else None,'provider':'osm_local_index' if number else 'osm_local_street_index'}]},headers=headers)
   if 'vacleaner-booking-v5' in req.url and action=='delivery_quote':
    quote_calls.append(payload.copy())
-   return r.fulfill(json={'deliveryQuote':{'routeKm':5.5,'amount':300,'zone':'green'}},headers=headers)
+   quote={'routeKm':5.5,'amount':300,'zone':'lime'}
+   if quote_contract['explicit']:quote['quoteRequired']=False
+   return r.fulfill(json={'deliveryQuote':quote},headers=headers)
   if 'vacleaner-booking-v5' in req.url and action in ('availability','loyalty_lookup'):return fallback(r)
   if 'vacleaner-settings' in req.url:return fallback(r)
   forbidden.append((req.url,action));return r.abort()
@@ -74,6 +76,20 @@ def exercise(browser,p,base,engine,width,args):
    assert page.locator('.booking-mobile-summary').evaluate('el=>getComputedStyle(el).position')=='static'
    cta.scroll_into_view_if_needed()
   assert cta.evaluate('el=>{const r=el.getBoundingClientRect();return r.height>=44&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}')
+ # A nonzero amount and road distance without explicit quoteRequired:false
+ # are not an authoritative delivery quote. Exercise the same real keyboard
+ # selection, including invalidation of the previous confirmed route.
+ quote_contract['explicit']=False
+ a.focus();pan();a.fill('');a.fill('Соборності 1');expect(o).to_contain_text(', 1');o.tap()
+ expect(a).to_have_value('Полтава, вулиця Соборності, 1')
+ expect(page.locator('.vac-address-status')).to_contain_text('Узгодимо вартість доставки до передоплати.')
+ assert len(quote_calls)==2 and quote_calls[-1]['deliveryAddress']=='Полтава, вулиця Соборності, 1'
+ page.wait_for_function("()=>!window.__VAC_DELIVERY_META__().pending")
+ assert page.evaluate("()=>{const m=window.__VAC_DELIVERY_META__();return m.routeKm===null&&m.distanceSource!=='road'&&!m.pending}")
+ assert a.evaluate("el=>!el.dataset.vacAddressRouteKm")
+ print('PASS',engine,width,'missing quoteRequired rejects route confirmation even with amount/km',flush=True)
+ page.evaluate("resizeKeyboard(0,0,'resize')");expect(page.locator('.booking-mobile-summary')).to_be_visible()
+ quote_contract['explicit']=True
  a.focus();pan();a.fill('Соборності 45');expect(o).to_contain_text('45');expect(o).to_contain_text('менеджер перевірить');o.tap();expect(a).to_have_value('Соборності 45');expect(page.locator('.vac-address-status')).to_contain_text('Адресу прийнято вручну');assert a.evaluate("el=>el.dataset.vacAddressSelected!=='1'");a.focus();a.fill('Полтава, вулиця Соборності 45');expect(page.locator('.vac-address-status')).to_contain_text('Пошук адрес тимчасово недоступний');expect(o).not_to_be_visible();page.evaluate("resizeKeyboard(0,0,'resize')");d=page.locator('[data-vac-address-detail]');d.fill('Тест');page.evaluate("resizeKeyboard(437,35,'resize')");expect(page.locator('.booking-mobile-summary')).to_be_hidden();page.evaluate("resizeKeyboard(0,0,'resize')");expect(page.locator('.booking-mobile-summary')).to_be_hidden();d.blur();page.evaluate("resizeKeyboard(0,0,'resize')");expect(page.locator('.booking-mobile-summary')).to_be_visible();expect(a).to_have_value('Полтава, вулиця Соборності 45');assert not forbidden and not errors,(forbidden,errors);c.close();print('PASS',engine,width,'actual booking street, exact 1, ambiguous 45 manual, provider failure, keyboard summary, quote, manual detail',flush=True)
 if __name__=='__main__':
  a=argparse.ArgumentParser();a.add_argument('--browser',required=True,choices=['chromium','webkit']);a.add_argument('--root',required=True);a.add_argument('--artifacts',required=True,type=Path);a.add_argument('--source-overlay',action='store_true');args=a.parse_args();args.artifacts.mkdir(parents=True,exist_ok=True)

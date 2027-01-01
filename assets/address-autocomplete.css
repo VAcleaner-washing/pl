@@ -70,3 +70,12 @@
 
 /* ASTRA: instruction text on the public cream delivery calculator. */
 #delivery-check .vac-address-status.hint>span{color:#79501e}
+
+
+/* Mobile public calculator fallback for stale native WebView viewport geometry.
+   Keep suggestions attached to the visible field rather than a hidden portal. */
+@media(max-width:620px){
+  #delivery-check .vac-address-wrap-calculator-open{z-index:1200}
+  #delivery-check .vac-address-list.vac-address-list-calculator-anchor{position:absolute;inset:auto 0 calc(100% + var(--vac-calculator-address-gap,6px));width:auto;max-height:var(--vac-calculator-address-height,216px);box-sizing:border-box;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;z-index:1201}
+  #delivery-check .vac-address-list-calculator-anchor button{min-height:44px}
+}

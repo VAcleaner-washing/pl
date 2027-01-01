@@ -1,16 +1,16 @@
 {
   "version": "4.3.139",
   "build": 4439,
-  "reviewMode": "astra-stages2-4-integrated-provider-off-fuel-provenance",
+  "reviewMode": "astra-integrated-r3-mobile-finance-and-calculator-viewport",
   "baselineApplicationSourceCommit": "eef6924c4e6113e2a064bf3b3c4e991f63222dc1",
   "baselineApplicationSourceTree": "729e9e34e7255d08de1494f656c791f7ff014ad0",
-  "candidateApplicationCommit": "3f42b9c446232e8a8b5fdec0eb4087b2e65be681",
-  "candidateApplicationTree": "69c77c4132d8d182d1ba39b7cb42b999a84927b7",
-  "candidateSourceTreeSha256": "4d844ace7e4ff3f65e1af37fa21c0bd7a6881e7ae2e4fd114a5f3ccea478eebe",
-  "reviewedCandidateCommit": "4c85f4d638414003937c1159161fe38023ec170f",
-  "reviewedCandidateTree": "5b9b38858233360d3e334d1be74fd70e298b5cc4",
-  "reviewedSourceTreeSha256": "4d844ace7e4ff3f65e1af37fa21c0bd7a6881e7ae2e4fd114a5f3ccea478eebe",
-  "candidatePullRequest": null,
+  "candidateApplicationCommit": "30492b229c5bdd4c64103dec80035cdde4d2d895",
+  "candidateApplicationTree": "b1e15d0e5bbfc609916af6ca7d98e6b3c1a99300",
+  "candidateSourceTreeSha256": "c7cfac8eee582324f132acfc10a926cbb520851dc2779c2fc87fa8ba7e3b0550",
+  "reviewedCandidateCommit": "30492b229c5bdd4c64103dec80035cdde4d2d895",
+  "reviewedCandidateTree": "b1e15d0e5bbfc609916af6ca7d98e6b3c1a99300",
+  "reviewedSourceTreeSha256": "c7cfac8eee582324f132acfc10a926cbb520851dc2779c2fc87fa8ba7e3b0550",
+  "candidatePullRequest": 185,
   "applicationFixes": [
     {
       "path": ".github/workflows/pages.yml",
@@ -78,11 +78,11 @@
     },
     {
       "path": "assets/address-autocomplete.css",
-      "sha256": "f797bcfa5170f52af44849679c163d89b6f257cefb335de02de3203ff9235e92"
+      "sha256": "4ad62c857cfb192aa1cacda744b5371469a263eb55d560614e424039c422885e"
     },
     {
       "path": "assets/address-autocomplete.js",
-      "sha256": "93afebbc86fed4d018e291f96f11b9887edc122ec4e56e6c212e39f26bc8eae7"
+      "sha256": "a800e4f394b70486b76a96e5dcf673f9eb1877a0c28b3385aff84c25ead26e7d"
     },
     {
       "path": "assets/admin-glass-test.css",
@@ -226,7 +226,7 @@
     },
     {
       "path": "docs/VAcleaner-SYSTEM-SPEC.md",
-      "sha256": "e988e53b88d9edefe5bc2258cac7cd21d60f83c151baf4c8b7fe2dd2b9a0578e"
+      "sha256": "4bf900807bdec368ab9f790df611eee397256229f1d3d00621fc5063e9e73d50"
     },
     {
       "path": "dostavka/index.html",
@@ -429,8 +429,16 @@
       "sha256": "6f23762d7de9c33f4de09aa1f825f1911536798bc1e71d84de5d6c3b96e43476"
     },
     {
+      "path": "sandbox/ui.js",
+      "sha256": "618db7f34f31c855b0beeccba9c13f5a1584eb701d65ecfaeab67451be856249"
+    },
+    {
       "path": "scripts/admin_completed_receipt_qa.py",
       "sha256": "f71baf4825fdd2c5077be560e968e1889b7aa742e730152fadf9df86852ecbe6"
+    },
+    {
+      "path": "scripts/admin_release_candidate_qa.py",
+      "sha256": "db1fa8063593cfd63f7f27961ceab2de07078f3a1308d7f65e64d59ff4d5bdc8"
     },
     {
       "path": "scripts/apply-v4155-clear-advice.mjs",
@@ -454,11 +462,31 @@
     },
     {
       "path": "scripts/delivery_zones_qa.py",
-      "sha256": "7f4350839f77d51fa5f4710a616391b3d7447c4d99499743e2b835baac844a13"
+      "sha256": "03dc7c76a8aaca0e0e44e69a725afb62ac5209a9f6300772fe1e5152f5a1fa06"
     },
     {
       "path": "scripts/e2e_smoke.py",
       "sha256": "a65856c6201d450ff0e6d759b5f24af59c1ede42460e3d5609c376c8cf8132e9"
+    },
+    {
+      "path": "scripts/finance_delivery_visual_qa.py",
+      "sha256": "68f71366e2f4789e85050eb09f3232ae90af48b03052ca5074b8f166401e9e24"
+    },
+    {
+      "path": "scripts/public_address_qa.py",
+      "sha256": "22b59fd904e8e8ff7d0e015cd4b45752813c5a28a3b06899bd0ea93b9a27b79a"
+    },
+    {
+      "path": "scripts/public_address_suggestion_visual_qa.py",
+      "sha256": "0e86e6a90ea567d06226ac1c8d33911ea1eb4f96cfd44f4261bc439e686e7f6c"
+    },
+    {
+      "path": "scripts/public_booking_address_keyboard_qa.py",
+      "sha256": "fe793e5f57d3910e1b29225d40dbbd3315fbee950667bf40758747bb71ccbaa6"
+    },
+    {
+      "path": "scripts/public_booking_total_sheet_qa.py",
+      "sha256": "a32754f49fa3d4ad48860f3cdb7e877683d6626f319d4bce0482e5bee779d735"
     },
     {
       "path": "scripts/sync-static-copy.mjs",
@@ -502,7 +530,7 @@
     },
     {
       "path": "scripts/test-astra-delivery-handoff.py",
-      "sha256": "5dd2a1275d99883978325c3543ebb42daa02fd97d56a1ffc8c3039c5ce93655d"
+      "sha256": "703aa2ae4e50b0c4d4a9ad4354c847ab02d7d6efca776c3aa73db8ecf9262b5a"
     },
     {
       "path": "scripts/test-astra-delivery-owner-model.mjs",
@@ -690,11 +718,11 @@
     }
   ],
   "artifactFiles": 279,
-  "artifactTreeSha256": "798563e0807b26e272b90d745b758e584453091b179cab7da9e7306b67fe4f61",
+  "artifactTreeSha256": "17993cd7520ba19782d5a26b840329b5e6a68bd1db8ab115ff3c496d5560c528",
   "artifactTreeFormat": "sorted-relative-path-nul-file-bytes-nul",
   "reviewArchiveSha256": null,
   "artifactEvidence": {
-    "provenance": "Exact locally built 4439 normal-path production-pages artifact from confirmed main. All 99 previously reviewed integrated changed files matched the earlier approved candidate before deterministic version stamping; final independent reviewer approved this exact 4439 source digest and artifact, including targeted readiness/contracts and existing-lane CI wiring.",
+    "provenance": "Exact locally built 4439 R3 normal-path 279-file production-pages artifact, preceding independent 4439 R1 integrated review plus exact independently reviewed R2 finance grouping and strict-test fixture repairs, R3 calculator viewport geometry safeguards with current system specification, and narrowly strengthened actual-action/fixture tests. No new settings or Edge bundle change relative to previously staged runtime; no provider activation. Application runtime changes from R1 limited to sandbox/ui.js, assets/address-autocomplete.js and assets/address-autocomplete.css.",
     "priorIntegratedIndependentReview": {
       "commit": "36e48cf08322af5556cbd98a7e005eb83d339ae9",
       "tree": "5a4323da788ddb311a0dc5a4a14adb180db4a398",
@@ -704,19 +732,21 @@
       "verdict": "APPROVE",
       "codeVerdict": "APPROVE",
       "visualVerdict": "APPROVE",
-      "reviewedCandidateCommit": "4c85f4d638414003937c1159161fe38023ec170f",
-      "reviewedCandidateTree": "5b9b38858233360d3e334d1be74fd70e298b5cc4",
-      "reviewedSourceTreeSha256": "4d844ace7e4ff3f65e1af37fa21c0bd7a6881e7ae2e4fd114a5f3ccea478eebe",
-      "method": "Independent final CODE and scoped VISUAL APPROVE on exact reviewed 4439 source and normal artifact; local Chromium synthetic acceptance and targeted isolated Edge staging probes only. Exact runtime source files attested; no claim of physical iPhone, complete WebKit/new fuel form or final hosted CI acceptance. Those remain pending. This approval is for PR CI, not owner release authorization."
+      "reviewedCandidateCommit": "30492b229c5bdd4c64103dec80035cdde4d2d895",
+      "reviewedCandidateTree": "b1e15d0e5bbfc609916af6ca7d98e6b3c1a99300",
+      "reviewedSourceTreeSha256": "c7cfac8eee582324f132acfc10a926cbb520851dc2779c2fc87fa8ba7e3b0550",
+      "method": "Prior integrated 4439 R1 exact source review plus independent R2 exact 3-file patch 55b27c317926d732a489544fc502f9599d4a99e919e598f2e7e5d4dbb4d07f44 (mobile grouping actual 390/1440/440 and canonical finance independently 39/39); R3 calculator application and locator patch 6e40ed2b1da06038113e33dc7b6e4d8a51594737a9cd49b9e7027c3bf3aa75b9 (calculator JS a800e4f394b70486b76a96e5dcf673f9eb1877a0c28b3385aff84c25ead26e7d; independently 32/32 simulated viewport states plus two actual taps, layout squeeze checked); strict quote test-only patch fb231b3fc85d584e2901bd6a82166816ee6d793286a81d6d2f34b81dcff87a5f and unknown-click test-only f9c12edf742a02e632e8eb730bcccb4d6d0b9a14baf621aaa41ad338f8f8ced3 independently APPROVE preserving original evidence. Complete combined source diff from R1 ebf35bbc660549cf524aba31a38829124bdf0e443914666f59495baa1419cce6. Scoped CODE/Chromium simulated visual approval; no claim full hosted CI, physical iPhone or complete WCAG."
     },
-    "ownerAcceptance": "PENDING FOR RELEASE. Owner approved whole Astra plan including one bounded CI; 4439 final publication and current physical iPhone acceptance or explicit waiver have NOT been approved. 4438 waiver does not apply to 4439.",
-    "hostedPullRequestCheck": "PENDING — one authorized hosted PR CI may run against exact reviewed source and artifact. No result claimed.",
+    "ownerAcceptance": "PENDING FOR RELEASE. Overall plan and free staging approved. Current R3 private synthetic physical iPhone test requested. Separate owner 4439 release authority still pending.",
+    "hostedPullRequestCheck": "PENDING — one new PR CI for corrected R3 source after iPhone acceptance/explicit waiver. R1 failed; no result claimed for R3.",
     "localTests": {
       "static": "One full static attempt: 47/48 before legacy current-contract failure. Corrected exact CSS freeze/columns (23/23) and direction-aware route truth (28/28); formerly skipped CI pipeline PASS, then isolated admin-audit VM fixture corrected and targeted PASS with begin/finally balance on rejection/success. Remaining 26/26 static/build steps PASS, including backend, route OFF and Visicom mock contract. No second full run; combined resumed coverage, not a single final green suite.",
       "ciContract": "After existing Chromium 440 Operations lane wiring for new fuel settings and finance scripts, final CI contract 50/50 PASS. No extra workflow job/trigger.",
       "visual": "Exact final normal-path Chromium: 4/4 estimate widths, delayed exact old 3.3px repro now passed bounded whole-card geometry readiness; handoff 4/4; public offer/SEO/hierarchy 24/24; 390 solid-background contrast 0 failures (complex/gradient cases excluded); finance/model directions 8/8 (confirmed and expired/failed/unconfirmed, 390/1440 internal overflow []), fuel settings zone+legacy 8/8 (320/390/440/1440); completed receipt 101/101 mobile, 32/32 desktop. New fuel/finance hosted checks Chromium only; physical iPhone and WebKit-specific new fuel-form coverage not verified.",
       "build": "Canonical 276 files, normal-path 279 files. Exact config/vacleaner.json SHA-256 8cb4c8768c40b4c1a6794bf61d43017d31d8a6aa5bfe0bce76385df2a653bbdb and Stage 1 booking-v5 TS/deploy JS unchanged. No migration.",
-      "dataScope": "Only public OSM data and synthetic fixtures, no live customer data, address provider calls, paid services, production writes, or actual delivery cost assertion."
+      "dataScope": "Only public OSM data and synthetic fixtures, no live customer data, address provider calls, paid services, production writes, or actual delivery cost assertion.",
+      "r2": "Exact revised admin runtime unchanged in R3; full 1052/1052 normal Operations synthetic local Chromium/WPE WebKit matrices; finance canonical 39/39 independently three times, direction finance 8/8, no uncaught errors/real external traffic.",
+      "r3": "Exact calculator 32/32 independent canonical/preview simulated viewport states with two actual taps; both Chromium and WPE actual 390/402 focused input checks, handoff 4/4 each engine; strict missing-quote negative and confirmed controls, address V2 16/16, totals & tariff race pass; selected 440 delivery actual path plus shared 9/9 Chromium PASS. WPE selected 440 actual public/admin sequence passed but long combined shared synthetic restoration and transient scroll tests did not consistently pass; standalone shared WPE 9/9 and focused immediate submit/tap controls 6/6 PASS with exactly one submit. Do not infer full WebKit green; hosted matrix required. CI contract 50/50. No paid calls or real writes."
     },
     "ownerAcceptanceStatus": "PENDING",
     "isolatedEdgeStaging": {
@@ -725,7 +755,23 @@
       "settings": "Public request HTTP 200, v4.3.139; public response omits private fuel configuration and fuel-provenance marker. Anonymous admin scope HTTP 401.",
       "address": "Short non-customer address request HTTP 200; PUT HTTP 405. No actual admin mutation, no real route activation, no provider mode/pin activation, no 40/40 claim. Additional synthetic public street POST (Полтава, вул. Європейська) HTTP 200: provider OpenStreetMap / local street index, quoteProvider OSRM (OFF), one suggestion without house number or coordinates, providerDegraded=false; early localStreetSearch return, no external routing. Not an exact building or actual tariff quote.",
       "limits": "Limited staging transport/contract smoke only. Does not establish authenticated production admin reads/writes, live route accuracy, coverage, actual fleet economics, complete cold-start/latency/quota measurements, WebKit or physical iPhone. Own-cache remains OFF; Visicom mock only."
-    }
+    },
+    "prior4439R1Review": {
+      "verdict": "APPROVE",
+      "codeVerdict": "APPROVE",
+      "visualVerdict": "APPROVE",
+      "reviewedCandidateCommit": "4c85f4d638414003937c1159161fe38023ec170f",
+      "reviewedCandidateTree": "5b9b38858233360d3e334d1be74fd70e298b5cc4",
+      "reviewedSourceTreeSha256": "4d844ace7e4ff3f65e1af37fa21c0bd7a6881e7ae2e4fd114a5f3ccea478eebe",
+      "method": "Independent final CODE and scoped VISUAL APPROVE on exact reviewed 4439 source and normal artifact; local Chromium synthetic acceptance and targeted isolated Edge staging probes only. Exact runtime source files attested; no claim of physical iPhone, complete WebKit/new fuel form or final hosted CI acceptance. Those remain pending. This approval is for PR CI, not owner release authorization."
+    },
+    "r1HostedPullRequestEvidence": {
+      "head": "e1fae42ecfc44c20f6ae7183c591e3609128be93",
+      "runId": 53176637237,
+      "conclusion": "FAILURE",
+      "observed": "Static and desktop Operations both engines PASS. Two 440 mobile Operations failures were real incorrect grouping. Chromium canonical finance visual expected model despite missing persisted legs/fuel confirmation; fixture and selector repaired. WebKit retry fail-closed injection SUCCESS; full WebKit gate cancelled via fail-fast following sibling canonical failure."
+    },
+    "r3PhysicalFeedback": "R2 owner-private preview on physical iPhone showed non-empty result hint but no visible suggestions with keyboard open. Reproduced in exact app and synthetic preview on contradictory offsetTop vs pageTop-scrollY; independently reviewed calculator-only geometry fix includes far-above/below/horizontally outside suppression, constrained near-edge anchoring and no scroll/focus jump. R3 preview published privately, synthetic data/no writes; current physical test pending."
   },
   "releaseGatePolicy": "HOLD FOR RELEASE: independent CODE/VISUAL approval binds exact reviewed source and artifact for one hosted PR CI; it does NOT constitute owner release authority. Do not merge main, deploy 4439 or enable any provider until exact hosted CI PASS, owner separately accepts the current physical iPhone check (or explicitly waives it) and authorizes release. The artifact verifier validates reviewer/source/artifact evidence only; a passing verifier alone does not permit merge or deploy. Pair settings Edge/client; address Edge route experiment remains OFF. Limited unique-name staging probes passed, but actual production source/readback and scope-specific compatibility must be confirmed during authorized rollout. No route mode/pin activation, no Visicom integration, no production data writes.",
   "holds": [
@@ -736,6 +782,6 @@
   ],
   "privateLabOrR4OriginInstallation": "prohibited",
   "preservedProductDecision": "Two-finger pinch zoom remains blocked as explicitly required by owner.",
-  "reviewEvidence": "RELEASE HOLD. Exact independent CODE / scoped local Chromium VISUAL APPROVE and limited isolated staging probes PASS. Final hosted PR CI, physical iPhone or explicit current waiver, and separate owner release acceptance PENDING. No current merge or deployment authorization.",
+  "reviewEvidence": "RELEASE HOLD. Prior exact review plus independently approved R2/R3 deltas and scoped visual evidence; owner R3 iPhone acceptance (or explicit waiver), corrected hosted CI, and separate release acceptance pending. No full WebKit certification at this stage.",
   "releaseStatus": "HOLD"
 }
