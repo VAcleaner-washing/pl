@@ -376,6 +376,21 @@ const loyaltyFor = (completed)=>completed >= 6 ? {
         level: "Start",
         percent: 0
     };
+const publicPromo = (promo, applied)=>promo ? {
+        valid: promo.valid,
+        code: promo.code,
+        kind: promo.kind,
+        campaignType: promo.campaignType,
+        campaignName: promo.campaignName,
+        discountType: promo.discountType,
+        discountValue: promo.discountValue,
+        reason: promo.reason,
+        applied
+    } : null;
+const publicLoyalty = (loyalty)=>({
+        level: loyalty.level,
+        percent: loyalty.percent
+    });
 const normalizePromoCode = (value)=>cleanText(value, 32).toUpperCase().replace(/[^A-Z0-9_-]/g, "");
 const GIFT_SCENTS = {
     signature_relax: "Signature Relax",
@@ -785,10 +800,7 @@ Deno.serve(async (req)=>{
         }
         const loyalty = loyaltyFor(completed);
         if (body.action === "loyalty_lookup") return json({
-            loyalty: {
-                ...loyalty,
-                completedOrders: completed
-            }
+            loyalty: publicLoyalty(loyalty)
         });
         const productCode = cleanText(body.productCode, 40), product = catalog.products?.[productCode];
         if (!product || !Object.hasOwn(defaults.products, productCode) || productCode === "puzzi_jimmy_abir" || product.adminOnly === true || productCode === "puzzi_sc2_abir" && map.catalog?.products?.puzzi_sc2_abir?.adminOnly !== false) return json({
@@ -897,18 +909,13 @@ Deno.serve(async (req)=>{
             referralRewardDiscountAmount: referralRewardDiscount,
             discountAmount: discount,
             discountSource,
-            promo: promo ? {
-                ...promo,
-                applied: promoApplied
-            } : null,
+            promo: publicPromo(promo, promoApplied),
             referralReward: referralRewardDiscount && referralReward ? {
-                id: referralReward.id,
                 amount: referralRewardDiscount,
-                expiresAt: referralReward.expires_at,
                 applied: true
             } : null,
             depositAmount: securityDeposit,
-            loyalty,
+            loyalty: publicLoyalty(loyalty),
             hasPuzzi,
             storyGiftEligible,
             homeResetGiftIncluded: productCode === "elite",
@@ -928,7 +935,7 @@ Deno.serve(async (req)=>{
         }, 400);
         if (body.promoCode && !promo?.valid) return await committedPublicRequest(db, clientRequestId, phone) ?? json({
             error: "invalid_promo",
-            promo: promo || {
+            promo: publicPromo(promo) || {
                 valid: false,
                 reason: "invalid_code"
             },
@@ -1200,19 +1207,19 @@ Deno.serve(async (req)=>{
                 "referral_already_used"
             ].includes(message)) return json({
                 error: message,
-                promo: {
+                promo: publicPromo({
                     ...promo,
                     valid: false,
                     reason: "referral_already_used"
-                }
+                })
             }, 409);
             if (message === "promo_unavailable") return json({
                 error: message,
-                promo: {
+                promo: publicPromo({
                     ...promo,
                     valid: false,
                     reason: "used_or_expired"
-                }
+                })
             }, 409);
             throw error || new Error("insert_failed");
         }
@@ -1233,10 +1240,7 @@ Deno.serve(async (req)=>{
             bookingCode,
             status: "pending",
             estimate,
-            loyalty: {
-                ...loyalty,
-                completedOrders: completed
-            },
+            loyalty: publicLoyalty(loyalty),
             promo: estimate.promo,
             telegramText: `Вітаю! Створив(ла) заявку ${bookingCode} на ${product.label}. Прошу підтвердити дату.`
         }, 201);

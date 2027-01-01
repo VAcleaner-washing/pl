@@ -645,17 +645,12 @@ async function checkLoyalty(input){
     }else{
       applySmsPromoCode('',phone);
       if(loyalty.percent>0){
-      const completed=Math.max(0,Number(loyalty.completedOrders)||0);
-      const isVip=Number(loyalty.percent)>=10||String(loyalty.level||'').toLowerCase()==='vip';
-      const nextTarget=isVip?null:completed<3?3:6;
-      const remaining=nextTarget?Math.max(0,nextTarget-completed):0;
-      box.className='public-loyalty-status active';
-      box.innerHTML=`<small>Ваш рівень лояльності</small><strong>${loyalty.level} · −${loyalty.percent}% на оренду техніки</strong><span><b>${completed} завершених оренд</b> · знижка застосована автоматично.</span>${isVip?'<em>Максимальний рівень VAcleaner</em>':`<em>До VIP залишилось ${remaining} ${remaining===1?'оренда':'оренди'}</em>`}`;
-    }else{
-      const completed=Math.max(0,Number(loyalty.completedOrders)||0);
-      const remaining=Math.max(0,3-completed);
-      box.className='public-loyalty-status neutral';
-      box.innerHTML=`<small>Ваш рівень лояльності</small><strong>Start · ${completed} завершених оренд</strong><span>До знижки −5% залишилось <b>${remaining} ${remaining===1?'оренда':'оренди'}</b>.</span><em>Далі: VIP · −10% після 6 оренд</em>`;
+        const isVip=Number(loyalty.percent)>=10||String(loyalty.level||'').toLowerCase()==='vip';
+        box.className='public-loyalty-status active';
+        box.innerHTML=`<small>Ваш рівень лояльності</small><strong>${isVip?'VIP':'Regular'} · −${isVip?10:5}% на оренду техніки</strong><span>Знижка враховується автоматично.</span>${isVip?'<em>Максимальний рівень VAcleaner</em>':'<em>VIP · −10% після 6 завершених оренд</em>'}`;
+      }else{
+        box.className='public-loyalty-status neutral';
+        box.innerHTML='<small>Ваш рівень лояльності</small><strong>Start</strong><span>Знижка −5% після 3 завершених оренд.</span><em>VIP · −10% після 6 завершених оренд</em>';
       }
     }
   }catch{
@@ -710,7 +705,7 @@ function renderLoyaltyHint(){
   if(!heading||heading.parentElement.querySelector('.vx-loyalty-hint'))return;
   const hint=document.createElement('p');
   hint.className='vx-loyalty-hint';
-  hint.innerHTML='<b>Вже орендували у VAcleaner?</b> Введіть той самий номер — покажемо кількість завершених оренд, ваш рівень і застосуємо знижку автоматично.';
+  hint.innerHTML='<b>Вже орендували у VAcleaner?</b> Введіть той самий номер — покажемо ваш рівень лояльності та врахуємо знижку автоматично.';
   heading.insertAdjacentElement('afterend',hint);
 }
 function bindLoyalty(){
