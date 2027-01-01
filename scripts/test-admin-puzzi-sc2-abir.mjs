@@ -277,7 +277,7 @@ for (const ext of ['ts','deploy.js']) {
   let session,mode,events=[],saved=[],messages=[],fields={},modalCount=0,form;
   const localStorage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)};
   const response=(status,value)=>new Response(JSON.stringify(value),{status});
-  const sandbox={CORE:core,DEFAULT_CATALOG:catalog,testDeliveryPolicy:null,Event,document:{dispatchEvent:()=>{}},KEY:'fixture-only',SETTINGS_API:'https://example.invalid/settings',localStorage,structuredClone,
+  const sandbox={CORE:core,DEFAULT_CATALOG:catalog,testDeliveryPolicy:null,Event,document:{dispatchEvent:()=>{}},deliveryFuelReadGeneration:0,clearDeliveryFuelEvidence(){},acceptDeliveryFuelEvidence(){},beginDeliveryFuelWrite:()=>()=>{},KEY:'fixture-only',SETTINGS_API:'https://example.invalid/settings',localStorage,structuredClone,
     getSession:()=>session,sessionEnded:()=>new Error('session ended'),refresh:async()=>{events.push('refresh');if(mode==='refresh-fail')throw Error('refresh failed');session={access_token:'fresh'};return session},
     saveSlots:()=>events.push('slots'),saveDepositRulesLocal:()=>events.push('deposit'),saveDeliveryPricingLocal:()=>events.push('delivery'),saveEquipmentBaselinesLocal:()=>events.push('baselines'),
     fetch:async(url,opt)=>{events.push([url,opt.headers?.Authorization]);if(opt.method==='POST'){saved.push(JSON.parse(opt.body));return response(200,{catalog:JSON.parse(opt.body).catalog})}

@@ -90,6 +90,22 @@ function normEquipmentBaselines(v: any) {
   }
   return out;
 }
+function hasConfirmedDeliveryFuel(fuel: any) {
+  const valid = (n: unknown) => typeof n === "number" && Number.isFinite(n) && n > 0 && n <= 1000;
+  if (!fuel || ![fuel.petrolPerL, fuel.lpgPerL, fuel.consumptionL100].every(valid) ||
+      fuel.tripMultiplier !== 4 || !Array.isArray(fuel.cityCars) || fuel.cityCars.length !== 2) return false;
+  return [["vadym", "petrol"], ["anna", "lpg"]].every(([id, type]) =>
+    fuel.cityCars.filter((car: any) => car?.id === id && car.fuelType === type && valid(car.consumptionL100)).length === 1);
+}
+
+function sameConfirmedDeliveryFuel(a: any, b: any) {
+  return hasConfirmedDeliveryFuel(a) && hasConfirmedDeliveryFuel(b) &&
+    a.petrolPerL === b.petrolPerL && a.lpgPerL === b.lpgPerL &&
+    a.consumptionL100 === b.consumptionL100 && a.tripMultiplier === b.tripMultiplier &&
+    a.cityCars.every((car: any) => b.cityCars.some((prior: any) =>
+      car.id === prior.id && car.fuelType === prior.fuelType && car.consumptionL100 === prior.consumptionL100));
+}
+
 function normDeliveryPricing(v: unknown) {
   const source: any = v && typeof v === "object" ? v : { local: v };
   const local = num(source?.local ?? source?.amount ?? source);
@@ -175,7 +191,7 @@ Deno.serve(async (req) => {
       } : {}),
       slots: normSlots(map.booking_slots) ?? defaultSlots,
       catalog: catalog ?? normCatalog(null),
-      ...(requireAdmin ? { settingsScope: "admin" } : {}),
+      ...(requireAdmin ? { settingsScope: "admin", deliveryFuelConfirmed: !!configuredDelivery && hasConfirmedDeliveryFuel(map.delivery_fee?.fuel) } : {}),
       depositRules: normDepositRules(map.deposit_rules) ?? defaultDepositRules,
       deliveryPricing: includeAdmin ? normalizedDelivery : {
         local: normalizedDelivery.local, zones: normalizedDelivery.zones,
@@ -233,13 +249,17 @@ Deno.serve(async (req) => {
       return json({ error: "settings_read_failed" }, 503);
     const operations = body.deliveryOperations;
     if (operations !== undefined && (!operations || typeof operations !== "object" ||
-        Object.keys(operations).some(key => key !== "fuel") || !operations.fuel))
+        Object.keys(operations).some(key => !["fuel","fuelConfirmed"].includes(key)) || !operations.fuel))
       return json({ error: "invalid_delivery_operations" }, 400);
-    const merged = { ...previous.value, deliveryZonesV2: policy, ...(operations ? { fuel: operations.fuel } : {}) };
+    const explicitFuel = operations?.fuelConfirmed === true;
+    if (operations && !explicitFuel && !sameConfirmedDeliveryFuel(operations.fuel, previous.value.fuel))
+      return json({ error: "delivery_fuel_confirmation_required" }, 409);
+    if (explicitFuel && !hasConfirmedDeliveryFuel(operations.fuel)) return json({ error: "invalid_delivery_operations" }, 400);
+    const merged = { ...previous.value, deliveryZonesV2: policy, ...(explicitFuel ? { fuel: operations.fuel } : {}) };
     const normalized = normDeliveryPricing(merged);
     if (!normalized) return json({ error: "invalid_delivery_fee" }, 400);
     const { data: saved, error: writeError } = await db.from("vacleaner_settings")
-      .update({ value: { ...merged, fuel: normalized.fuel }, updated_at: new Date().toISOString() })
+      .update({ value: { ...merged, ...(explicitFuel ? { fuel: normalized.fuel } : {}) }, updated_at: new Date().toISOString() })
       .eq("key", "delivery_fee").eq("updated_at", previous.updated_at)
       .eq("value", JSON.stringify(previous.value)).select("value").maybeSingle();
     if (writeError) return json({ error: "save_failed" }, 500);
@@ -257,9 +277,18 @@ Deno.serve(async (req) => {
     const change = supplied && typeof supplied === "object" ? supplied : { local: supplied };
     if (change.deliveryZonesV2 !== undefined || body.deliveryOperations !== undefined)
       return json({ error: "invalid_delivery_policy" }, 400);
-    const deliveryPricing = normDeliveryPricing({ ...prior, ...change,
+    const suppliedFuel = Object.hasOwn(change, "fuel"), explicitFuel = change.fuelConfirmed === true;
+    if (suppliedFuel && !explicitFuel && !sameConfirmedDeliveryFuel(change.fuel, prior.fuel))
+      return json({ error: "delivery_fuel_confirmation_required" }, 409);
+    if (explicitFuel && (!suppliedFuel || !hasConfirmedDeliveryFuel(change.fuel))) return json({ error: "invalid_delivery_fee" }, 400);
+    const tariffChange = { ...change };
+    delete tariffChange.fuelConfirmed;
+    if (!explicitFuel) delete tariffChange.fuel;
+    const deliveryPricing = normDeliveryPricing({ ...prior, ...tariffChange,
       ...(prior.deliveryZonesV2 !== undefined ? { deliveryZonesV2: prior.deliveryZonesV2 } : {}) });
     if (!deliveryPricing) return json({ error: "invalid_delivery_fee" }, 400);
+    const persistedPricing: any = { ...deliveryPricing };
+    if (!explicitFuel) { if (Object.hasOwn(prior, "fuel")) persistedPricing.fuel = prior.fuel; else delete persistedPricing.fuel; }
     if (prior.deliveryZonesV2 !== undefined) {
       // Rollback keeps the v2 policy; legacy updates cannot reset it. CAS avoids
       // losing concurrent edits to the same record.
@@ -268,14 +297,14 @@ Deno.serve(async (req) => {
       if (deliveryPricing.originLabel !== normDeliveryPricing(prior)?.originLabel)
         return json({ error: "delivery_origin_requires_verified_coordinates" }, 409);
       const { data: saved, error: writeError } = await db.from("vacleaner_settings")
-        .update({ value: { ...prior, ...deliveryPricing }, updated_at: new Date().toISOString() })
+        .update({ value: { ...prior, ...persistedPricing }, updated_at: new Date().toISOString() })
         .eq("key", "delivery_fee").eq("updated_at", current.updated_at)
         .eq("value", JSON.stringify(current.value)).select("value").maybeSingle();
       if (writeError) return json({ error: "save_failed" }, 500);
       if (!saved) return json({ error: "delivery_settings_conflict" }, 409);
       return json({ deliveryPricing: normDeliveryPricing(saved.value), deliveryFee: deliveryPricing.local });
     }
-    rows.push({ key: "delivery_fee", value: deliveryPricing, updated_at: new Date().toISOString() });
+    rows.push({ key: "delivery_fee", value: persistedPricing, updated_at: new Date().toISOString() });
     response.deliveryPricing = deliveryPricing;
     response.deliveryFee = deliveryPricing.local;
   }

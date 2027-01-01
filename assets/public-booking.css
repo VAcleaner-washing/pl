@@ -266,7 +266,7 @@
 .booking-conditions-steps article strong{font-size:12px;line-height:1.25;color:#171717}
 .booking-conditions-steps article small{font-size:10px;line-height:1.4;color:#776f65}
 .booking-conditions-more{margin-top:9px;border-top:1px solid rgba(143,118,79,.16);padding-top:8px}
-.booking-conditions-more summary{width:max-content;max-width:100%;cursor:pointer;color:#8d672d;font-size:11px;font-weight:700;list-style:none}
+.booking-conditions-more summary{width:max-content;max-width:100%;cursor:pointer;color:#704b21;font-size:11px;font-weight:700;list-style:none}
 .booking-conditions-more summary::-webkit-details-marker{display:none}
 .booking-conditions-more summary:after{content:" +";font-weight:700}
 .booking-conditions-more[open] summary:after{content:" −"}

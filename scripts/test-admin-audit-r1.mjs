@@ -14,18 +14,24 @@ function source(name){
 function context(values,names){const c=vm.createContext(values);for(const name of names)vm.runInContext(source(name),c);return c}
 
 const stored={delivery:{local:250},equipment:{puzzi:{qty:2,unitCost:26000}}};
-let serverOk=false;
+let serverOk=false,activeFuelWrites=0,startedFuelWrites=0,finishedFuelWrites=0;
 const settings=context({getDeliveryPricing:()=>stored.delivery,getEquipmentBaselines:()=>stored.equipment,
   normalizeDeliveryPricingLocal:v=>v,normalizeEquipmentBaselines:v=>v,
   saveDeliveryPricingLocal:v=>(stored.delivery=v),saveEquipmentBaselinesLocal:v=>(stored.equipment=v),
   getSession:()=>({access_token:'fixture'}),SETTINGS_API:'fixture',KEY:'fixture',
+  // This isolated save-contract VM does not load the whole admin module.
+  // The actual fuel-write provenance implementation has its own concurrency
+  // suite; here verify the save calls its begin/finally contract both ways.
+  beginDeliveryFuelWrite:()=>{startedFuelWrites++;activeFuelWrites++;return()=>{finishedFuelWrites++;activeFuelWrites--}},
   settingsSaveErrorMessage:s=>s,adminFetch:async()=>({ok:serverOk,json:async()=>serverOk?{deliveryPricing:{local:350},equipmentBaselines:{puzzi:{qty:2,unitCost:27000}}}:{error:'server_failure'}})},
   ['saveGlobalDeliveryPricing','saveGlobalEquipmentBaselines']);
 await assert.rejects(settings.saveGlobalDeliveryPricing({local:999}),/server_failure/);
 await assert.rejects(settings.saveGlobalEquipmentBaselines({puzzi:{qty:2,unitCost:99999}}),/server_failure/);
 assert.equal(stored.delivery.local,250);assert.equal(stored.equipment.puzzi.unitCost,26000);
+assert.equal(activeFuelWrites,0);assert.equal(startedFuelWrites,1);assert.equal(finishedFuelWrites,1);
 serverOk=true;await settings.saveGlobalDeliveryPricing({local:999});await settings.saveGlobalEquipmentBaselines({puzzi:{qty:2,unitCost:99999}});
 assert.equal(stored.delivery.local,350);assert.equal(stored.equipment.puzzi.unitCost,27000);
+assert.equal(activeFuelWrites,0);assert.equal(startedFuelWrites,2);assert.equal(finishedFuelWrites,2);
 
 const analytics=context({state:{referrals:{analytics:{messages:[{kind:'program_invite',customer_phone:'a',sent_at:'2026-11-02T12:00:00Z',channel:'instagram'}],uses:[{status:'completed',created_at:'2026-12-02T12:00:00Z',referrer_phone:'a',booking_id:'one'}],bookings:[{id:'one',total_amount:700}],customers:[],rewards:[]}}},normalizePhone:v=>v},['reportDateIso','reportDateMoment','referralTimestampInBounds','referralAnalyticsMetrics','analyticsSourceKey','analyticsSourceLabel','sourcePerformance']);
 const bounds={start:new Date('2026-11-01T00:00:00Z'),end:new Date('2026-12-01T00:00:00Z')};

@@ -448,3 +448,10 @@ main:has(.delivery-hero)>.v4-bridge{margin-top:24px;margin-bottom:36px}
   }
   main:has(.delivery-zone-guide)>.mobile-booking a{box-shadow:none}
 }
+
+/* Delivery result: both directions and explicit one-tab booking handoff. */
+#delivery-check-status .delivery-result-one,#delivery-check-status .delivery-book-address{grid-column:1 / -1}
+#delivery-check-status .delivery-result-one{font-size:13px;margin-top:4px;color:#554b3e}
+#delivery-check-status .delivery-book-address{margin-top:6px;white-space:normal;text-align:center;border-radius:12px;min-height:44px;padding:8px 12px;font-size:13px}
+.delivery-result-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.delivery-result-actions[hidden],.delivery-result-actions [hidden],.delivery-pricing-grid [hidden]{display:none!important}

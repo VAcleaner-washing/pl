@@ -282,3 +282,11 @@
   .puzzi-price>div{grid-template-columns:minmax(0,1fr)}
   .puzzi-price span{grid-column:1}
 }
+/* Contrast on the real dark product surface; retain warm gold for prices. */
+.puzzi-breadcrumb,.puzzi-price small,.puzzi-price span,.puzzi-micro,.puzzi-float small{color:#b9b6af}
+/* ASTRA: small copper labels and muted copy on light panels, light copy on dark steps. */
+.puzzi-light .eyebrow,.puzzi-terms .eyebrow,.puzzi-cleaning-process .eyebrow,
+.puzzi-zone-grid b,.puzzi-cleaning-steps span,.puzzi-term-grid small{color:#79501e}
+.puzzi-zone-grid p,.puzzi-cleaning-process .puzzi-heading>p:not(.eyebrow){color:#5f5850}
+.puzzi-steps p{color:#b9b6af}
+main .content-related-heading .eyebrow,main .content-related-grid small{color:#79501e}

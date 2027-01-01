@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 import vm from 'node:vm';
+import {syntheticRoad} from './synthetic-road.mjs';
 
 const compile=file=>stripTypeScriptTypes(fs.readFileSync(file,'utf8').replace(/^import[^\n]+\n/gm,''),{mode:'transform'});
 const actor='00000000-0000-4000-8000-000000004401',bookingId='00000000-0000-4000-8000-000000004402';
@@ -42,7 +43,7 @@ const stubFetch=async(url,opts)=>{
  const u=new URL(url);requests.push(u);assert(opts.signal);
  if(u.hostname==='router.project-osrm.org'){
    if(fixture==='road-unavailable')return Response.json({}, {status:503});
-   return Response.json({routes:[{distance:6480,geometry:{coordinates:[[34.5220309,49.5590151],[34.55,49.58]]}}]});
+   return Response.json({code:"Ok",routes:[{distance:6480,geometry:{coordinates:fixture==='road-bad-length'?[[34.5220309,49.5590151],[34.55,49.58]]:syntheticRoad([34.55,fixture==='road-bad-end'?49.59:49.58],6480)}}]});
  }
  if(u.hostname==='mbk.rada-poltava.gov.ua'){assert.equal(opts.redirect,'error');if(fixture==='municipal-offline')return Response.json({}, {status:503});return Response.json({data:municipalFixture});}
  if(u.pathname==='/structured'){if(fixture==='contradictory'){return Response.json({features:[feature('76'),{...feature('76'),geometry:{coordinates:[34.551,49.581]}}]})}if(fixture.startsWith('municipal'))return Response.json({}, {status:503});return Response.json({features:fixture==='structured'?[feature()]:fixture==='ambiguous'?[feature('2')]:[]});}
@@ -128,6 +129,10 @@ assert(!requests.some(url=>url.href.includes('DO_NOT_SEND')));
 requests=[];
 assert.deepEqual(await (await houseRoute('Полтава, Тестова, 1')).json(),routeResult);
 assert.equal(requests.length,0);
+fixture='road-bad-end';
+assert.equal((await (await houseRoute('Полтава, Прикладна, 42А')).json()).route,null,'wrong end must not confirm price');
+fixture='road-bad-length';
+assert.equal((await (await houseRoute('Полтава, Прикладна, 42А')).json()).route,null,'inflated distance inconsistent with geometry cannot confirm price');
 fixture='road-unavailable';
 assert.equal((await (await houseRoute('Полтава, Прикладна, 42А')).json()).route,null);
 fixture='structured';

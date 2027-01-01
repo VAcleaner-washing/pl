@@ -77,6 +77,16 @@ def exercise(browser,p,base,engine,width,out):
   page.wait_for_function('''()=> {
     const status=document.querySelector('.vx-neighbor-estimate [role=status]');
     if(!status||status.hidden)return false;
+    // The explicit reveal is scheduled through RAF and can complete after
+    // all text children fit. Require the same whole-card geometry and edge
+    // hit targets within the original 2s readiness deadline as well.
+    const card=status.closest('.vx-neighbor-estimate');
+    if(!card)return false;
+    const r=card.getBoundingClientRect();
+    if(r.top<0||r.bottom>window.innerHeight||!r.width||!r.height)return false;
+    const edgePoints=[[r.left+r.width/2,r.top+3],[r.left+r.width/2,r.bottom-3],
+      [r.left+3,r.top+r.height/2],[r.right-3,r.top+r.height/2]];
+    if(!edgePoints.every(([x,y])=>card.contains(document.elementFromPoint(x,y))))return false;
     return [...status.children].filter(el=>el.textContent.trim()).every(el=>{
       const rect=el.getBoundingClientRect();
       if(!rect.width||!rect.height||rect.top<0||rect.bottom>window.innerHeight)return false;

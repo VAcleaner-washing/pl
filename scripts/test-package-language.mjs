@@ -91,7 +91,7 @@ const bookingPublicLabels=publicPackageLabels.filter(label=>bookingHtml.includes
 const packagePublicLabels=publicPackageLabels.filter(label=>packageHtml.includes(`>${label}</h2>`));
 if(bookingPublicLabels.length!==publicPackageLabels.length)failures.push(`booking public package set mismatch: ${bookingPublicLabels.length}/${publicPackageLabels.length}`);
 if(packagePublicLabels.length!==publicPackageLabels.length)failures.push(`package page public package set mismatch: ${packagePublicLabels.length}/${publicPackageLabels.length}`);
-if(!packageHtml.includes('href="/bronuvannia?product=puzzi_abir"'))failures.push('package page is missing the textile + windows booking link');
+if(!packageHtml.includes('href="/bronuvannia/?product=puzzi_abir"'))failures.push('package page is missing the textile + windows booking link');
 if(!publicExperience.includes('syncPackageCatalog()'))failures.push('package page does not restore catalog parity after client-side navigation');
 if(packageHtml.includes('>Комбо</h2>'))failures.push('package page still exposes the old “Комбо” title');
 const packageRsc=fs.readFileSync('komplekty/__next._full.txt','utf8');

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {syntheticRoad} from './synthetic-road.mjs';
 import {stripTypeScriptTypes} from 'node:module';
 const source=stripTypeScriptTypes(fs.readFileSync('supabase/functions/vacleaner-address-v1/index.ts','utf8').replace(/^import[^\n]+\n/gm,''),{mode:'transform'});
 // Synthetic locations, IDs, requests, auth and road geometry only. No network.
@@ -22,7 +23,7 @@ function fixture({rows=[a,b],structured=[],free=[],registry=[],roads=[6770,6750]
    const v=roads[roadI++];if(v instanceof Response)return v;
    const end=u.pathname.split(';')[1].split(',').map(Number);
    if(snap)end[0]+=.01;
-   return Response.json({code:roadCode,routes:[{distance:v,geometry:{coordinates:badGeometry?[]:[[34.5220309,49.5590151],end]}}]});
+   return Response.json({code:roadCode,routes:[{distance:v,geometry:{coordinates:badGeometry?[]:syntheticRoad(end,v)}}]});
   }
   throw Error('unexpected synthetic provider');
  }});
@@ -82,7 +83,7 @@ await check('other house evidence from providers does not defeat genuine miss',a
  const f=fixture({structured:[feature(4)],free:[feature(6)],registry:[record(4),record(6)]});assert((await f.call()).body.estimate);
 });
 await check('failed, invalid, too short, snapped or spread road evidence cannot estimate',async()=>{
- for(const opts of [{roads:[new Response(null,{status:503}),6750]},{roads:[NaN,6750]},{roads:[1,6750]},{snap:true},{badGeometry:true},{roadCode:"NoRoute"},{roadCode:null},{roads:[6770,7500]}]){const f=fixture(opts);const x=await f.call();assert.deepEqual(x.body,{estimate:null});assert.equal(f.count(ROAD),2)}
+ for(const opts of [{roads:[new Response(null,{status:503}),6750]},{roads:[NaN,6750]},{roads:[1,6750]},{snap:true},{badGeometry:true},{roadCode:"NoRoute"},{roadCode:null},{roads:[6770,7500]}]){const f=fixture(opts);const x=await f.call();assert.deepEqual(x.body,{estimate:null});assert.equal(f.count(ROAD),opts.roads?.[0]===6770?2:1)}
 });
 await check('incomplete or malformed Photon building on relevant/unknown identity is not a clean miss',async()=>{
  const properties={osm_key:'building',type:'house',street,city:town};
@@ -175,7 +176,7 @@ await check('R6 capped fallback cannot override local target, anchor conflict or
   const f=fixture({rows,structured:unrelated,free:unrelated});await denied(f);assert.equal(f.calls.length,0);
  }
  for(const opts of [{roads:[6770,7500]},{snap:true},{roads:[new Response(null,{status:503}),6750]}]){
-  const f=fixture({structured:unrelated,free:unrelated,...opts});assert.deepEqual((await f.call()).body,{estimate:null});assert.equal(f.count(ROAD),2);
+  const f=fixture({structured:unrelated,free:unrelated,...opts});assert.deepEqual((await f.call()).body,{estimate:null});assert.equal(f.count(ROAD),opts.roads?.[0]===6770?2:1);
  }
 });
 console.log(count+'/'+count+' R4–R6 synthetic neighbor estimate tests passed');

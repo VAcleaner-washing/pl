@@ -111,18 +111,18 @@ apply(packageFiles,[
 // client-facing package names/set, while admin keeps its own short operational labels.
 const publicPackageCodes=['puzzi_jimmy','puzzi_abir','combo','general','ideal_windows','puzzi_sc2_abir','elite'];
 const textileWindows=config.catalog.products.puzzi_abir;
-const textileWindowsCard=`<article class="package-card package-card-large"><p class="package-eyebrow">Дивани + вікна</p><h2>Дивани + вікна</h2><p class="package-items">Puzzi + робот для вікон</p><p class="package-purpose">Puzzi глибоко промиває дивани й матраци, а робот працює зі склом і дзеркалами.</p><ul><li>Дивани, матраци й крісла</li><li>Вікна й дзеркала</li><li>Гладкі скляні поверхні</li></ul><div class="package-price"><strong>${money(textileWindows.weekday)} грн</strong><span>будні / доба</span></div><p class="package-value">Будні — ${money(textileWindows.weekday)} грн · вихідний — ${money(textileWindows.weekend)} грн</p><a class="package-link" href="/bronuvannia?product=puzzi_abir">Перевірити вільну дату <svg aria-hidden="true" class="icon-arrow" focusable="false" viewBox="0 0 16 16"><path d="M4 12 12 4M6 4h6v6"></path></svg></a></article>`;
+const textileWindowsCard=`<article class="package-card package-card-large"><p class="package-eyebrow">Дивани + вікна</p><h2>Дивани + вікна</h2><p class="package-items">Puzzi + робот для вікон</p><p class="package-purpose">Puzzi глибоко промиває дивани й матраци, а робот працює зі склом і дзеркалами.</p><ul><li>Дивани, матраци й крісла</li><li>Вікна й дзеркала</li><li>Гладкі скляні поверхні</li></ul><div class="package-price"><strong>${money(textileWindows.weekday)} грн</strong><span>будні / доба</span></div><p class="package-value">Будні — ${money(textileWindows.weekday)} грн · вихідний — ${money(textileWindows.weekend)} грн</p><a class="package-link" href="/bronuvannia/?product=puzzi_abir">Перевірити вільну дату <svg aria-hidden="true" class="icon-arrow" focusable="false" viewBox="0 0 16 16"><path d="M4 12 12 4M6 4h6v6"></path></svg></a></article>`;
 const textileWindowsBooking=`<button aria-pressed="false" class="" type="button"><strong>Дивани + вікна</strong><span>Puzzi + робот для вікон · м’які меблі, матраци, вікна й дзеркала</span><small>Будні · ${money(textileWindows.weekday)} грн  |  1 вихідний · ${money(textileWindows.weekend)} грн</small></button>`;
 
 const premiumClean=config.catalog.products.puzzi_sc2_abir;
 const premiumCleanDescription='Puzzi + SC 2 + робот ABIR · текстиль, кухня, ванна та вікна.';
-const premiumCleanCard=`<article class="package-card package-card-large" data-vx-product="puzzi_sc2_abir"><p class="package-eyebrow">М’які меблі + кухня + вікна</p><h2>PREMIUM CLEAN</h2><p class="package-items">Puzzi + SC 2 + робот ABIR</p><p class="package-purpose">Puzzi глибоко промиває м’які меблі, SC 2 очищає тверді поверхні парою, а робот ABIR працює зі склом.</p><ul><li>Дивани, матраци й крісла</li><li>Кухня, ванна, плитка та шви</li><li>Вікна й дзеркала</li></ul><div class="package-price" data-price-code="puzzi_sc2_abir"><strong>${money(premiumClean.weekday)} грн</strong><span>будні / доба</span></div><p class="package-value">Будні — ${money(premiumClean.weekday)} грн · вихідний — ${money(premiumClean.weekend)} грн · субота + неділя — ${money(premiumClean.saturdaySunday)} грн</p><a class="package-link" href="/bronuvannia?product=puzzi_sc2_abir">Перевірити вільну дату <svg aria-hidden="true" class="icon-arrow" focusable="false" viewBox="0 0 16 16"><path d="M4 12 12 4M6 4h6v6"></path></svg></a></article>`;
+const premiumCleanCard=`<article class="package-card package-card-large" data-vx-product="puzzi_sc2_abir"><p class="package-eyebrow">М’які меблі + кухня + вікна</p><h2>PREMIUM CLEAN</h2><p class="package-items">Puzzi + SC 2 + робот ABIR</p><p class="package-purpose">Puzzi глибоко промиває м’які меблі, SC 2 очищає тверді поверхні парою, а робот ABIR працює зі склом.</p><ul><li>Дивани, матраци й крісла</li><li>Кухня, ванна, плитка та шви</li><li>Вікна й дзеркала</li></ul><div class="package-price" data-price-code="puzzi_sc2_abir"><strong>${money(premiumClean.weekday)} грн</strong><span>будні / доба</span></div><p class="package-value">Будні — ${money(premiumClean.weekday)} грн · вихідний — ${money(premiumClean.weekend)} грн · субота + неділя — ${money(premiumClean.saturdaySunday)} грн</p><a class="package-link" href="/bronuvannia/?product=puzzi_sc2_abir">Перевірити вільну дату <svg aria-hidden="true" class="icon-arrow" focusable="false" viewBox="0 0 16 16"><path d="M4 12 12 4M6 4h6v6"></path></svg></a></article>`;
 const premiumCleanBooking=`<button aria-pressed="false" class="" data-product-code="puzzi_sc2_abir" type="button"><strong>PREMIUM CLEAN</strong><span>${premiumCleanDescription}</span><small>Будні · ${money(premiumClean.weekday)} грн  |  1 вихідний · ${money(premiumClean.weekend)} грн  |  Сб + Нд · ${money(premiumClean.saturdaySunday)} грн</small></button>`;
 const homePremiumMoney=n=>String(money(n)).replaceAll(' ',' ');
-const premiumCleanHome=`<article class=""><small>М’які меблі + кухня + вікна</small><h3>PREMIUM CLEAN</h3><p>Puzzi — м’які меблі, SC 2 — кухня й ванна, робот ABIR — вікна та дзеркала.</p><strong>${homePremiumMoney(premiumClean.weekday)} грн</strong><span>за одну добу</span><b>Будні — ${homePremiumMoney(premiumClean.weekday)} грн · вихідний — ${homePremiumMoney(premiumClean.weekend)} грн · субота + неділя — ${homePremiumMoney(premiumClean.saturdaySunday)} грн</b><a href="/bronuvannia?product=puzzi_sc2_abir">Перевірити вільну дату <svg aria-hidden="true" class="icon-arrow" focusable="false" viewbox="0 0 16 16"><path d="M4 12 12 4M6 4h6v6"></path></svg></a></article>`;
+const premiumCleanHome=`<article class=""><small>М’які меблі + кухня + вікна</small><h3>PREMIUM CLEAN</h3><p>Puzzi — м’які меблі, SC 2 — кухня й ванна, робот ABIR — вікна та дзеркала.</p><strong>${homePremiumMoney(premiumClean.weekday)} грн</strong><span>за одну добу</span><b>Будні — ${homePremiumMoney(premiumClean.weekday)} грн · вихідний — ${homePremiumMoney(premiumClean.weekend)} грн · субота + неділя — ${homePremiumMoney(premiumClean.saturdaySunday)} грн</b><a href="/bronuvannia/?product=puzzi_sc2_abir">Перевірити вільну дату <svg aria-hidden="true" class="icon-arrow" focusable="false" viewbox="0 0 16 16"><path d="M4 12 12 4M6 4h6v6"></path></svg></a></article>`;
 {
   const file='index.html';let html=read(file);
-  if(!html.includes('href="/bronuvannia?product=puzzi_sc2_abir"')){
+  if(!html.includes('href="/bronuvannia/?product=puzzi_sc2_abir"')){
     const anchor='<article class="is-featured"><small>Повний цикл для дому</small><h3>HOME RESET</h3>';
     if(!html.includes(anchor))throw new Error('Cannot locate HOME RESET card on home');
     html=html.replace(anchor,premiumCleanHome+anchor);
@@ -133,13 +133,13 @@ const premiumCleanHome=`<article class=""><small>М’які меблі + кух
 {
   const file='komplekty/index.html';
   let html=read(file);
-  if(!html.includes('href="/bronuvannia?product=puzzi_abir"')){
+  if(!html.includes('href="/bronuvannia/?product=puzzi_abir"')){
     const anchor='<article class="package-card package-card-large"><p class="package-eyebrow">Найчастіше обирають</p><h2>Дивани + кухня та ванна</h2>';
     const at=html.indexOf(anchor);
     if(at<0)throw new Error('Cannot locate combo card while adding public textile + windows package');
     html=html.slice(0,at)+textileWindowsCard+html.slice(at);
   }
-  if(!html.includes('href="/bronuvannia?product=puzzi_sc2_abir"')){
+  if(!html.includes('href="/bronuvannia/?product=puzzi_sc2_abir"')){
     const anchor=html.indexOf('<h2>HOME RESET</h2>');
     const close=html.indexOf('</article>',anchor);
     if(anchor<0||close<0)throw new Error('Cannot locate HOME RESET pack');
@@ -165,7 +165,7 @@ const premiumCleanHome=`<article class=""><small>М’які меблі + кух
       ];
       service.hasOfferCatalog.itemListElement=canonical.map(([code,name])=>{
         const product=config.catalog.products[code];
-        const url=`https://vacleaner.pp.ua/bronuvannia?product=${code}`;
+        const url=`https://vacleaner.pp.ua/bronuvannia/?product=${code}`;
         return {...(byUrl.get(url)||{}),'@type':'Offer',name,price:String(product.weekday),priceCurrency:'UAH',url,seller:{'@id':'https://vacleaner.pp.ua/#business'}};
       });
       return `<script type="application/ld+json">${JSON.stringify(data)}</script>`;

@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.138
-**Baseline build:** 4438
+**Baseline version:** 4.3.139
+**Baseline build:** 4439
 **Останнє оновлення:** 2027-01-01
 **Власник логіки:** VAcleaner  
 
@@ -3527,6 +3527,14 @@ MFA зараз не примусово вимагається. Міграція 
 - `npm run test:v4.2.42-promo-visibility`.
 - `npm run qa:static` must remain fully green before release.
 
+
+### Astra delivery resilience contract — 4437 successor (candidate, no release yet)
+
+- Exact and neighbour road geometry use the same finite coordinates, origin/end snap (50 m), distance and full geometry checks. A provider/geometry failure cannot become an exact road price. Existing explicit estimate-only status remains non-binding.
+- A failed or malformed settings response must leave an explanatory calculator state with retry and manager contact. A confirmed OFF policy still hides automatic zones; no obsolete tariff is displayed. Exact and neighbour requests have one 12-second UI deadline with a manager alternative after 3 seconds; edits supersede stale responses.
+- Delivery calculator shows both cycle and one-leg price; an explicit action transfers only address text once through same-origin session storage, expires after five minutes, re-resolves the route with the booking server, and never carries a price, coordinates or address in a URL.
+- For v2, delivery analytics publishes only current identity-matched server-confirmed pricing evidence; pending has no numeric amount. Legacy mode remains unchanged; no customer address or contact goes into analytics.
+- Demo OSRM host permits non-commercial use and max 1 request/sec per its published terms. Serial neighbours are only local mitigation; production requires a permitted provider and shared quota policy (Astra item 06 remains HOLD). No Visicom activation pending licensing (item 07).
 
 ## UI-DELIVERY-CARD-001 — booking card delivery axis
 
@@ -7591,3 +7599,54 @@ Normal Operations на точному candidate запускає `admin_payment_
 
 ### TESTS
 - Actual-handler synthetic TS and deploy.js cases, public contact DTO browser regression, loyalty copy and full static gate. Hosted CI and physical iPhone acceptance remain separate release requirements.
+### ASTRA 4437 — public offer, metadata, readability and immutable receipt presentation
+- Homepage minimum shown with the existing weekday SC 2 offer explicitly named; no claim that Puzzi costs this minimum. Jimmy is available only within a package. General/PREMIUM CLEAN deposit group label is shared; values from existing settings stay authoritative.
+- Package and Smart Guide booking routes use canonical trailing slash and preserve query parameters. Eight canonical pages previously missing OG images use existing brand media with no new destination or redirects.
+- Short viewports retain primary action/price reachability and readable dark-surface secondary labels; no reduction of touch target sizes. Completed receipt shallow viewport has a short read-only totals snapshot sourced only from saved settlement (unknown remains unknown); full itemised receipt stays reachable below, without a new save path. Pending and website-origin filters retain their existing predicates/counts while labels are distinct.
+- Regression: static-copy/package-language, public SEO, public visual browser matrix and completed receipt browser check on normal release candidate; physical iPhone and independent visual review remain separate.
+
+### ASTRA 4437 — delivery economics evidence (local candidate)
+- Modelled delivery costs use the existing settings and actual service direction multipliers, not an unconditional four-trip assumption. The separate manager-reported mileage/saved estimated fuel snapshots view shows data completeness and grouped car/zone values only for persisted delivery records; missing values stay unknown, fuel is an estimate and excludes time/wear. No defaults, tariffs or historic settlements change.
+- Owner-model sensitivity is a separate synthetic test, not a settings update. Actual 28-day operating data remains an owner collection process; no factual margins can be asserted without those measurements.
+- Public 390px solid-background contrast regression uses actual Chromium rendered styles, with synthetic delivery settings and external traffic blocked. Gradient/image/translucent surfaces and VoiceOver remain a separate accessibility acceptance boundary, not an asserted WCAG certification.
+- A direction multiplier must be an explicit 0/2/4, or derived from an explicitly recorded 0/1/2 legs. Missing/null/blank/invalid data are not zero or a presumed round trip. A known zero remains zero in estimates; unknown directions are excluded from modelled mileage/fuel and the corresponding matched denominators, separately flagged from road-route coverage. Recorded manager mileage and saved fuel snapshots are not recalculated.
+
+### Own road-provider experiment (local candidate, OFF by default)
+- Separate server-only test mode `VACLEANER_ROUTE_PROVIDER=own-cache-test`; unset or any other value preserves the existing accepted address/route behavior. No environment changes or production deployment authorized. Explicit independent reviewed cache and graph pins must both be supplied in server state; missing, invalid, changed or expired pin stays manual. Cache generated from the public Dec 31 OSM snapshot, no vendor or customer data. Native own graph and route certificate validation are offline; no live router, provider URL, credentials or external requests in the experiment.
+- Existing `confirmed_house_route` service-role action remains the authoritative resolver for website delivery quote, booking and admin v2. Re-resolve explicit canonical address against the exact local OSM index on every own-mode call, require unique source ID plus matching E7 coordinates; no client-specified source IDs/coordinates or amounts. Ambiguous/missing/snap-rejected records and unavailable/expired generation return `route:null`. Existing price policy and historical accepted quotes unchanged. Legacy coordinate-only quote cannot certify address identity: own-mode response is manual (null distances); no external demo fallback. In own test mode autocomplete/route_search operate locally and neighbour estimates remain unavailable; do not enable in production before proving equal-or-better user journey and coverage.
+- Each use rechecks trusted server generation, graph/cache digest and current time; a retired instance cannot resurrect. Pin includes index, PBF, profile, origin and validation version; strict route shape, max distance, geometry length and endpoint-snap checks. No price stored in certificates. Dataset and ODbL attribution/provenance in `docs/OWN-ROAD-CACHE-OFF.md`; maintain as separate public derivative, do not add proprietary data.
+- Visicom is mock-only with no handler connection; actual supplier use requires written licence, own-routing rights, data processing and separately approved verification. Current baseline is 33/40 exact live vs 26/40 cached, with one paired price delta −50 UAH; no production cutover, no claim of 40/40. Verify 40/40 or explicitly accepted manual coverage, price-boundary review, source rights, actual Edge bundling/quota, physical iPhone, independent review and a separately authorized release before activation.
+
+### ASTRA 4437 — confirmed fuel settings for internal finance-model estimates
+- The authenticated `vacleaner-settings?scope=admin` response alone exposes `deliveryFuelConfirmed` (boolean). It requires the existing stored delivery settings to normalize successfully and raw fuel values to be finite positive numbers, two distinct canonical vehicles with correct fuel types and numeric consumption, and multiplier 4. Normalization defaults and public responses cannot certify fuel settings. There is no settings mutation, new access grant, or change to public pricing.
+- The finance model uses an in-memory, valid, confirmed admin response for at most 15 minutes. Missing/failed/unconfirmed/partial reads, expiry, older in-flight evidence, all overlapping or uncertain settings mutations (certification requires a new GET begun after all writes finish), and clock reversal do not authorize modeled fuel cost or modeled delivery margin. A new successful authenticated read restores the model; a page reload requests it without lingering cache proof. Existing settings inputs/cache semantics, customer tariffs, rental/deposit/discount/settlement calculations and immutable historical saved estimates remain unchanged.
+- Recorded mileage and stored estimates continue to appear when model settings are unavailable; actual liters, time and wear are not established. A paired settings Edge/client release is required: older Edge responses without proof leave the model unavailable without affecting normal booking. Synthetic tests cover exact full settings, missing/invalid/zero/partial and public exclusion, failed/stale/late evidence, and recorded-source stability.
+- Tariff-only settings saves preserve the raw stored fuel property (including absence or partial data). Explicit complete valid fuel submission requires the fuel section confirmation and private write marker fuelConfirmed=true. Legacy payload carrying identical previously valid raw fuel is treated as tariff-only, differing or unknown old payload returns 409 requiring refresh; public prices and settings validation remain unchanged. Existing invalid stored raw fuel is not silently corrected.
+- Fuel form looks up the Passat CC/petrol and Fiesta/LPG profiles by their stable IDs and fuel types, independent of persisted array order; explicit inputs use strict positive decimal parsing (comma or dot), never stripping signs or unrelated characters.
+
+
+# Change record — v4.3.139 (4439) — Astra delivery resilience, UX and finance model safeguards
+
+### ADDED
+- Separate OFF-only own-road provider experiment with pinned route certificates, strict fail-closed checks and Visicom mock-only contract. No provider activation. Existing route default remains unchanged.
+- Authenticated fuel-settings provenance, explicit fuel-write confirmation, vehicle identity matching and strict numeric parsing; documented model-only evidence and coverage limits.
+
+### CHANGED
+- Improved explicit address/tariff handoff, resilient delivery settings states, authoritative booking analytics and canonical package/guide routes, offer wording, solid-background readability, completed receipt presentation and desktop finance grid fit.
+- Finance model respects actual service directions, unknown direction/price/fuel evidence and fresh authenticated fuel settings. Historical reported mileage and saved estimates remain visible and unchanged.
+
+### FIXED
+- Delivery calculator failure feedback, authoritative route endpoint validation, analytics amount/distance drift, narrow readable finance metrics and source provenance.
+- Strict public estimate geometry readiness test now waits for the entire real estimate card and its edge hit targets with the same existing timeout, in addition to all original text/edge assertions. Native More readiness correction preserved from 4438.
+
+### PRESERVED
+- Stage 1 discount privacy, tariffs, customer prices, settlement/finance history, active provider and existing settings defaults. No Visicom call, customer data, paid API, new deployment or automatic own-router activation.
+- Findings #06/#07 provider/licence/coverage and #15 approved testimonials remain HOLD; model sensitivity is not actual operating costs. Physical iPhone acceptance, complex contrast and VoiceOver remain separate from browser evidence.
+
+### TESTS
+- One final local static suite, focused synthetic handler and normal-path Chromium checks on exact artifact, independent exact source/artifact review and hosted CI remain required before separate release approval. Settings Edge/client must be paired; address Edge remains OFF (do not enable own route provider). Actual fuel/settings and confirmed-model finance geometry regressions run in the existing Chromium 440 Operations lane only; other existing paired-engine gates remain. The fuel form script is Chromium-specific; physical iPhone and WebKit-specific new fuel-form acceptance are not claimed. No production changes.
+
+### 4439 R2 — mobile public delivery calculator address suggestion recovery
+- Physical iPhone embedded WebView report: typing a street or exact house without locality produced a valid suggestion hint/attribution but hid the actual selectable rows. The provider/mock returned results; stale native viewport coordinates suppressed the rendered list. This is separate from address coverage or tariff computation.
+- Only the canonical public calculator on narrow phone widths trusts focused editing even when both viewport height measurements shrink together. Use an alternate page-relative origin only when the focused field is directly hit-testable and intersects it; the zero-relative fallback additionally requires the field to be within 28 px of the reported top edge. Never reinterpret a distant offscreen field. If coherent reported bounds are slightly behind actual panning, allow a bounded local above-field anchor only within 28 px of the bottom edge and only when a complete tappable option fits inside the reported viewport. No scrolling or focus change to fabricate visibility; genuinely above/below/horizontally offscreen, too-small or clipped options remain suppressed and recover on viewport change. Preserve admin/booking behavior, exact address/route evidence and selection/blur/edit invalidation.
+- Actual artifact synthetic regression covers both no-locality queries, opposite and both stale origins, screenshot-like near-edge case, true offscreen and tiny viewport suppression/recovery, touch selection, miss and blur. Physical iPhone remains unaccepted until the owner sees the corrected exact preview; browser proof is not a device claim.

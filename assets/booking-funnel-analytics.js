@@ -73,6 +73,8 @@ function normalizeSettlement(value) {
 }
 function deliveryQuote(){
   const mode=fulfillment();if(mode!=='delivery')return{delivery_zone:mode||'',delivery_amount:0,delivery_quote_required:false};
+  const modeState=window.__VAC_DELIVERY_DISPLAY_MODE__?.();
+  if(modeState!=='legacy')return window.__VAC_DELIVERY_ANALYTICS_QUOTE__?.()||{delivery_zone:'pending',delivery_quote_required:true};
   const raw=window.VACLEANER_CORE?.deliveryPricing||{},zones=(Array.isArray(raw.zones)&&raw.zones.length?raw.zones:[{maxKm:15,amount:350},{maxKm:20,amount:500},{maxKm:30,amount:700},{maxKm:40,amount:900}]).map(x=>({maxKm:Number(x.maxKm),amount:Number(x.amount)})).sort((a,b)=>a.maxKm-b.maxKm);
   const input=document.querySelector('.booking-delivery-address input[type="text"]:not([data-vac-address-detail])');const address=clean(input?.value,220);
   if(!address)return{delivery_zone:'pending',delivery_amount:Number(raw.local)||250,delivery_quote_required:false};
@@ -107,7 +109,7 @@ function common(){
   return {
     analytics_build:BUILD,booking_session_id:state.session_id,booking_origin:bookingOrigin(),booking_task:bookingTask()||undefined,product_code:selectedProduct()||undefined,
     rental_window:`${d.pickup_window}_${d.return_window}`,rental_days:rentalDays(d)||undefined,fulfillment:fulfillment()||undefined,
-    delivery_zone:q.delivery_zone||undefined,delivery_amount:q.delivery_amount||0,extras_count:x.length,extra_codes:x.join(',')||undefined,...promoContext(),currency:'UAH',value:moneyValue()||undefined,
+    delivery_zone:q.delivery_zone||undefined,delivery_amount:q.delivery_amount,delivery_distance_km:q.delivery_distance_km,delivery_quote_required:q.delivery_quote_required,extras_count:x.length,extra_codes:x.join(',')||undefined,...promoContext(),currency:'UAH',value:moneyValue()||undefined,
     traffic_source:a.last?.source||'direct',traffic_medium:a.last?.medium||'none',traffic_campaign:a.last?.campaign||undefined,traffic_content:a.last?.content||undefined,traffic_term:a.last?.term||undefined
   };
 }
@@ -133,7 +135,8 @@ window.__VAC_ANALYTICS__={track,common,attribution:()=>typeof structuredClone===
 function availabilityState(){const el=document.querySelector('.availability-card');if(!el)return'';return ['available','unavailable','checking','error','idle'].find(x=>el.classList.contains(x))||''}
 let addressTimer=0;
 function fireDateSelected(){const d=bookingDates();if(!d.start_date||!d.return_date)return;track('booking_date_selected',{}, {signature:`${selectedProduct()}|${d.start_date}|${d.return_date}|${d.pickup_window}|${d.return_window}`})}
-function fireDeliveryZone(){clearTimeout(addressTimer);addressTimer=setTimeout(()=>{if(fulfillment()!=='delivery')return;const q=deliveryQuote();if(q.delivery_zone==='pending')return;track('booking_delivery_zone',q,{signature:`${q.delivery_zone}|${q.delivery_amount}|${q.delivery_quote_required}`})},420)}
+function fireDeliveryZone(){clearTimeout(addressTimer);addressTimer=setTimeout(()=>{if(fulfillment()!=='delivery')return;const q=deliveryQuote();track('booking_delivery_zone',q,{signature:`${q.delivery_zone}|${q.delivery_amount}|${q.delivery_distance_km}|${q.delivery_quote_required}`})},420)}
+document.addEventListener('vacleaner:delivery-estimate',fireDeliveryZone);
 function bindBooking(){
   const form=document.querySelector('.booking-form');if(!form||form.dataset.vxFunnelAnalytics==='1')return false;form.dataset.vxFunnelAnalytics='1';
   track('booking_view',{}, {once:true});

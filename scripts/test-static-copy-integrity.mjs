@@ -48,7 +48,7 @@ for(const content of [bookingHtml,bookingChunk]){
   must(content.includes('Дивани + вікна'),'booking: sofas + windows package is missing');
 }
 must(packageHtml.includes('>Дивани + вікна</h2>'),'packages: sofas + windows card is missing');
-must(packageHtml.includes('href="/bronuvannia?product=puzzi_abir"'),'packages: textile + windows booking link is missing');
+must(packageHtml.includes('href="/bronuvannia/?product=puzzi_abir"'),'packages: textile + windows booking link is missing');
 must((bookingHtml.match(/<strong>Дивани \+ вікна<\/strong>/g)||[]).length===1,'booking: sofas + windows package is duplicated');
 must(experience.includes('syncPackageCatalog()'),'packages: runtime catalog parity guard is missing');
 must(experience.includes('const PUBLIC_PRODUCT_LABELS={'),'packages: public labels must be pinned independently from mutable catalog aliases');

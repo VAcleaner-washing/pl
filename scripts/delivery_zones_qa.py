@@ -28,6 +28,7 @@ def main():
     delivery_requests = []
     address_requests = []
     hint_requests = []
+    settings_submissions = []
     next_policy_during_hint = [None]
     fixture = idle.fixtures(config, 21, 7, forbidden)
     with pages_server(args.root.resolve()) as base, sync_playwright() as pw:
@@ -50,8 +51,11 @@ def main():
             if url.path.endswith('/vacleaner-settings'):
                 if request.method == 'POST':
                     payload = request.post_data_json
-                    assert set(payload) == {'deliveryZonesV2','deliveryOperations'}
-                    assert payload['deliveryOperations']['fuel']['petrolPerL'] == 81
+                    settings_submissions.append(payload)
+                    assert set(payload) in ({'deliveryZonesV2'}, {'deliveryZonesV2','deliveryOperations'})
+                    if 'deliveryOperations' in payload:
+                        assert payload['deliveryOperations']['fuel']['petrolPerL'] == 81
+                        assert payload['deliveryOperations']['fuelConfirmed'] is True
                     # PostgreSQL jsonb orders object keys by length then bytes.
                     # Preserve zone order and reproduce the policy key order from jsonb.
                     submitted_policy = payload['deliveryZonesV2']
@@ -61,7 +65,7 @@ def main():
                     ], 'policyVersion': submitted_policy['policyVersion']}
                     assert list(jsonb_policy) != list(submitted_policy)
                     return route.fulfill(json={'deliveryPolicy': jsonb_policy,
-                                               'deliveryPricing': {**config['deliveryPricing'], **payload['deliveryOperations']}}, headers=headers)
+                                               'deliveryPricing': {**config['deliveryPricing'], **payload.get('deliveryOperations', {})}}, headers=headers)
                 if active_policy[0] == 'offline':
                     return route.abort()
                 return route.fulfill(json={
@@ -166,13 +170,18 @@ def main():
             page.screenshot(path=str(screen) + '-off.png', full_page=True)
             active_policy[0] = 'offline'
             page.reload()
-            expect(page.locator('.delivery-quote-card')).to_be_hidden()
-            expect(page.locator('.delivery-pricing-grid')).to_be_hidden()
+            expect(page.locator('.delivery-quote-card')).to_be_visible()
+            expect(page.locator('.delivery-pricing-grid')).to_be_visible()
+            expect(page.locator('#delivery-check-status')).to_contain_text('Не вдалося завантажити тарифи')
+            active_policy[0] = policy
+            page.get_by_role('button',name='Спробувати ще раз').click()
+            expect(page.locator('#delivery-zone-grid tbody tr')).to_have_count(6)
             page.wait_for_timeout(100)
             page.screenshot(path=str(screen) + '-offline.png', full_page=True)
             active_policy[0] = {'policyVersion': 2, 'zones': []}
             page.reload()
-            expect(page.locator('.delivery-quote-card')).to_be_hidden()
+            expect(page.locator('.delivery-quote-card')).to_be_visible()
+            expect(page.locator('#delivery-check-status')).to_contain_text('Не вдалося завантажити тарифи')
             expect(page.locator('#delivery-map')).to_be_hidden()
             expect(page.locator('.delivery-zone-guide')).to_be_hidden()
             active_policy[0] = policy
@@ -181,7 +190,11 @@ def main():
             address = page.locator('#delivery-check-address')
             expect(page.locator('#delivery-check-locality')).to_have_count(0)
             address.fill('Небесної Сотні 81')
-            options = page.locator('#delivery-check [role=option]')
+            # This public calculator page owns exactly one autocomplete listbox,
+            # which can be portalled while the mobile address field is focused.
+            listbox=page.locator('.vac-address-list[role="listbox"]')
+            expect(listbox).to_have_count(1)
+            options=listbox.locator('[role=option]')
             expect(options).to_have_count(1)
             before = len(delivery_requests)
             address.press('Enter')
@@ -194,7 +207,10 @@ def main():
             address.focus()
             expect(options).to_have_count(1)
             assert len(delivery_requests) == before
-            page.locator('#delivery-check [role=option]').first.click()
+            expect(options).to_have_count(1)
+            expect(options).to_be_visible()
+            if width<=440:options.tap()
+            else:options.click()
             expect(address).to_have_value('Полтава, Небесної Сотні, 81')
             assert page.evaluate('window.__VAC_DELIVERY_CALCULATOR_META__().address')=='Полтава, Небесної Сотні, 81'
             page.locator('#delivery-check button[type=submit]').click()
@@ -203,6 +219,7 @@ def main():
             expect(page.locator('#delivery-check-status')).to_have_attribute('data-state', 'confirmed')
             expect(page.locator('#delivery-check-status')).to_have_attribute('data-zone', 'yellow')
             expect(page.locator('#delivery-check-status')).to_contain_text('Привезти й забрати')
+            expect(page.locator('#delivery-check-status')).to_contain_text('175 грн')
             page.locator('.delivery-quote-card').evaluate("el => el.scrollIntoView({block: 'center'})")
             page.locator('.delivery-quote-card').screenshot(path=str(screen) + '-confirmed.png')
             def settled_calculate():
@@ -295,7 +312,10 @@ def main():
 
             address.fill('Небесної Сотні 81')
             expect(page.locator('#delivery-check-status')).to_be_empty()
-            page.locator('#delivery-check [role=option]').first.click()
+            expect(options).to_have_count(1)
+            expect(options).to_be_visible()
+            if width<=440:options.tap()
+            else:options.click()
             expect(address).to_have_value('Полтава, Небесної Сотні, 81')
             page.locator('#delivery-check button[type=submit]').click()
             expect(page.locator('#delivery-check-status')).to_contain_text('350 грн')
@@ -304,7 +324,9 @@ def main():
             address.fill('Невідома 23')
             expect(page.locator('#delivery-check-status')).to_be_empty()
             expect(page.locator('#delivery-check-status')).not_to_have_attribute('data-zone', 'yellow')
-            page.locator('#delivery-check button[type=submit]').click()
+            # Same exact-miss contract: wait for stable pointer geometry, then
+            # one actual tap/click and exactly one submit, without retrying.
+            settled_calculate()
             expect(page.locator('#delivery-check-status')).to_contain_text('Узгодимо вартість')
             assert len(delivery_requests)==count_before
             address.fill('Персп')
@@ -377,9 +399,18 @@ def main():
             expect(fuel).to_be_visible()
             expect(page.locator('#deliveryFeeForm [name=deliveryOrigin]')).to_be_visible()
             expect(page.locator('#deliveryFeeForm [name=deliveryOrigin]')).not_to_be_editable()
+            before_settings=len(settings_submissions)
+            page.locator('#deliveryFeeForm button[type=submit]').click()
+            expect(page.locator('body')).to_contain_text('Тарифи збережено')
+            assert len(settings_submissions)==before_settings+1 and set(settings_submissions[-1])=={'deliveryZonesV2'}
             fuel.fill('81')
             page.locator('#deliveryFeeForm button[type=submit]').click()
+            expect(page.locator('body')).to_contain_text('Щоб зберегти зміни пального, підтвердьте всі параметри пального.')
+            assert len(settings_submissions)==before_settings+1
+            page.locator('#deliveryFeeForm [name=confirmDeliveryFuel]').check()
+            page.locator('#deliveryFeeForm button[type=submit]').click()
             expect(page.locator('body')).to_contain_text('Тарифи й пальне збережено')
+            assert len(settings_submissions)==before_settings+2 and set(settings_submissions[-1])=={'deliveryZonesV2','deliveryOperations'}
             if width < 440:
                 context.close()
                 continue

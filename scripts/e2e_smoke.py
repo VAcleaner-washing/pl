@@ -235,6 +235,7 @@ def make_api_handler(config: dict[str, Any]):
             body = {"slots": slots, "depositRules": deposit_rules, "catalog": catalog}
             if "scope=admin" in url:
                 body["settingsScope"] = "admin"
+                body["deliveryFuelConfirmed"] = True
                 body["deliveryPricing"] = config["deliveryPricing"]
                 body["catalog"] = admin_catalog_fixture(catalog)
         elif "/functions/v1/vacleaner-admin-bookings-v3" in url or "/functions/v1/vacleaner-admin-data-v1" in url:

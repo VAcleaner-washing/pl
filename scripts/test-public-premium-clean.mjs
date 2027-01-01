@@ -194,12 +194,12 @@ for (const ext of ['ts','deploy.js']) {
  assert.equal((await settings({deliveryZonesV2:changed},{token:'owner'})).status,200);
  assert.deepEqual(db.tables.vacleaner_settings[1].value.fuel,savedFee.fuel);
  const updatedFuel={...savedFee.fuel,petrolPerL:80};
- const ops=await settings({deliveryZonesV2:changed,deliveryOperations:{fuel:updatedFuel}},{token:'owner'});
+ const ops=await settings({deliveryZonesV2:changed,deliveryOperations:{fuel:updatedFuel,fuelConfirmed:true}},{token:'owner'});
  assert.equal(ops.status,200,JSON.stringify(ops.body));
  assert.equal(ops.body.deliveryPricing.fuel.petrolPerL,80);
  assert.deepEqual(db.tables.vacleaner_settings[1].value.deliveryZonesV2,changed);
  const offSettings=handler('supabase/functions/vacleaner-settings/index.'+ext,db);
- const offWrite=await offSettings({deliveryPricing:{...savedFee,deliveryZonesV2:undefined,fuel:{...updatedFuel,lpgPerL:55}}},{token:'owner'});
+ const offWrite=await offSettings({deliveryPricing:{...savedFee,deliveryZonesV2:undefined,fuel:{...updatedFuel,lpgPerL:55},fuelConfirmed:true}},{token:'owner'});
  assert.equal(offWrite.status,200,JSON.stringify(offWrite.body));
  assert.equal(offWrite.body.deliveryPricing.fuel.lpgPerL,55);
  assert.deepEqual(db.tables.vacleaner_settings[1].value.deliveryZonesV2,changed);

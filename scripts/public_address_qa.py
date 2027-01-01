@@ -115,7 +115,7 @@ def main():
         expect(cta).to_contain_text('До контактів')
         # A previous response cannot overwrite a freshly typed address. The
         # browser may already have canceled the request; either is acceptable.
-        try:fulfill(held_quote.pop(),{'deliveryQuote':{'routeKm':8.2,'amount':400,'zone':'orange'}} if args.delivery_v2 else {'routeKm':8.2,'pricingDistanceKm':0,'distanceSource':'road_city'})
+        try:fulfill(held_quote.pop(),{'deliveryQuote':{'routeKm':8.2,'amount':400,'zone':'orange','quoteRequired':False}} if args.delivery_v2 else {'routeKm':8.2,'pricingDistanceKm':0,'distanceSource':'road_city'})
         except Exception:pass
         page.wait_for_timeout(100)
         check('a late road response cannot attach coordinates or kilometres to edited address',page.evaluate('''()=>{const m=window.__VAC_DELIVERY_META__();return !m.verified&&m.routeKm===null&&m.lat===null}'''))
@@ -127,7 +127,7 @@ def main():
         expect(status).to_contain_text('Розраховуємо' if args.delivery_v2 else '250 грн')
         check('suffix settlement keeps the correct suburb, does not offer wrong city, and retains local tariff',page.evaluate('window.__VAC_DELIVERY_META__().settlement')=='Розсошенці')
         if args.delivery_v2:
-            fulfill(held_quote.pop(),{'deliveryQuote':{'routeKm':11.9,'amount':500,'zone':'red'}})
+            fulfill(held_quote.pop(),{'deliveryQuote':{'routeKm':11.9,'amount':500,'zone':'red','quoteRequired':False}})
             expect(status).to_contain_text('маршрут підтверджено')
             expect(page.locator('#booking-extras .booking-choice-row')).to_contain_text('500 грн')
             page.screenshot(path=str(artifacts/'booking-confirmed-zone.png'),full_page=False)

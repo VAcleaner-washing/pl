@@ -388,6 +388,25 @@ jobs:
           python scripts/public_address_qa.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --delivery-v2 --artifacts operations-test-results/${{ matrix.browser }}-delivery-booking
           python scripts/test-4437-admin-estimate.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --widths 320,402,440,1440 --artifacts operations-test-results/${{ matrix.browser }}-manager-estimate-only
           python scripts/test-4437-public-estimate.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --widths 320,402,440,1440 --artifacts operations-test-results/${{ matrix.browser }}-booking-estimate-only
+          python scripts/test-astra-delivery-handoff.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --widths 320 390 440 1440 --artifacts operations-test-results/${{ matrix.browser }}-astra-delivery-handoff
+      - name: Verify Astra public offer, readability, canonical links and heading hierarchy
+        if: matrix.width == 440
+        env:
+          ASTRA_BROWSERS: ${{ matrix.browser }}
+          ASTRA_ARTIFACT_ROOT: release-candidate-test-results/dist
+          ASTRA_ARTIFACT_OUT: operations-test-results/${{ matrix.browser }}-astra-public-visual
+        run: python scripts/astra_public_visual_qa.py
+      - name: Verify audited solid-background text contrast
+        if: matrix.width == 440 && matrix.browser == 'chromium'
+        env:
+          ASTRA_ARTIFACT_ROOT: release-candidate-test-results/dist
+          OUT: operations-test-results/chromium-astra-contrast.json
+        run: python scripts/astra_contrast_qa.py
+      - name: Verify Astra confirmed fuel settings and delivery finance rendering
+        if: matrix.width == 440 && matrix.browser == 'chromium'
+        run: |
+          python scripts/astra_fuel_settings_qa.py --root release-candidate-test-results/dist --artifacts operations-test-results/chromium-astra-fuel-settings
+          python scripts/astra_direction_finance_qa.py --browser chromium --root release-candidate-test-results/dist --artifacts operations-test-results/chromium-astra-direction-finance
       - name: Test shipped admin startup on the production artifact
         if: matrix.width == 440
         run: python scripts/admin_startup_qa.py --browser ${{ matrix.browser }} --root release-candidate-test-results/dist --artifacts operations-test-results/${{ matrix.browser }}-startup

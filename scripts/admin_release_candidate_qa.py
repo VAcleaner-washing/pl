@@ -827,6 +827,9 @@ def main():
                     if args.width==440:
                         labels=['Витрати','Техніка й доставка'] if name=='finances' else ['Гроші','Техніка','Клієнти й попит']
                         expect(reports.locator('.ux01-report-label')).to_have_text(labels)
+                        if name=='finances':
+                            delivery_group=reports.locator('.ux01-report-group').filter(has=page.locator('.ux01-report-label',has_text='Техніка й доставка'))
+                            expect(delivery_group.locator('.ux01-detail-title h3')).to_have_text(['Окупність техніки','Економіка доставки'])
                         assert reports.locator('summary').evaluate_all('nodes=>nodes.every(node=>node.getBoundingClientRect().height>=44)')
                         first=reports.locator('.ux01-detail').first
                         if first.get_attribute('open') is not None:first.locator('summary').click()
@@ -846,6 +849,9 @@ def main():
                         expect(reports.locator(f'[data-disclosure-key="{key}"]')).to_have_attribute('open','')
                         page.set_viewport_size({'width':440,'height':956})
                         expect(reports.locator('.ux01-report-label')).to_have_text(labels)
+                        if name=='finances':
+                            delivery_group=reports.locator('.ux01-report-group').filter(has=page.locator('.ux01-report-label',has_text='Техніка й доставка'))
+                            expect(delivery_group.locator('.ux01-detail-title h3')).to_have_text(['Окупність техніки','Економіка доставки'])
                         expect(reports.locator(f'[data-disclosure-key="{key}"] summary')).to_be_focused()
                         check(f'{name}: grouped reports remain present, directly expandable and retain state across resize',True)
                     else:
