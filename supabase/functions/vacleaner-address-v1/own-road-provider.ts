@@ -2,14 +2,19 @@
 // Production activation is explicitly NOT authorized by this code.
 export const OWN_ROUTE_TEST_MODE = "own-cache-test";
 export const OWN_ROUTE_PIN = Object.freeze({
-  cacheSha256: "e41c321f8c9775c849e73e61ebd276d8dc6b119723df1667d3b7a31f489e1c62",
-  addressIndexSha256: "fea1fef32fdff46d0fa2ac4d46980d5644027daf316d335b70678e478f422a60",
+  cacheSha256: "5dc0f1dc593610a402129c2c730d5616f508bc9b55ac95014018cd4d640351df",
+  addressIndexSha256: "99711aa821b1903e5a3e7a719ee75b3a1f09e1389c635f0505fbe99304f0d49e",
   graphSha256: "ab69ef8f53483588c1a12e8a4e4630378d2b0bd8ab7831eb955379db9bae7b0a",
   profileSha256: "bf10327d79739e9ff0c2131639455032b44287afb5226f0d0d590f5f9d533230",
   pbfSha256: "ee0ce3ffcd14dee4fdf4b8be721e3998f0235dd05637f07f146cd41eb472ff3a",
   originSha256: "c62def0fcc1ec09e5c266ee3e76253eb80e9e608b29d6ad9fa378ff364463a25",
   ruleVersion: "astra-50m-geometry-v1",
   snapshot: "2026-12-31",
+  addressResolverSha256: "4c56f8dde9d9a2b3743cf466eba13590a75cc90ea01044ee4bbc46da1595a444",
+  validationCodeSha256: "1f8bf97f0c3917e8a5cccc456b7c745e39a2ccc63ab705bb2ad1f5d02b92b3c9",
+  identityCodeSha256: "43552a1fb18e53a28c807609f0962f4a1f2632a83e1498e4a5ba3ae102d9a8ca",
+  engineSha256: "a56650324ebfe15920ccdc06758238baf05ae80b110a3bf14e603f1131a40f3a",
+  rowCount: 9849,
 });
 type Trust = {mode:string;cacheSha256:string;graphSha256:string};
 type Identity = {source:"osm_local_index";status:"exact";id:string;lat:number;lon:number};
