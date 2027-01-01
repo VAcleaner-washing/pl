@@ -1,16 +1,16 @@
 {
   "version": "4.3.140",
   "build": 4440,
-  "reviewMode": "astra-4440-reviews-booking-total-quiz-cta",
+  "reviewMode": "astra-4440-r2-review-cta-e2e-repair",
   "baselineApplicationSourceCommit": "4e4ef8107c8008d9c73a366dd7afb7dcf913a1d3",
   "baselineApplicationSourceTree": "721b9e1923bcda7826b75dc73a556536db57763c",
-  "candidateApplicationCommit": "bf475a0ac70358e7e77529f534adea0443783cd4",
-  "candidateApplicationTree": "35de41aee90eaedf90ed217a30125fa7b04bdcc1",
-  "candidateSourceTreeSha256": "65f85b1ad2b964a42222cbe1d0d948d78b2aacd130e7369c5088e91341a5b079",
-  "reviewedCandidateCommit": "bf475a0ac70358e7e77529f534adea0443783cd4",
-  "reviewedCandidateTree": "35de41aee90eaedf90ed217a30125fa7b04bdcc1",
-  "reviewedSourceTreeSha256": "65f85b1ad2b964a42222cbe1d0d948d78b2aacd130e7369c5088e91341a5b079",
-  "candidatePullRequest": null,
+  "candidateApplicationCommit": "1dbffe74307c11b9c0820561c22542851d55d6a3",
+  "candidateApplicationTree": "1a59c2a7e78c3b10c48949eead687b0a2532ec11",
+  "candidateSourceTreeSha256": "a5b057152315474feb638f5576984b5f73a307583f257ece6a3d9929fdd9d25a",
+  "reviewedCandidateCommit": "1dbffe74307c11b9c0820561c22542851d55d6a3",
+  "reviewedCandidateTree": "1a59c2a7e78c3b10c48949eead687b0a2532ec11",
+  "reviewedSourceTreeSha256": "a5b057152315474feb638f5576984b5f73a307583f257ece6a3d9929fdd9d25a",
+  "candidatePullRequest": 186,
   "applicationFixes": [
     {
       "path": ".github/workflows/pages.yml",
@@ -350,7 +350,7 @@
     },
     {
       "path": "scripts/e2e_smoke.py",
-      "sha256": "0842b470892da8dd94c4ce23fc2723bdcf2ad2de1bd208191b183814fc16d9bc"
+      "sha256": "4bd959e18a368d3a0271300fb3b7ede1e3a089927243c36a16aa47cd66b0d6bc"
     },
     {
       "path": "scripts/public_booking_delayed_route_qa.py",
@@ -500,10 +500,10 @@
       "verdict": "APPROVE",
       "codeVerdict": "APPROVE",
       "visualVerdict": "APPROVE",
-      "reviewedCandidateCommit": "bf475a0ac70358e7e77529f534adea0443783cd4",
-      "reviewedCandidateTree": "35de41aee90eaedf90ed217a30125fa7b04bdcc1",
-      "reviewedSourceTreeSha256": "65f85b1ad2b964a42222cbe1d0d948d78b2aacd130e7369c5088e91341a5b079",
-      "method": "Exact original anonymous review patch independently approved as recorded; independent exact combined source review bf475a0 verified quiz patch 93a1f78016f3c75f97bd3df32bf8f2ad6f8acb44307558674e69ecb99f450809, booking patch 5e0f680dfa37cee0cc87088878a4b963c1b7d1cfd8c90d943642f9efad9ba3aa, CTA R4 8615dbc069c22f5dad2b2f2c9ba77a54841823afc8a153c1bf5d5791ffb8522c; 13 non-doc paths match exact reviewed bytes, merged SYSTEM-SPEC documents all three. Reviewer rehashed normal280 and canonical277 identical to both separate builds. Runtime quiz1174c36f, booking5748b2d, global CTA CSS c2978580; shared CSS dc258897 unchanged and 24KiB cap preserved. Scoped actual local Chromium/WPE visual reviews; no physical iPhone or full accessibility guarantee."
+      "reviewedCandidateCommit": "1dbffe74307c11b9c0820561c22542851d55d6a3",
+      "reviewedCandidateTree": "1a59c2a7e78c3b10c48949eead687b0a2532ec11",
+      "reviewedSourceTreeSha256": "a5b057152315474feb638f5576984b5f73a307583f257ece6a3d9929fdd9d25a",
+      "method": "Exact original anonymous review patch independently approved as recorded; independent exact combined source review bf475a0 verified quiz patch 93a1f78016f3c75f97bd3df32bf8f2ad6f8acb44307558674e69ecb99f450809, booking patch 5e0f680dfa37cee0cc87088878a4b963c1b7d1cfd8c90d943642f9efad9ba3aa, CTA R4 8615dbc069c22f5dad2b2f2c9ba77a54841823afc8a153c1bf5d5791ffb8522c; 13 non-doc paths match exact reviewed bytes, merged SYSTEM-SPEC documents all three. Reviewer rehashed normal280 and canonical277 identical to both separate builds. Runtime quiz1174c36f, booking5748b2d, global CTA CSS c2978580; shared CSS dc258897 unchanged and 24KiB cap preserved. Scoped actual local Chromium/WPE visual reviews; no physical iPhone or full accessibility guarantee. R2 only scripts/e2e_smoke.py patch83b837e21b9c3dfb7ccb0f016adbad95ec5a355980e472a234991e6b7f28c265 independently CODE APPROVE exact test-only delta. Old test required profile href on new direct Highlight gold button contrary to approved page; strict two direct Highlight exact URLs/title, gold/outline styling, target/rel, one brand mark, tap geometry, and original profile footer/sticky checks. Both actual Chromium/WebKit 390 independent 5/5, engineer full actual E2E141/141 exit0. Application/runtime/build artifact unchanged byte-for-byte, scoped previous visual approval retained."
     },
     "localTests": {
       "static": "Full final combined local run 76/76 PASS. Original full run halted at shared CSS budget; relocation of identical rules into existing site-v400.css resolved without cap relaxation/new request. First R4 static halted at unchanged address evidence timer race, isolated exact 17/17 PASS and final full repeat green. SEO 529/529; visual 313/313; current contracts 21/21. Canonical277 SHA42ae349e37668016e89f7433b1cdf7c4a31dca0fbb95d7c76d02155818038637 and normal280 above independently byte-identical.",
@@ -511,11 +511,12 @@
       "handoff": "Readiness patch SHA 66b4bd7902313ab4a4980a96accf86366c60737ff6ad35bb7e7e9b51e654b758 adds precondition (date complete, CTA label), no weak assertions. WPE WebKit 4/4 exact; Chromium initial 390 timeout waiting exact analytics, then isolated strict 390 candidate 4/4 and baseline 4439 paired 3/3, 320/440/1440 PASS. Initial timeout not erased, cause not proven and no further code/weakening. Hosted matrix required.",
       "booking": "Actual exact integrated synthetic Chromium and WPE 402, both exit0 for delayed route and stale/manual/error/timeout, entrance, immediate date/slot/product/fulfillment/promo/extra add-remove-readd, changed-basket latest-only, existing calculator handoff, Premium full journey, direct prefill390 and edited rates. Independent reviewer reproduced earlier races before fixing and confirmed exact final guarded behavior; no real create writes or external address calls.",
       "quiz": "40/40 actual local single-choice groups over 320/402/440/1440 Chromium/WPE, plus combined Premium all-five 402 and journey both engines exit0. Explicit next, checkmark, keyboard/back/selection and preserved recommendation chemistry.",
-      "cta": "R3 all-page 31 x 402 and 1440 plus 8 narrow and 6 menu states 76 records, no page overflow/uncaught errors; 1297 link href sequence unchanged. Identical R4 rules moved to already-linked global stylesheet, 31/31 stylesheet order unchanged, 80/80 actual arrow geometries and 6/6 actual booking actions both engines 320/402/1440; direct menu/IG/hover 6/6. R4 older navigation-heavy local mock had CORS/readiness timeout, not claimed green; integrated exact booking/Premium/handoff both engines green separately. Existing sub-44 text targets not changed."
+      "cta": "R3 all-page 31 x 402 and 1440 plus 8 narrow and 6 menu states 76 records, no page overflow/uncaught errors; 1297 link href sequence unchanged. Identical R4 rules moved to already-linked global stylesheet, 31/31 stylesheet order unchanged, 80/80 actual arrow geometries and 6/6 actual booking actions both engines 320/402/1440; direct menu/IG/hover 6/6. R4 older navigation-heavy local mock had CORS/readiness timeout, not claimed green; integrated exact booking/Premium/handoff both engines green separately. Existing sub-44 text targets not changed.",
+      "r2": "Exact test-only old failure reproduced; new 5/5 actual Chromium and WPE390 independently PASS, full local E2E 141/141 PASS. No code/assets changed; 76/76 prior combined static and exact artifact still valid. CI R1 Pages53195236503 aggregate job164730301273 failed outdated assertion, full WebKit gate canceled; R2 requires one new complete PR CI after user authorization."
     },
-    "ownerAcceptance": "Owner supplied authentic review screenshots and two highlight links, saw anonymized draft and asked continue. Owner authorized ONE CI 4440 before reporting total, quiz, and site-wide CTA refinements; later explicitly reported those problems and requested all buttons checked. Separate owner final release authority and final physical iPhone check not yet received.",
+    "ownerAcceptance": "Owner supplied authentic review screenshots and two highlight links, saw anonymized draft and asked continue. Owner authorized ONE CI 4440 before reporting total, quiz, and site-wide CTA refinements; later explicitly reported those problems and requested all buttons checked. Separate owner final release authority and final physical iPhone check not yet received. Owner explicitly authorized one corrected 4440 R2 CI; current private iPhone preview identical to R1 runtime. No final owner release or physical acceptance claimed.",
     "ownerAcceptanceStatus": "PENDING_FOR_RELEASE",
-    "hostedPullRequestCheck": "PENDING. 4439 LIVE confirmed main 4e4ef810 and public hashes. One reviewed 4440 draft PR CI authorized; no automatic merge or publication.",
+    "hostedPullRequestCheck": "R1 failed outdated review E2E assertion; no application issue reproduced. R2 single corrected CI authorized by owner (Sentinel_f5ed4ef13054819183e063a91819f31d) and result PENDING.",
     "dataScope": "Only anonymous exact excerpts/dates from owner-supplied material; no original customer photos, names, social handles, private details, rating or unverified results. Links lead to provided Instagram highlights; external service requires login, onsite text available without it.",
     "prior4440ReviewHighlightsReview": {
       "verdict": "APPROVE",
@@ -525,6 +526,15 @@
       "reviewedCandidateTree": "c91f90200f03bed355048454047c0cc2c8bae22a",
       "reviewedSourceTreeSha256": "7ba42d07c452dcd418a9eadc2500bc39735babf237cd5f3094d7dbfb5361360e",
       "method": "Independent verification of exact 4440 patch SHA 53df45acd453edcc85c1fe92050fb86248cc3112d1bf0253dcca65de9031117b, 931 source records excluding receipt, 280-file reproducible normal artifact. Six purposeful paths exact, 99 stamp-only normalized bytes. Privacy: genuine user-supplied review excerpts/date, anonymous text cards with no raw images/handles or fabricated claims; exact two link destinations and login note. Scoped Chromium visual inspection all four widths, no overflow; actual direct links intercepted and local picker/navigation checks. Independent readiness test 320/440 actual handoff; no assertion weakened."
+    },
+    "prior4440IntegratedReview": {
+      "verdict": "APPROVE",
+      "codeVerdict": "APPROVE",
+      "visualVerdict": "APPROVE",
+      "reviewedCandidateCommit": "bf475a0ac70358e7e77529f534adea0443783cd4",
+      "reviewedCandidateTree": "35de41aee90eaedf90ed217a30125fa7b04bdcc1",
+      "reviewedSourceTreeSha256": "65f85b1ad2b964a42222cbe1d0d948d78b2aacd130e7369c5088e91341a5b079",
+      "method": "Exact original anonymous review patch independently approved as recorded; independent exact combined source review bf475a0 verified quiz patch 93a1f78016f3c75f97bd3df32bf8f2ad6f8acb44307558674e69ecb99f450809, booking patch 5e0f680dfa37cee0cc87088878a4b963c1b7d1cfd8c90d943642f9efad9ba3aa, CTA R4 8615dbc069c22f5dad2b2f2c9ba77a54841823afc8a153c1bf5d5791ffb8522c; 13 non-doc paths match exact reviewed bytes, merged SYSTEM-SPEC documents all three. Reviewer rehashed normal280 and canonical277 identical to both separate builds. Runtime quiz1174c36f, booking5748b2d, global CTA CSS c2978580; shared CSS dc258897 unchanged and 24KiB cap preserved. Scoped actual local Chromium/WPE visual reviews; no physical iPhone or full accessibility guarantee."
     }
   },
   "releaseGatePolicy": "HOLD FOR RELEASE: exact reviewed 4440 source/artifact ONLY. One authorized CI; do not merge or publish until CI passes, owner accepts current visual outcome (or explicitly waives physical check) and separately approves release. Pages only; no Edge/schema deploy, paid calls/provider activation/settings or data writes.",
@@ -536,6 +546,6 @@
   ],
   "privateLabOrR4OriginInstallation": "prohibited",
   "preservedProductDecision": "Two-finger pinch zoom remains blocked as explicitly required by owner.",
-  "reviewEvidence": "RELEASE HOLD. Independent CODE and scoped local Chromium/WPE VISUAL APPROVE for exact combined source/artifact; local combined static and focused browser evidence as recorded. Hosted CI, physical iPhone and separate owner release acceptance pending.",
+  "reviewEvidence": "RELEASE HOLD. Previous independently reviewed app unchanged; exact R2 test-only repair independent CODE APPROVE, 141/141 actual local E2E, artifact unchanged. One authorized R2 PR CI, physical iPhone/waiver and separate release approval pending.",
   "releaseStatus": "HOLD"
 }

@@ -348,6 +348,49 @@ def no_horizontal_overflow(page: Page) -> bool:
     return bool(page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"))
 
 
+def check_review_ctas(page: Page, checks: Checks) -> None:
+    """The owner-provided Highlights supersede the old generic gold profile CTA."""
+    profile_url = "https://www.instagram.com/vacleaner_washing.pl/"
+    highlights = (
+        (".button-gold", "Відгуки 2.0", "https://www.instagram.com/s/aGlnaGxpZ2h0OjE4MTMwNDM4Njg3NTQ5NTM0?story_media_id=3933818837594077339&hvrq=MWM0aWRvNjg4eWRweg==", True),
+        (".button-outline", "Ваші відгуки", "https://www.instagram.com/s/aGlnaGxpZ2h0OjE4MzAzMDczMjc2MTc4MzU3?story_media_id=3336498098103310569&fqnt=MW5oODM3YXdhaGhydQ==", False),
+    )
+    actions = page.locator(".review-highlights .review-highlights-actions")
+    expect(actions).to_be_visible()
+    checks.check(actions.locator("a.button").count() == 2, "Reviews have exactly two direct Highlight CTAs")
+    browser_blue = ("rgb(0, 0, 238)", "rgb(0, 102, 204)")
+    for selector, title, href, gold in highlights:
+        cta = actions.locator(selector)
+        expect(cta).to_have_count(1)
+        cta.scroll_into_view_if_needed()
+        style = cta.evaluate("""el=>{
+            const s=getComputedStyle(el),r=el.getBoundingClientRect(),icon=el.querySelector('svg.icon-arrow'),i=icon&&getComputedStyle(icon);
+            const mask=i&&(i.maskImage&&i.maskImage!=='none'?i.maskImage:i.webkitMaskImage);
+            const pseudoMask=name=>{const p=getComputedStyle(el,name);return (p.maskImage||p.webkitMaskImage||'none')!=='none'};
+            return {background:s.backgroundImage,color:s.color,border:s.borderTopStyle,borderWidth:parseFloat(s.borderTopWidth),
+                    href:el.getAttribute('href')||'',text:el.innerText.trim(),visible:r.width>0&&r.height>0&&s.visibility==='visible'&&s.display!=='none',
+                    width:r.width,height:r.height,fit:el.scrollWidth<=el.clientWidth+2,
+                    target:el.target,rel:el.rel,iconCount:el.querySelectorAll('svg.icon-arrow').length,
+                    iconVisible:i&&i.display!=='none'&&i.visibility==='visible',
+                    branded:!!mask&&mask.includes('data:image/svg+xml')&&mask.includes('%3Crect')&&mask.includes('%3Ccircle'),
+                    duplicate:pseudoMask('::before')||pseudoMask('::after')};
+        }""")
+        branded_style = "linear-gradient" in style["background"] if gold else style["background"] == "none" and style["border"] == "solid" and style["borderWidth"] >= 1
+        checks.check(style["visible"] and style["width"] >= 44 and style["height"] >= 44 and style["fit"] and style["text"] == title and style["href"] == href and branded_style and style["color"] not in browser_blue and style["target"] == "_blank" and {"noopener","noreferrer"}.issubset(style["rel"].split()) and style["iconCount"] == 1 and style["iconVisible"] and style["branded"] and not style["duplicate"], f"Reviews {title} opens the exact Highlight and keeps {'gold' if gold else 'outline'} brand styling with one Instagram icon")
+    # The actual profile destination remains accessible separately, not silently
+    # substituted for the new review links. Verify the original profile in its
+    # visible footer context and its branded mobile quick action.
+    profile = page.locator(".v4-footer .v4-footer-instagram")
+    expect(profile).to_have_count(1)
+    profile.scroll_into_view_if_needed()
+    checks.check(profile.is_visible() and profile.get_attribute("href") == profile_url and profile.get_attribute("target") == "_blank" and profile.locator("svg rect").count() == 1 and profile.locator("svg circle").count() == 1 and profile.evaluate("el=>getComputedStyle(el).color") not in browser_blue, "Reviews preserve a visible styled footer link to the original Instagram profile")
+    if (page.viewport_size or {}).get("width", 999) <= 620:
+        sticky = page.locator(".mobile-booking a[aria-label='Відкрити Instagram VAcleaner']")
+        expect(sticky).to_have_count(1)
+        style = sticky.evaluate("""el=>{const s=getComputedStyle(el),p=getComputedStyle(el,'::before'),icon=el.querySelector('.icon-arrow'),r=el.getBoundingClientRect();return {href:el.getAttribute('href'),color:s.color,visible:r.width>0&&r.height>0&&s.visibility==='visible'&&s.display!=='none',mask:p.maskImage||p.webkitMaskImage,svgHidden:!!icon&&getComputedStyle(icon).display==='none'}}""")
+        checks.check(style["visible"] and style["href"] == profile_url and style["color"] not in browser_blue and bool(style["mask"]) and style["mask"] != "none" and style["svgHidden"], "Reviews mobile quick action preserves the original Instagram profile with one branded icon")
+
+
 def public_tests(browser: Browser, base: str, api_handler, checks: Checks, static_root: Path) -> None:
     context = browser.new_context(viewport={"width": 1440, "height": 1000}, service_workers="block")
     context.add_init_script(r"""
@@ -727,10 +770,7 @@ def public_tests(browser: Browser, base: str, api_handler, checks: Checks, stati
         checks.screenshot(page, "puzzi-mobile.png")
 
         page.goto(f"{base}/vidhuky/", wait_until="networkidle")
-        page.wait_for_selector(".social-proof .button-gold")
-        review_cta = page.locator(".social-proof .button-gold")
-        review_style = review_cta.evaluate("el=>({background:getComputedStyle(el).backgroundImage,color:getComputedStyle(el).color,href:el.getAttribute('href')||'',visible:!!(el.offsetWidth||el.offsetHeight||el.getClientRects().length)})")
-        checks.check(review_style["visible"] and "linear-gradient" in review_style["background"] and "instagram.com/vacleaner_washing.pl" in review_style["href"] and review_style["color"] not in ("rgb(0, 0, 238)", "rgb(0, 102, 204)"), "Reviews Instagram CTA is visible, points to the live profile and keeps VAcleaner styling instead of browser blue")
+        check_review_ctas(page, checks)
 
         page.goto(f"{base}/", wait_until="networkidle")
         page.wait_for_selector(".vx-home-reset-gift")
