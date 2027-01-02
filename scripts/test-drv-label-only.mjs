@@ -7,12 +7,14 @@ const root=new URL('../',import.meta.url).pathname,dir=root+'supabase/functions/
 const load=async file=>import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(fs.readFileSync(file,'utf8'),{mode:'transform'})).toString('base64'));
 const {initializeOwnRoadProvider,OWN_ROUTE_PIN}=await load(dir+'own-road-provider.ts');
 const {initializeDrvLabelProvider,DRV_LABEL_TEST_MODE,drvStreetIdentity}=await load(dir+'drv-label-provider.ts');
+const {initializeStreetRangeProvider}=await load(dir+'street-range-provider.ts');
+const streetRangeArtifact=JSON.parse(fs.readFileSync(dir+'osm-street-range.json'));
 const index=JSON.parse(fs.readFileSync(dir+'osm-address-index.json')),cache=JSON.parse(fs.readFileSync(dir+'osm-route-certificates.json')),drv=JSON.parse(fs.readFileSync(dir+'drv-public-label-index.json'));
 const publicSamples=JSON.parse(fs.readFileSync(root+'scripts/fixtures/drv-address-public-samples.json'));
 const source=stripTypeScriptTypes(fs.readFileSync(dir+'index.ts','utf8').replace(/^import[^\n]+\n/gm,''),{mode:'transform'});
 const env={VACLEANER_ROUTE_PROVIDER:'own-cache-test',VACLEANER_OWN_ROUTE_CACHE_SHA256:OWN_ROUTE_PIN.cacheSha256,VACLEANER_OWN_ROUTE_GRAPH_SHA256:OWN_ROUTE_PIN.graphSha256,SUPABASE_SERVICE_ROLE_KEY:'synthetic-service-key'};
 let handler,network=0;
-const sandbox={localAddressIndex:index,ownRoadCertificates:cache,initializeOwnRoadProvider,drvPublicLabels:drv,initializeDrvLabelProvider,DRV_LABEL_TEST_MODE,Deno:{env:{get:k=>env[k]},serve:fn=>handler=fn},createClient:()=>{throw Error('DB forbidden')},Request,Response,URL,AbortController,setTimeout,clearTimeout,console:{log(){},warn(){},error(){}},fetch:async()=>{network++;throw Error('network forbidden')}};
+const sandbox={localAddressIndex:index,ownRoadCertificates:cache,initializeOwnRoadProvider,OWN_ROUTE_PIN,streetRangeArtifact,initializeStreetRangeProvider,drvPublicLabels:drv,initializeDrvLabelProvider,DRV_LABEL_TEST_MODE,Deno:{env:{get:k=>env[k]},serve:fn=>handler=fn},createClient:()=>{throw Error('DB forbidden')},Request,Response,URL,AbortController,setTimeout,clearTimeout,console:{log(){},warn(){},error(){}},fetch:async()=>{network++;throw Error('network forbidden')}};
 vm.runInNewContext(source+'\nglobalThis.testParse={parseHouseQuery};',sandbox);
 const send=async body=>{const r=await handler(new Request('https://fixture.invalid',{method:'POST',headers:{Origin:'https://vacleaner.pp.ua',Authorization:'Bearer synthetic-service-key'},body:JSON.stringify(body)}));assert.equal(r.status,200);return r.json()};
 const query=async q=>(await send({q,publicLookup:true})).suggestions||[];
@@ -20,6 +22,7 @@ const direct=(suggestions)=>suggestions.filter(x=>x.provider==='drv_local_label_
 const validateItem=x=>{assert.equal(x.lat,null);assert.equal(x.lon,null);assert.equal(x.distanceKm,null);assert.equal(x.manualAddress,true);assert.equal(x.approximateCoordinates,true);for(const k of ['amount','price','verified','quote_id','quoteId','routeKm'])assert.ok(!(k in x));assert.match(x.meta,/тариф уточнимо/);};
 const failed='Полтава, Театральна вулиця 1';
 assert.equal(direct(await query(failed)).length,0,'OFF default absent');
+assert.equal((await send({q:failed,publicLookup:true})).streetEstimateAvailable,true,'real street range provider must be installed in combined fixture');
 env.VACLEANER_DRV_LABEL_PROVIDER=DRV_LABEL_TEST_MODE;
 const theorem=direct(await query(failed));assert.equal(theorem.length,1);validateItem(theorem[0]);assert.equal(theorem[0].address,'Полтава, вулиця Театральна, 1');
 assert.deepEqual(theorem,JSON.parse(fs.readFileSync(root+'scripts/fixtures/drv-label-ui-fixture.json')));

@@ -1,16 +1,16 @@
 {
   "version": "4.3.142",
   "build": 4442,
-  "reviewMode": "astra-4442-address-n1-n2-r2",
+  "reviewMode": "astra-4442-address-n1-n2-r3",
   "baselineApplicationSourceCommit": "45d63161a0028db116f314cd8c649b9dab7113e3",
   "baselineApplicationSourceTree": "15990efb46fda2299f75e5088ec0eae512280a89",
-  "candidateApplicationCommit": "4ad7a5ce608ec32f6525358268826e422fad2e3d",
-  "candidateApplicationTree": "6f3910f24870bf89e22beb5efffa6bb8e0968a13",
-  "candidateSourceTreeSha256": "b31aa02a14b3c63ddabf2cab4601a8946a1ec469fef76c7828f17a4d0388513f",
-  "reviewedCandidateCommit": "4ad7a5ce608ec32f6525358268826e422fad2e3d",
-  "reviewedCandidateTree": "6f3910f24870bf89e22beb5efffa6bb8e0968a13",
-  "reviewedSourceTreeSha256": "b31aa02a14b3c63ddabf2cab4601a8946a1ec469fef76c7828f17a4d0388513f",
-  "candidatePullRequest": null,
+  "candidateApplicationCommit": "7e47f234f959875b1fc8134ae007ff99c3f651f8",
+  "candidateApplicationTree": "e233c39e9e115a56849119a38407de9baf6612fa",
+  "candidateSourceTreeSha256": "82048e81c2a231f2b405ef6d1a1445c741846f15c7b36f0e468349e05c9ff164",
+  "reviewedCandidateCommit": "7e47f234f959875b1fc8134ae007ff99c3f651f8",
+  "reviewedCandidateTree": "e233c39e9e115a56849119a38407de9baf6612fa",
+  "reviewedSourceTreeSha256": "82048e81c2a231f2b405ef6d1a1445c741846f15c7b36f0e468349e05c9ff164",
+  "candidatePullRequest": 188,
   "applicationFixes": [
     {
       "path": "404.html",
@@ -386,7 +386,7 @@
     },
     {
       "path": "scripts/test-drv-label-only.mjs",
-      "sha256": "607cc50fddab085f3bb8bb2bb0e55cdb93ae0702b2e84178a7ec9e685607aff2"
+      "sha256": "7c142f9bb3e213ed20ac54561779cc586ecba42142350afc4fe5ee80a5717ba9"
     },
     {
       "path": "scripts/test-own-road-provider-off.mjs",
@@ -563,19 +563,19 @@
       "verdict": "APPROVE",
       "codeVerdict": "APPROVE",
       "visualVerdict": "APPROVE",
-      "reviewedCandidateCommit": "4ad7a5ce608ec32f6525358268826e422fad2e3d",
-      "reviewedCandidateTree": "6f3910f24870bf89e22beb5efffa6bb8e0968a13",
-      "reviewedSourceTreeSha256": "b31aa02a14b3c63ddabf2cab4601a8946a1ec469fef76c7828f17a4d0388513f",
-      "method": "Independent scoped review N1/N2 initially HOLD P1 (Russian contact details in old OFF external paths). Corrected original broad privacy stems retained, whole public Telephone lane input shape only, 6 parser copies. Independent replay 13 negative controls with zero outbound and 0 DB, 126+138 parser tests, all 9,849 searches and 8,772 eligible exact routes, 26,316 parity, 15/15 Telephone. Final delta retires stale estimate capability/aliases; independent stale warm + time reset checks, 11/11 route, 1389 range groups, 632 combined replay earlier R2, 23 frontend groups local. Scoped VISUAL review of actual 402 screenshots and final runtime stamp; no whole-site or physical iPhone claim. Current resolver 2c9197e6, cache 763d20be, exact rows immutable."
+      "reviewedCandidateCommit": "7e47f234f959875b1fc8134ae007ff99c3f651f8",
+      "reviewedCandidateTree": "e233c39e9e115a56849119a38407de9baf6612fa",
+      "reviewedSourceTreeSha256": "82048e81c2a231f2b405ef6d1a1445c741846f15c7b36f0e468349e05c9ff164",
+      "method": "Independent scoped review N1/N2 initially HOLD P1 (Russian contact details in old OFF external paths). Corrected original broad privacy stems retained, whole public Telephone lane input shape only, 6 parser copies. Independent replay 13 negative controls with zero outbound and 0 DB, 126+138 parser tests, all 9,849 searches and 8,772 eligible exact routes, 26,316 parity, 15/15 Telephone. Final delta retires stale estimate capability/aliases; independent stale warm + time reset checks, 11/11 route, 1389 range groups, 632 combined replay earlier R2, 23 frontend groups local. Scoped VISUAL review of actual 402 screenshots and final runtime stamp; no whole-site or physical iPhone claim. Current resolver 2c9197e6, cache 763d20be, exact rows immutable. R3 narrow independent test-only APPROVE: real street initializer, pinned range artifact and route pin provided in VM with positive capability assertion; independent focused run exit 0, 299/301 addresses, zero network, no runtime delta."
     },
     "localTests": {
-      "static": "73 configured static suites completed PASS in split runs (initial stable historical test required existing Git history; read-only history rerun 17 PASS and remaining suites PASS). Final focused review R2 fixes 11/11 provider, 23 frontend envelope, 1389 street groups; 957 build checks, SYSTEM SPEC, 20/20 candidate tests, fresh canonical277 SHA2b4aff3e and normal280 above. Hosted CI not run.",
+      "static": "R2 hosted CI failed solely at DRV combined fixture ReferenceError after 70 passes. R3 full canonical static QA local 76/76 PASS including build and exact historical 4346 verification; independent focused test PASS; normal 280-file reviewed artifact remains identical. No R3 hosted CI before approval.",
       "address": "299/301 selectable official labels (60 exact price, 239 DRV label-only, 2 manual; 150 numeric street estimates, 8 distance-only far, 83 manual pricing). 64 municipal 28 exact +31 numeric street range +4 far/manual +1 manual. 8772/8772 eligible mapped certs; all 15 Telephone exact. No incorrect old tariffs. Zero outbound/DB for exact own-mode tests.",
       "visual": "Local combined Chromium/WebKit 402 public booking/calculator and admin quick calculator passed unverified label selection, range-only display, link attribution, stale/manual and no exact quote. Standalone street component tested 320/402/440/1440. Independent scoped screenshot review. Physical iPhone pending."
     },
     "ownerAcceptanceStatus": "PENDING_FOR_RELEASE",
-    "ownerAcceptance": "Owner approved independent review + one CI + free isolated staging. Separate release approval and iPhone still mandatory.",
-    "hostedPullRequestCheck": "PENDING ONE approved CI. No auto merge.",
+    "ownerAcceptance": "Owner explicitly approved one R3 CI (02 Jan 2027 09:46 Kyiv), then isolated free staging ON and physical iPhone; separate production release approval remains mandatory.",
+    "hostedPullRequestCheck": "PENDING ONE approved R3 CI; prior R2 failed in fixture only. No auto merge.",
     "dataScope": "Public address and road data only. DRV labels and OSM coordinates never intermix as proof of building location. No private or proprietary geocoding."
   },
   "releaseGatePolicy": "HOLD FOR PRODUCTION. One approved PR CI only; isolated free staging OFF/ON, physical iPhone and separate owner release/activation approval. No production merge/deploy/config until approved. New provider cache and Edge changes must be coordinated to avoid stale pin; fail closed manual, no blind external fallback.",
