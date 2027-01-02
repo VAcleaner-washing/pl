@@ -119,8 +119,10 @@ function parseDeliveryAddress(value) {
   const streetPrefix=/^(?:вулиця|вул\.?|улица|ул\.?|провулок|пров\.?|переулок|пер\.?|проспект|просп\.?|бульвар|бул\.?|шосе|площа|майдан|набережна|узвіз|алея)\s+/iu;
   const housePattern=/^(.*?)[,\s]+(\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?)$/u;
   const houseOnly=/^\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?$/u;
-  const privateDetails=/(?:під[’'ʼ`]?їзд|подъезд|квартир|домофон|орієнтир|телефон|поверх|(?:^|[\s,;])кв\.(?:\s|\d)|\d{6,}|[+@;])/iu;
-  const known=["Нижні Млини","Верхні Млини","Розсошенці","Щербані","Горбанівка","Супрунівка","Терешки","Копили","Гора","Мачухи","Тахтаулове","Сем'янівка","Кротенки","Затурине","Вакуленці","Полтава","Poltava","Rozsoshentsi","Shcherbani","Horbanivka"];
+  const contactDetails=/(?:під[’'ʼ`]?їзд|подъезд|квартир|домофон|орієнтир|телефон|поверх|(?:^|[^\p{L}\p{N}])(?:тел|кв)\.?(?=\s*\d)|(?:^|[\s,;])кв\.(?:\s|\d)|\d{6,}|[+@;])/iu;
+  const publicStreetShape=/^(?:(?:(?:місто\s+|м\.\s*)?Полтава)(?:,\s*|\s+))?(?:(?:провулок|пров\.?)\s+Телефонний|Телефонний(?:\s+провулок)?)(?:[,\s]+\d{1,5}(?:\p{L}|-\p{L}|[/-]\d{1,5}\p{L}?)?)?(?:(?:,\s*|\s+)(?:місто\s+|м\.\s*)?Полтава)?$/iu;
+  const privateDetails={test(value){const v=String(value);return contactDetails.test(publicStreetShape.test(v)?v.replace(/Телефонний/iu,""):v)}};
+  const known=["Старі Санжари","Rozsoshentsi","Верхні Млини","Нижні Млини","Терентіївка","Horbanivka","Shcherbani","Говтвянчик","Горбанівка","Микільське","Розсошенці","Сем'янівка","Супрунівка","Тахтаулове","Бричківка","Вакуленці","Калашники","Макухівка","Абазівка","Затурине","Кованчик","Кротенки","Poltava","Верхоли","Полтава","Терешки","Шостаки","Щербані","Гожули","Копили","Мачухи","Мильці","Стасі","Гора","Жуки"];
   const norm=v=>String(v||"").normalize("NFKC").toLocaleLowerCase("uk-UA").replace(/[’'ʼ`]/gu,"'");
   const cleanLocal=v=>v.replace(localityPrefix,"").trim();
   const locality=v=>Boolean(v&&!streetPrefix.test(v)&&!houseOnly.test(v)&&/^\p{L}[\p{L} .’'ʼ`-]{0,79}$/u.test(cleanLocal(v))&&!privateDetails.test(v));
@@ -150,36 +152,54 @@ function parseDeliveryAddress(value) {
 
 window.__VAC_PARSE_DELIVERY_ADDRESS__=parseDeliveryAddress;
 
+// Advertised only by the successful current ON search response. OFF keeps
+// the existing neighbour-estimate eligibility and response behavior.
+let streetEstimateAvailable=false,ownStreetMode=false;
+window.__VAC_STREET_ESTIMATE_AVAILABLE__=()=>streetEstimateAvailable;
 // Display-only neighbour estimate. Never route through addressMeta, selection,
 // verification datasets, a quote ID, or a booking/financial payload.
 function displayEstimateHint(payload,policy,core){
   const estimate=payload?.estimate;
   if(!payload||Object.keys(payload).length!==1||!estimate||
     Object.keys(estimate).sort().join(',')!=='distanceMaxKm,distanceMinKm,kind'||
-    estimate.kind!=='estimate_only')return null;
+    !['estimate_only','street_estimate_only'].includes(estimate.kind))return null;
   const min=estimate.distanceMinKm,max=estimate.distanceMaxKm;
+  const streetOnly=estimate.kind==='street_estimate_only';
   if(typeof min!=='number'||typeof max!=='number'||!Number.isFinite(min)||!Number.isFinite(max)||
-    min<0||max<=0||max<min||max>15)return null;
+    min<0||max<=0||max<min||max>(streetOnly?85:15))return null;
   const normalized=core?.normalizeDeliveryZones?.(policy,core.config?.deliveryZonesV2);
   if(!normalized)return null;
   // Use outward tenths so presentation never narrows a proven interval.
   const lo=Math.floor(min*10)/10,hi=Math.ceil(max*10)/10;
-  if(hi>normalized.zones.at(-1).maxKm)return null;
+  // A street can cross the outer tariff boundary. Show only an explicitly
+  // manual price in that case, never a fixed amount based on a partial range.
+  if(hi>normalized.zones.at(-1).maxKm){
+    if(!streetOnly)return null;
+    return Object.freeze({kind:'street_estimate_only',distanceMinKm:lo,distanceMaxKm:hi,
+      distanceText:lo.toLocaleString('uk-UA')+'–'+hi.toLocaleString('uk-UA')+' км',
+      manualPrice:true,fullText:'За погодженням',oneText:'За погодженням',
+      note:'Орієнтир за вулицею · будинок не підтверджено. Межі тарифу перевищено; суму погодить менеджер до передоплати.'});
+  }
   const matches=normalized.zones.filter((z,i)=>lo<=z.maxKm&&(i===0||hi>normalized.zones[i-1].maxKm));
   if(!matches.length)return null;
   const amounts=matches.map(z=>z.amount),fullMinAmount=Math.min(...amounts),fullMaxAmount=Math.max(...amounts);
   const oneMinAmount=Math.round(fullMinAmount/2),oneMaxAmount=Math.round(fullMaxAmount/2);
   const fmt=n=>n.toLocaleString('uk-UA'),range=(a,b,unit)=>fmt(a)+(a===b?'':'–'+fmt(b))+' '+unit;
-  return Object.freeze({kind:'estimate_only',distanceMinKm:lo,distanceMaxKm:hi,fullMinAmount,fullMaxAmount,oneMinAmount,oneMaxAmount,
+  return Object.freeze({kind:estimate.kind,distanceMinKm:lo,distanceMaxKm:hi,fullMinAmount,fullMaxAmount,oneMinAmount,oneMaxAmount,
     distanceText:range(lo,hi,'км'),fullText:range(fullMinAmount,fullMaxAmount,'грн'),oneText:range(oneMinAmount,oneMaxAmount,'грн'),
-    note:'Остаточну суму менеджер підтвердить до передоплати.'});
+    note:streetOnly?'Орієнтир за вулицею · будинок не підтверджено. Остаточну суму менеджер підтвердить до передоплати.':'Остаточну суму менеджер підтвердить до передоплати.'});
 }
 function canDeliveryEstimateHint(address,policy,core=window.VACLEANER_CORE){
   const base=splitStored(address).base,parsed=parseDeliveryAddress(base);
   const street=historicalRouteStreet(parsed.street,parsed.settlement);
+  const town=historicalRouteSettlement(parsed.settlement);
+  if(ownStreetMode&&!streetEstimateAvailable)return false;
+  const oldEligible=town==='полтава'&&street.type&&/^[1-9]\d{0,4}$/.test(parsed.house);
+  const streetEligible=streetEstimateAvailable&&town&&street.name.length>=3&&
+    /^[1-9]\d{0,2}(?:[\p{L}]|-[\p{L}]|[/-][1-9]\d{0,2}[\p{L}]?)?$/u.test(parsed.house);
   return Boolean(parsed.safe&&base.length>=5&&base.length<=140&&
-    !/[<>\u0000-\u001f]/u.test(base)&&historicalRouteSettlement(parsed.settlement)==='полтава'&&
-    street.name&&street.type&&/^[1-9]\d{0,4}$/.test(parsed.house)&&
+    !/[<>\u0000-\u001f]/u.test(base)&&(streetEstimateAvailable?streetEligible:oldEligible)&&
+    street.name&&
     parsed.street.length<=100&&/^[\p{L}\p{N} .’'ʼ`«»"()-]+$/u.test(parsed.street)&&
     core?.config?.deliveryZonesV2&&core.normalizeDeliveryZones?.(policy,core.config.deliveryZonesV2));
 }
@@ -218,9 +238,10 @@ function setStatus(ctx,type,text,showAttribution=true){
   if(verified){
     const detail=ctx.adminCalculator?'':type==='loading'?'Розраховуємо маршрут…':type==='manual'?'Маршрут або вартість доставки не підтверджено. Погодьте вартість вручну.':text.replace(/^Адресу знайдено[.]?\s*/,'');
     copy=`<span class="manager-address-copy"><strong>Адресу підтверджено</strong>${detail?`<small class="${type==='manual'?'is-unresolved':''}">${esc(detail)}</small>`:''}</span>`;
-  }else if(unresolved)copy='<span class="manager-address-copy"><strong>Адресу не підтверджено</strong><small>Перевірте адресу або погодьте вартість доставки вручну.</small></span>';
+  }else if(ctx.drvChoice&&ctx.selected===String(ctx.input.value||'').trim())copy='<span>Адреса є в реєстрі · тариф уточнимо до передоплати.</span>';
+  else if(unresolved)copy='<span class="manager-address-copy"><strong>Адресу не підтверджено</strong><small>Перевірте адресу або погодьте вартість доставки вручну.</small></span>';
   const className=`vac-address-status ${type||''}${verified?' manager-address-confirmed':unresolved?' manager-address-unconfirmed':''}`.trim();
-  const html=`${copy}${showAttribution?(ctx.registryAttribution?'<a href="https://mbk.rada-poltava.gov.ua/" target="_blank" rel="noopener noreferrer">Адресний реєстр Полтави</a> ':'')+'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>':''}`;
+  const html=`${copy}${ctx.drvAttribution?'<a href="https://data.gov.ua/dataset/0c2e49b0-5420-4ae0-9c6a-b633108cdfab" target="_blank" rel="noopener noreferrer">ЦВК / ДРВ · CC Attribution</a> ':''}${showAttribution?(ctx.registryAttribution?'<a href="https://mbk.rada-poltava.gov.ua/" target="_blank" rel="noopener noreferrer">Адресний реєстр Полтави</a> ':'')+'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>':''}`;
   if(ctx.status.className!==className)ctx.status.className=className;
   if(ctx.mode!=='public'||ctx.status.innerHTML!==html)ctx.status.innerHTML=html;
 }
@@ -568,6 +589,7 @@ function selectItem(ctx,index){
   const bookingScrollTop=bookingScroll?.scrollTop;
   ctx.abort?.abort();ctx.quoteAbort?.abort();ctx.quoteAbort=null;clearTimeout(ctx.timer);
   ctx.registryAttribution=item.provider==='poltava_municipal_registry';
+  ctx.drvAttribution=isDrvReference(item);ctx.drvChoice=item.provider==='drv_local_label_index';
   // A pasted address can contain the separate entrance/orientation suffix.
   // Move it before replacing the address, keeping any independently entered
   // detail. If the combined value will not fit, keep both fields untouched.
@@ -593,7 +615,7 @@ function selectItem(ctx,index){
       if(item.settlement)ctx.input.dataset.vacAddressSettlement=String(item.settlement);
       if(item.areaType)ctx.input.dataset.vacAddressAreaType=String(item.areaType);
       closeList(ctx);
-      setStatus(ctx,'manual','Адресу прийнято вручну — бронювання можна завершити. Менеджер перевірить її до передоплати.',false);
+      setStatus(ctx,'manual',ctx.drvChoice?'Адреса є в реєстрі · тариф уточнимо до передоплати.':'Адресу прийнято вручну — бронювання можна завершити. Менеджер перевірить її до передоплати.',false);
       document.dispatchEvent(new CustomEvent('vacleaner:address-selected',{detail:{mode:ctx.mode,...addressMeta(ctx)}}));
     }else{
       ctx.input.dataset.vacAddressSelected='1';
@@ -631,17 +653,50 @@ function addressStreetScore(queryStreet,itemStreet,settlement){
   const q=normalizeAddressStreet(queryStreet,settlement),item=normalizeAddressStreet(itemStreet,settlement);if(!q||!item)return 0;if(q===item)return 4;if(q.includes(item)||item.includes(q))return 3;
   const qt=q.split(' ').filter(v=>v.length>=2),it=new Set(item.split(' ').filter(v=>v.length>=2));if(!qt.length)return 0;return qt.filter(v=>it.has(v)).length/qt.length>=.67?2:0;
 }
+// The proxy may prove an OSM old_name within the displayed settlement.
+// Match the original typed alias for discovery only. Canonical address/name
+// stay unchanged for selection and authoritative server route calculation.
+function provenSuggestionAlias(item){
+  return item?.provider==='osm_local_index'||item?.provider==='osm_local_street_index'
+    ?(typeof item.matchedStreetAlias==='string'&&item.matchedStreetAlias.length<=100?item.matchedStreetAlias:''):'';
+}
+
+// Government registry labels are not geocodes. Accept only a precise,
+// typed, explicitly selectable label matching the queried street/house.
+function isDrvReference(item){return item?.provider==='drv_local_label_index'||item?.provider==='drv_local_street_index'}
+function drvStreetIdentity(value){
+  const types={вулиця:'street',вул:'street',улица:'street',ул:'street',провулок:'lane',пров:'lane',переулок:'lane',пер:'lane',проспект:'avenue',просп:'avenue',бульвар:'boulevard',бульв:'boulevard',бул:'boulevard',площа:'square',пл:'square',майдан:'square',шосе:'highway',набережна:'embankment',узвіз:'descent',алея:'alley'};
+  const tokens=String(value??'').normalize('NFKC').toLocaleLowerCase('uk-UA').replace(/[’'ʼ`]/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(' ').filter(Boolean);
+  const positions=tokens.map((v,i)=>Object.hasOwn(types,v)?i:-1).filter(i=>i>=0);
+  if(positions.length>1||positions.length===1&&positions[0]!==0&&positions[0]!==tokens.length-1)return {name:'',type:''};
+  const type=positions.length?types[tokens.splice(positions[0],1)[0]]:'';
+  return {name:tokens.join(' '),type};
+}
+function drvReferenceSuggestion(item,parsed){
+  if(!parsed.safe||!item.settlement||typeof item.street!=='string'||typeof item.drvMatchedStreet!=='string'||item.lat!==null||item.lon!==null||item.distanceKm!==null||item.verified||item.quote_id||item.quoteId||item.amount!=null||item.routeKm!=null)return null;
+  if(parsed.settlement&&historicalRouteSettlement(parsed.settlement)!==historicalRouteSettlement(item.settlement))return null;
+  const q=drvStreetIdentity(parsed.street),matched=drvStreetIdentity(item.drvMatchedStreet),current=drvStreetIdentity(item.street);
+  if(!q.name||!matched.name||!matched.type||!current.name||current.type!==matched.type||q.type&&q.type!==matched.type)return null;
+  const addressPrefix=item.settlement+', '+item.street;
+  if(parsed.house){
+    if(item.provider!=='drv_local_label_index'||item.manualAddress!==true||item.approximateCoordinates!==true||q.name!==matched.name||historicalRouteHouse(item.houseNumber)!==historicalRouteHouse(parsed.house)||item.address!==addressPrefix+', '+item.houseNumber)return null;
+    return {...item,meta:'Адреса є в реєстрі · тариф уточнимо',_score:4};
+  }
+  if(item.provider!=='drv_local_street_index'||item.houseNumber!==''||item.address!==addressPrefix+' '||!(matched.name.startsWith(q.name)||!q.name.includes(' ')&&matched.name.split(' ').some(t=>t.startsWith(q.name))))return null;
+  return {...item,meta:'Вулиця · адресний реєстр ДРВ',_score:q.name===matched.name?4:3};
+}
 function relevantSuggestions(raw,items){
   const parsed=parseTypedAddress(raw),rows=(Array.isArray(items)?items:[]).map(item=>{
+    if(isDrvReference(item))return drvReferenceSuggestion(item,parsed);
     // Protect the typed address even during a staggered frontend/Edge rollout.
     if(item.manualAddress||item.approximateCoordinates){
       return {...item,label:[parsed.street,parsed.house].filter(Boolean).join(', '),address:String(raw).trim(),street:parsed.street,houseNumber:parsed.house,settlement:parsed.settlement,meta:'Введена адреса · менеджер перевірить',areaType:parsed.settlement?'outside':'unknown',lat:null,lon:null,distanceKm:null,manualAddress:true,_score:4};
     }
-    return {...item,_score:addressStreetScore(parsed.street,item.street||item.label,item.settlement)};
-  }).filter(item=>(!parsed.street||item._score>0)&&(!parsed.settlement||historicalRouteSettlement(parsed.settlement)===historicalRouteSettlement(item.settlement)));
+    return {...item,_score:Math.max(addressStreetScore(parsed.street,item.street||item.label,item.settlement),addressStreetScore(parsed.street,provenSuggestionAlias(item),item.settlement))};
+  }).filter(item=>item&&(!parsed.street||item._score>0)&&(!parsed.settlement||historicalRouteSettlement(parsed.settlement)===historicalRouteSettlement(item.settlement)));
   if(!parsed.house)return rows.sort((a,b)=>b._score-a._score).map(({_score,...item})=>item);
   const house=historicalRouteHouse(parsed.house);
-  const exact=rows.filter(item=>{const target=historicalRouteStreet(parsed.street,item.settlement),candidate=historicalRouteStreet(item.street||item.label,item.settlement);return candidate.name===target.name&&(!target.type||target.type===candidate.type)&&historicalRouteHouse(item.houseNumber)===house});
+  const exact=rows.filter(item=>{if(item.provider==='drv_local_label_index')return true;const target=historicalRouteStreet(parsed.street,item.settlement),candidate=historicalRouteStreet(item.street||item.label,item.settlement);const alias=historicalRouteStreet(provenSuggestionAlias(item),item.settlement);return (candidate.name===target.name||Boolean(alias.name&&alias.name===target.name)&&(!alias.type||alias.type===candidate.type))&&(!target.type||target.type===candidate.type)&&historicalRouteHouse(item.houseNumber)===house});
   if(exact.length)return exact.sort((a,b)=>b._score-a._score).map(({_score,...item})=>item);
   // Never tempt the client to click a different nearby house number. If OSM knows
   // only the street, keep that helper; otherwise the typed street + house remains
@@ -671,7 +726,7 @@ async function search(ctx){
     controller.abort();ctx.abort=null;closeList(ctx);
     setStatus(ctx,'manual','Пошук адрес тимчасово недоступний. Введіть адресу вручну — менеджер перевірить її до передоплати.',false);
   },addressOnlyLookup?24000:12000);
-  ctx.registryAttribution=false;
+  ctx.registryAttribution=false;ctx.drvAttribution=false;
   setStatus(ctx,'loading',ctx.mode==='public'&&hasHouseNumber(q)?'Уточнюємо адресу. Можна продовжити з введеною адресою.':'Шукаємо адресу…',false);
   try{
     let data=null,items=[];
@@ -682,8 +737,10 @@ async function search(ctx){
       if(!res.ok)continue;
       data=await res.json();
       if(!owns()||controller.signal.aborted)return;
+      ownStreetMode=data?.quoteProvider==='Own OSRM test';
+      streetEstimateAvailable=data?.streetEstimateAvailable===true;
       items=relevantSuggestions(query,data.suggestions);
-      if(ctx.mode==='calculator')items=items.filter(item=>!item.manualAddress&&!item.approximateCoordinates&&item.settlement&&(!parsed.settlement||historicalRouteSettlement(item.settlement)===historicalRouteSettlement(parsed.settlement)));
+      if(ctx.mode==='calculator')items=items.filter(item=>(item.provider==='drv_local_label_index'||!item.manualAddress&&!item.approximateCoordinates)&&item.settlement&&(!parsed.settlement||historicalRouteSettlement(item.settlement)===historicalRouteSettlement(parsed.settlement)));
       if(items.length)break;
       if(data.providerUnavailable)break;
     }
@@ -691,7 +748,7 @@ async function search(ctx){
     if(data?.providerUnavailable&&!items.length){closeList(ctx);setStatus(ctx,'manual','Пошук адрес тимчасово недоступний. Введіть адресу вручну — менеджер перевірить її до передоплати.',false);return}
     if(!items.length){closeList(ctx);setStatus(ctx,'manual',ctx.mode==='calculator'?'Точного збігу немає.':'Точного збігу немає. Введіть адресу вручну — менеджер перевірить її до передоплати. Бронювання можна завершити без вибору зі списку.',false);return}
     if(document.activeElement!==ctx.input){closeList(ctx);validate(ctx,true);return}
-    ctx.registryAttribution=items.some(item=>item.provider==='poltava_municipal_registry');
+    ctx.registryAttribution=items.some(item=>item.provider==='poltava_municipal_registry');ctx.drvAttribution=items.some(isDrvReference);
     renderList(ctx,items);
     setStatus(ctx,'hint',items.some(item=>item.houseNumber&&!item.manualAddress&&!item.approximateCoordinates)?'Оберіть адресу зі списку — так маршрут відкриється точно.':!parsed.house&&items.some(item=>!item.houseNumber)?'Оберіть вулицю зі списку, потім введіть номер будинку.':'Можна продовжити з введеною адресою. Менеджер уточнить її до передоплати.');
   }catch(err){
@@ -708,7 +765,7 @@ function validate(ctx,show=true){
     return false;
   }
   ctx.input.setCustomValidity('');
-  if(!ctx.input.dataset.vacAddressSelected&&show)setStatus(ctx,'manual',ctx.mode==='calculator'?'Точний будинок не підтверджено. Вартість узгодимо до передоплати.':'Адреса введена вручну — бронювання можна завершити. Менеджер перевірить її й підтвердить вартість доставки до передоплати.',false);
+  if(!ctx.input.dataset.vacAddressSelected&&show)setStatus(ctx,'manual',ctx.drvChoice&&ctx.selected===value?'Адреса є в реєстрі · тариф уточнимо до передоплати.':ctx.mode==='calculator'?'Точний будинок не підтверджено. Вартість узгодимо до передоплати.':'Адреса введена вручну — бронювання можна завершити. Менеджер перевірить її й підтвердить вартість доставки до передоплати.',false);
   return true;
 }
 function bindSubmit(ctx){
@@ -724,7 +781,7 @@ function bindSubmit(ctx){
 }
 function retryCalculatorSearch(ctx){
   if(!ctx||ctx.mode!=='calculator'||!ctx.input.isConnected||ctx.setting||
-     ctx.input.dataset.vacAddressSelected==='1'||!hasHouseNumber(ctx.input.value))return;
+     ctx.input.dataset.vacAddressSelected==='1'||ctx.drvChoice&&ctx.selected===ctx.input.value.trim()||!hasHouseNumber(ctx.input.value))return;
   clearTimeout(ctx.timer);
   if(ctx.items.length){renderList(ctx,ctx.items);return}
   if(!ctx.abort)void search(ctx);
@@ -749,13 +806,13 @@ function attach(input,mode){
     status.insertAdjacentElement('afterend',detailBox);
     details=detailBox.querySelector('input');details.value=original.details;
   }
-  const ctx={input,mode,adminCalculator,wrap,list,status,detailBox,details,items:[],active:-1,selected:'',selectedDisplay:'',timer:0,abort:null,quoteAbort:null,registryAttribution:false,setting:false};
+  const ctx={input,mode,adminCalculator,wrap,list,status,detailBox,details,items:[],active:-1,selected:'',selectedDisplay:'',timer:0,abort:null,quoteAbort:null,registryAttribution:false,drvAttribution:false,drvChoice:false,setting:false};
   attached.set(input,ctx);if(mode==='admin')activeAdmin=ctx;else if(mode==='calculator')activeCalculator=ctx;else activePublic=ctx;
   setStatus(ctx,'hint','Введіть вулицю й номер будинку — знайдемо адресу та порахуємо доставку.');
   if(original.base&&hasHouseNumber(original.base))setStatus(ctx,'hint','Збережена адреса. За потреби оберіть її зі списку ще раз.');
   input.addEventListener('input',()=>{
     if(ctx.setting)return;
-    ctx.selected='';ctx.selectedDisplay='';ctx.abort?.abort();ctx.abort=null;ctx.quoteAbort?.abort();ctx.quoteAbort=null;ctx.registryAttribution=false;if(ctx.mode==='public'&&window.matchMedia('(max-width:900px)').matches&&document.activeElement===input&&(ctx.list.classList.contains('vac-address-list-viewport')||ctx.list.classList.contains('vac-address-list-public-anchor'))){ctx.items=[];ctx.active=-1;ctx.viewportSuppressed=false;ctx.list.hidden=true;ctx.list.replaceChildren();ctx.input.setAttribute('aria-expanded','false')}else closeList(ctx);clearMeta(input);input.setCustomValidity('');
+    ctx.selected='';ctx.selectedDisplay='';ctx.abort?.abort();ctx.abort=null;ctx.quoteAbort?.abort();ctx.quoteAbort=null;ctx.registryAttribution=false;ctx.drvAttribution=false;ctx.drvChoice=false;if(ctx.mode==='public'&&window.matchMedia('(max-width:900px)').matches&&document.activeElement===input&&(ctx.list.classList.contains('vac-address-list-viewport')||ctx.list.classList.contains('vac-address-list-public-anchor'))){ctx.items=[];ctx.active=-1;ctx.viewportSuppressed=false;ctx.list.hidden=true;ctx.list.replaceChildren();ctx.input.setAttribute('aria-expanded','false')}else closeList(ctx);clearMeta(input);input.setCustomValidity('');
     // Editing a manager address invalidates the green label synchronously, not after debounce.
     if(ctx.mode==='admin'||ctx.adminCalculator)setStatus(ctx,hasHouseNumber(input.value)?'manual':'hint','Введіть або оберіть точну адресу.',false);
     clearTimeout(ctx.timer);ctx.timer=setTimeout(()=>search(ctx),ctx.mode==='public'?(hasHouseNumber(input.value)?420:600):420);

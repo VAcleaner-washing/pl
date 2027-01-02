@@ -2,15 +2,15 @@
 // Production activation is explicitly NOT authorized by this code.
 export const OWN_ROUTE_TEST_MODE = "own-cache-test";
 export const OWN_ROUTE_PIN = Object.freeze({
-  cacheSha256: "5dc0f1dc593610a402129c2c730d5616f508bc9b55ac95014018cd4d640351df",
-  addressIndexSha256: "99711aa821b1903e5a3e7a719ee75b3a1f09e1389c635f0505fbe99304f0d49e",
+  cacheSha256: "763d20be87efce679eb811c765e65ce970c962f10a56aa2962f927046a39dc82",
+  addressIndexSha256: "6e53d6e7dfe0ab4cc6a1703f20fb6f7160110cd75fded024ae59cf9c141ca55b",
   graphSha256: "ab69ef8f53483588c1a12e8a4e4630378d2b0bd8ab7831eb955379db9bae7b0a",
   profileSha256: "bf10327d79739e9ff0c2131639455032b44287afb5226f0d0d590f5f9d533230",
   pbfSha256: "ee0ce3ffcd14dee4fdf4b8be721e3998f0235dd05637f07f146cd41eb472ff3a",
   originSha256: "c62def0fcc1ec09e5c266ee3e76253eb80e9e608b29d6ad9fa378ff364463a25",
   ruleVersion: "astra-50m-geometry-v1",
   snapshot: "2026-12-31",
-  addressResolverSha256: "4c56f8dde9d9a2b3743cf466eba13590a75cc90ea01044ee4bbc46da1595a444",
+  addressResolverSha256: "2c9197e63cf66af71c164bb20e4e0241d6db446cea9c5fbe6f3ec9fae3741e87",
   validationCodeSha256: "1f8bf97f0c3917e8a5cccc456b7c745e39a2ccc63ab705bb2ad1f5d02b92b3c9",
   identityCodeSha256: "43552a1fb18e53a28c807609f0962f4a1f2632a83e1498e4a5ba3ae102d9a8ca",
   engineSha256: "a56650324ebfe15920ccdc06758238baf05ae80b110a3bf14e603f1131a40f3a",
@@ -19,7 +19,7 @@ export const OWN_ROUTE_PIN = Object.freeze({
 type Trust = {mode:string;cacheSha256:string;graphSha256:string};
 type Identity = {source:"osm_local_index";status:"exact";id:string;lat:number;lon:number};
 export type VerifiedRoad = {routeKm:number;outsideKm:number;source:"road"|"road_city"};
-export type AuthoritativeRoadProvider = {resolve(identity:Identity):VerifiedRoad|null};
+export type AuthoritativeRoadProvider = {isAvailable():boolean;resolve(identity:Identity):VerifiedRoad|null};
 const sha256=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)))).map(x=>x.toString(16).padStart(2,"0")).join("");
 const finitePoint=(lat:number,lon:number)=>typeof lat==="number"&&typeof lon==="number"&&Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180;
 const e7=(n:number)=>Math.round(n*1e7);
@@ -69,8 +69,9 @@ export async function initializeOwnRoadProvider({
     }
     if(!fresh())return null;
     let retired=false;
-    return Object.freeze({resolve(identity:Identity):VerifiedRoad|null{
-      if(retired||!fresh()){retired=true;return null}
+    const isAvailable=()=>{if(retired||!fresh()){retired=true;return false}return true};
+    return Object.freeze({isAvailable,resolve(identity:Identity):VerifiedRoad|null{
+      if(!isAvailable())return null;
       if(identity?.source!=="osm_local_index"||identity.status!=="exact"||!finitePoint(identity.lat,identity.lon))return null;
       const r=verified.get(identity.id);
       if(!r||r[0]!==e7(identity.lat)||r[1]!==e7(identity.lon))return null;

@@ -114,8 +114,10 @@ function parseDeliveryAddress(value:unknown) {
   const streetPrefix=/^(?:вулиця|вул\.?|улица|ул\.?|провулок|пров\.?|переулок|пер\.?|проспект|просп\.?|бульвар|бул\.?|шосе|площа|майдан|набережна|узвіз|алея)\s+/iu;
   const housePattern=/^(.*?)[,\s]+(\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?)$/u;
   const houseOnly=/^\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?$/u;
-  const privateDetails=/(?:під[’'ʼ`]?їзд|подъезд|квартир|домофон|орієнтир|телефон|поверх|(?:^|[\s,;])кв\.(?:\s|\d)|\d{6,}|[+@;])/iu;
-  const known=["Нижні Млини","Верхні Млини","Розсошенці","Щербані","Горбанівка","Супрунівка","Терешки","Копили","Гора","Мачухи","Тахтаулове","Сем'янівка","Кротенки","Затурине","Вакуленці","Полтава","Poltava","Rozsoshentsi","Shcherbani","Horbanivka"];
+  const contactDetails=/(?:під[’'ʼ`]?їзд|подъезд|квартир|домофон|орієнтир|телефон|поверх|(?:^|[^\p{L}\p{N}])(?:тел|кв)\.?(?=\s*\d)|(?:^|[\s,;])кв\.(?:\s|\d)|\d{6,}|[+@;])/iu;
+  const publicStreetShape=/^(?:(?:(?:місто\s+|м\.\s*)?Полтава)(?:,\s*|\s+))?(?:(?:провулок|пров\.?)\s+Телефонний|Телефонний(?:\s+провулок)?)(?:[,\s]+\d{1,5}(?:\p{L}|-\p{L}|[/-]\d{1,5}\p{L}?)?)?(?:(?:,\s*|\s+)(?:місто\s+|м\.\s*)?Полтава)?$/iu;
+  const privateDetails={test(value:string){const v=String(value);return contactDetails.test(publicStreetShape.test(v)?v.replace(/Телефонний/iu,""):v)}};
+  const known=["Старі Санжари","Rozsoshentsi","Верхні Млини","Нижні Млини","Терентіївка","Horbanivka","Shcherbani","Говтвянчик","Горбанівка","Микільське","Розсошенці","Сем'янівка","Супрунівка","Тахтаулове","Бричківка","Вакуленці","Калашники","Макухівка","Абазівка","Затурине","Кованчик","Кротенки","Poltava","Верхоли","Полтава","Терешки","Шостаки","Щербані","Гожули","Копили","Мачухи","Мильці","Стасі","Гора","Жуки"];
   const norm=(v:unknown)=>String(v||"").normalize("NFKC").toLocaleLowerCase("uk-UA").replace(/[’'ʼ`]/gu,"'");
   const cleanLocal=(v:string)=>v.replace(localityPrefix,"").trim();
   const locality=(v:string)=>Boolean(v&&!streetPrefix.test(v)&&!houseOnly.test(v)&&/^\p{L}[\p{L} .’'ʼ`-]{0,79}$/u.test(cleanLocal(v))&&!privateDetails.test(v));

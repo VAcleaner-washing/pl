@@ -114,7 +114,7 @@ function choose(q,detail,item,mode='admin'){
  const statuses=[],quotes=[],events=[];
  const sandbox={DETAILS_SEPARATOR:' · ',clearTimeout(){},Event:class{},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail}},
    document:{dispatchEvent:e=>events.push(e)},setInputValue:(input,value)=>{input.value=value},closeList:c=>{c.items=[]},setStatus:(_ctx,type,message)=>statuses.push({type,message}),hydrateDistanceQuote:(_ctx,i)=>quotes.push(i),syncPublicAddressKeyboard(){} };
- vm.createContext(sandbox);vm.runInContext(take(js,'function splitStored(','// Parse only an explicit settlement.')+take(js,'function selectItem(','function setActive('),sandbox);
+ vm.createContext(sandbox);vm.runInContext(take(js,'function splitStored(','// Parse only an explicit settlement.')+take(js,'function isDrvReference(','function drvStreetIdentity(')+take(js,'function selectItem(','function setActive('),sandbox);
  sandbox.selectItem(ctx,0);
  return {input,details,ctx,quotes,events,statuses,stored:sandbox.compose(ctx),parts:JSON.parse(JSON.stringify(sandbox.addressParts(ctx)))};
 }

@@ -1,0 +1,18 @@
+[
+  {
+    "street": "вулиця Театральна",
+    "settlement": "Полтава",
+    "areaType": "city",
+    "lat": null,
+    "lon": null,
+    "distanceKm": null,
+    "drvMatchedStreet": "вулиця Театральна",
+    "label": "вулиця Театральна, 1 · Полтава",
+    "address": "Полтава, вулиця Театральна, 1",
+    "meta": "Адреса є в реєстрі · тариф уточнимо",
+    "houseNumber": "1",
+    "provider": "drv_local_label_index",
+    "manualAddress": true,
+    "approximateCoordinates": true
+  }
+]

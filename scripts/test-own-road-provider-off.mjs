@@ -7,6 +7,10 @@ import {syntheticRoad} from './synthetic-road.mjs';
 const dir='supabase/functions/vacleaner-address-v1/';
 const load=async(file)=>import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(fs.readFileSync(file,'utf8'),{mode:'transform'})).toString('base64'));
 const {initializeOwnRoadProvider,OWN_ROUTE_PIN}=await load(dir+'own-road-provider.ts');
+const {initializeDrvLabelProvider,DRV_LABEL_TEST_MODE}=await load(dir+'drv-label-provider.ts');
+const drvPublicLabels=JSON.parse(fs.readFileSync(dir+'drv-public-label-index.json'));
+const {initializeStreetRangeProvider}=await load(dir+'street-range-provider.ts');
+const streetRangeArtifact=JSON.parse(fs.readFileSync(dir+'osm-street-range.json'));
 const {inspectVisicomFixture}=await load(dir+'visicom-mock-contract.ts');
 const config=await load('supabase/functions/vacleaner-booking-v5/config.ts');
 const adminConfig=await load('supabase/functions/vacleaner-admin-bookings-v4/config.ts');
@@ -60,7 +64,7 @@ await check('expiry and active generation checked every use, retired cache canno
 function fixture({enabled=true,rawCache=cache,rawIndex=index,trustDigest=OWN_ROUTE_PIN.cacheSha256,providerInit=initializeOwnRoadProvider,clock=now}={}){
  let handler,network=0,logs=0;
  const env={VACLEANER_ROUTE_PROVIDER:enabled?mode:undefined,VACLEANER_OWN_ROUTE_CACHE_SHA256:trustDigest,VACLEANER_OWN_ROUTE_GRAPH_SHA256:OWN_ROUTE_PIN.graphSha256,SUPABASE_SERVICE_ROLE_KEY:'synthetic-service-key'};
- const sandbox={localAddressIndex:rawIndex,ownRoadCertificates:rawCache,initializeOwnRoadProvider:(opts)=>providerInit({...opts,clock:()=>clock}),Deno:{env:{get:k=>env[k]},serve:fn=>handler=fn},createClient:()=>{throw Error('DB forbidden')},Request,Response,URL,AbortController,setTimeout,clearTimeout,console:{log(){logs++},warn(){logs++},error(){logs++}},fetch:async(url)=>{
+ const sandbox={OWN_ROUTE_PIN,streetRangeArtifact,initializeStreetRangeProvider,drvPublicLabels,initializeDrvLabelProvider,DRV_LABEL_TEST_MODE,localAddressIndex:rawIndex,ownRoadCertificates:rawCache,initializeOwnRoadProvider:(opts)=>providerInit({...opts,clock:()=>clock}),Deno:{env:{get:k=>env[k]},serve:fn=>handler=fn},createClient:()=>{throw Error('DB forbidden')},Request,Response,URL,AbortController,setTimeout,clearTimeout,console:{log(){logs++},warn(){logs++},error(){logs++}},fetch:async(url)=>{
    network++;if(env.VACLEANER_ROUTE_PROVIDER===mode)throw Error('forbidden network');
    // OFF expected existing provider path, synthetic only.
    const u=new URL(url);assert.equal(u.hostname,'router.project-osrm.org');
@@ -109,7 +113,11 @@ await check('ON server failure, stale, bad active digest and warm expiry all man
  assert.equal((await failing.send(body)).route,null);
  const tampered=fixture({trustDigest:'wrong'});assert.equal((await tampered.send(body)).route,null);
  const stale=fixture({clock:Date.parse(cache.manifest.expiresAt)});assert.equal((await stale.send(body)).route,null);
- const warm=fixture();assert((await warm.send(body)).route);warm.setClock(Date.parse(cache.manifest.expiresAt));assert.equal((await warm.send(body)).route,null);
+ const warm=fixture();assert((await warm.send(body)).route);
+ const aliasQuery={q:'Полтава, Овочева 5',publicLookup:true};
+ assert((await warm.send(aliasQuery)).suggestions.some(x=>x.matchedStreetAlias));
+ warm.setClock(Date.parse(cache.manifest.expiresAt));assert.equal((await warm.send(body)).route,null);
+ assert(!(await warm.send(aliasQuery)).suggestions.some(x=>x.matchedStreetAlias));
  for(const f of [failing,tampered,stale,warm])assert.deepEqual(f.counts(),{network:0,logs:0});
 });
 await check('OFF existing authoritative server route and coordinate quote still use legacy provider',async()=>{
@@ -118,6 +126,22 @@ await check('OFF existing authoritative server route and coordinate quote still 
  assert(result.route?.verified);assert.equal(result.route.routeKm,6.5);
  const coord=await f.send({action:'quote',lat:49.58,lon:34.55});assert.equal(coord.routeKm,6.5);
  assert.equal(f.counts().network,2);assert.equal(f.counts().logs,0);
+});
+await check('privacy guard in real search handler: legacy OFF and own ON reject contacts, but Telephone lane remains searchable',async()=>{
+ const questions=['Полтава, Тестова 1 номер квартиры 12','Полтава, Тестова 1 телефоны 123 456 789','Полтава, Тестова 1 телефонный номер 123 456 789','Полтава, Тестова 1 домофоны 12','Полтава, Телефонний 1 телефон 123 456 789','Полтава, Телефонний 123 456 789','Полтава, Тестова 1 тел. 123 456'];
+ for(const enabled of [false,true]){
+  const f=fixture({enabled});
+  for(const raw of questions){
+   const result=await f.send({q:raw,publicLookup:true});
+   assert.equal(result.status,200,raw);
+   assert(!(result.suggestions||[]).some(x=>Number.isFinite(x.lat)||Number.isFinite(x.lon)),raw);
+   const quote=await f.send({action:'confirmed_house_route',address:raw});
+   assert.equal(quote.route,null,raw);
+  }
+  const good=await f.send({q:'Полтава, Телефонний провулок 1',publicLookup:true});
+  assert(good.suggestions.some(x=>x.provider==='osm_local_index'&&x.houseNumber==='1'));
+  assert.equal(f.counts().network,0);
+ }
 });
 await check('booking/admin share existing server price policy; no pricing in cache; Visicom mock never routing allowed',async()=>{
  const f=fixture(),route=(await f.send({action:'confirmed_house_route',address:q(selected)})).route;
@@ -128,5 +152,53 @@ await check('booking/admin share existing server price policy; no pricing in cac
   assert.deepEqual(inspectVisicomFixture(payload,()=>true),{status,routingAllowed:false});
  }
  assert.deepEqual(f.counts(),{network:0,logs:0});
+});
+await check('old_name public provenance, exact canonical search/quote, manual negatives and frontend filtering',async()=>{
+ const evidence=index.oldStreetAliasEvidence;
+ assert.equal(evidence.schema,1);assert.equal(evidence.pbfSha256,index.pbfSha256);
+ assert.equal(evidence.generatorSha256,createHash('sha256').update(fs.readFileSync('scripts/generate-osm-street-aliases.py')).digest('hex'));
+ assert.equal(evidence.rows.length,171);
+ const validLocations=new Set(index.rows.map(r=>r[0]));
+ for(const [town,old,current,ways,places,tags] of evidence.rows){
+  assert(validLocations.has(town)&&old&&current&&old!==current&&ways.length&&places.length&&tags.length);
+  assert(ways.every(id=>/^w[1-9]\d*$/.test(id))&&places.every(id=>/^[wr][1-9]\d*$/.test(id))&&tags.every(t=>['old_name','old_name:uk'].includes(t)));
+ }
+ // Public OSM object, exact historic street name from the PBF. The canonical
+ // selected address and price remain the original independently verified route.
+ const exact=index.rows.find(r=>r[0]==='Полтава'&&r[1]==='вулиця Штурмового Загону «Одін»'&&r[2]==='5');
+ assert(exact);
+ const f=fixture();
+ const lookup=await f.send({q:'Овочева 5',publicLookup:true});
+ const item=lookup.suggestions.find(s=>s.address==='Полтава, вулиця Штурмового Загону «Одін», 5');
+ assert(item&&!item.manualAddress&&item.matchedStreetAlias==='Овочева вулиця'&&item.lat===exact[3]&&item.lon===exact[4]);
+ const canonical=(await f.send({action:'confirmed_house_route',address:item.address})).route;
+ assert(canonical?.verified);
+ const alias=(await f.send({action:'confirmed_house_route',address:'Полтава, Овочева 5',lat:0,lon:0})).route;
+ assert.deepEqual(alias,canonical);
+ assert.equal((await f.send({action:'confirmed_house_route',address:'Овочева 5'})).route,null);
+ assert((await f.send({q:'Полтава, Овочева',publicLookup:true})).suggestions.some(s=>s.street===item.street&&s.matchedStreetAlias));
+ for(const address of ['Полтава, провулок Овочева 5','Полтава, Овочева 99999','Синтетична місцевість, Овочева 5','Полтава, Театральна вулиця 1']){
+  assert.equal((await f.send({action:'confirmed_house_route',address})).route,null,address);
+  assert((await f.send({q:address,publicLookup:true})).suggestions.every(s=>s.manualAddress),address);
+ }
+ const invalid=fixture({trustDigest:'wrong'});
+ assert((await invalid.send({q:'Овочева 5',publicLookup:true})).suggestions.every(s=>s.manualAddress));
+ assert.equal((await invalid.send({action:'confirmed_house_route',address:'Полтава, Овочева 5'})).route,null);
+ const tampered=structuredClone(index);tampered.oldStreetAliasEvidence.rows.find(r=>r[1]==='Овочева вулиця')[2]='вулиця Соборності';
+ const t=fixture({rawIndex:tampered});
+ assert((await t.send({q:'Овочева 5',publicLookup:true})).suggestions.every(s=>s.manualAddress));
+ assert.equal((await t.send({action:'confirmed_house_route',address:'Полтава, Овочева 5'})).route,null);
+ for(const h of [f,invalid,t])assert.deepEqual(h.counts(),{network:0,logs:0});
+ const front=fs.readFileSync('assets/address-autocomplete.js','utf8');
+ const take=(a,b)=>front.slice(front.indexOf(a),front.indexOf(b));
+ const browser=vm.createContext({});
+ vm.runInContext(take('function parseDeliveryAddress(','window.__VAC_PARSE_DELIVERY_ADDRESS__=')+take('function normalizeAddressStreet(','async function search(ctx)')+take('function historicalRouteStreet(','function historicalRouteTarget('),browser);
+ const relevant=(query,items)=>JSON.parse(JSON.stringify(browser.relevantSuggestions(query,items)));
+ assert.equal(relevant('Овочева 5',[item]).length,1);
+ assert.equal(relevant('Полтава, Овочева 5',[item]).length,1);
+ assert.equal(relevant('Полтава, провулок Овочева 5',[item]).length,0);
+ assert.equal(relevant('Полтава, Овочева 6',[item]).length,0);
+ assert.equal(relevant('Гожули, Овочева 5',[item]).length,0);
+ assert.equal(relevant('Овочева 5',[{...item,provider:'other'}]).length,0);
 });
 console.log(groups+'/'+groups+' own route groups PASS');

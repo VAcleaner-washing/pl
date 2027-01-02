@@ -2,8 +2,14 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.112.0";
 import localAddressIndex from "./osm-address-index.json" with {type:"json"};
 import ownRoadCertificates from "./osm-route-certificates.json" with {type:"json"};
-import { initializeOwnRoadProvider } from "./own-road-provider.ts";
+import { initializeOwnRoadProvider, OWN_ROUTE_PIN } from "./own-road-provider.ts";
+import streetRangeArtifact from "./osm-street-range.json" with {type:"json"};
+import { initializeStreetRangeProvider } from "./street-range-provider.ts";
+import type { StreetRangeProvider } from "./street-range-provider.ts";
 import type { AuthoritativeRoadProvider } from "./own-road-provider.ts";
+import drvPublicLabels from "./drv-public-label-index.json" with {type:"json"};
+import {initializeDrvLabelProvider,DRV_LABEL_TEST_MODE} from "./drv-label-provider.ts";
+import type {DrvLabelProvider} from "./drv-label-provider.ts";
 
 const ALLOWED_ORIGINS = new Set([
   "https://vacleaner.pp.ua",
@@ -187,8 +193,10 @@ function parseDeliveryAddress(value:unknown) {
   const streetPrefix=/^(?:вулиця|вул\.?|улица|ул\.?|провулок|пров\.?|переулок|пер\.?|проспект|просп\.?|бульвар|бул\.?|шосе|площа|майдан|набережна|узвіз|алея)\s+/iu;
   const housePattern=/^(.*?)[,\s]+(\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?)$/u;
   const houseOnly=/^\d{1,5}(?:[\p{L}]|-[\p{L}]|[/-]\d{1,5}[\p{L}]?)?$/u;
-  const privateDetails=/(?:під[’'ʼ`]?їзд|подъезд|квартир|домофон|орієнтир|телефон|поверх|(?:^|[\s,;])кв\.(?:\s|\d)|\d{6,}|[+@;])/iu;
-  const known=["Нижні Млини","Верхні Млини","Розсошенці","Щербані","Горбанівка","Супрунівка","Терешки","Копили","Гора","Мачухи","Тахтаулове","Сем'янівка","Кротенки","Затурине","Вакуленці","Полтава","Poltava","Rozsoshentsi","Shcherbani","Horbanivka"];
+  const contactDetails=/(?:під[’'ʼ`]?їзд|подъезд|квартир|домофон|орієнтир|телефон|поверх|(?:^|[^\p{L}\p{N}])(?:тел|кв)\.?(?=\s*\d)|(?:^|[\s,;])кв\.(?:\s|\d)|\d{6,}|[+@;])/iu;
+  const publicStreetShape=/^(?:(?:(?:місто\s+|м\.\s*)?Полтава)(?:,\s*|\s+))?(?:(?:провулок|пров\.?)\s+Телефонний|Телефонний(?:\s+провулок)?)(?:[,\s]+\d{1,5}(?:\p{L}|-\p{L}|[/-]\d{1,5}\p{L}?)?)?(?:(?:,\s*|\s+)(?:місто\s+|м\.\s*)?Полтава)?$/iu;
+  const privateDetails={test(value:string){const v=String(value);return contactDetails.test(publicStreetShape.test(v)?v.replace(/Телефонний/iu,""):v)}};
+  const known=["Старі Санжари","Rozsoshentsi","Верхні Млини","Нижні Млини","Терентіївка","Horbanivka","Shcherbani","Говтвянчик","Горбанівка","Микільське","Розсошенці","Сем'янівка","Супрунівка","Тахтаулове","Бричківка","Вакуленці","Калашники","Макухівка","Абазівка","Затурине","Кованчик","Кротенки","Poltava","Верхоли","Полтава","Терешки","Шостаки","Щербані","Гожули","Копили","Мачухи","Мильці","Стасі","Гора","Жуки"];
   const norm=(v:unknown)=>String(v||"").normalize("NFKC").toLocaleLowerCase("uk-UA").replace(/[’'ʼ`]/gu,"'");
   const cleanLocal=(v:string)=>v.replace(localityPrefix,"").trim();
   const locality=(v:string)=>Boolean(v&&!streetPrefix.test(v)&&!houseOnly.test(v)&&/^\p{L}[\p{L} .’'ʼ`-]{0,79}$/u.test(cleanLocal(v))&&!privateDetails.test(v));
@@ -614,6 +622,15 @@ const HOUSE_ROUTE_TTL_MS = 5 * 60_000;
 // This is a test-only, server-side opt-in. The client cannot select the mode,
 // graph, cache digest, coordinates or provider. OFF retains all legacy calls.
 function ownRouteTestEnabled(){return Deno.env.get("VACLEANER_ROUTE_PROVIDER")==="own-cache-test"}
+// Reference labels require their own explicit opt-in in the own-route mode.
+// No labelled-but-unlocated address enters the authoritative route path.
+let drvLabelPromise:Promise<DrvLabelProvider|null>|undefined;
+async function drvLocalSuggestions(intent:ReturnType<typeof parseHouseQuery>){
+  if(!ownRouteTestEnabled()||Deno.env.get("VACLEANER_DRV_LABEL_PROVIDER")!==DRV_LABEL_TEST_MODE)return [];
+  drvLabelPromise??=initializeDrvLabelProvider({index:drvPublicLabels,currentMode:()=>ownRouteTestEnabled()?Deno.env.get("VACLEANER_DRV_LABEL_PROVIDER")||"":"off"});
+  return (await drvLabelPromise)?.lookup(intent)||[];
+}
+
 let ownRoadProviderPromise:Promise<AuthoritativeRoadProvider|null>|undefined;
 function ownRoadTrust(){return {mode:Deno.env.get("VACLEANER_ROUTE_PROVIDER")||"",cacheSha256:Deno.env.get("VACLEANER_OWN_ROUTE_CACHE_SHA256")||"",graphSha256:Deno.env.get("VACLEANER_OWN_ROUTE_GRAPH_SHA256")||""}}
 const ownRowsByPoint=new Map<string,LocalAddressRow[]>();
@@ -632,12 +649,71 @@ function ownIdentity(house:any){
   if(rows.length!==1)return null;
   return {source:"osm_local_index" as const,status:"exact" as const,id:rows[0][5],lat:house.lat,lon:house.lon};
 }
+// OSM old_name evidence is separate from canonical address identity. Only
+// ON may use it, after exact index/cache pin verification. A bare street
+// provides explicit locality suggestions; a confirmed route still requires
+// the caller's explicit settlement. Current-name and ambiguous matches win.
+type OwnStreetAlias = [string,string,string,string[],string[],string[]];
+const oldAliasData=(localAddressIndex as any).oldStreetAliasEvidence;
+const ownStreetAliases:OwnStreetAlias[]=oldAliasData?.schema===1&&oldAliasData.pbfSha256===localAddressIndex.pbfSha256&&Array.isArray(oldAliasData.rows)?oldAliasData.rows:[];
+function ownAliasMatches(street:string,settlement:string,partial=false){
+  const town=routeSettlement(settlement),matches=ownStreetAliases.filter(row=>{
+    if(!Array.isArray(row)||row.length!==6||town&&routeSettlement(row[0])!==town)return false;
+    const q=routeStreet(street,row[0]),a=routeStreet(row[1],row[0]),b=routeStreet(row[2],row[0]);
+    return Boolean(q.name&&a.name&&b.name&&b.type&&(!q.type||q.type===b.type)&&(!a.type||a.type===b.type)&&
+      (partial?q.name.length>=3&&a.name.startsWith(q.name):a.name===q.name));
+  });
+  // Static compatibility aliases and spelling normalization must not merge
+  // historically distinct target identities within the same locality.
+  const groups=new Map<string,OwnStreetAlias[]>();
+  for(const r of matches){const key=JSON.stringify([routeSettlement(r[0]),routeStreet(r[1],r[0]).name]);const g=groups.get(key)||[];g.push(r);groups.set(key,g)}
+  return [...groups.values()].flatMap(g=>{
+    const unique=new Map(g.map(r=>[JSON.stringify(routeStreet(r[2],r[0])),r]));
+    return unique.size===1?[unique.values().next().value!]:[];
+  }).slice(0,8);
+}
+async function ownAliasProvider(){
+  ownRoadProviderPromise??=initializeOwnRoadProvider({cache:ownRoadCertificates,index:localAddressIndex,origin:SERVICE_ORIGIN,center:CENTER,currentTrust:ownRoadTrust});
+  const provider=await ownRoadProviderPromise;
+  return provider?.isAvailable()?provider:null;
+}
+function aliasSuggestion(item:any,alias:OwnStreetAlias){
+  return {...item,matchedStreetAlias:alias[1],meta:`${item.meta} · стара назва: ${alias[1]}`};
+}
+async function ownLocalBuildingSearch(street:string,settlement:string,house:string){
+  const direct=localBuildingSearch(street,settlement,house,true);
+  if(direct.ambiguous||direct.cityAmbiguous||settlement&&direct.suggestions.length)return direct;
+  const aliases=ownAliasMatches(street,settlement);
+  if(!aliases.length||!await ownAliasProvider())return direct;
+  const suggestions=[...direct.suggestions];
+  for(const alias of aliases){
+    const indexed=localBuildingSearch(alias[2],alias[0],house,true);
+    if(indexed.ambiguous||indexed.cityAmbiguous||indexed.suggestions.length!==1)continue;
+    const [candidate]=indexed.suggestions;
+    // For an explicit locality only one exact canonical destination is allowed.
+    if(suggestions.some(x=>routeSettlement(x.settlement)===routeSettlement(candidate.settlement)&&x.address!==candidate.address))continue;
+    if(!suggestions.some(x=>x.address===candidate.address))suggestions.push(aliasSuggestion(candidate,alias));
+  }
+  return {...direct,suggestions:suggestions.slice(0,8)};
+}
+async function ownLocalStreetSearch(street:string,settlement:string){
+  const direct=localStreetSearch(street,settlement),aliases=ownAliasMatches(street,settlement,true);
+  if(!aliases.length||!await ownAliasProvider())return direct;
+  const suggestions=[...direct];
+  for(const alias of aliases){
+    const indexed=localStreetSearch(alias[2],alias[0]).filter(x=>exactTypedStreet(alias[2],x.street,x.settlement));
+    if(indexed.length!==1)continue;
+    const [candidate]=indexed;
+    if(!suggestions.some(x=>x.address===candidate.address))suggestions.push(aliasSuggestion(candidate,alias));
+  }
+  return suggestions.slice(0,8);
+}
 async function ownConfirmedHouseRoute(parsed:ReturnType<typeof parseHouseQuery>):Promise<ConfirmedHouseRoute|null>{
   try{
-    const indexed=localBuildingSearch(parsed.street,parsed.settlement,parsed.houseNumber,true);
+    const indexed=await ownLocalBuildingSearch(parsed.street,parsed.settlement,parsed.houseNumber);
     if(indexed.ambiguous||indexed.cityAmbiguous||indexed.suggestions.length!==1)return null;
     const house=indexed.suggestions[0];
-    if(exactHouseResolution(indexed.suggestions,parsed.street,parsed.settlement,parsed.houseNumber).status!=="exact")return null;
+    if(exactHouseResolution(indexed.suggestions,house.matchedStreetAlias?house.street:parsed.street,parsed.settlement,parsed.houseNumber).status!=="exact")return null;
     const identity=ownIdentity(house);
     if(!identity)return null;
     ownRoadProviderPromise??=initializeOwnRoadProvider({cache:ownRoadCertificates,index:localAddressIndex,origin:SERVICE_ORIGIN,center:CENTER,currentTrust:ownRoadTrust});
@@ -684,6 +760,33 @@ async function confirmedHouseRoute(address: string) {
 // coordinate or verified distance for the typed building. No customer fields
 // or quote are returned or persisted by this action.
 type NeighborEstimate={kind:"estimate_only";distanceMinKm:number;distanceMaxKm:number};
+// Local-only display fallback. Distances describe sampled roads over a street,
+// not a verified missing house. No coordinates, tier, quote or financial state.
+let streetRangeProviderPromise:Promise<StreetRangeProvider|null>|undefined;
+async function currentStreetRangeProvider(){
+  if(!await ownAliasProvider())return null;
+  streetRangeProviderPromise??=initializeStreetRangeProvider({artifact:streetRangeArtifact,origin:SERVICE_ORIGIN,currentTrust:ownRoadTrust,expectedCacheSha256:OWN_ROUTE_PIN.cacheSha256});
+  const provider=await streetRangeProviderPromise;
+  return provider?.isAvailable()?provider:null;
+}
+async function ownStreetEstimate(q:string){
+  try{
+    if(!ownRouteTestEnabled()||q.includes(" · "))return null;
+    const parsed=parseHouseQuery(q),town=routeSettlement(parsed.settlement);
+    const street=routeStreet(parsed.street,parsed.settlement),house=routeHouse(parsed.houseNumber);
+    if(!parsed.safe||!town||!validNeighborStreetIdentity(street.name)||street.name.length<3||
+       !/^[1-9]\d{0,2}(?:[а-яіїєґ]|[/-][1-9]\d{0,2}[а-яіїєґ]?)?$/u.test(house)||
+       !/^[\p{L}\p{N} .’'ʼ`«»"()-]{3,100}$/u.test(parsed.street))return null;
+    // Never substitute a hint for an available exact route. Ambiguous
+    // building identity can only receive a street-wide, non-house hint.
+    const exact=await ownConfirmedHouseRoute(parsed);
+    if(exact)return null;
+    // Require the exact ON generation to remain valid too. Both artifacts
+    // share the same reviewed graph/profile/source/origin and expiry.
+    return (await currentStreetRangeProvider())?.resolve(town,street.name,street.type)||null;
+  }catch{return null}
+}
+
 const neighborEstimatePending=new Map<string,Promise<NeighborEstimate|null>>();
 const ESTIMATE_GAP_METERS=250,ESTIMATE_ROUTE_SPREAD_METERS=500,ESTIMATE_PADDING_METERS=500,ESTIMATE_SNAP_KM=.05;
 // One micrometre only absorbs floating-point representation at inclusive
@@ -848,9 +951,9 @@ Deno.serve(async (req: Request) => {
       const status=await municipalAdminAuthorized(req);
       if(status!==200)return json(req,{estimate:null},status);
     }
-    if(ownRouteTestEnabled())return json(req,{estimate:null});
     const q=body?.q;
     if(typeof q!=="string"||q.length>140||/[<>\u0000-\u001f]/u.test(q))return json(req,{estimate:null});
+    if(ownRouteTestEnabled())return json(req,{estimate:await ownStreetEstimate(q)});
     return json(req,{estimate:await neighborEstimate(q)});
   }
 
@@ -868,7 +971,7 @@ Deno.serve(async (req: Request) => {
     if(ownRouteTestEnabled()){
       const street=cleanQuery(body?.street),settlement=cleanQuery(body?.settlement),house=cleanQuery(body?.houseNumber);
       if(!street||!settlement||!/^\d+[\p{L}\p{N}/-]*$/u.test(house))return json(req,{suggestions:[]});
-      const local=localBuildingSearch(street,settlement,house,true);
+      const local=await ownLocalBuildingSearch(street,settlement,house);
       return json(req,{suggestions:!local.ambiguous&&!local.cityAmbiguous&&local.suggestions.length===1?local.suggestions:[],providerUnavailable:false});
     }
     return json(req, await historicalRouteSearch(body,municipalRequested));
@@ -896,13 +999,21 @@ Deno.serve(async (req: Request) => {
   const intent=parseHouseQuery(q);
   if(ownRouteTestEnabled()){
     let suggestions:any[]=[];
-    if(intent.safe&&!intent.houseNumber)suggestions=localStreetSearch(intent.street,intent.settlement);
+    if(intent.safe&&!intent.houseNumber){
+      suggestions=await ownLocalStreetSearch(intent.street,intent.settlement);
+      if(suggestions.length<8){
+        const official=await drvLocalSuggestions(intent);
+        const seen=new Set(suggestions.map(item=>JSON.stringify([routeSettlement(item.settlement),routeStreet(item.street,item.settlement).name,routeStreet(item.street,item.settlement).type])));
+        suggestions.push(...official.filter(item=>!seen.has(JSON.stringify([routeSettlement(item.settlement),routeStreet(item.street,item.settlement).name,routeStreet(item.street,item.settlement).type]))).slice(0,8-suggestions.length));
+      }
+    }
     if(intent.safe&&intent.houseNumber){
-      const local=localBuildingSearch(intent.street,intent.settlement,intent.houseNumber,true);
+      const local=await ownLocalBuildingSearch(intent.street,intent.settlement,intent.houseNumber);
       suggestions=!local.ambiguous&&!local.cityAmbiguous?local.suggestions:[];
+      if(!suggestions.length)suggestions=await drvLocalSuggestions(intent);
       if(!suggestions.length)suggestions=[manualHouseSuggestion(intent,q)];
     }
-    return json(req,{suggestions,provider:"OpenStreetMap / local address index",quoteProvider:"Own OSRM test",addressSearchRadiusKm:ADDRESS_SEARCH_RADIUS_KM,providerDegraded:false});
+    return json(req,{suggestions,provider:"OpenStreetMap / local address index",quoteProvider:"Own OSRM test",streetEstimateAvailable:Boolean(await currentStreetRangeProvider()),addressSearchRadiusKm:ADDRESS_SEARCH_RADIUS_KM,providerDegraded:false});
   }
   if(intent.safe&&!intent.houseNumber){
     const streets=localStreetSearch(intent.street,intent.settlement);
