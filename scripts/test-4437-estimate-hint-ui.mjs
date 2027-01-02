@@ -28,5 +28,16 @@ for(const invalid of [null,{kind:'estimate_only',distanceMinKm:8,distanceMaxKm:1
 response={estimate:{kind:'estimate_only',distanceMinKm:6,distanceMaxKm:6}};result=await run();assert.equal(result.fullMinAmount,300);assert.equal(result.fullMaxAmount,300);n++;
 response={estimate:{kind:'estimate_only',distanceMinKm:0,distanceMaxKm:0.5}};result=await run();assert.equal(result.fullMinAmount,250);n++;
 response={estimate:{kind:'estimate_only',distanceMinKm:6.1,distanceMaxKm:8.2},deliveryQuote:{amount:400}};assert.equal(await run(),null);n++;
+// A successful current ON search advertises the separate display-only lane.
+vm.runInContext('streetEstimateAvailable=true;',sandbox);
+assert(can('Розсошенці, вулиця Тестова, 20А',defaults));assert(can('Полтава, Тестова 20',defaults));
+for(const raw of ['Тестова 20','Полтава, Тестова 99999','Полтава, Тестова 1000','Полтава, Тестова 0','Полтава, Тестова 20, квартира 2'])assert.equal(can(raw,defaults),false,raw);
+response={estimate:{kind:'street_estimate_only',distanceMinKm:4.4,distanceMaxKm:6.5}};
+result=await run();assert.equal(result.kind,'street_estimate_only');assert.equal(result.fullText,'300–350 грн');assert.equal(result.oneText,'150–175 грн');assert.match(result.note,/будинок не підтверджено/);assert(!('amount' in result||'routeKm' in result||'verified' in result||'quoteId' in result));n++;
+response={estimate:{kind:'street_estimate_only',distanceMinKm:13.1,distanceMaxKm:15.1}};
+result=await run();assert.equal(result.manualPrice,true);assert.equal(result.fullText,'За погодженням');assert.equal(result.oneText,'За погодженням');assert.equal(result.fullMinAmount,undefined);assert.match(result.note,/Межі тарифу перевищено/);n++;
+response={estimate:{kind:'street_estimate_only',distanceMinKm:4.4,distanceMaxKm:6.5,verified:true}};assert.equal(await run(),null);n++;
+vm.runInContext('streetEstimateAvailable=false;',sandbox);response={estimate:{kind:'street_estimate_only',distanceMinKm:4.4,distanceMaxKm:6.5}};assert.equal((await run()).kind,'street_estimate_only');assert.equal(can('Розсошенці, вулиця Тестова, 20А',defaults),false);n++;
+vm.runInContext('ownStreetMode=true;streetEstimateAvailable=false;',sandbox);assert.equal(can(address,defaults),false);const count=requests.length;assert.equal(await run(),null);assert.equal(requests.length,count);n++;vm.runInContext('ownStreetMode=false;',sandbox);
 const controller=new AbortController();hold=true;const request=run(defaults,address,controller.signal);controller.abort();assert.equal(await request,null);n++;
 console.log('PASS '+n+' frontend neighbour estimate eligibility/range/abort/strict envelope groups (offline)');

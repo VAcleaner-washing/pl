@@ -1,8 +1,8 @@
 # VAcleaner — SYSTEM SPEC / SOURCE OF TRUTH
 
 **Статус:** нормативний документ продукту.  
-**Baseline version:** 4.3.141
-**Baseline build:** 4441
+**Baseline version:** 4.3.142
+**Baseline build:** 4442
 **Останнє оновлення:** 2027-01-01
 **Власник логіки:** VAcleaner  
 
@@ -7695,3 +7695,40 @@ Normal Operations на точному candidate запускає `admin_payment_
 
 ### TESTS
 - Preserve immutable accepted route/policy snapshots, no changes to tariffs, payments, CI/release metadata or external provider settings. Actual staging bundle size/quotas, physical UX, independent review and owner acceptance of remaining coverage/price-crossing before separately approved activation; no paid fallback. Native public demo commercial license unresolved; no new use/activation authorized.
+
+
+### Local next-candidate evidence — scoped OSM old-name search / explicit settlement parsing (not released)
+
+- Additive OSM `old_name` / `old_name:uk` catalogue generated from the already verified 2026-12-31 public PBF, 171 old-name spellings in 16 indexed settlements. A named highway must be wholly within the same named settlement polygon as the indexed current street; retain exact PBF way IDs, polygon IDs and tags per old spelling. A competing rename target (including unindexed and crossing roads), old/current collision, incompatible street type or overlapping locality does not authorize an alias. Current authoritative building rows are not edited and no coordinates are manufactured.
+- The ON-only resolver may show a canonical current street/building for an exact scoped old-name match; incomplete old-name text may show a canonical street suggestion. A bare old name produces explicit locality choices and cannot authorize a route until a concrete settlement is selected. Exact street type, canonical number/suffix, unique map object and pre-existing road certificate remain necessary. The public/admin browser filter recognizes only server-provided OSM alias evidence and retains the canonical address for the server-authoritative quote. No client-provided aliases, coordinates, prices or provider identity become authority.
+- The synchronized explicit-settlement parser in browser, address-v1, booking-v5 and admin-bookings-v4 recognizes the names of all 27 indexed settlements (and existing compatibility names), including Гожули and Мильці, longest name first. No guessed/default locality from a street-only query; private entrance/contact details remain separate. OFF retains existing provider/route behavior and does not consult the new old-name catalogue; the locality parser fix applies consistently in both modes.
+- Alias evidence is part of the exact SHA-pinned public address index. Rebinding the route certificate manifest requires the trusted prior cache/index/resolver digests, verifies all original rows and metadata unchanged, updates the exact resolver/index/cache SHA pins, and preserves original route rows, graph, origin, geometry validation and expiry (2027-01-30 UTC). Different server pin must be separately reviewed and activated only after compatible staging and independent review, not by this local candidate. No production writes, finance/tariff changes, external calls in ON, paid service, customer record use, or historical rewrite.
+- Local 331 identical preselected audit queries: 55/60 city explicit, 54/60 city bare, 35/40 suburb explicit, 35/40 suburb bare (27 previously), 22/30 old-name automatic quote (1 previously), 15/15 safe negative, 28/64 independently sampled municipal address labels (unchanged), 9/20 prior problem-street municipal labels (unchanged). No previously priced case lost or changed tariff/distance. Old-name example Овочева 5 recovers canonical public building and original road certificate, while Театральна 1 remains a true missing house-number case; this partial candidate does NOT close coverage. Independent broader address source, fresh holdout, exact hosted review + CI, compatible browser/Edge rollout and physical-device test are still open.
+
+
+### 4442 local candidate — explicit street-road orientation when house is not confirmed
+- ON own-route generation only: existing explicit read-only neighbor_estimate user action can return a distinct street_estimate_only envelope (only kind, outward one-way distanceMinKm and distanceMaxKm). Never an exact house, coordinates, verified state, authoritative routeKm, quote ID, booking amount, payment/prepayment authorization or historic mutation. Exact confirmed-house route wins and no hint replaces it. OFF retains existing R3/R6 neighbour evidence behavior and eligibility; new eligibility requires capability advertised by a successful current ON address-search response.
+- Derive the public range source locally from the same verified Dec31 PBF/native stock-car graph, engine, profile and dispatch origin. Settlement polygons resolve exact locality; reject competing normalized type/identity, detached distant same-name road sections, unknown streets, impossible/malformed numbers and any failed sample. Every vertex and interval <=100m of eligible named car road geometry sampled with strict <=50m endpoint snaps and full geometry/direct-distance checks. Artifact pin covers all rows, source/graph/engine/profile/origin, generator hash and ordered sample evidence digest; expiry follows the existing exact generation, no extension. No private records or vendor coordinates and zero external traffic; no exact address inferred from road samples.
+- Distance is an illustrative *roadway sample range*, rounded outward with a 500m conservative display buffer; it is not a proved bound for an arbitrary missing building. Each of the three existing explicit estimate entrypoints labels it "Орієнтир за вулицею · будинок не підтверджено". Numeric illustrative range uses current server tariff zones only; if the entire displayed interval cannot be priced (including >15km), show "За погодженням" without any numeric amount. Manager confirms final sum before prepayment. Edit, selection, policy change and timeout invalidate stale results; no automatic lookup/booking/finance change.
+- Reproduction: scripts/street-range-repro/build.py with verified PBF/native graph, followed by scripts/test-street-range-offline.mjs and actual public page synthetic browser tests. Independent exact combined source/artifact review, mandatory CI, owner physical-device acceptance and explicit deployment/activation still required. No source license beyond public OSM derivative and no additional paid provider is implied.
+
+### Official-address label fallback (disabled unless explicitly enabled)
+- The official CEC / State Voter Register [address directory](https://data.gov.ua/dataset/0c2e49b0-5420-4ae0-9c6a-b633108cdfab), CC Attribution, is a separate label-only source, not a geocoder. The public documented SOAP API returns geographic identifiers and street/number/corpus labels; public address fields only were collected. Keep sources separate; display linked attribution. No voter, election, contact or coordinate fields.
+- Source data covers three Poltava districts and ten surrounding settlements; hashes and 30-day expiry are pinned; stale, corrupted or disabled -> manual. OSM exact resolver remains first. DRV lookup is ON only when own-route ON and `VACLEANER_DRV_LABEL_PROVIDER=local-registry-test` is explicitly selected server-side. Legacy OFF is unchanged.
+- A registry-only address is explicitly selectable without coordinates; its status says address found in registry, tariff requires approval. A separate street-wide illustrative estimate (if available, on explicit request) cannot authorize any route, quote, payment or booking finance. All previous accepted amounts are immutable. Conflicting street types, settlements, aliases, repeated numbers/corpus and stale artifacts fail closed.
+- Full candidate requires independent review, one exact-SHA CI, staging verification in both mode paths, and owner approval before production. Record label coverage, exact tariff coverage and approximate range coverage separately.
+
+- Offline OSM alias generator geometry fixture: `npm run test:osm-alias-repro` with pinned local Python osmium 4.3.0/Shapely 2.1.2; hosted static checks verify generated source evidence, runtime, expiry and exact route cache. No new runtime dependency.
+- N1 (Astra 4441): Unicode contact-token boundaries are shared by address, browser, booking and Operations parsers; legitimate descriptive street names such as Телефонний must parse. Contact text, phone numbers, apartment/entrance/floor notes and ambiguous inputs do not authorize a route. Six parser variants and mass exact matching are regression-tested.
+
+# Change record — v4.3.142 (4442) — public address identity and safe estimate (local candidate)
+### ADDED
+- Pinned public CEC/DRV official label-only opt-in, separate CC Attribution source and expiry; public OSM street-range display-only estimates from verified native own OSRM road samples.
+### CHANGED
+- 171 verified OSM old-name aliases and explicit locality parsing for suburbs; address hints retain unambiguous canonical identity. New exact source/cache pin, unchanged native route rows and expiry.
+### FIXED
+- Astra N1: privacy token parsing across six runtime variants distinguishes legitimate street names from phone/contact details. N2: explicit estimate available in ON on calculator, booking and Operations; no fake price or quote fields.
+### PRESERVED
+- Exact OSM route and tariff precedence, immutable historical booking totals, default manual fallback and no unapproved external provider, schema, finance or production changes.
+### TESTS
+- Local 8772/8772 eligible public routes; 299/301 independently sampled DRV address labels (60 exact price, 150 illustrative ranges, 8 distance-only, 83 manual). Synthetic Chromium/WebKit on public pages and Operations; full local static suite completed in split runs. Independent review, one hosted CI, isolated staging/iPhone and separate production approval pending.

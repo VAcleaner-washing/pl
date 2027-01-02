@@ -64,13 +64,14 @@
   };
   const showEstimate = hint => {
     const title=document.createElement('span');
-    title.className='delivery-estimate-title';title.textContent='ОРІЄНТОВНО · '+hint.distanceText;
+    title.className='delivery-estimate-title';title.textContent=(hint.kind==='street_estimate_only'?'ОРІЄНТИР ЗА ВУЛИЦЕЮ · ':'ОРІЄНТОВНО · ')+hint.distanceText;
     const price=document.createElement('strong');
     price.textContent=hint.fullText;
     const description=document.createElement('span');
     description.className='delivery-estimate-detail';description.textContent='Привезти й забрати · в один бік '+hint.oneText;
     const note=document.createElement('small');
     note.className='delivery-estimate-note';note.textContent=hint.note;
+    if(hint.kind==='street_estimate_only'){const source=document.createElement('a');source.href='https://www.openstreetmap.org/copyright';source.target='_blank';source.rel='noopener noreferrer';source.textContent=' © OpenStreetMap contributors';note.append(source)}
     hideActions();status.replaceChildren(title,price,description,note);
     status.dataset.state='estimate_only';
     delete status.dataset.zone;

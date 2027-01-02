@@ -164,7 +164,7 @@ async function requestNeighborHint(){
   let result=null;
   try{result=await helper({address:scope.address,policy:scope.policy,signal:controller.signal})}catch(_){}
   if(neighborHintAbort!==controller||controller.signal.aborted||!sameNeighborHintScope(scope,neighborHintScope()))return;
-  neighborHintAbort=null;neighborHintState={...scope,pending:false,result:result?.kind==='estimate_only'?result:null,reveal:true};
+  neighborHintAbort=null;neighborHintState={...scope,pending:false,result:['estimate_only','street_estimate_only'].includes(result?.kind)?result:null,reveal:true};
   queueSummaryUX();
 }
 // The action becomes a result in the same document. A hidden focused button
@@ -225,13 +225,17 @@ function renderNeighborHint(field,anchor){
   const attempt=sameNeighborHintScope(neighborHintState,scope)?neighborHintState:null,result=attempt?.result;
   const action=box.querySelector('button'),status=box.querySelector('.vx-neighbor-estimate-status');
   action.hidden=Boolean(attempt&&!attempt.pending);action.disabled=Boolean(attempt?.pending);
-  setTextIfChanged(action,attempt?.pending?'Перевіряємо сусідні будинки…':'Дізнатися орієнтовну вартість');
+  setTextIfChanged(action,attempt?.pending?(window.__VAC_STREET_ESTIMATE_AVAILABLE__?.()?'Уточнюємо орієнтир…':'Перевіряємо сусідні будинки…'):'Дізнатися орієнтовну вартість');
   status.hidden=!attempt||Boolean(attempt.pending);
-  setTextIfChanged(status.querySelector('[data-part="title"]'),result?'ОРІЄНТОВНО · не підтверджено':'Орієнтовна вартість недоступна');
+  setTextIfChanged(status.querySelector('[data-part="title"]'),result?(result.kind==='street_estimate_only'?'ОРІЄНТИР ЗА ВУЛИЦЕЮ':'ОРІЄНТОВНО · не підтверджено'):'Орієнтовна вартість недоступна');
   setTextIfChanged(status.querySelector('[data-part="distance"]'),result?'Відстань в один бік: '+result.distanceText:'');
   setTextIfChanged(status.querySelector('[data-part="full"]'),result?'Привезти й забрати: '+result.fullText:'');
   setTextIfChanged(status.querySelector('[data-part="one"]'),result?'В один бік: '+result.oneText:'');
-  setTextIfChanged(status.querySelector('[data-part="note"]'),result?result.note:'Точну суму погодить менеджер.');
+  const note=status.querySelector('[data-part="note"]'),noteText=result?result.note:'Точну суму погодить менеджер.',attribution=result?.kind==='street_estimate_only';
+  if(note.dataset.noteText!==noteText||note.dataset.osmAttribution!==String(attribution)){
+    note.textContent=noteText;note.dataset.noteText=noteText;note.dataset.osmAttribution=String(attribution);
+    if(attribution){const source=document.createElement('a');source.href='https://www.openstreetmap.org/copyright';source.target='_blank';source.rel='noopener noreferrer';source.textContent=' © OpenStreetMap contributors';note.append(source)}
+  }
   if(attempt?.reveal&&!status.hidden){attempt.reveal=false;revealNeighborHint(box,status,attempt)}
 }
 
